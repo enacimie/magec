@@ -31,7 +31,7 @@ object CodegenUtils {
         addImport("androidx.compose.foundation.lazy", "LazyColumn", "items")
         addImport("androidx.compose.foundation", "rememberScrollState")
         addImport("androidx.compose.foundation.shape", "CircleShape", "RoundedCornerShape")
-        addImport("androidx.compose.material3", "Button", "ButtonDefaults", "Card", "CircularProgressIndicator", "DropdownMenuItem", "ExposedDropdownMenuBox", "ExposedDropdownMenuDefaults", "FilterChip", "FloatingActionButton", "HorizontalDivider", "Icon", "IconButton", "ListItem", "MaterialTheme", "NavigationBar", "NavigationBarItem", "OutlinedButton", "OutlinedCard", "OutlinedTextField", "Scaffold", "Switch", "Text", "TopAppBar")
+        addImport("androidx.compose.material3", "Button", "ButtonDefaults", "Card", "CircularProgressIndicator", "DropdownMenuItem", "ExposedDropdownMenuBox", "ExposedDropdownMenuDefaults", "FilterChip", "FloatingActionButton", "HorizontalDivider", "Icon", "IconButton", "ListItem", "MaterialTheme", "NavigationBar", "NavigationBarItem", "OutlinedButton", "OutlinedCard", "Scaffold", "Switch", "Text", "TopAppBar")
         addImport("androidx.compose.material.icons", "Icons")
         addImport("androidx.compose.material.icons.filled", "Add", "ArrowBack", "DateRange", "Delete", "Edit", "Error", "Home", "Inbox", "Search", "Settings")
         addImport("androidx.compose.runtime", "Composable", "getValue", "mutableStateOf", "remember", "setValue")
@@ -49,7 +49,7 @@ object CodegenUtils {
         addImport("coil.compose", "AsyncImage")
         addImport("org.koin.androidx.compose", "koinViewModel")
         addImport("com.simploid.runtime.data", "AsyncValue", "CurrencyFormatter")
-        addImport("com.simploid.runtime.ui", "LoadingScreen", "ErrorScreen", "EmptyScreen", "DetailRow")
+        addImport("com.simploid.runtime.ui", "LoadingScreen", "ErrorScreen", "EmptyScreen", "DetailRow", "SimploidOutlinedTextField")
     }
 
     fun FileSpec.Builder.addNavImports() = apply {

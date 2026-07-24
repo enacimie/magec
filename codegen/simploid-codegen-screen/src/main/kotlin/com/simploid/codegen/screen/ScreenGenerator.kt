@@ -677,7 +677,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("    Column(modifier = Modifier.padding(padding)) {")
 
         if (screen.search.isNotEmpty()) {
-            funBuilder.addStatement("        OutlinedTextField(")
+            funBuilder.addStatement("        SimploidOutlinedTextField(")
             funBuilder.addStatement("            value = state.searchQuery,")
             funBuilder.addStatement("            onValueChange = { viewModel.onSearchQueryChanged(it) },")
             funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = context.getString(R.string.a11y_search_field) },")
@@ -877,7 +877,7 @@ class ScreenGenerator : BaseGenerator() {
 
         when (field.type) {
             FieldType.TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName ?: \"\",")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
@@ -892,7 +892,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.LONG_TEXT -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName ?: \"\",")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
@@ -901,7 +901,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.INT -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName.toString(),")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it.toIntOrNull() ?: 0) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
@@ -911,7 +911,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.CURRENCY -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = CurrencyFormatter.formatPlain(form.entity.$fieldName),")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(CurrencyFormatter.parse(it)) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
@@ -921,7 +921,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.DECIMAL -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName.toString(),")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it.toDoubleOrNull() ?: 0.0) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
@@ -953,7 +953,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
                 funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
                 funBuilder.addStatement("        ) {")
-                funBuilder.addStatement("            OutlinedTextField(")
+                funBuilder.addStatement("            SimploidOutlinedTextField(")
                 funBuilder.addStatement("                value = form.entity.$fieldName ?: \"\",")
                 funBuilder.addStatement("                onValueChange = {},")
                 funBuilder.addStatement("                readOnly = true,")
@@ -978,7 +978,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             FieldType.DATE -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
                 funBuilder.addStatement("            onValueChange = {},")
                 funBuilder.addStatement("            readOnly = true,")
@@ -988,7 +988,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.DATETIME -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
                 funBuilder.addStatement("            onValueChange = {},")
                 funBuilder.addStatement("            readOnly = true,")
@@ -1020,7 +1020,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             else -> {
-                funBuilder.addStatement("        OutlinedTextField(")
+                funBuilder.addStatement("        SimploidOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
@@ -1285,7 +1285,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
                         funBuilder.addStatement("            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),")
                         funBuilder.addStatement("        ) {")
-                        funBuilder.addStatement("            OutlinedTextField(")
+                        funBuilder.addStatement("            SimploidOutlinedTextField(")
                         funBuilder.addStatement("                value = state.$fieldName,")
                         funBuilder.addStatement("                onValueChange = {},")
                         funBuilder.addStatement("                readOnly = true,")
@@ -1316,7 +1316,7 @@ class ScreenGenerator : BaseGenerator() {
                             SettingType.CURRENCY -> "CurrencyFormatter.parse(it)"
                             else -> "it"
                         }
-                        funBuilder.addStatement("        OutlinedTextField(")
+                        funBuilder.addStatement("        SimploidOutlinedTextField(")
                         funBuilder.addStatement("            value = state.$fieldName.toString(),")
                         funBuilder.addStatement("            onValueChange = { viewModel.$setterName($parseExpr) },")
                         funBuilder.addStatement("            label = { Text($labelRes) },")
@@ -1350,7 +1350,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("    ) {")
         funBuilder.addStatement("        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })")
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(32.dp))")
-        funBuilder.addStatement("        OutlinedTextField(")
+        funBuilder.addStatement("        SimploidOutlinedTextField(")
         funBuilder.addStatement("            value = email,")
         funBuilder.addStatement("            onValueChange = { email = it },")
         funBuilder.addStatement("            label = { Text(stringResource(R.string.common_email)) },")
@@ -1359,7 +1359,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
-        funBuilder.addStatement("        OutlinedTextField(")
+        funBuilder.addStatement("        SimploidOutlinedTextField(")
         funBuilder.addStatement("            value = password,")
         funBuilder.addStatement("            onValueChange = { password = it },")
         funBuilder.addStatement("            label = { Text(stringResource(R.string.common_password)) },")
@@ -1410,14 +1410,14 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),")
         funBuilder.addStatement("        verticalArrangement = Arrangement.spacedBy(16.dp),")
         funBuilder.addStatement("    ) {")
-        funBuilder.addStatement("        OutlinedTextField(")
+        funBuilder.addStatement("        SimploidOutlinedTextField(")
         funBuilder.addStatement("            value = name,")
         funBuilder.addStatement("            onValueChange = { name = it },")
         funBuilder.addStatement("            label = { Text(stringResource(R.string.common_name)) },")
         funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_name)) },")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
-        funBuilder.addStatement("        OutlinedTextField(")
+        funBuilder.addStatement("        SimploidOutlinedTextField(")
         funBuilder.addStatement("            value = email,")
         funBuilder.addStatement("            onValueChange = { email = it },")
         funBuilder.addStatement("            label = { Text(stringResource(R.string.common_email)) },")
@@ -1425,14 +1425,14 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
-        funBuilder.addStatement("        OutlinedTextField(")
+        funBuilder.addStatement("        SimploidOutlinedTextField(")
         funBuilder.addStatement("            value = password,")
         funBuilder.addStatement("            onValueChange = { password = it },")
         funBuilder.addStatement("            label = { Text(stringResource(R.string.common_password)) },")
         funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_password)) },")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
-        funBuilder.addStatement("        OutlinedTextField(")
+        funBuilder.addStatement("        SimploidOutlinedTextField(")
         funBuilder.addStatement("            value = confirmPassword,")
         funBuilder.addStatement("            onValueChange = { confirmPassword = it },")
         funBuilder.addStatement("            label = { Text(stringResource(R.string.common_confirm_password)) },")

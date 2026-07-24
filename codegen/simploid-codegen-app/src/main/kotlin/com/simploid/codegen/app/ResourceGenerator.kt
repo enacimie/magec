@@ -122,12 +122,12 @@ class ResourceGenerator : BaseGenerator() {
                     appendLine("    <string name=\"screen_${snake(screenName)}_title\">${esc(humanize(screenName))}</string>")
                 }
 
-                screen.empty?.let { empty ->
-                    appendLine("    <string name=\"screen_${snake(screenName)}_empty_title\">${esc(empty.title)}</string>")
-                    empty.message?.let { msg ->
+                if (screen.empty != null) {
+                    appendLine("    <string name=\"screen_${snake(screenName)}_empty_title\">${esc(screen.empty!!.title)}</string>")
+                    screen.empty!!.message?.let { msg ->
                         appendLine("    <string name=\"screen_${snake(screenName)}_empty_message\">${esc(msg)}</string>")
                     }
-                } ?: run {
+                } else {
                     appendLine("    <string name=\"screen_${snake(screenName)}_empty_title\">No items found</string>")
                 }
 

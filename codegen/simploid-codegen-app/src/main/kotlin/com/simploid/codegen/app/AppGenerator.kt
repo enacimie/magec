@@ -361,6 +361,9 @@ class AppGenerator : BaseGenerator() {
         val onSecondary = contrastTextColor(secondary)
         val onSurface = contrastTextColor(surface)
 
+        val adjustedPrimary = ensureContrastAAA(primary, onPrimary)
+        val adjustedSecondary = ensureContrastAAA(secondary, onSecondary)
+
         val fileBuilder = FileSpec.builder(pkg, "Theme")
             .addFileComment(CodegenUtils.fileHeader())
             .addImport("androidx.compose.material3", "lightColorScheme", "darkColorScheme", "MaterialTheme")
@@ -369,7 +372,7 @@ class AppGenerator : BaseGenerator() {
 
         fileBuilder.addProperty(
             PropertySpec.builder("PrimaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${primary.removePrefix("#")}FF)")
+                .initializer("Color(0x${adjustedPrimary.removePrefix("#")}FF)")
                 .build()
         )
         fileBuilder.addProperty(
@@ -379,7 +382,7 @@ class AppGenerator : BaseGenerator() {
         )
         fileBuilder.addProperty(
             PropertySpec.builder("SecondaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${secondary.removePrefix("#")}FF)")
+                .initializer("Color(0x${adjustedSecondary.removePrefix("#")}FF)")
                 .build()
         )
         fileBuilder.addProperty(
@@ -395,6 +398,11 @@ class AppGenerator : BaseGenerator() {
         fileBuilder.addProperty(
             PropertySpec.builder("OnSurfaceColor", ClassName("androidx.compose.ui.graphics", "Color"))
                 .initializer("Color(0x${onSurface.removePrefix("#")}FF)")
+                .build()
+        )
+        fileBuilder.addProperty(
+            PropertySpec.builder("OnSurfaceVariantColor", ClassName("androidx.compose.ui.graphics", "Color"))
+                .initializer("Color(0xFF49454F)")
                 .build()
         )
         fileBuilder.addProperty(
@@ -434,6 +442,7 @@ class AppGenerator : BaseGenerator() {
             .addStatement("        onSecondary = OnSecondaryColor,")
             .addStatement("        surface = Color(0xFF1C1B1F),")
             .addStatement("        onSurface = Color(0xFFE6E1E5),")
+            .addStatement("        onSurfaceVariant = Color(0xFFCAC4D0),")
             .addStatement("        error = ErrorColor,")
             .addStatement("        onError = OnErrorColor,")
             .addStatement("    )")
@@ -445,6 +454,7 @@ class AppGenerator : BaseGenerator() {
             .addStatement("        onSecondary = OnSecondaryColor,")
             .addStatement("        surface = SurfaceColor,")
             .addStatement("        onSurface = OnSurfaceColor,")
+            .addStatement("        onSurfaceVariant = OnSurfaceVariantColor,")
             .addStatement("        error = ErrorColor,")
             .addStatement("        onError = OnErrorColor,")
             .addStatement("    )")
@@ -469,6 +479,48 @@ class AppGenerator : BaseGenerator() {
         val b = clean.substring(4, 6).toInt(16) / 255.0
         val luminance = 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
         return if (luminance > 0.179) "#000000" else "#FFFFFF"
+    }
+
+    private fun contrastRatio(hex1: String, hex2: String): Double {
+        val l1 = relativeLuminance(hex1)
+        val l2 = relativeLuminance(hex2)
+        val lighter = maxOf(l1, l2)
+        val darker = minOf(l1, l2)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private fun relativeLuminance(hex: String): Double {
+        val clean = hex.removePrefix("#")
+        if (clean.length != 6) return 0.0
+        val r = clean.substring(0, 2).toInt(16) / 255.0
+        val g = clean.substring(2, 4).toInt(16) / 255.0
+        val b = clean.substring(4, 6).toInt(16) / 255.0
+        return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
+    }
+
+    private fun ensureContrastAAA(bgHex: String, fgHex: String, targetRatio: Double = 7.0): String {
+        if (contrastRatio(bgHex, fgHex) >= targetRatio) return bgHex
+        val clean = bgHex.removePrefix("#")
+        if (clean.length != 6) return bgHex
+        var r = clean.substring(0, 2).toInt(16)
+        var g = clean.substring(2, 4).toInt(16)
+        var b = clean.substring(4, 6).toInt(16)
+        val fgLum = relativeLuminance(fgHex)
+        val darken = fgLum > 0.5
+        for (i in 1..100) {
+            if (darken) {
+                r = (r * 0.97).toInt().coerceAtLeast(0)
+                g = (g * 0.97).toInt().coerceAtLeast(0)
+                b = (b * 0.97).toInt().coerceAtLeast(0)
+            } else {
+                r = (r + (255 - r) * 0.03).toInt().coerceAtMost(255)
+                g = (g + (255 - g) * 0.03).toInt().coerceAtMost(255)
+                b = (b + (255 - b) * 0.03).toInt().coerceAtMost(255)
+            }
+            val candidate = "#%02X%02X%02X".format(r, g, b)
+            if (contrastRatio(candidate, fgHex) >= targetRatio) return candidate
+        }
+        return if (darken) "#000000" else "#FFFFFF"
     }
 
     private fun linearize(c: Double): Double {
