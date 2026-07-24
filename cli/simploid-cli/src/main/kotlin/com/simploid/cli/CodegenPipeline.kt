@@ -4,6 +4,7 @@ import com.simploid.cli.sdk.SdkManager
 import com.simploid.codegen.app.AppGenerator
 import com.simploid.codegen.app.ResourceGenerator
 import com.simploid.codegen.app.RulesGenerator
+import com.simploid.codegen.app.TranslationManifestGenerator
 import com.simploid.codegen.entity.EntityGenerator
 import com.simploid.codegen.gradle.GradleGenerator
 import com.simploid.codegen.screen.ScreenGenerator
@@ -67,6 +68,7 @@ class CodegenPipeline(
         generatedFiles.addAll(AppGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
         generatedFiles.addAll(RulesGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
         generatedFiles.addAll(ResourceGenerator().generate(spec, outputDir))
+        generatedFiles.addAll(TranslationManifestGenerator().generate(spec, outputDir))
 
         generateManifest(spec)
         copyAssets()

@@ -13,6 +13,7 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeSpec
@@ -28,6 +29,7 @@ class AppGenerator : BaseGenerator() {
         generated.addAll(generateNavGraph(spec, outputDir))
         generated.addAll(generateDiModules(spec, outputDir))
         generated.addAll(generateTheme(spec, outputDir))
+        generated.addAll(generateScriptTypography(spec, outputDir))
         return generated
     }
 
@@ -353,10 +355,17 @@ class AppGenerator : BaseGenerator() {
 
         val primary = theme?.primary ?: "#2563EB"
         val secondary = theme?.secondary ?: "#7C3AED"
+        val surface = theme?.surface ?: "#FFFFFF"
+
+        val onPrimary = contrastTextColor(primary)
+        val onSecondary = contrastTextColor(secondary)
+        val onSurface = contrastTextColor(surface)
 
         val fileBuilder = FileSpec.builder(pkg, "Theme")
             .addFileComment(CodegenUtils.fileHeader())
-            .addImport("androidx.compose.material3", "lightColorScheme", "MaterialTheme")
+            .addImport("androidx.compose.material3", "lightColorScheme", "darkColorScheme", "MaterialTheme")
+            .addImport("androidx.compose.foundation", "isSystemInDarkTheme")
+            .addImport("androidx.compose.runtime", "remember")
 
         fileBuilder.addProperty(
             PropertySpec.builder("PrimaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
@@ -364,21 +373,82 @@ class AppGenerator : BaseGenerator() {
                 .build()
         )
         fileBuilder.addProperty(
+            PropertySpec.builder("OnPrimaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
+                .initializer("Color(0x${onPrimary.removePrefix("#")}FF)")
+                .build()
+        )
+        fileBuilder.addProperty(
             PropertySpec.builder("SecondaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
                 .initializer("Color(0x${secondary.removePrefix("#")}FF)")
+                .build()
+        )
+        fileBuilder.addProperty(
+            PropertySpec.builder("OnSecondaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
+                .initializer("Color(0x${onSecondary.removePrefix("#")}FF)")
+                .build()
+        )
+        fileBuilder.addProperty(
+            PropertySpec.builder("SurfaceColor", ClassName("androidx.compose.ui.graphics", "Color"))
+                .initializer("Color(0x${surface.removePrefix("#")}FF)")
+                .build()
+        )
+        fileBuilder.addProperty(
+            PropertySpec.builder("OnSurfaceColor", ClassName("androidx.compose.ui.graphics", "Color"))
+                .initializer("Color(0x${onSurface.removePrefix("#")}FF)")
+                .build()
+        )
+        fileBuilder.addProperty(
+            PropertySpec.builder("ErrorColor", ClassName("androidx.compose.ui.graphics", "Color"))
+                .initializer("Color(0xFFB3261E)")
+                .build()
+        )
+        fileBuilder.addProperty(
+            PropertySpec.builder("OnErrorColor", ClassName("androidx.compose.ui.graphics", "Color"))
+                .initializer("Color(0xFFFFFFFF)")
                 .build()
         )
 
         val composableLambda = ClassName("kotlin", "Function0").parameterizedBy(UNIT)
             .copy(annotations = listOf(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()))
 
+        val darkMode = theme?.darkMode
+        val useDarkTheme = when (darkMode) {
+            com.simploid.dsl.model.DarkMode.ALWAYS -> "true"
+            com.simploid.dsl.model.DarkMode.NEVER -> "false"
+            else -> "isSystemInDarkTheme()"
+        }
+
         val themeFun = FunSpec.builder("SimploidTheme")
             .addAnnotation(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build())
+            .addParameter(
+                ParameterSpec.builder("darkTheme", ClassName("kotlin", "Boolean"))
+                    .defaultValue(useDarkTheme)
+                    .build()
+            )
             .addParameter("content", composableLambda)
-            .addStatement("val colorScheme = lightColorScheme(")
-            .addStatement("    primary = PrimaryColor,")
-            .addStatement("    secondary = SecondaryColor,")
-            .addStatement(")")
+            .addStatement("val colorScheme = if (darkTheme) {")
+            .addStatement("    darkColorScheme(")
+            .addStatement("        primary = PrimaryColor,")
+            .addStatement("        onPrimary = OnPrimaryColor,")
+            .addStatement("        secondary = SecondaryColor,")
+            .addStatement("        onSecondary = OnSecondaryColor,")
+            .addStatement("        surface = Color(0xFF1C1B1F),")
+            .addStatement("        onSurface = Color(0xFFE6E1E5),")
+            .addStatement("        error = ErrorColor,")
+            .addStatement("        onError = OnErrorColor,")
+            .addStatement("    )")
+            .addStatement("} else {")
+            .addStatement("    lightColorScheme(")
+            .addStatement("        primary = PrimaryColor,")
+            .addStatement("        onPrimary = OnPrimaryColor,")
+            .addStatement("        secondary = SecondaryColor,")
+            .addStatement("        onSecondary = OnSecondaryColor,")
+            .addStatement("        surface = SurfaceColor,")
+            .addStatement("        onSurface = OnSurfaceColor,")
+            .addStatement("        error = ErrorColor,")
+            .addStatement("        onError = OnErrorColor,")
+            .addStatement("    )")
+            .addStatement("}")
             .addStatement("MaterialTheme(")
             .addStatement("    colorScheme = colorScheme,")
             .addStatement("    content = content,")
@@ -389,5 +459,92 @@ class AppGenerator : BaseGenerator() {
         val file = fileBuilder.build()
         file.writeTo(outputDir)
         return listOf(outputPath(outputDir, pkg, "Theme.kt"))
+    }
+
+    private fun contrastTextColor(bgHex: String): String {
+        val clean = bgHex.removePrefix("#")
+        if (clean.length != 6) return "#000000"
+        val r = clean.substring(0, 2).toInt(16) / 255.0
+        val g = clean.substring(2, 4).toInt(16) / 255.0
+        val b = clean.substring(4, 6).toInt(16) / 255.0
+        val luminance = 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
+        return if (luminance > 0.179) "#000000" else "#FFFFFF"
+    }
+
+    private fun linearize(c: Double): Double {
+        return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+
+    private fun generateScriptTypography(spec: AppSpec, outputDir: Path): List<Path> {
+        val pkg = themePackage(spec)
+
+        val fileBuilder = FileSpec.builder(pkg, "ScriptTypography")
+            .addFileComment(CodegenUtils.fileHeader())
+            .addImport("androidx.compose.ui.text", "TextStyle")
+            .addImport("androidx.compose.ui.unit", "sp", "em")
+            .addImport("java.util", "Locale")
+
+        fileBuilder.addType(
+            TypeSpec.objectBuilder("ScriptMetrics")
+                .addProperty(
+                    PropertySpec.builder("lineHeightMultiplier", ClassName("kotlin", "Float"))
+                        .initializer("1.0f")
+                        .build()
+                )
+                .addProperty(
+                    PropertySpec.builder("letterSpacingEm", ClassName("kotlin", "Float"))
+                        .initializer("0.0f")
+                        .build()
+                )
+                .build()
+        )
+
+        val resolveFun = FunSpec.builder("resolveForLocale")
+            .addParameter("locale", ClassName("java.util", "Locale"))
+            .returns(ClassName(pkg, "ScriptMetrics"))
+            .addStatement("val script = locale.script.lowercase()")
+            .addStatement("val language = locale.language.lowercase()")
+            .addStatement("return when {")
+            .addStatement("    script == \"arab\" || language == \"ar\" || language == \"fa\" || language == \"ur\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.8f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"deva\" || language == \"hi\" || language == \"mr\" || language == \"ne\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.7f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"thai\" || language == \"th\" || language == \"lo\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.8f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"hebr\" || language == \"he\" || language == \"yi\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.7f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"hans\" || script == \"hant\" || language == \"zh\" || language == \"ja\" || language == \"ko\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.6f, letterSpacingEm = 0.05f)")
+            .addStatement("    script == \"beng\" || language == \"bn\" || language == \"as\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.7f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"taml\" || language == \"ta\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.7f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"telu\" || language == \"te\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.7f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"mymr\" || language == \"my\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.9f, letterSpacingEm = 0.0f)")
+            .addStatement("    script == \"khmr\" || language == \"km\" ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.9f, letterSpacingEm = 0.0f)")
+            .addStatement("    else ->")
+            .addStatement("        ScriptMetrics(lineHeightMultiplier = 1.5f, letterSpacingEm = 0.0f)")
+            .addStatement("}")
+            .build()
+        fileBuilder.addFunction(resolveFun)
+
+        val adaptFun = FunSpec.builder("adaptTextStyle")
+            .addParameter("base", ClassName("androidx.compose.ui.text", "TextStyle"))
+            .addParameter("locale", ClassName("java.util", "Locale"))
+            .returns(ClassName("androidx.compose.ui.text", "TextStyle"))
+            .addStatement("val metrics = resolveForLocale(locale)")
+            .addStatement("return base.copy(")
+            .addStatement("    lineHeight = base.fontSize * metrics.lineHeightMultiplier,")
+            .addStatement("    letterSpacing = metrics.letterSpacingEm.sp,")
+            .addStatement(")")
+            .build()
+        fileBuilder.addFunction(adaptFun)
+
+        val file = fileBuilder.build()
+        file.writeTo(outputDir)
+        return listOf(outputPath(outputDir, pkg, "ScriptTypography.kt"))
     }
 }

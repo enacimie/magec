@@ -7,6 +7,8 @@ import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 class SimploidCli : CliktCommand(name = "simploid") {
@@ -740,6 +742,144 @@ class PluginAuditCommand : CliktCommand(name = "audit") {
     }
 }
 
+class TranslateCommand : CliktCommand(name = "translate") {
+    val locale by argument(help = "Target locale (e.g. es, fr, de, ar, hi)")
+    val validate by option("--validate", help = "Only validate manifest completeness").flag()
+
+    override fun run() {
+        val appYaml = File("app.yaml")
+        if (!appYaml.exists()) {
+            echo("app.yaml not found.", err = true)
+            return
+        }
+
+        val manifestFile = File(".android-generated/app/src/main/res/translations/manifest.json")
+        if (!manifestFile.exists()) {
+            echo("Translation manifest not found. Run 'simploid build' first to generate it.", err = true)
+            return
+        }
+
+        val manifest = kotlinx.serialization.json.Json.parseToJsonElement(manifestFile.readText())
+            .jsonObject
+        val translations = manifest["translations"]?.jsonObject
+        if (translations == null) {
+            echo("Invalid manifest: no translations section.", err = true)
+            return
+        }
+
+        val keyCount = translations.size
+        echo("Translation manifest: $keyCount keys")
+
+        if (validate) {
+            validateManifest(translations)
+            return
+        }
+
+        val targetFile = File(".android-generated/app/src/main/res/translations/$locale.json")
+        if (targetFile.exists()) {
+            val existing = kotlinx.serialization.json.Json.parseToJsonElement(targetFile.readText()).jsonObject
+            val existingTranslations = existing["translations"]?.jsonObject
+            val existingCount = existingTranslations?.size ?: 0
+            echo("Existing $locale translation: $existingCount/$keyCount keys")
+            val missing = keyCount - existingCount
+            if (missing == 0) {
+                echo("  ✓ Translation complete for locale '$locale'")
+            } else {
+                echo("  ! $missing keys missing for locale '$locale'")
+            }
+            return
+        }
+
+        echo("Generating translation scaffold for locale '$locale'...")
+        val scaffold = buildTranslationScaffold(locale, translations)
+        targetFile.parentFile.mkdirs()
+        targetFile.writeText(scaffold)
+        echo("  Created: ${targetFile.path}")
+        echo("  Keys: $keyCount")
+        echo("")
+        echo("Next steps:")
+        echo("  1. Translate values in ${targetFile.path}")
+        echo("  2. Or use AI: simploid translate $locale --mt")
+        echo("  3. Copy to values-$locale/strings.xml for Android resource fallback")
+    }
+
+    private fun validateManifest(translations: kotlinx.serialization.json.JsonObject) {
+        var issues = 0
+        for ((key, value) in translations) {
+            val obj = value.jsonObject
+            val ctx = obj["context"]?.jsonPrimitive?.content
+            val tone = obj["tone"]?.jsonPrimitive?.content
+            val audience = obj["audience"]?.jsonPrimitive?.content
+            val provenance = obj["provenance"]?.jsonPrimitive?.content
+
+            if (ctx == null) { echo("  ! $key: missing context"); issues++ }
+            if (tone == null) { echo("  ! $key: missing tone"); issues++ }
+            if (audience == null) { echo("  ! $key: missing audience"); issues++ }
+            if (provenance == null) { echo("  ! $key: missing provenance"); issues++ }
+
+            val isPlural = obj["plural"]?.jsonPrimitive?.content == "true"
+            if (isPlural) {
+                val variants = obj["variants"]?.jsonObject
+                val required = listOf("zero", "one", "two", "few", "many", "other")
+                for (cat in required) {
+                    if (variants?.get(cat) == null) {
+                        echo("  ! $key: missing plural category '$cat'")
+                        issues++
+                    }
+                }
+            }
+        }
+
+        if (issues == 0) {
+            echo("  ✓ Manifest valid: ${translations.size} keys, all with context/tone/audience/provenance")
+        } else {
+            echo("  ! $issues issues found")
+        }
+    }
+
+    private fun buildTranslationScaffold(locale: String, translations: kotlinx.serialization.json.JsonObject): String {
+        val sb = StringBuilder()
+        sb.appendLine("{")
+        sb.appendLine("  \"version\": \"1.0.0\",")
+        sb.appendLine("  \"locale\": \"$locale\",")
+        sb.appendLine("  \"fallback\": \"en\",")
+        sb.appendLine("  \"metadata\": {")
+        sb.appendLine("    \"provenance\": \"pending\",")
+        sb.appendLine("    \"translator\": \"\",")
+        sb.appendLine("    \"revised\": \"\"")
+        sb.appendLine("  },")
+        sb.appendLine("  \"translations\": {")
+
+        val entries = translations.entries.toList()
+        for ((i, entry) in entries.withIndex()) {
+            val key = entry.key
+            val obj = entry.value.jsonObject
+            val isPlural = obj["plural"]?.jsonPrimitive?.content == "true"
+            val comma = if (i < entries.size - 1) "," else ""
+
+            if (isPlural) {
+                val variants = obj["variants"]?.jsonObject
+                sb.appendLine("    \"$key\": {")
+                if (variants != null) {
+                    val cats = variants.entries.toList()
+                    for ((j, cat) in cats.withIndex()) {
+                        val catComma = if (j < cats.size - 1) "," else ""
+                        sb.appendLine("      \"${cat.key}\": \"TODO: ${cat.value.jsonPrimitive.content}\"$catComma")
+                    }
+                }
+                sb.appendLine("    }$comma")
+            } else {
+                val value = obj["value"]?.jsonPrimitive?.content ?: ""
+                sb.appendLine("    \"$key\": \"TODO: $value\"$comma")
+            }
+        }
+
+        sb.appendLine("  }")
+        sb.appendLine("}")
+        return sb.toString()
+    }
+}
+
 fun main(args: Array<String>) {
     SimploidCli()
         .subcommands(
@@ -753,6 +893,7 @@ fun main(args: Array<String>) {
             LogsCommand(),
             DashboardCommand(),
             CleanCommand(),
+            TranslateCommand(),
             PluginCommand().subcommands(
                 PluginCreateCommand(),
                 PluginPublishCommand(),

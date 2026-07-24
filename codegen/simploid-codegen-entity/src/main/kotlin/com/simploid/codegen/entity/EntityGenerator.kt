@@ -5,6 +5,7 @@ import com.simploid.codegen.core.CodegenUtils
 import com.simploid.codegen.core.CodegenUtils.addEntityImports
 import com.simploid.codegen.core.CodegenUtils.kotlinTypeForField
 import com.simploid.codegen.core.CodegenUtils.isNullable
+import com.simploid.codegen.core.SelHelper
 import com.simploid.dsl.model.AppSpec
 import com.simploid.dsl.model.FieldType
 import com.squareup.kotlinpoet.AnnotationSpec
@@ -176,6 +177,22 @@ class EntityGenerator : BaseGenerator() {
         classBuilder.addProperty(PropertySpec.builder("updatedAt", ClassName("java.time", "Instant")).initializer("updatedAt").build())
 
         classBuilder.primaryConstructor(ctorBuilder.build())
+
+        val currencyFields = entity.fields.filter { it.value.type == FieldType.CURRENCY }.keys
+        for ((fieldName, field) in entity.fields) {
+            val computed = field.computed ?: continue
+            val kotlinType = kotlinTypeForField(field.type)
+            val transpiled = SelHelper.transpile(computed, entityName = name, currencyFields = currencyFields, itemVar = "")
+            if (transpiled != null) {
+                val expr = transpiled.replace("it.", "")
+                classBuilder.addProperty(
+                    PropertySpec.builder(fieldName, ClassName("kotlin", "String"))
+                        .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "Ignore")).build())
+                        .getter(FunSpec.getterBuilder().addStatement("return $expr").build())
+                        .build()
+                )
+            }
+        }
 
         val file = CodegenUtils.buildFileSpec(pkg, className) {
             addEntityImports()

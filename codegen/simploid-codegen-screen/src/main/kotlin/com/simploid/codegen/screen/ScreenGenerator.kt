@@ -4,6 +4,7 @@ import com.simploid.codegen.core.BaseGenerator
 import com.simploid.codegen.core.CodegenUtils
 import com.simploid.codegen.core.CodegenUtils.addComposeImports
 import com.simploid.codegen.core.CodegenUtils.addViewModelImports
+import com.simploid.codegen.core.SelHelper
 import com.simploid.dsl.model.Action
 import com.simploid.dsl.model.ActionType
 import com.simploid.dsl.model.AppSpec
@@ -651,17 +652,21 @@ class ScreenGenerator : BaseGenerator() {
     private fun generateListScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
         val items = screen.items
+        val screenKey = snake(screen.label ?: "list")
 
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
-        funBuilder.addStatement("        TopAppBar(title = { Text(%S) })", screen.label ?: "List")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
         funBuilder.addStatement("    },")
 
         val navigateAction = screen.actions.firstOrNull { it.type == ActionType.NAVIGATE }
         if (navigateAction != null) {
             funBuilder.addStatement("    floatingActionButton = {")
-            funBuilder.addStatement("        FloatingActionButton(onClick = { onNavigate(%S) }) {", navigateAction.route ?: "")
-            funBuilder.addStatement("            Icon(Icons.Default.Add, contentDescription = %S)", navigateAction.label ?: "Add")
+            funBuilder.addStatement("        FloatingActionButton(")
+            funBuilder.addStatement("            onClick = { onNavigate(%S) },", navigateAction.route ?: "")
+            funBuilder.addStatement("            modifier = Modifier.semantics { contentDescription = stringResource(R.string.a11y_add_item) },")
+            funBuilder.addStatement("        ) {")
+            funBuilder.addStatement("            Icon(Icons.Default.Add, contentDescription = null)")
             funBuilder.addStatement("        }")
             funBuilder.addStatement("    },")
         }
@@ -673,8 +678,8 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("        OutlinedTextField(")
             funBuilder.addStatement("            value = state.searchQuery,")
             funBuilder.addStatement("            onValueChange = { viewModel.onSearchQueryChanged(it) },")
-            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),")
-            funBuilder.addStatement("            placeholder = { Text(%S) },", "Search...")
+            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = stringResource(R.string.a11y_search_field) },")
+            funBuilder.addStatement("            placeholder = { Text(stringResource(R.string.common_search)) },")
             funBuilder.addStatement("            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },")
             funBuilder.addStatement("            singleLine = true,")
             funBuilder.addStatement("        )")
@@ -692,7 +697,8 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("            FilterChip(")
                     funBuilder.addStatement("                selected = state.activeFilters[%S] != null,", filter.field)
                     funBuilder.addStatement("                onClick = { viewModel.onFilterChanged(%S, state.activeFilters[%S] ?: %S) },", filter.field, filter.field, values.first())
-                    funBuilder.addStatement("                label = { Text(%S) },", filter.field.replaceFirstChar { it.uppercase() })
+                    funBuilder.addStatement("                label = { Text(stringResource(R.string.entity_${snake(screen.entity ?: "item")}_field_${snake(filter.field)}_label)) },")
+                    funBuilder.addStatement("                modifier = Modifier.semantics { stateDescription = if (state.activeFilters[%S] != null) \"selected\" else \"not selected\" },", filter.field)
                     funBuilder.addStatement("            )")
                 }
             }
@@ -701,11 +707,14 @@ class ScreenGenerator : BaseGenerator() {
 
         if (screen.summary.isNotEmpty()) {
             funBuilder.addStatement("        Row(")
-            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(16.dp),")
+            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },")
             funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceEvenly,")
             funBuilder.addStatement("        ) {")
             for ((summaryName, summaryConfig) in screen.summary) {
-                funBuilder.addStatement("            Column(horizontalAlignment = Alignment.CenterHorizontally) {")
+                funBuilder.addStatement("            Column(")
+                funBuilder.addStatement("                horizontalAlignment = Alignment.CenterHorizontally,")
+                funBuilder.addStatement("                modifier = Modifier.semantics { contentDescription = stringResource(R.string.a11y_stat_value, %S, state.$summaryName.toString()) },", summaryConfig.label ?: summaryName)
+                funBuilder.addStatement("            ) {")
                 funBuilder.addStatement("                Text(")
                 funBuilder.addStatement("                    text = state.$summaryName.toString(),")
                 funBuilder.addStatement("                    style = MaterialTheme.typography.headlineSmall,")
@@ -722,19 +731,24 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        when (val items = state.items) {")
         funBuilder.addStatement("            is AsyncValue.Loading -> LoadingScreen()")
         funBuilder.addStatement("            is AsyncValue.Error -> ErrorScreen(")
-        funBuilder.addStatement("                message = items.throwable.message ?: %S,", "Error loading data")
+        funBuilder.addStatement("                message = items.throwable.message ?: stringResource(R.string.common_error),")
         funBuilder.addStatement("                onRetry = { viewModel.loadData() },")
         funBuilder.addStatement("            )")
         funBuilder.addStatement("            is AsyncValue.Empty -> EmptyScreen(")
         funBuilder.addStatement("                icon = { Icon(Icons.Default.Inbox, contentDescription = null, modifier = Modifier.size(64.dp)) },")
         val empty = screen.empty
-        funBuilder.addStatement("                title = %S,", empty?.title ?: "No items")
-        val emptyMessage = empty?.message
-        if (emptyMessage != null) {
-            funBuilder.addStatement("                message = %S,", emptyMessage)
+        funBuilder.addStatement("                title = stringResource(R.string.screen_${screenKey}_empty_title),")
+        if (empty?.message != null) {
+            funBuilder.addStatement("                message = stringResource(R.string.screen_${screenKey}_empty_message),")
         }
         funBuilder.addStatement("            )")
         funBuilder.addStatement("            is AsyncValue.Success -> {")
+        funBuilder.addStatement("                Text(")
+        funBuilder.addStatement("                    text = stringResource(R.string.a11y_results_count, items.data.size),")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(horizontal = 16.dp),")
+        funBuilder.addStatement("                    style = MaterialTheme.typography.bodySmall,")
+        funBuilder.addStatement("                    color = MaterialTheme.colorScheme.onSurfaceVariant,")
+        funBuilder.addStatement("                )")
         funBuilder.addStatement("                LazyColumn(")
         funBuilder.addStatement("                    modifier = Modifier.fillMaxSize(),")
         funBuilder.addStatement("                    contentPadding = PaddingValues(16.dp),")
@@ -763,13 +777,15 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("                            leadingContent = {")
             funBuilder.addStatement("                                AsyncImage(")
             funBuilder.addStatement("                                    model = item.${items.image},")
-            funBuilder.addStatement("                                    contentDescription = null,")
+            funBuilder.addStatement("                                    contentDescription = stringResource(R.string.a11y_image, $titleExpr),")
             funBuilder.addStatement("                                    modifier = Modifier.size(48.dp).clip(CircleShape),")
             funBuilder.addStatement("                                    contentScale = ContentScale.Crop,")
             funBuilder.addStatement("                                )")
             funBuilder.addStatement("                            },")
         }
-        funBuilder.addStatement("                            modifier = Modifier.clickable { onNavigate(%S + \"/\" + item.id) },", screen.entity?.lowercase() ?: "item")
+        funBuilder.addStatement("                            modifier = Modifier")
+        funBuilder.addStatement("                                .clickable { onNavigate(%S + \"/\" + item.id) }", screen.entity?.lowercase() ?: "item")
+        funBuilder.addStatement("                                .semantics { mergeDescendants = true; contentDescription = $titleExpr },")
         funBuilder.addStatement("                        )")
 
         funBuilder.addStatement("                    }")
@@ -782,15 +798,19 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun generateFormScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
+        val screenKey = snake(screen.label ?: "form")
 
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(%S) },", screen.label ?: "Form")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
         funBuilder.addStatement("            navigationIcon = {")
-        funBuilder.addStatement("                IconButton(onClick = { onNavigate(%S) }) {", "back")
-        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = %S)", "Back")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = stringResource(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
         funBuilder.addStatement("                }")
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
@@ -812,20 +832,20 @@ class ScreenGenerator : BaseGenerator() {
         }
 
         for ((fieldName, field) in formFields) {
-            generateFormField(funBuilder, fieldName, field, entity)
+            generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
         }
 
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
 
         funBuilder.addStatement("        Button(")
         funBuilder.addStatement("            onClick = { viewModel.save() },")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
         funBuilder.addStatement("            enabled = !state.isSaving,")
         funBuilder.addStatement("        ) {")
         funBuilder.addStatement("            if (state.isSaving) {")
-        funBuilder.addStatement("                CircularProgressIndicator(modifier = Modifier.size(20.dp))")
+        funBuilder.addStatement("                CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = stringResource(R.string.a11y_saving) })")
         funBuilder.addStatement("            } else {")
-        funBuilder.addStatement("                Text(%S)", "Save")
+        funBuilder.addStatement("                Text(stringResource(R.string.common_save))")
         funBuilder.addStatement("            }")
         funBuilder.addStatement("        }")
 
@@ -833,10 +853,10 @@ class ScreenGenerator : BaseGenerator() {
         if (deleteAction != null) {
             funBuilder.addStatement("        OutlinedButton(")
             funBuilder.addStatement("            onClick = { viewModel.delete() },")
-            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
             funBuilder.addStatement("            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),")
             funBuilder.addStatement("        ) {")
-            funBuilder.addStatement("            Text(%S)", deleteAction.label ?: "Delete")
+            funBuilder.addStatement("            Text(stringResource(R.string.common_delete))")
             funBuilder.addStatement("        }")
         }
 
@@ -844,17 +864,18 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("}")
     }
 
-    private fun generateFormField(funBuilder: FunSpec.Builder, fieldName: String, field: Field, entity: Entity?) {
+    private fun generateFormField(funBuilder: FunSpec.Builder, fieldName: String, field: Field, entity: Entity?, entityName: String) {
         val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
         val updateMethod = "viewModel.update${fieldName.replaceFirstChar { it.uppercase() }}"
+        val labelRes = "stringResource(R.string.entity_${snake(entityName)}_field_${snake(fieldName)}_label)"
 
         when (field.type) {
             FieldType.TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL -> {
                 funBuilder.addStatement("        OutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName ?: \"\",")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("            singleLine = true,")
                 if (field.type == FieldType.EMAIL) {
                     funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),")
@@ -868,8 +889,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        OutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName ?: \"\",")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("            maxLines = 5,")
                 funBuilder.addStatement("        )")
             }
@@ -877,8 +898,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        OutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName.toString(),")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it.toIntOrNull() ?: 0) },")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),")
                 funBuilder.addStatement("            singleLine = true,")
                 funBuilder.addStatement("        )")
@@ -887,8 +908,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        OutlinedTextField(")
                 funBuilder.addStatement("            value = CurrencyFormatter.formatPlain(form.entity.$fieldName),")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(CurrencyFormatter.parse(it)) },")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),")
                 funBuilder.addStatement("            singleLine = true,")
                 funBuilder.addStatement("        )")
@@ -897,22 +918,25 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        OutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName.toString(),")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it.toDoubleOrNull() ?: 0.0) },")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),")
                 funBuilder.addStatement("            singleLine = true,")
                 funBuilder.addStatement("        )")
             }
             FieldType.BOOLEAN -> {
                 funBuilder.addStatement("        Row(")
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                 funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceBetween,")
                 funBuilder.addStatement("            verticalAlignment = Alignment.CenterVertically,")
                 funBuilder.addStatement("        ) {")
-                funBuilder.addStatement("            Text(%S)", label)
+                funBuilder.addStatement("            Text($labelRes)")
                 funBuilder.addStatement("            Switch(")
                 funBuilder.addStatement("                checked = form.entity.$fieldName,")
                 funBuilder.addStatement("                onCheckedChange = { $updateMethod(it) },")
+                funBuilder.addStatement("                modifier = Modifier.semantics {")
+                funBuilder.addStatement("                    stateDescription = if (form.entity.$fieldName) stringResource(R.string.a11y_switch_on, %S) else stringResource(R.string.a11y_switch_off, %S)", label, label)
+                funBuilder.addStatement("                },")
                 funBuilder.addStatement("            )")
                 funBuilder.addStatement("        }")
             }
@@ -927,9 +951,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                value = form.entity.$fieldName ?: \"\",")
                 funBuilder.addStatement("                onValueChange = {},")
                 funBuilder.addStatement("                readOnly = true,")
-                funBuilder.addStatement("                label = { Text(%S) },", label)
+                funBuilder.addStatement("                label = { Text($labelRes) },")
                 funBuilder.addStatement("                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = ${fieldName}Expanded) },")
-                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor(),")
+                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor().semantics { contentDescription = stringResource(R.string.a11y_dropdown, %S) },", label)
                 funBuilder.addStatement("            )")
                 funBuilder.addStatement("            ExposedDropdownMenu(")
                 funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
@@ -937,7 +961,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            ) {")
                 for (value in values) {
                     funBuilder.addStatement("                DropdownMenuItem(")
-                    funBuilder.addStatement("                    text = { Text(%S) },", value)
+                    funBuilder.addStatement("                    text = { Text(stringResource(R.string.entity_${snake(entityName)}_field_${snake(fieldName)}_${snake(value)})) },")
                     funBuilder.addStatement("                    onClick = {")
                     funBuilder.addStatement("                        $updateMethod(%S)", value)
                     funBuilder.addStatement("                        ${fieldName}Expanded = false")
@@ -952,9 +976,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
                 funBuilder.addStatement("            onValueChange = {},")
                 funBuilder.addStatement("            readOnly = true,")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
+                funBuilder.addStatement("            label = { Text($labelRes) },")
                 funBuilder.addStatement("            trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },")
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("        )")
             }
             FieldType.DATETIME -> {
@@ -962,14 +986,14 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
                 funBuilder.addStatement("            onValueChange = {},")
                 funBuilder.addStatement("            readOnly = true,")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
+                funBuilder.addStatement("            label = { Text($labelRes) },")
                 funBuilder.addStatement("            trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },")
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("        )")
             }
             FieldType.IMAGE -> {
                 funBuilder.addStatement("        Column {")
-                funBuilder.addStatement("            Text(%S, style = MaterialTheme.typography.bodyMedium)", label)
+                funBuilder.addStatement("            Text($labelRes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { heading() })")
                 funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
                 funBuilder.addStatement("            OutlinedCard(")
                 funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().height(200.dp),")
@@ -978,12 +1002,12 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                    if (form.entity.$fieldName != null) {")
                 funBuilder.addStatement("                        AsyncImage(")
                 funBuilder.addStatement("                            model = form.entity.$fieldName,")
-                funBuilder.addStatement("                            contentDescription = null,")
+                funBuilder.addStatement("                            contentDescription = stringResource(R.string.a11y_image, %S),", label)
                 funBuilder.addStatement("                            modifier = Modifier.fillMaxSize(),")
                 funBuilder.addStatement("                            contentScale = ContentScale.Crop,")
                 funBuilder.addStatement("                        )")
                 funBuilder.addStatement("                    } else {")
-                funBuilder.addStatement("                        Icon(Icons.Default.Add, contentDescription = %S)", "Add photo")
+                funBuilder.addStatement("                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.a11y_add_item))")
                 funBuilder.addStatement("                    }")
                 funBuilder.addStatement("                }")
                 funBuilder.addStatement("            }")
@@ -993,8 +1017,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        OutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
-                funBuilder.addStatement("            label = { Text(%S) },", label)
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                 funBuilder.addStatement("        )")
             }
         }
@@ -1002,14 +1026,18 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun generateDetailScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
+        val screenKey = snake(screen.label ?: "detail")
 
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(%S) },", screen.label ?: "Detail")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
         funBuilder.addStatement("            navigationIcon = {")
-        funBuilder.addStatement("                IconButton(onClick = { onNavigate(%S) }) {", "back")
-        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = %S)", "Back")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = stringResource(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
         funBuilder.addStatement("                }")
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
@@ -1017,10 +1045,10 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    when (val item = state.item) {")
         funBuilder.addStatement("        is AsyncValue.Loading -> LoadingScreen()")
-        funBuilder.addStatement("        is AsyncValue.Error -> ErrorScreen(message = item.throwable.message ?: %S)", "Error loading item")
+        funBuilder.addStatement("        is AsyncValue.Error -> ErrorScreen(message = item.throwable.message ?: stringResource(R.string.common_error))")
         funBuilder.addStatement("        is AsyncValue.Empty -> EmptyScreen(")
         funBuilder.addStatement("            icon = { Icon(Icons.Default.Inbox, contentDescription = null, modifier = Modifier.size(64.dp)) },")
-        funBuilder.addStatement("            title = %S,", "Item not found")
+        funBuilder.addStatement("            title = stringResource(R.string.screen_${screenKey}_empty_title),")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        is AsyncValue.Success -> {")
         funBuilder.addStatement("            Column(")
@@ -1036,23 +1064,24 @@ class ScreenGenerator : BaseGenerator() {
 
         for ((fieldName, field) in detailFields) {
             val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
+            val labelRes = "stringResource(R.string.entity_${snake(screen.entity ?: "item")}_field_${snake(fieldName)}_label)"
             when (field.type) {
                 FieldType.IMAGE -> {
                     funBuilder.addStatement("                AsyncImage(")
                     funBuilder.addStatement("                    model = item.data.$fieldName,")
-                    funBuilder.addStatement("                    contentDescription = %S,", label)
+                    funBuilder.addStatement("                    contentDescription = stringResource(R.string.a11y_image, %S),", label)
                     funBuilder.addStatement("                    modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)),")
                     funBuilder.addStatement("                    contentScale = ContentScale.Crop,")
                     funBuilder.addStatement("                )")
                 }
                 FieldType.CURRENCY -> {
-                    funBuilder.addStatement("                DetailRow(label = %S, value = CurrencyFormatter.format(item.data.$fieldName))", label)
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = CurrencyFormatter.format(item.data.$fieldName))")
                 }
                 FieldType.BOOLEAN -> {
-                    funBuilder.addStatement("                DetailRow(label = %S, value = if (item.data.$fieldName) %S else %S)", label, "Yes", "No")
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = if (item.data.$fieldName) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
                 }
                 else -> {
-                    funBuilder.addStatement("                DetailRow(label = %S, value = item.data.$fieldName?.toString() ?: \"—\")", label)
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
                 }
             }
         }
@@ -1064,25 +1093,45 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                ) {")
 
         for (action in screen.actions) {
+            val entityName = screen.entity
+            val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
+
+            val visibleIfExpr = action.visibleIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
+            if (visibleIfExpr != null) {
+                funBuilder.addStatement("                    if ($visibleIfExpr) {")
+            }
+
             when (action.type) {
                 ActionType.NAVIGATE -> {
+                    val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
                     funBuilder.addStatement("                    Button(")
                     funBuilder.addStatement("                        onClick = { onNavigate(%S + \"/\" + item.data.id) },", action.route ?: "")
-                    funBuilder.addStatement("                        modifier = Modifier.weight(1f),")
+                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    if (enabledIfExpr != null) {
+                        funBuilder.addStatement("                        enabled = $enabledIfExpr,")
+                    }
                     funBuilder.addStatement("                    ) {")
-                    funBuilder.addStatement("                        Text(%S)", action.label ?: "Edit")
+                    funBuilder.addStatement("                        Text(stringResource(R.string.common_edit))")
                     funBuilder.addStatement("                    }")
                 }
                 ActionType.DELETE -> {
+                    val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
                     funBuilder.addStatement("                    OutlinedButton(")
                     funBuilder.addStatement("                        onClick = { viewModel.delete() },")
-                    funBuilder.addStatement("                        modifier = Modifier.weight(1f),")
+                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    if (enabledIfExpr != null) {
+                        funBuilder.addStatement("                        enabled = $enabledIfExpr,")
+                    }
                     funBuilder.addStatement("                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),")
                     funBuilder.addStatement("                    ) {")
-                    funBuilder.addStatement("                        Text(%S)", action.label ?: "Delete")
+                    funBuilder.addStatement("                        Text(stringResource(R.string.common_delete))")
                     funBuilder.addStatement("                    }")
                 }
                 else -> {}
+            }
+
+            if (visibleIfExpr != null) {
+                funBuilder.addStatement("                    }")
             }
         }
 
@@ -1094,9 +1143,10 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateDashboardScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
+        val screenKey = snake(screen.label ?: "dashboard")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
-        funBuilder.addStatement("        TopAppBar(title = { Text(%S) })", screen.label ?: "Dashboard")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
         funBuilder.addStatement("    },")
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    if (state.isLoading) {")
@@ -1110,10 +1160,12 @@ class ScreenGenerator : BaseGenerator() {
 
         for (widget in screen.widgets) {
             val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
+            val widgetLabel = widget.label ?: "Stat"
+            val widgetKey = snake(widgetLabel)
             when (widget.type) {
                 WidgetType.STAT -> {
                     funBuilder.addStatement("        Card(")
-                    funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                    funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_stat_value, %S, state.$propName.toString()) },", widgetLabel)
                     funBuilder.addStatement("        ) {")
                     funBuilder.addStatement("            Column(modifier = Modifier.padding(16.dp)) {")
                     funBuilder.addStatement("                Text(")
@@ -1121,7 +1173,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                    style = MaterialTheme.typography.headlineMedium,")
                     funBuilder.addStatement("                )")
                     funBuilder.addStatement("                Text(")
-                    funBuilder.addStatement("                    text = %S,", widget.label ?: "Stat")
+                    funBuilder.addStatement("                    text = stringResource(R.string.screen_${screenKey}_widget_${widgetKey}),")
                     funBuilder.addStatement("                    style = MaterialTheme.typography.bodyMedium,")
                     funBuilder.addStatement("                )")
                     funBuilder.addStatement("            }")
@@ -1132,12 +1184,11 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
                     funBuilder.addStatement("        ) {")
                     funBuilder.addStatement("            Column(modifier = Modifier.padding(16.dp)) {")
-                    funBuilder.addStatement("                Text(%S, style = MaterialTheme.typography.titleMedium)", widget.label ?: "Chart")
+                    funBuilder.addStatement("                Text(stringResource(R.string.screen_${screenKey}_widget_${widgetKey}), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })")
                     funBuilder.addStatement("                Spacer(modifier = Modifier.height(8.dp))")
-                    funBuilder.addStatement("                // TODO: Render ${widget.kind?.name?.lowercase() ?: "bar"} chart from state.$propName")
                     funBuilder.addStatement("                state.$propName.forEach { (label, value) ->")
                     funBuilder.addStatement("                    Row(")
-                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { mergeDescendants = true },")
                     funBuilder.addStatement("                        horizontalArrangement = Arrangement.SpaceBetween,")
                     funBuilder.addStatement("                    ) {")
                     funBuilder.addStatement("                        Text(label, style = MaterialTheme.typography.bodyMedium)")
@@ -1148,10 +1199,11 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("        }")
                 }
                 WidgetType.LIST -> {
-                    funBuilder.addStatement("        Text(%S, style = MaterialTheme.typography.titleMedium)", widget.label ?: "List")
+                    funBuilder.addStatement("        Text(stringResource(R.string.screen_${screenKey}_widget_${widgetKey}), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })")
                     funBuilder.addStatement("        state.$propName.forEach { item ->")
                     funBuilder.addStatement("            ListItem(")
                     funBuilder.addStatement("                headlineContent = { Text(item.id) },")
+                    funBuilder.addStatement("                modifier = Modifier.semantics { mergeDescendants = true },")
                     funBuilder.addStatement("            )")
                     funBuilder.addStatement("            HorizontalDivider()")
                     funBuilder.addStatement("        }")
@@ -1164,9 +1216,10 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateSettingsScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(screen.label ?: "settings")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
-        funBuilder.addStatement("        TopAppBar(title = { Text(%S) })", screen.label ?: "Settings")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
         funBuilder.addStatement("    },")
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    Column(")
@@ -1180,11 +1233,12 @@ class ScreenGenerator : BaseGenerator() {
         }
 
         for (section in sections) {
+            val sectionKey = snake(section.title)
             funBuilder.addStatement("        Text(")
-            funBuilder.addStatement("            text = %S,", section.title)
+            funBuilder.addStatement("            text = stringResource(R.string.screen_${screenKey}_section_${sectionKey}),")
             funBuilder.addStatement("            style = MaterialTheme.typography.titleSmall,")
             funBuilder.addStatement("            color = MaterialTheme.colorScheme.primary,")
-            funBuilder.addStatement("            modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp),")
+            funBuilder.addStatement("            modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp).semantics { heading() },")
             funBuilder.addStatement("        )")
 
             for (fieldName in section.fields) {
@@ -1194,18 +1248,22 @@ class ScreenGenerator : BaseGenerator() {
                     continue
                 }
                 val label = setting.label ?: fieldName.replaceFirstChar { it.uppercase() }
+                val labelRes = "stringResource(R.string.setting_${snake(fieldName)}_label)"
 
                 when (setting.type) {
                     SettingType.BOOLEAN -> {
                         funBuilder.addStatement("        Row(")
-                        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),")
+                        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),")
                         funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceBetween,")
                         funBuilder.addStatement("            verticalAlignment = Alignment.CenterVertically,")
                         funBuilder.addStatement("        ) {")
-                        funBuilder.addStatement("            Text(%S)", label)
+                        funBuilder.addStatement("            Text($labelRes)")
                         funBuilder.addStatement("            Switch(")
                         funBuilder.addStatement("                checked = state.$fieldName,")
                         funBuilder.addStatement("                onCheckedChange = { viewModel.set${fieldName.replaceFirstChar { it.uppercase() }}(it) },")
+                        funBuilder.addStatement("                modifier = Modifier.semantics {")
+                        funBuilder.addStatement("                    stateDescription = if (state.$fieldName) stringResource(R.string.a11y_switch_on, %S) else stringResource(R.string.a11y_switch_off, %S)", label, label)
+                        funBuilder.addStatement("                },")
                         funBuilder.addStatement("            )")
                         funBuilder.addStatement("        }")
                     }
@@ -1221,9 +1279,9 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                value = state.$fieldName,")
                         funBuilder.addStatement("                onValueChange = {},")
                         funBuilder.addStatement("                readOnly = true,")
-                        funBuilder.addStatement("                label = { Text(%S) },", label)
+                        funBuilder.addStatement("                label = { Text($labelRes) },")
                         funBuilder.addStatement("                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = ${fieldName}Expanded) },")
-                        funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor(),")
+                        funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor().semantics { contentDescription = stringResource(R.string.a11y_dropdown, %S) },", label)
                         funBuilder.addStatement("            )")
                         funBuilder.addStatement("            ExposedDropdownMenu(")
                         funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
@@ -1231,7 +1289,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("            ) {")
                         for (value in values) {
                             funBuilder.addStatement("                DropdownMenuItem(")
-                            funBuilder.addStatement("                    text = { Text(%S) },", value)
+                            funBuilder.addStatement("                    text = { Text(stringResource(R.string.setting_${snake(fieldName)}_${snake(value)})) },")
                             funBuilder.addStatement("                    onClick = {")
                             funBuilder.addStatement("                        viewModel.set${fieldName.replaceFirstChar { it.uppercase() }}(%S)", value)
                             funBuilder.addStatement("                        ${fieldName}Expanded = false")
@@ -1251,8 +1309,8 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("        OutlinedTextField(")
                         funBuilder.addStatement("            value = state.$fieldName.toString(),")
                         funBuilder.addStatement("            onValueChange = { viewModel.$setterName($parseExpr) },")
-                        funBuilder.addStatement("            label = { Text(%S) },", label)
-                        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),")
+                        funBuilder.addStatement("            label = { Text($labelRes) },")
+                        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = stringResource(R.string.a11y_form_field, %S) },", label)
                         funBuilder.addStatement("            singleLine = true,")
                         funBuilder.addStatement("        )")
                     }
@@ -1266,26 +1324,27 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateLoginScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(screen.label ?: "login")
         funBuilder.addStatement("var email by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var password by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var isLoading by remember { mutableStateOf(false) }")
         funBuilder.addStatement("var error by remember { mutableStateOf<String?>(null) }")
         funBuilder.addStatement("")
         funBuilder.addStatement("Scaffold(")
-        funBuilder.addStatement("    topBar = { TopAppBar(title = { Text(%S) }) },", screen.label ?: "Login")
+        funBuilder.addStatement("    topBar = { TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) }) },")
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    Column(")
         funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp),")
         funBuilder.addStatement("        horizontalAlignment = Alignment.CenterHorizontally,")
         funBuilder.addStatement("        verticalArrangement = Arrangement.Center,")
         funBuilder.addStatement("    ) {")
-        funBuilder.addStatement("        Text(%S, style = MaterialTheme.typography.headlineMedium)", spec.app.name)
+        funBuilder.addStatement("        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })")
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(32.dp))")
         funBuilder.addStatement("        OutlinedTextField(")
         funBuilder.addStatement("            value = email,")
         funBuilder.addStatement("            onValueChange = { email = it },")
-        funBuilder.addStatement("            label = { Text(%S) },", "Email")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_email)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, stringResource(R.string.common_email)) },")
         funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
@@ -1293,28 +1352,29 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        OutlinedTextField(")
         funBuilder.addStatement("            value = password,")
         funBuilder.addStatement("            onValueChange = { password = it },")
-        funBuilder.addStatement("            label = { Text(%S) },", "Password")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_password)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, stringResource(R.string.common_password)) },")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        if (error != null) {")
         funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
-        funBuilder.addStatement("            Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)")
+        funBuilder.addStatement("            Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })")
         funBuilder.addStatement("        }")
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(24.dp))")
         funBuilder.addStatement("        Button(")
         funBuilder.addStatement("            onClick = { isLoading = true },")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
         funBuilder.addStatement("            enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),")
         funBuilder.addStatement("        ) {")
-        funBuilder.addStatement("            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp))")
-        funBuilder.addStatement("            else Text(%S)", "Sign In")
+        funBuilder.addStatement("            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = stringResource(R.string.common_loading) })")
+        funBuilder.addStatement("            else Text(stringResource(R.string.common_sign_in))")
         funBuilder.addStatement("        }")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
     }
 
     private fun generateRegisterScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(screen.label ?: "register")
         funBuilder.addStatement("var name by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var email by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var password by remember { mutableStateOf(\"\") }")
@@ -1324,10 +1384,13 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(%S) },", screen.label ?: "Register")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
         funBuilder.addStatement("            navigationIcon = {")
-        funBuilder.addStatement("                IconButton(onClick = { onNavigate(%S) }) {", "back")
-        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = %S)", "Back")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = stringResource(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
         funBuilder.addStatement("                }")
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
@@ -1340,40 +1403,40 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        OutlinedTextField(")
         funBuilder.addStatement("            value = name,")
         funBuilder.addStatement("            onValueChange = { name = it },")
-        funBuilder.addStatement("            label = { Text(%S) },", "Name")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_name)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, stringResource(R.string.common_name)) },")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        OutlinedTextField(")
         funBuilder.addStatement("            value = email,")
         funBuilder.addStatement("            onValueChange = { email = it },")
-        funBuilder.addStatement("            label = { Text(%S) },", "Email")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_email)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, stringResource(R.string.common_email)) },")
         funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        OutlinedTextField(")
         funBuilder.addStatement("            value = password,")
         funBuilder.addStatement("            onValueChange = { password = it },")
-        funBuilder.addStatement("            label = { Text(%S) },", "Password")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_password)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, stringResource(R.string.common_password)) },")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        OutlinedTextField(")
         funBuilder.addStatement("            value = confirmPassword,")
         funBuilder.addStatement("            onValueChange = { confirmPassword = it },")
-        funBuilder.addStatement("            label = { Text(%S) },", "Confirm Password")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_confirm_password)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_form_field, stringResource(R.string.common_confirm_password)) },")
         funBuilder.addStatement("            singleLine = true,")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(8.dp))")
         funBuilder.addStatement("        Button(")
         funBuilder.addStatement("            onClick = { isLoading = true },")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
         funBuilder.addStatement("            enabled = !isLoading && email.isNotBlank() && password.isNotBlank() && password == confirmPassword,")
         funBuilder.addStatement("        ) {")
-        funBuilder.addStatement("            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp))")
-        funBuilder.addStatement("            else Text(%S)", "Create Account")
+        funBuilder.addStatement("            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = stringResource(R.string.common_loading) })")
+        funBuilder.addStatement("            else Text(stringResource(R.string.common_create_account))")
         funBuilder.addStatement("        }")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
@@ -1381,26 +1444,31 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun generateWebScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder) {
         val url = screen.actions.firstOrNull { it.url != null }?.url ?: "https://example.com"
+        val screenKey = snake(screen.label ?: "web")
         funBuilder.addStatement("var backEnabled by remember { mutableStateOf(false) }")
         funBuilder.addStatement("")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(%S) },", screen.label ?: "Web")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
         funBuilder.addStatement("            navigationIcon = {")
-        funBuilder.addStatement("                IconButton(onClick = { onNavigate(%S) }) {", "back")
-        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = %S)", "Back")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = stringResource(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
         funBuilder.addStatement("                }")
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    AndroidView(")
-        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize(),")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().semantics { contentDescription = stringResource(R.string.screen_${screenKey}_title) },")
         funBuilder.addStatement("        factory = { context ->")
         funBuilder.addStatement("            android.webkit.WebView(context).apply {")
         funBuilder.addStatement("                webViewClient = android.webkit.WebViewClient()")
         funBuilder.addStatement("                settings.javaScriptEnabled = true")
+        funBuilder.addStatement("                contentDescription = %S", screen.label ?: "Web content")
         funBuilder.addStatement("                loadUrl(%S)", url)
         funBuilder.addStatement("            }")
         funBuilder.addStatement("        },")
@@ -1409,12 +1477,13 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateWizardScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(screen.label ?: "wizard")
         funBuilder.addStatement("var currentStep by remember { mutableStateOf(0) }")
         funBuilder.addStatement("val totalSteps = ${screen.fields.size.coerceAtLeast(1)}")
         funBuilder.addStatement("")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
-        funBuilder.addStatement("        TopAppBar(title = { Text(%S) })", screen.label ?: "Wizard")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
         funBuilder.addStatement("    },")
         funBuilder.addStatement("    bottomBar = {")
         funBuilder.addStatement("        Row(")
@@ -1424,13 +1493,15 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            OutlinedButton(")
         funBuilder.addStatement("                onClick = { currentStep = (currentStep - 1).coerceAtLeast(0) },")
         funBuilder.addStatement("                enabled = currentStep > 0,")
-        funBuilder.addStatement("            ) { Text(%S) }", "Back")
+        funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
+        funBuilder.addStatement("            ) { Text(stringResource(R.string.common_back)) }")
         funBuilder.addStatement("            Button(")
         funBuilder.addStatement("                onClick = {")
         funBuilder.addStatement("                    if (currentStep < totalSteps - 1) currentStep++")
         funBuilder.addStatement("                    else onNavigate(%S)", "back")
         funBuilder.addStatement("                },")
-        funBuilder.addStatement("            ) { Text(if (currentStep < totalSteps - 1) %S else %S) }", "Next", "Finish")
+        funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
+        funBuilder.addStatement("            ) { Text(if (currentStep < totalSteps - 1) stringResource(R.string.common_next) else stringResource(R.string.common_finish)) }")
         funBuilder.addStatement("        }")
         funBuilder.addStatement("    },")
         funBuilder.addStatement(") { padding ->")
@@ -1439,27 +1510,31 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("    ) {")
         funBuilder.addStatement("        LinearProgressIndicator(")
         funBuilder.addStatement("            progress = { (currentStep + 1).toFloat() / totalSteps },")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = stringResource(R.string.a11y_progress, currentStep + 1, totalSteps) },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(24.dp))")
         funBuilder.addStatement("        Text(")
-        funBuilder.addStatement("            text = %S + (currentStep + 1).toString() + %S + totalSteps.toString(),", "Step ", " of ")
+        funBuilder.addStatement("            text = stringResource(R.string.format_step_progress, currentStep + 1, totalSteps),")
         funBuilder.addStatement("            style = MaterialTheme.typography.titleMedium,")
+        funBuilder.addStatement("            modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
-        funBuilder.addStatement("        // Wizard step content rendered based on currentStep")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
     }
 
     private fun generateCustomScreen(spec: AppSpec, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(screen.label ?: "custom")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(%S) },", screen.label ?: "Custom")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
         funBuilder.addStatement("            navigationIcon = {")
-        funBuilder.addStatement("                IconButton(onClick = { onNavigate(%S) }) {", "back")
-        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = %S)", "Back")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = stringResource(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
         funBuilder.addStatement("                }")
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
@@ -1470,7 +1545,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        contentAlignment = Alignment.Center,")
         funBuilder.addStatement("    ) {")
         funBuilder.addStatement("        Text(")
-        funBuilder.addStatement("            text = %S,", "Custom screen: implement your UI here")
+        funBuilder.addStatement("            text = stringResource(R.string.screen_${screenKey}_title),")
         funBuilder.addStatement("            style = MaterialTheme.typography.bodyLarge,")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    }")
@@ -1484,5 +1559,13 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun resolveActions(actions: List<Action>?): List<Action> {
         return actions ?: emptyList()
+    }
+
+    private fun snake(text: String): String {
+        return text
+            .replace(Regex("([a-z])([A-Z])"), "$1_$2")
+            .replace(Regex("[\\s\\-]+"), "_")
+            .replace(Regex("[^a-zA-Z0-9_]"), "")
+            .lowercase()
     }
 }

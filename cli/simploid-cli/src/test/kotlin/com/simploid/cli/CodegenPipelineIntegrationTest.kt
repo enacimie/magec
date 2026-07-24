@@ -161,7 +161,7 @@ class CodegenPipelineIntegrationTest {
         val content = Files.readString(formScreen)
         assertTrue(content.contains("OutlinedTextField"))
         assertTrue(content.contains("Button"))
-        assertTrue(content.contains("Save"))
+        assertTrue(content.contains("R.string.common_save"))
     }
 
     @Test
@@ -173,7 +173,7 @@ class CodegenPipelineIntegrationTest {
         val settingsScreen = result.outputDir!!
             .resolve("app/src/main/java/com/example/expenses/generated/screen/SettingsScreen.kt")
         val content = Files.readString(settingsScreen)
-        assertTrue(content.contains("Preferences"))
+        assertTrue(content.contains("R.string.screen_"))
         assertTrue(content.contains("HorizontalDivider"))
     }
 
