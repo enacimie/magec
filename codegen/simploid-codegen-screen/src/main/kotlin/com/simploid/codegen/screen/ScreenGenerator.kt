@@ -466,6 +466,29 @@ class ScreenGenerator : BaseGenerator() {
                 .addStatement("}")
                 .build()
         )
+
+        val setActions = screen.actions.filter { it.type == ActionType.SET }
+        if (setActions.isNotEmpty()) {
+            val setFun = FunSpec.builder("setField")
+                .addParameter("field", String::class)
+                .addParameter("value", String::class)
+                .addStatement("viewModelScope.launch {")
+                .addStatement("    val item = (_state.value.item as? %T.Success)?.data ?: return@launch", ClassName("com.simploid.runtime.data", "AsyncValue"))
+                .addStatement("    val updated = when (field) {")
+            val entity = spec.entities[entityName]
+            val stringFields = entity?.fields?.filter {
+                it.value.type in listOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.ENUM, FieldType.EMAIL, FieldType.PHONE, FieldType.URL)
+            }?.keys ?: emptySet()
+            for (fname in stringFields) {
+                setFun.addStatement("        %S -> item.copy($fname = value)", fname)
+            }
+            setFun.addStatement("        else -> item")
+            setFun.addStatement("    }")
+            setFun.addStatement("    repository.save(updated)")
+            setFun.addStatement("    _state.update { it.copy(item = %T.Success(updated)) }", ClassName("com.simploid.runtime.data", "AsyncValue"))
+            setFun.addStatement("}")
+            classBuilder.addFunction(setFun.build())
+        }
     }
 
     private fun generateDashboardViewModel(
@@ -613,6 +636,12 @@ class ScreenGenerator : BaseGenerator() {
             .addFileComment(CodegenUtils.fileHeader())
         fileBuilder.addComposeImports()
         fileBuilder.addImport(spec.app.id, "R")
+        val usedIcons = mutableSetOf<String>()
+        screen.actions.forEach { a -> a.icon?.let { usedIcons.add(CodegenUtils.iconClassName(it)) } }
+        screen.empty?.icon?.let { usedIcons.add(CodegenUtils.iconClassName(it)) }
+        if (usedIcons.isNotEmpty()) {
+            fileBuilder.addImport("androidx.compose.material.icons.filled", *usedIcons.toTypedArray())
+        }
 
         val composableAnnotation = AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()
         val optInAnnotation = AnnotationSpec.builder(ClassName("kotlin", "OptIn"))
@@ -663,12 +692,13 @@ class ScreenGenerator : BaseGenerator() {
 
         val navigateAction = screen.actions.firstOrNull { it.type == ActionType.NAVIGATE }
         if (navigateAction != null) {
+            val fabIcon = CodegenUtils.iconRef(navigateAction.icon ?: "add")
             funBuilder.addStatement("    floatingActionButton = {")
             funBuilder.addStatement("        FloatingActionButton(")
             funBuilder.addStatement("            onClick = { onNavigate(%S) },", navigateAction.route ?: "")
             funBuilder.addStatement("            modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_add_item) },")
             funBuilder.addStatement("        ) {")
-            funBuilder.addStatement("            Icon(Icons.Default.Add, contentDescription = null)")
+            funBuilder.addStatement("            Icon($fabIcon, contentDescription = null)")
             funBuilder.addStatement("        }")
             funBuilder.addStatement("    },")
         }
@@ -737,7 +767,8 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                onRetry = { viewModel.loadData() },")
         funBuilder.addStatement("            )")
         funBuilder.addStatement("            is AsyncValue.Empty -> EmptyScreen(")
-        funBuilder.addStatement("                icon = { Icon(Icons.Default.Inbox, contentDescription = null, modifier = Modifier.size(64.dp)) },")
+        val emptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "inbox")
+        funBuilder.addStatement("                icon = { Icon($emptyIcon, contentDescription = null, modifier = Modifier.size(64.dp)) },")
         val empty = screen.empty
         funBuilder.addStatement("                title = stringResource(R.string.screen_${screenKey}_empty_title),")
         if (empty?.message != null) {
@@ -1054,7 +1085,8 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        is AsyncValue.Loading -> LoadingScreen()")
         funBuilder.addStatement("        is AsyncValue.Error -> ErrorScreen(message = item.throwable.message ?: stringResource(R.string.common_error))")
         funBuilder.addStatement("        is AsyncValue.Empty -> EmptyScreen(")
-        funBuilder.addStatement("            icon = { Icon(Icons.Default.Inbox, contentDescription = null, modifier = Modifier.size(64.dp)) },")
+        val detailEmptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "inbox")
+        funBuilder.addStatement("            icon = { Icon($detailEmptyIcon, contentDescription = null, modifier = Modifier.size(64.dp)) },")
         funBuilder.addStatement("            title = stringResource(R.string.screen_${screenKey}_empty_title),")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("        is AsyncValue.Success -> {")
@@ -1119,7 +1151,13 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                        enabled = $enabledIfExpr,")
                     }
                     funBuilder.addStatement("                    ) {")
-                    funBuilder.addStatement("                        Text(stringResource(R.string.common_edit))")
+                    val navIcon = action.icon
+                    if (navIcon != null) {
+                        funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(navIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+                        funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
+                    }
+                    val labelStr = action.label ?: "Edit"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
                     funBuilder.addStatement("                    }")
                 }
                 ActionType.DELETE -> {
@@ -1132,7 +1170,36 @@ class ScreenGenerator : BaseGenerator() {
                     }
                     funBuilder.addStatement("                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),")
                     funBuilder.addStatement("                    ) {")
-                    funBuilder.addStatement("                        Text(stringResource(R.string.common_delete))")
+                    val delIcon = action.icon
+                    if (delIcon != null) {
+                        funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(delIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+                        funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
+                    }
+                    val labelStr = action.label ?: "Delete"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                    }")
+                }
+                ActionType.SET -> {
+                    funBuilder.addStatement("                    OutlinedButton(")
+                    funBuilder.addStatement("                        onClick = { viewModel.setField(%S, %S) },", action.field ?: "", action.value ?: "")
+                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                    ) {")
+                    val setIcon = action.icon
+                    if (setIcon != null) {
+                        funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(setIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+                        funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
+                    }
+                    val labelStr = action.label ?: "Set"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                    }")
+                }
+                ActionType.BACK -> {
+                    funBuilder.addStatement("                    OutlinedButton(")
+                    funBuilder.addStatement("                        onClick = { onNavigate(\"back\") },")
+                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                    ) {")
+                    val labelStr = action.label ?: "Back"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
                     funBuilder.addStatement("                    }")
                 }
                 else -> {}

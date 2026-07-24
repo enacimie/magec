@@ -142,7 +142,7 @@ class AppGenerator : BaseGenerator() {
                 funBuilder.addStatement("                        restoreState = true")
                 funBuilder.addStatement("                    }")
                 funBuilder.addStatement("                },")
-                funBuilder.addStatement("                icon = { Icon(imageVector = Icons.Default.Home, contentDescription = %S) },", tab.label)
+                funBuilder.addStatement("                icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = %S) },", tab.label)
                 funBuilder.addStatement("                label = { Text(%S) },", tab.label)
                 funBuilder.addStatement("            )")
             }
@@ -202,6 +202,9 @@ class AppGenerator : BaseGenerator() {
 
         val file = CodegenUtils.buildFileSpec(pkg, "NavGraph") {
             addNavImports()
+            nav?.tabs?.forEach { tab ->
+                addImport("androidx.compose.material.icons.filled", CodegenUtils.iconClassName(tab.icon))
+            }
             addFunction(funBuilder.build())
         }
         file.writeTo(outputDir)
