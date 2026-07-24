@@ -18,7 +18,7 @@ import java.nio.file.Path
 class TranslationManifestGenerator : BaseGenerator() {
 
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
-        val manifestDir = outputDir.resolve("app/src/main/res/translations")
+        val manifestDir = outputDir.resolve("app/src/main/assets/translations")
         Files.createDirectories(manifestDir)
 
         val manifest = buildManifest(spec)

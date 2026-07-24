@@ -485,15 +485,22 @@ class AppGenerator : BaseGenerator() {
             .addImport("java.util", "Locale")
 
         fileBuilder.addType(
-            TypeSpec.objectBuilder("ScriptMetrics")
+            TypeSpec.classBuilder("ScriptMetrics")
+                .addModifiers(KModifier.DATA)
+                .primaryConstructor(
+                    FunSpec.constructorBuilder()
+                        .addParameter("lineHeightMultiplier", ClassName("kotlin", "Float"))
+                        .addParameter("letterSpacingEm", ClassName("kotlin", "Float"))
+                        .build()
+                )
                 .addProperty(
                     PropertySpec.builder("lineHeightMultiplier", ClassName("kotlin", "Float"))
-                        .initializer("1.0f")
+                        .initializer("lineHeightMultiplier")
                         .build()
                 )
                 .addProperty(
                     PropertySpec.builder("letterSpacingEm", ClassName("kotlin", "Float"))
-                        .initializer("0.0f")
+                        .initializer("letterSpacingEm")
                         .build()
                 )
                 .build()

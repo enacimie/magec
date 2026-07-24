@@ -118,6 +118,8 @@ class ResourceGenerator : BaseGenerator() {
 
                 if (!label.contains("?") && !label.contains("item.")) {
                     appendLine("    <string name=\"screen_${snake(screenName)}_title\">${esc(label)}</string>")
+                } else {
+                    appendLine("    <string name=\"screen_${snake(screenName)}_title\">${esc(humanize(screenName))}</string>")
                 }
 
                 screen.empty?.let { empty ->
