@@ -21,7 +21,7 @@ object SelHelper {
             )
             var result = transpiler.transpile(ast)
             if (itemVar != "it") {
-                result = result.replace("it.", "$itemVar.")
+                result = if (itemVar.isEmpty()) result.replace("it.", "") else result.replace("it.", "$itemVar.")
             }
             result
         } catch (e: Exception) {

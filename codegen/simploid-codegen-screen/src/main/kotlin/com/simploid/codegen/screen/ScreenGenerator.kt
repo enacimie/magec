@@ -1166,7 +1166,11 @@ class ScreenGenerator : BaseGenerator() {
 
         for (widget in screen.widgets) {
             val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
-            val widgetLabel = widget.label ?: "Stat"
+            val widgetLabel = widget.label ?: when (widget.type) {
+                WidgetType.STAT -> "Statistic"
+                WidgetType.CHART -> "Chart"
+                WidgetType.LIST -> "List"
+            }
             val widgetKey = snake(widgetLabel)
             when (widget.type) {
                 WidgetType.STAT -> {

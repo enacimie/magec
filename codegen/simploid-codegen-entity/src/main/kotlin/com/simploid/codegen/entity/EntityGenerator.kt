@@ -181,13 +181,13 @@ class EntityGenerator : BaseGenerator() {
         val currencyFields = entity.fields.filter { it.value.type == FieldType.CURRENCY }.keys
         for ((fieldName, field) in entity.fields) {
             val computed = field.computed ?: continue
-            val kotlinType = kotlinTypeForField(field.type)
             val transpiled = SelHelper.transpile(computed, entityName = name, currencyFields = currencyFields, itemVar = "")
             if (transpiled != null) {
                 val expr = transpiled.replace("it.", "")
+                    .replace(Regex("CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")
+                    .replace(Regex("CurrencyMath\\.divide\\((.+?), (.+?)\\)"), "($1 / $2).toLong()")
                 classBuilder.addProperty(
-                    PropertySpec.builder(fieldName, ClassName("kotlin", "String"))
-                        .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "Ignore")).build())
+                    PropertySpec.builder(fieldName, ClassName("kotlin", "Long"))
                         .getter(FunSpec.getterBuilder().addStatement("return $expr").build())
                         .build()
                 )

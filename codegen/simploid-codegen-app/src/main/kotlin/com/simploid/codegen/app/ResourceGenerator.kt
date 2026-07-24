@@ -127,8 +127,11 @@ class ResourceGenerator : BaseGenerator() {
                     empty.message?.let { msg ->
                         appendLine("    <string name=\"screen_${snake(screenName)}_empty_message\">${esc(msg)}</string>")
                     }
+                } ?: run {
+                    appendLine("    <string name=\"screen_${snake(screenName)}_empty_title\">No items found</string>")
                 }
 
+                val emittedKeys = mutableSetOf<String>()
                 for (action in screen.actions + resolveActions(screen.onSave) + resolveActions(screen.onDelete)) {
                     val actionLabel = action.label ?: when (action.type) {
                         ActionType.NAVIGATE -> "Open"
@@ -138,9 +141,14 @@ class ResourceGenerator : BaseGenerator() {
                         else -> "Action"
                     }
                     val actionKey = "screen_${snake(screenName)}_action_${snake(actionLabel)}"
-                    appendLine("    <string name=\"$actionKey\">${esc(actionLabel)}</string>")
+                    if (emittedKeys.add(actionKey)) {
+                        appendLine("    <string name=\"$actionKey\">${esc(actionLabel)}</string>")
+                    }
                     action.confirm?.let { confirm ->
-                        appendLine("    <string name=\"${actionKey}_confirm\">${esc(confirm)}</string>")
+                        val confirmKey = "${actionKey}_confirm"
+                        if (emittedKeys.add(confirmKey)) {
+                            appendLine("    <string name=\"$confirmKey\">${esc(confirm)}</string>")
+                        }
                     }
                 }
 

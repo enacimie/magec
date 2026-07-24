@@ -53,7 +53,7 @@ echo "[5/6] Running static analysis..."
 python3 "$(dirname "$0")/analyze_tree.py" "$OUTPUT_DIR/trees" "$OUTPUT_DIR/report.json"
 
 echo "[6/6] Running VLM analysis..."
-VLM_MODEL="${VLM_MODEL:-alibaba/qwen3-vl-235b-a22b}"
+VLM_MODEL="${VLM_MODEL:-alibaba/qwen3.7-plus}"
 SCRIPT_DIR="$(dirname "$0")"
 for screenshot in "$OUTPUT_DIR"/screenshots/*.png; do
     [ -f "$screenshot" ] || continue
