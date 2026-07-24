@@ -88,7 +88,7 @@ fun buildAccessiblePalette(
     val onSecondary = ContrastMath.bestTextColor(secondary)
     val adjustedSecondary = ContrastMath.ensureAAA(secondary, onSecondary)
 
-    val error = Color(0xFFB3261E)
+    val error = Color(0xFFA7221C)
     val onError = ContrastMath.bestTextColor(error)
 
     return SimploidPalette(
