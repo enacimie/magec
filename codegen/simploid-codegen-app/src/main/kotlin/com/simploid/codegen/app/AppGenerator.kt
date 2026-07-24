@@ -101,7 +101,7 @@ class AppGenerator : BaseGenerator() {
             .addStatement("super.onCreate(savedInstanceState)")
             .addStatement("enableEdgeToEdge()")
             .addStatement("setContent {")
-            .addStatement("    ${themePkg}.SimploidTheme {")
+            .addStatement("    ${themePkg}.AppTheme {")
             .addStatement("        ${navPkg}.SimploidNavGraph()")
             .addStatement("    }")
             .addStatement("}")
@@ -357,68 +357,6 @@ class AppGenerator : BaseGenerator() {
         val secondary = theme?.secondary ?: "#7C3AED"
         val surface = theme?.surface ?: "#FFFFFF"
 
-        val onPrimary = contrastTextColor(primary)
-        val onSecondary = contrastTextColor(secondary)
-        val onSurface = contrastTextColor(surface)
-
-        val adjustedPrimary = ensureContrastAAA(primary, onPrimary)
-        val adjustedSecondary = ensureContrastAAA(secondary, onSecondary)
-
-        val fileBuilder = FileSpec.builder(pkg, "Theme")
-            .addFileComment(CodegenUtils.fileHeader())
-            .addImport("androidx.compose.material3", "lightColorScheme", "darkColorScheme", "MaterialTheme")
-            .addImport("androidx.compose.foundation", "isSystemInDarkTheme")
-            .addImport("androidx.compose.runtime", "remember")
-
-        fileBuilder.addProperty(
-            PropertySpec.builder("PrimaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${adjustedPrimary.removePrefix("#")}FF)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("OnPrimaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${onPrimary.removePrefix("#")}FF)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("SecondaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${adjustedSecondary.removePrefix("#")}FF)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("OnSecondaryColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${onSecondary.removePrefix("#")}FF)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("SurfaceColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${surface.removePrefix("#")}FF)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("OnSurfaceColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0x${onSurface.removePrefix("#")}FF)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("OnSurfaceVariantColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0xFF49454F)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("ErrorColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0xFFB3261E)")
-                .build()
-        )
-        fileBuilder.addProperty(
-            PropertySpec.builder("OnErrorColor", ClassName("androidx.compose.ui.graphics", "Color"))
-                .initializer("Color(0xFFFFFFFF)")
-                .build()
-        )
-
-        val composableLambda = ClassName("kotlin", "Function0").parameterizedBy(UNIT)
-            .copy(annotations = listOf(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()))
-
         val darkMode = theme?.darkMode
         val useDarkTheme = when (darkMode) {
             com.simploid.dsl.model.DarkMode.ALWAYS -> "true"
@@ -426,7 +364,16 @@ class AppGenerator : BaseGenerator() {
             else -> "isSystemInDarkTheme()"
         }
 
-        val themeFun = FunSpec.builder("SimploidTheme")
+        val fileBuilder = FileSpec.builder(pkg, "Theme")
+            .addFileComment(CodegenUtils.fileHeader())
+            .addImport("androidx.compose.foundation", "isSystemInDarkTheme")
+            .addImport("androidx.compose.ui.graphics", "Color")
+            .addImport("com.simploid.runtime.ui", "SimploidTheme")
+
+        val composableLambda = ClassName("kotlin", "Function0").parameterizedBy(UNIT)
+            .copy(annotations = listOf(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()))
+
+        val themeFun = FunSpec.builder("AppTheme")
             .addAnnotation(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build())
             .addParameter(
                 ParameterSpec.builder("darkTheme", ClassName("kotlin", "Boolean"))
@@ -434,33 +381,11 @@ class AppGenerator : BaseGenerator() {
                     .build()
             )
             .addParameter("content", composableLambda)
-            .addStatement("val colorScheme = if (darkTheme) {")
-            .addStatement("    darkColorScheme(")
-            .addStatement("        primary = PrimaryColor,")
-            .addStatement("        onPrimary = OnPrimaryColor,")
-            .addStatement("        secondary = SecondaryColor,")
-            .addStatement("        onSecondary = OnSecondaryColor,")
-            .addStatement("        surface = Color(0xFF1C1B1F),")
-            .addStatement("        onSurface = Color(0xFFE6E1E5),")
-            .addStatement("        onSurfaceVariant = Color(0xFFCAC4D0),")
-            .addStatement("        error = ErrorColor,")
-            .addStatement("        onError = OnErrorColor,")
-            .addStatement("    )")
-            .addStatement("} else {")
-            .addStatement("    lightColorScheme(")
-            .addStatement("        primary = PrimaryColor,")
-            .addStatement("        onPrimary = OnPrimaryColor,")
-            .addStatement("        secondary = SecondaryColor,")
-            .addStatement("        onSecondary = OnSecondaryColor,")
-            .addStatement("        surface = SurfaceColor,")
-            .addStatement("        onSurface = OnSurfaceColor,")
-            .addStatement("        onSurfaceVariant = OnSurfaceVariantColor,")
-            .addStatement("        error = ErrorColor,")
-            .addStatement("        onError = OnErrorColor,")
-            .addStatement("    )")
-            .addStatement("}")
-            .addStatement("MaterialTheme(")
-            .addStatement("    colorScheme = colorScheme,")
+            .addStatement("SimploidTheme(")
+            .addStatement("    primary = Color(0x${primary.removePrefix("#")}FF),")
+            .addStatement("    secondary = Color(0x${secondary.removePrefix("#")}FF),")
+            .addStatement("    surface = Color(0x${surface.removePrefix("#")}FF),")
+            .addStatement("    darkTheme = darkTheme,")
             .addStatement("    content = content,")
             .addStatement(")")
 
