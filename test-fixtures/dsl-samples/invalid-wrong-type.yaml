@@ -1,0 +1,20 @@
+# INVALID: amount is type "money" which does not exist (should be "currency")
+schema: "1.0"
+
+app:
+  name: WrongType
+  id: com.example.wrong
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+
+entities:
+  Expense:
+    fields:
+      amount:
+        type: money
+        required: true
+      category:
+        type: text
+        required: true

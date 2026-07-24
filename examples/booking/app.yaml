@@ -1,0 +1,75 @@
+schema: "1.0"
+
+app:
+  name: Booking
+  id: com.example.booking
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+
+entities:
+  Reservation:
+    label: Reservation
+    pluralLabel: Reservations
+    fields:
+      guestName:
+        type: text
+        required: true
+        label: Guest name
+      date:
+        type: datetime
+        default: now
+        label: Date
+      guests:
+        type: int
+        default: 1
+        label: Guests
+      notes:
+        type: longText
+        optional: true
+        label: Notes
+
+screens:
+  Home:
+    type: list
+    entity: Reservation
+    label: Bookings
+    sort: date desc
+    search:
+      - guestName
+    items:
+      title: guestName
+      subtitle: date
+      trailing: guests
+    empty:
+      icon: event
+      title: No reservations
+    actions:
+      - type: navigate
+        label: New
+        icon: add
+        route: ReservationForm
+
+  ReservationForm:
+    type: form
+    entity: Reservation
+    label: >
+      item.id != null ? "Edit Reservation" : "New Reservation"
+    fields:
+      - guestName
+      - date
+      - guests
+      - notes
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+
+navigation:
+  start: Home
+  type: stack
+  routes:
+    ReservationForm:
+      screen: ReservationForm

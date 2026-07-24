@@ -1,0 +1,76 @@
+schema: "1.0"
+
+app:
+  name: Inventory
+  id: com.example.inventory
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+
+entities:
+  Product:
+    label: Product
+    pluralLabel: Products
+    fields:
+      name:
+        type: text
+        required: true
+        label: Name
+      price:
+        type: currency
+        required: true
+        label: Price
+      stock:
+        type: int
+        default: 0
+        label: Stock
+      barcode:
+        type: text
+        optional: true
+        label: Barcode
+
+screens:
+  Home:
+    type: list
+    entity: Product
+    label: Inventory
+    sort: name asc
+    search:
+      - name
+      - barcode
+    items:
+      title: name
+      subtitle: barcode
+      trailing: stock
+    empty:
+      icon: inventory
+      title: No products
+    actions:
+      - type: navigate
+        label: Add
+        icon: add
+        route: ProductForm
+
+  ProductForm:
+    type: form
+    entity: Product
+    label: >
+      item.id != null ? "Edit Product" : "New Product"
+    fields:
+      - name
+      - price
+      - stock
+      - barcode
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+
+navigation:
+  start: Home
+  type: stack
+  routes:
+    ProductForm:
+      screen: ProductForm

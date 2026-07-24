@@ -1,0 +1,228 @@
+schema: "1.0"
+
+app:
+  name: Expenses
+  id: com.example.expenses
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+  description: Gestor de gastos personales
+  category: finance
+
+theme:
+  primary: "#2563EB"
+  secondary: "#7C3AED"
+  surface: "#FFFFFF"
+  darkMode: system
+  font: default
+  rounding: medium
+
+use:
+  - internet
+  - camera
+  - notifications
+
+auth:
+  email:
+    enabled: true
+    verification: true
+  biometric:
+    enabled: true
+
+data:
+  backend: rest
+  baseUrl: https://api.example.com
+  auth: bearer
+  env:
+    dev:
+      baseUrl: https://dev.api.example.com
+    prod:
+      baseUrl: https://api.example.com
+
+secrets:
+  - API_KEY
+  - SUPABASE_ANON_KEY
+
+entities:
+  Expense:
+    label: Gasto
+    pluralLabel: Gastos
+    fields:
+      amount:
+        type: currency
+        required: true
+        min: 0
+        label: Importe
+      category:
+        type: enum
+        values: [Food, Transport, Home, Leisure]
+        label: Categoría
+      date:
+        type: date
+        default: now
+        label: Fecha
+      note:
+        type: longText
+        optional: true
+        label: Nota
+      photo:
+        type: image
+        optional: true
+        label: Foto
+      total:
+        type: currency
+        computed: amount * 1.21
+    permissions:
+      write: authenticated
+      read: authenticated
+      delete: authenticated
+
+screens:
+  Home:
+    type: list
+    entity: Expense
+    label: Mis Gastos
+    sort: date desc
+    search:
+      - note
+      - category
+    filter:
+      - field: category
+        type: chips
+      - field: date
+        type: dateRange
+    summary:
+      total:
+        label: Total mensual
+        expression: sum(expenses where date.month == today.month, amount)
+      count:
+        label: Total gastos
+        expression: count()
+    items:
+      title: note
+      subtitle: category
+      trailing: amount
+      image: photo
+    empty:
+      icon: receipt
+      title: Sin gastos aún
+      message: Registra tu primer gasto tocando el botón +
+    actions:
+      - type: navigate
+        label: Nuevo
+        icon: add
+        route: ExpenseForm
+
+  ExpenseForm:
+    type: form
+    entity: Expense
+    label: >
+      item.id != null ? "Editar Gasto" : "Nuevo Gasto"
+    fields:
+      - amount
+      - category
+      - date
+      - note
+      - photo
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+        confirm: "¿Eliminar este gasto?"
+      - type: back
+
+  ExpenseDetail:
+    type: detail
+    entity: Expense
+    label: note
+    fields:
+      - amount
+      - category
+      - date
+      - note
+      - photo
+    actions:
+      - type: navigate
+        label: Editar
+        icon: edit
+        route: ExpenseForm
+      - type: delete
+        label: Eliminar
+        icon: delete
+        confirm: "¿Eliminar este gasto?"
+        onSuccess:
+          - type: back
+
+  Summary:
+    type: dashboard
+    label: Resumen
+    widgets:
+      - type: chart
+        kind: pie
+        entity: Expense
+        groupBy: category
+        value: amount
+      - type: stat
+        label: Total mensual
+        expression: sum(expenses where date.month == today.month, amount)
+      - type: list
+        label: Recientes
+        entity: Expense
+        limit: 5
+        sort: date desc
+
+  Settings:
+    type: settings
+    label: Configuración
+    sections:
+      - title: Preferencias
+        fields:
+          - monthlyBudget
+          - currency
+      - title: Cuenta
+        fields:
+          - email
+          - logout
+
+navigation:
+  start: Home
+  type: bottomTabs
+  tabs:
+    - label: Gastos
+      icon: receipt
+      route: Home
+    - label: Resumen
+      icon: chart
+      route: Summary
+    - label: Ajustes
+      icon: settings
+      route: Settings
+  routes:
+    ExpenseForm:
+      screen: ExpenseForm
+    ExpenseDetail:
+      screen: ExpenseDetail
+      params:
+        id: string
+      deepLinks:
+        - "expenses/{id}"
+
+rules:
+  expenseValid: amount > 0 and category != empty and date <= today
+  overBudget: sum(expenses where date.month == today.month, amount) > settings.monthlyBudget
+  recentExpenses: expenses where date >= today - 7 orderBy date desc limit 5
+
+settings:
+  monthlyBudget:
+    type: currency
+    default: 1000
+    label: Presupuesto mensual
+  currency:
+    type: enum
+    values: [EUR, USD, MXN]
+    default: EUR
+    label: Moneda

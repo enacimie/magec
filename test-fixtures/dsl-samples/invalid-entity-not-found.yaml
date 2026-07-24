@@ -1,0 +1,28 @@
+# INVALID: screen 'Home' references entity 'Expnese' which is not defined
+schema: "1.0"
+
+app:
+  name: EntityNotFound
+  id: com.example.entity
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+
+entities:
+  Expense:
+    fields:
+      amount:
+        type: currency
+        required: true
+
+screens:
+  Home:
+    type: list
+    entity: Expnese
+    label: Gastos
+    items:
+      title: amount
+    empty:
+      icon: receipt
+      title: Sin gastos

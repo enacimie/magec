@@ -1,0 +1,61 @@
+schema: "1.0"
+
+app:
+  name: Minimal
+  id: com.example.minimal
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+
+entities:
+  Task:
+    label: Tarea
+    pluralLabel: Tareas
+    fields:
+      title:
+        type: text
+        required: true
+        label: Titulo
+      done:
+        type: boolean
+        default: false
+        label: Completada
+
+screens:
+  Home:
+    type: list
+    entity: Task
+    label: Mis Tareas
+    items:
+      title: title
+      trailing: done
+    empty:
+      icon: task
+      title: Sin tareas
+    actions:
+      - type: navigate
+        label: Nueva
+        icon: add
+        route: TaskForm
+
+  TaskForm:
+    type: form
+    entity: Task
+    label: >
+      item.title != empty ? item.title : "Nueva Tarea"
+    fields:
+      - title
+      - done
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+
+navigation:
+  start: Home
+  type: stack
+  routes:
+    TaskForm:
+      screen: TaskForm

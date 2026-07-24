@@ -1,0 +1,16 @@
+# INVALID: app.id is required but missing
+schema: "1.0"
+
+app:
+  name: NoId
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+
+entities:
+  Task:
+    fields:
+      title:
+        type: text
+        required: true
