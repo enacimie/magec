@@ -156,36 +156,49 @@ class EntityGenerator : BaseGenerator() {
             classBuilder.addProperty(PropertySpec.builder("version", Long::class).initializer("version").build())
         }
 
-        ctorBuilder.addParameter(
-            ParameterSpec.builder("createdAt", ClassName("java.time", "Instant"))
-                .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
-                    .addMember("name = %S", "created_at")
-                    .build())
-                .defaultValue("%T.now()", ClassName("java.time", "Instant"))
-                .build()
-        )
-        classBuilder.addProperty(PropertySpec.builder("createdAt", ClassName("java.time", "Instant")).initializer("createdAt").build())
+        if (!entity.fields.containsKey("createdAt")) {
+            ctorBuilder.addParameter(
+                ParameterSpec.builder("createdAt", ClassName("java.time", "Instant"))
+                    .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
+                        .addMember("name = %S", "createdAt")
+                        .build())
+                    .defaultValue("%T.now()", ClassName("java.time", "Instant"))
+                    .build()
+            )
+            classBuilder.addProperty(PropertySpec.builder("createdAt", ClassName("java.time", "Instant")).initializer("createdAt").build())
+        }
 
-        ctorBuilder.addParameter(
-            ParameterSpec.builder("updatedAt", ClassName("java.time", "Instant"))
-                .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
-                    .addMember("name = %S", "updated_at")
-                    .build())
-                .defaultValue("%T.now()", ClassName("java.time", "Instant"))
-                .build()
-        )
-        classBuilder.addProperty(PropertySpec.builder("updatedAt", ClassName("java.time", "Instant")).initializer("updatedAt").build())
+        if (!entity.fields.containsKey("updatedAt")) {
+            ctorBuilder.addParameter(
+                ParameterSpec.builder("updatedAt", ClassName("java.time", "Instant"))
+                    .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
+                        .addMember("name = %S", "updatedAt")
+                        .build())
+                    .defaultValue("%T.now()", ClassName("java.time", "Instant"))
+                    .build()
+            )
+            classBuilder.addProperty(PropertySpec.builder("updatedAt", ClassName("java.time", "Instant")).initializer("updatedAt").build())
+        }
 
         classBuilder.primaryConstructor(ctorBuilder.build())
 
         val currencyFields = entity.fields.filter { it.value.type == FieldType.CURRENCY }.keys
+        val nullableNumericFields = entity.fields.filter {
+            CodegenUtils.isNullable(it.value) && it.value.type in listOf(FieldType.INT, FieldType.CURRENCY, FieldType.DECIMAL)
+        }.keys
         for ((fieldName, field) in entity.fields) {
             val computed = field.computed ?: continue
             val transpiled = SelHelper.transpile(computed, entityName = name, currencyFields = currencyFields, itemVar = "")
             if (transpiled != null) {
-                val expr = transpiled.replace("it.", "")
+                var expr = transpiled.replace("it.", "")
                     .replace(Regex("CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")
                     .replace(Regex("CurrencyMath\\.divide\\((.+?), (.+?)\\)"), "($1 / $2).toLong()")
+                for (nf in nullableNumericFields) {
+                    expr = expr.replace(Regex("\\b$nf\\b"), "($nf ?: 0)")
+                }
+                if (!expr.endsWith(".toLong()")) {
+                    expr = "($expr).toLong()"
+                }
                 classBuilder.addProperty(
                     PropertySpec.builder(fieldName, ClassName("kotlin", "Long"))
                         .getter(FunSpec.getterBuilder().addStatement("return $expr").build())
@@ -218,7 +231,7 @@ class EntityGenerator : BaseGenerator() {
         interfaceBuilder.addFunction(
             FunSpec.builder("getAll")
                 .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "Query"))
-                    .addMember("%S", "SELECT * FROM $tableName$whereClause ORDER BY created_at DESC")
+                    .addMember("%S", "SELECT * FROM $tableName$whereClause ORDER BY createdAt DESC")
                     .build())
                 .returns(ClassName("kotlinx.coroutines.flow", "Flow").parameterizedBy(ClassName("kotlin.collections", "List").parameterizedBy(ClassName(pkg, entityClass))))
                 .addModifiers(KModifier.ABSTRACT)

@@ -509,11 +509,11 @@ class ScreenGenerator : BaseGenerator() {
                     val valueField = widget.value ?: "amount"
                     loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
                     if (expr.contains("sum(")) {
-                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.sumOf { it.$valueField }) }")
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L }) }")
                     } else if (expr.contains("count(")) {
                         loadDataFun.addStatement("        _state.update { it.copy($propName = items.size.toLong()) }")
                     } else if (expr.contains("avg(")) {
-                        loadDataFun.addStatement("        _state.update { it.copy($propName = if (items.isEmpty()) 0L else items.sumOf { it.$valueField } / items.size) }")
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = if (items.isEmpty()) 0L else items.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } / items.size) }")
                     } else {
                         loadDataFun.addStatement("        _state.update { it.copy($propName = items.size.toLong()) }")
                     }
@@ -528,8 +528,8 @@ class ScreenGenerator : BaseGenerator() {
                     val groupByField = widget.groupBy ?: "id"
                     val valueField = widget.value ?: "amount"
                     loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
-                    loadDataFun.addStatement("        val grouped = items.groupBy { it.$groupByField ?: \"Unknown\" }")
-                    loadDataFun.addStatement("            .mapValues { (_, group) -> group.sumOf { it.$valueField } }")
+                    loadDataFun.addStatement("        val grouped = items.groupBy { it.$groupByField.toString().ifEmpty { \"Unknown\" } }")
+                    loadDataFun.addStatement("            .mapValues { (_, group) -> group.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } }")
                     loadDataFun.addStatement("        _state.update { it.copy($propName = grouped) }")
                     loadDataFun.addStatement("    }")
                 }
@@ -911,8 +911,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.CURRENCY -> {
+                val nullableSuffix = if (CodegenUtils.isNullable(field)) " ?: 0L" else ""
                 funBuilder.addStatement("        SimploidOutlinedTextField(")
-                funBuilder.addStatement("            value = CurrencyFormatter.formatPlain(form.entity.$fieldName),")
+                funBuilder.addStatement("            value = CurrencyFormatter.formatPlain(form.entity.$fieldName$nullableSuffix),")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(CurrencyFormatter.parse(it)) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
                 funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
@@ -1081,7 +1082,8 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                )")
                 }
                 FieldType.CURRENCY -> {
-                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = CurrencyFormatter.format(item.data.$fieldName))")
+                    val nullableSuffix = if (CodegenUtils.isNullable(field)) " ?: 0L" else ""
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = CurrencyFormatter.format(item.data.$fieldName$nullableSuffix))")
                 }
                 FieldType.BOOLEAN -> {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = if (item.data.$fieldName) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")

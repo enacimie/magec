@@ -26,4 +26,5 @@ outputs/
 out/
 node_modules/
 .gradle/
-.docs/
+.docs/.android-generated/
+build/
