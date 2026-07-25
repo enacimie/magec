@@ -1,0 +1,288 @@
+# AGENTS.md — Simploid AI Agent Reference
+
+## Overview
+
+Simploid generates native Android apps (Kotlin/Compose/Room/Koin) from a single `app.yaml` file. This document is the complete reference for AI agents creating apps with Simploid.
+
+## Commands
+
+```bash
+simploid build              # codegen + compile APK (run from project dir with app.yaml)
+simploid run                # build + install on connected device
+simploid doctor             # check environment
+```
+
+The CLI jar is at `~/.simploid/simploid-cli-0.3.0-all.jar`. Build output: `.android-generated/app/build/outputs/apk/debug/app-debug.apk`
+
+## Project Structure
+
+```
+my-app/
+├── app.yaml              # THE ONLY FILE TO EDIT
+├── assets/icon.png       # optional custom app icon
+└── .android-generated/   # GENERATED — never edit
+```
+
+## app.yaml Complete Schema
+
+### Top-level
+
+```yaml
+schema: "1.0"
+app: {name, id, version, versionCode, minSdk, targetSdk, description, category}
+theme: {primary, secondary, surface, darkMode, rounding}
+use: [internet]
+entities: {EntityName: {label, pluralLabel, fields}}
+screens: {ScreenName: {type, entity, ...}}
+navigation: {start, type, tabs, routes}
+rules: {ruleName: "SEL expression"}
+settings: {settingName: {type, default, label, values}}
+```
+
+### Field Types
+
+`text`, `longText`, `int`, `decimal`, `currency`, `boolean`, `date`, `datetime`, `time`, `email`, `phone`, `url`, `enum`, `image`, `file`, `relation`, `relationList`, `json`, `password`, `location`
+
+### Field Properties
+
+```yaml
+fieldName:
+  type: <FieldType>
+  required: true|false
+  optional: true|false    # makes Kotlin type nullable
+  label: "Display Label"
+  default: "value"        # "now" for date/datetime
+  min: "0"
+  max: "100"
+  values: [A, B, C]      # for enum
+  relationTo: EntityName  # for relation
+  computed: "expr"        # SEL expression (field becomes read-only getter)
+```
+
+### Screen Types
+
+`list`, `detail`, `form`, `dashboard`, `settings`, `login`, `register`, `custom`, `web`, `wizard`
+
+### Screen Properties (by type)
+
+**list**: `entity`, `label`, `sort` ("field asc|desc"), `search` ([fields]), `filter` ([{field, type: chips|select|dateRange|toggle}]), `summary` ({name: {label, expression}}), `items` ({title, subtitle, trailing, image}), `empty` ({icon, title, message}), `actions`
+
+**detail**: `entity`, `label` (field name for title), `fields` ([field names]), `actions`
+
+**form**: `entity`, `label` (SEL expression ok), `fields` ([field names]), `layout` (vertical|horizontal|grid), `onSave` ([actions]), `onDelete` ([actions])
+
+**dashboard**: `label`, `widgets` ([{type: stat|chart|list, ...}])
+
+**settings**: `label`, `sections` ([{title, fields}])
+
+### Widget Properties (dashboard)
+
+```yaml
+- type: stat
+  entity: EntityName
+  label: "Label"
+  expression: "count(entities)" | "sum(...)" | "avg(...)"
+
+- type: chart
+  kind: pie|bar|line
+  entity: EntityName
+  groupBy: fieldName
+  value: fieldName
+  label: "Chart title"
+
+- type: list
+  entity: EntityName
+  label: "Recent"
+  limit: 5
+  sort: "field desc"
+```
+
+### Action Types
+
+`navigate`, `back`, `save`, `delete`, `set`, `call`, `openUrl`, `share`, `logout`, `startWorker`, `submitForm`, `refresh`, `showSnackbar`, `showDialog`, `requestPermission`
+
+### Action Properties
+
+```yaml
+- type: navigate|back|save|delete|set|...
+  label: "Button text"
+  icon: icon_name
+  route: ScreenName       # for navigate
+  field: fieldName        # for set
+  value: "newValue"       # for set
+  confirm: "Are you sure?" # shows dialog before executing
+  visibleIf: "SEL expr"   # condition to show button
+  enabledIf: "SEL expr"   # condition to enable button
+  message: "text"         # for showSnackbar
+  onSuccess: [actions]
+  onError: [actions]
+```
+
+### Navigation
+
+```yaml
+navigation:
+  start: ScreenName       # initial destination
+  type: bottomTabs|drawer|rail|stack
+  tabs:                   # for bottomTabs/drawer/rail
+    - {label: "Tab", icon: icon_name, route: ScreenName}
+  routes:                 # non-tab screens
+    RouteName:
+      screen: ScreenName
+      params: {id: string}  # adds /{id} to route
+```
+
+### Icon Names (mapped to Material Icons Extended)
+
+`home`, `dashboard`, `folder`, `settings`, `list`, `checklist`, `chart`, `pie`, `receipt`, `add`, `edit`, `delete`, `check`, `close`, `search`, `menu`, `person`, `group`, `email`, `phone`, `calendar`, `clock`, `star`, `favorite`, `share`, `comment`, `task`, `work`, `timeline`, `trending`, `event`, `assignment`, `business`, `category`, `library`, `description`, `label`, `notifications`, `info`, `warning`, `refresh`, `send`, `place`, `lock`, `account`, `more`, `play`, `shopping`, `done`, `arrow_back`, `arrow_forward`, `schedule`
+
+Unknown names are capitalized: `myIcon` → `Icons.Default.MyIcon`
+
+### SEL (Simploid Expression Language)
+
+Used in: `computed`, `rules`, `visibleIf`, `enabledIf`, `summary.expression`
+
+```
+# Comparisons
+field == "value"
+field != empty
+field > 0
+date <= today
+
+# Logic
+expr1 and expr2
+expr1 or expr2
+not expr
+
+# Collections
+entities where condition
+count(entities where condition)
+sum(entities, field)
+avg(entities, field)
+
+# References
+settings.fieldName
+today
+item.fieldName
+```
+
+## Codegen Behavior (what gets generated)
+
+For each **entity**: data class + Room @Entity + DAO (getAll, getById, save, delete) + Repository
+For each **screen**: Composable + ViewModel + UiState data class
+For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + strings.xml + theme
+
+### Key Behaviors
+
+- `optional: true` → nullable Kotlin type (String?, Int?, etc.)
+- `computed` fields → read-only getter property (not stored in DB)
+- `relation` fields → stored as String (ID), rendered as dropdown in forms
+- Every entity gets auto `id` (UUID), `createdAt`, `updatedAt` fields (unless explicitly defined)
+- Forms auto-initialize with `initNew()` via LaunchedEffect
+- Save/delete auto-navigate back via `saveSuccess` state observation
+- Detail screens load via `LaunchedEffect(id) { viewModel.loadItem(id) }`
+- Navigation "back" → `navController.popBackStack()`
+- List item click → navigates to the detail route for that entity
+- FAB on list → navigates to the form route (first `navigate` action)
+- Sort is null-safe (`compareBy(nullsLast())`)
+- Currency stored as Long (centavos), displayed via CurrencyFormatter
+
+## Accessibility (automatic, no config needed)
+
+- All touch targets ≥ 48dp
+- contentDescription on all interactive elements
+- Contrast AAA 7:1 enforced by SimploidTheme (adjusts colors automatically)
+- mergeDescendants on list items
+- liveRegion for result count announcements
+- Full focus navigation + TalkBack support
+
+## Common Patterns
+
+### CRUD app (list + detail + form)
+
+```yaml
+entities:
+  Item:
+    fields:
+      name: {type: text, required: true}
+      notes: {type: longText, optional: true}
+
+screens:
+  ItemList:
+    type: list
+    entity: Item
+    items: {title: name, subtitle: notes}
+    actions: [{type: navigate, icon: add, route: ItemForm}]
+  ItemDetail:
+    type: detail
+    entity: Item
+    fields: [name, notes]
+    actions:
+      - {type: navigate, label: Edit, icon: edit, route: ItemForm}
+      - {type: delete, label: Delete, icon: delete, confirm: "Delete?"}
+  ItemForm:
+    type: form
+    entity: Item
+    fields: [name, notes]
+    onSave: [{type: save, validate: true}, {type: back}]
+
+navigation:
+  start: ItemList
+  type: stack
+  routes:
+    ItemDetail: {screen: ItemDetail, params: {id: string}}
+    ItemForm: {screen: ItemForm}
+```
+
+### Multi-entity with relations
+
+```yaml
+entities:
+  Project:
+    fields:
+      name: {type: text, required: true}
+  Task:
+    fields:
+      title: {type: text, required: true}
+      project: {type: relation, relationTo: Project, required: true}
+      done: {type: boolean, default: "false"}
+```
+
+### Dashboard with charts
+
+```yaml
+screens:
+  Stats:
+    type: dashboard
+    widgets:
+      - {type: stat, entity: Task, label: Total, expression: "count(tasks)"}
+      - {type: chart, kind: pie, entity: Task, groupBy: status, value: estimatedHours}
+```
+
+## Pitfalls to Avoid
+
+1. **Screen names in routes must match exactly** — `routes.TaskDetail.screen` must be a key in `screens:`
+2. **Detail/Form routes need `params: {id: string}`** — otherwise they won't receive the entity ID
+3. **`visibleIf` expressions use field names directly** — write `status != "Done"`, NOT `item.status != Done`
+4. **Computed fields can't be in form `fields:` list** — they're read-only getters
+5. **Enum values are Strings** — compare with quotes: `status == "Active"`
+6. **Don't put `entity:` on stat widgets without it** — stats default to the first entity if omitted
+7. **`sort` field must exist on the entity** — and null-safe sorting is automatic
+8. **The `label` on form screens can be a SEL expression** — use `>` YAML multiline for ternary
+
+## Validation Pipeline
+
+```bash
+# Full 7-step validation (requires device + opencode CLI)
+PROJECT_DIR=./my-app bash validation/validate.sh <device-serial> <package-id> ./results-dir
+
+# Steps: TalkBack → UI dump → screenshot → navigation → static analysis → contrast AAA → VLM
+```
+
+## Build & Test (for contributors)
+
+```bash
+./gradlew test                    # run all tests
+./gradlew :cli:simploid-cli:shadowJar  # rebuild CLI fat jar
+cp cli/simploid-cli/build/libs/simploid-cli-0.3.0-all.jar ~/.simploid/
+```
