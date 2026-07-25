@@ -22,6 +22,8 @@ magec run           # build + instala en dispositivo conectado
 
 El único archivo que editas es `app.yaml`. Todo lo demás se genera en `.android-generated/`.
 
+**Nota sobre `app.id`:** `magec init` y `magec create` generan por defecto `id: com.magec.apps.<nombre>` (el `applicationId` de Android). Para publicar en Google Play, usa tu propio dominio invertido (p. ej. `com.tuempresa.tuapp`): Play Store rechaza el prefijo `com.example.*` y conviene que la app tenga identidad propia.
+
 ---
 
 ## Estructura de app.yaml

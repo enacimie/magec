@@ -2039,8 +2039,8 @@ $ magec run --env dev
         └── ProGuard/R8 de plugins
 9.  [CLI] Invocar ./gradlew assembleDebug
 10. [CLI] Invocar adb install app/build/outputs/apk/debug/app-debug.apk
-11. [CLI] Invocar adb shell am start -n com.example.app/.MainActivity
-12. [CLI] Invocar adb logcat --pid=$(adb shell pidof com.example.app)
+11. [CLI] Invocar adb shell am start -n <app.id>/.generated.MainActivity
+12. [CLI] Invocar adb logcat --pid=$(adb shell pidof <app.id>)
 ```
 
 ## Apéndice B: `magec doctor`
