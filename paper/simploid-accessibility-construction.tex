@@ -361,7 +361,7 @@ QR Scanner & Native & 2 & 2 & 100\% & pass \\
 \end{tabularx}
 \end{table}
 
-Six of thirteen baseline screens (46\%) fail WCAG AA conformance with a combined 12 errors and 9 warnings. Failures span all framework categories: native (Wallet, SmartQuickSettings), Flutter (AliExpress), and React Native (Shopify, Skype). Wallet---with $>$5M downloads---exhibits 6 unlabeled interactive elements per screen. In contrast, all 18 screens across 4 generated applications pass with zero errors. The difference is structural: the code generation pipeline does not emit interactive elements without \texttt{contentDescription}, making label-omission violations impossible by construction.
+Six of thirteen baseline screens (46\%) fail WCAG AA conformance with a combined 12 errors and 9 warnings. Failures span all framework categories: native (Wallet, SmartQuickSettings), Flutter (AliExpress), and React Native (Shopify, Skype). Wallet---with $>$5M downloads---exhibits 6 unlabeled interactive elements per screen. In contrast, all 18 screens across 4 generated applications pass with zero errors. A Fisher's exact test on the contingency table (0/18 fail vs.\ 6/13 fail) yields $p = 0.002$ (one-tailed), confirming that the difference is statistically significant at $\alpha = 0.01$. The difference is structural: the code generation pipeline does not emit interactive elements without \texttt{contentDescription}, making label-omission violations impossible by construction.
 
 \textbf{RQ3: Linguistic universality.} The TMF generator produced complete manifests for all four applications. TaskFlow's manifest contains 142 translation keys, each with context, tone, audience, and provenance metadata. Plural entries include all 6 CLDR categories. Zero keys lack metadata.
 
