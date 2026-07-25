@@ -1144,9 +1144,9 @@ class ScreenGenerator : BaseGenerator() {
         }
 
         funBuilder.addStatement("                Spacer(modifier = Modifier.height(24.dp))")
-        funBuilder.addStatement("                Row(")
+        funBuilder.addStatement("                Column(")
         funBuilder.addStatement("                    modifier = Modifier.fillMaxWidth(),")
-        funBuilder.addStatement("                    horizontalArrangement = Arrangement.spacedBy(16.dp),")
+        funBuilder.addStatement("                    verticalArrangement = Arrangement.spacedBy(12.dp),")
         funBuilder.addStatement("                ) {")
 
         for (action in screen.actions) {
@@ -1163,7 +1163,7 @@ class ScreenGenerator : BaseGenerator() {
                     val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
                     funBuilder.addStatement("                    Button(")
                     funBuilder.addStatement("                        onClick = { onNavigate(%S + \"/\" + item.data.id) },", action.route ?: "")
-                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     if (enabledIfExpr != null) {
                         funBuilder.addStatement("                        enabled = $enabledIfExpr,")
                     }
@@ -1181,7 +1181,7 @@ class ScreenGenerator : BaseGenerator() {
                     val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
                     funBuilder.addStatement("                    OutlinedButton(")
                     funBuilder.addStatement("                        onClick = { viewModel.delete() },")
-                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     if (enabledIfExpr != null) {
                         funBuilder.addStatement("                        enabled = $enabledIfExpr,")
                     }
@@ -1199,7 +1199,7 @@ class ScreenGenerator : BaseGenerator() {
                 ActionType.SET -> {
                     funBuilder.addStatement("                    OutlinedButton(")
                     funBuilder.addStatement("                        onClick = { viewModel.setField(%S, %S) },", action.field ?: "", action.value ?: "")
-                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     funBuilder.addStatement("                    ) {")
                     val setIcon = action.icon
                     if (setIcon != null) {
@@ -1213,7 +1213,7 @@ class ScreenGenerator : BaseGenerator() {
                 ActionType.BACK -> {
                     funBuilder.addStatement("                    OutlinedButton(")
                     funBuilder.addStatement("                        onClick = { onNavigate(\"back\") },")
-                    funBuilder.addStatement("                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     funBuilder.addStatement("                    ) {")
                     val labelStr = action.label ?: "Back"
                     funBuilder.addStatement("                        Text(%S)", labelStr)
