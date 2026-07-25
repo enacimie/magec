@@ -50,7 +50,7 @@ class InitCommand : CliktCommand(name = "init") {
         if (yes) {
             val dirName = dir.canonicalFile.name
             appName = dirName.replaceFirstChar { it.uppercase() }
-            appId = "com.example.${dirName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
+            appId = "com.magec.apps.${dirName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
             entityName = "Item"
             navType = "stack"
         } else {
@@ -61,7 +61,7 @@ class InitCommand : CliktCommand(name = "init") {
             val defaultName = dir.canonicalFile.name.replaceFirstChar { it.uppercase() }
             appName = prompt("App name", defaultName)
 
-            val defaultId = "com.example.${appName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
+            val defaultId = "com.magec.apps.${appName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
             appId = prompt("App ID (reverse domain)", defaultId)
 
             entityName = prompt("Primary entity name", "Item")
@@ -249,7 +249,7 @@ class CreateCommand : CliktCommand(name = "create") {
         File(dir, "assets").mkdirs()
         File(dir, "extensions/src/main/kotlin").mkdirs()
 
-        val appId = "com.example.${name.lowercase().replace("-", "").replace("_", "")}"
+        val appId = "com.magec.apps.${name.lowercase().replace("-", "").replace("_", "")}"
         val template = """
             |schema: "1.0"
             |
@@ -646,7 +646,14 @@ class LogsCommand : CliktCommand(name = "logs") {
             echo("app.yaml not found.", err = true)
             return
         }
-        val process = ProcessBuilder("adb", "logcat", "--pid=\$(adb shell pidof com.example.app)")
+        val appId = com.magec.dsl.parser.AppSpecParser()
+            .parseAndValidate(appYaml.readText())
+            .getOrNull()?.first?.app?.id
+        if (appId == null) {
+            echo("Could not parse app id from app.yaml.", err = true)
+            return
+        }
+        val process = ProcessBuilder("adb", "logcat", "--pid=\$(adb shell pidof $appId)")
             .inheritIO()
             .start()
         process.waitFor()

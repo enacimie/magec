@@ -33,7 +33,7 @@ class SemanticValidator(private val spec: AppSpec) {
                 ValidationError(
                     message = "app.id '$appId' does not match pattern [a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+",
                     path = "app.yaml:app.id",
-                    suggestion = "Must be a valid reverse-domain identifier with at least 2 segments (e.g. com.example.app)",
+                    suggestion = "Must be a valid reverse-domain identifier with at least 2 segments (e.g. com.magec.apps.miapp)",
                 )
             )
         }

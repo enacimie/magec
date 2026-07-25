@@ -31,7 +31,7 @@ schema: "1.0"
 
 app:
   name: Mi App
-  id: com.example.miapp
+  id: com.magec.apps.miapp
   version: 1.0.0
   versionCode: 1
   minSdk: 26
