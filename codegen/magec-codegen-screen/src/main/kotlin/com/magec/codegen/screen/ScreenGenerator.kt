@@ -1,0 +1,1668 @@
+package com.magec.codegen.screen
+
+import com.magec.codegen.core.BaseGenerator
+import com.magec.codegen.core.CodegenUtils
+import com.magec.codegen.core.CodegenUtils.addComposeImports
+import com.magec.codegen.core.CodegenUtils.addViewModelImports
+import com.magec.codegen.core.SelHelper
+import com.magec.dsl.model.Action
+import com.magec.dsl.model.ActionType
+import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.Backend
+import com.magec.dsl.model.Entity
+import com.magec.dsl.model.Field
+import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.Screen
+import com.magec.dsl.model.ScreenType
+import com.magec.dsl.model.SettingType
+import com.magec.dsl.model.WidgetType
+import com.squareup.kotlinpoet.AnnotationSpec
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.CodeBlock
+import com.squareup.kotlinpoet.FileSpec
+import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.LONG
+import com.squareup.kotlinpoet.ParameterSpec
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.STRING
+import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.UNIT
+import java.nio.file.Path
+
+class ScreenGenerator : BaseGenerator() {
+
+    override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
+        val generated = mutableListOf<Path>()
+        for ((name, screen) in spec.screens) {
+            generated.addAll(generateUiState(spec, name, screen, outputDir))
+            generated.addAll(generateViewModel(spec, name, screen, outputDir))
+            generated.addAll(generateScreenComposable(spec, name, screen, outputDir))
+        }
+        return generated
+    }
+
+    private fun generateUiState(spec: AppSpec, name: String, screen: Screen, outputDir: Path): List<Path> {
+        val pkg = screenPackage(spec)
+        val className = CodegenUtils.uiStateClassName(name)
+        val entityPkg = entityPackage(spec)
+
+        val classBuilder = TypeSpec.classBuilder(className)
+            .addModifiers(KModifier.DATA)
+
+        val ctorBuilder = FunSpec.constructorBuilder()
+        val props = mutableListOf<Pair<String, Pair<TypeName, String>>>()
+
+        when (screen.type) {
+            ScreenType.LIST -> {
+                val entityClass = ClassName(entityPkg, screen.entity ?: "Entity")
+                val listType = ClassName("kotlin.collections", "List").parameterizedBy(entityClass)
+                val asyncType = ClassName("com.magec.runtime.data", "AsyncValue").parameterizedBy(listType)
+
+                props.add("items" to (asyncType to "%T.Loading"))
+                props.add("searchQuery" to (ClassName("kotlin", "String") to "\"\""))
+                if (screen.filter.isNotEmpty()) {
+                    props.add("activeFilters" to (ClassName("kotlin.collections", "Map").parameterizedBy(STRING, STRING) to "emptyMap()"))
+                }
+                for ((summaryName, _) in screen.summary) {
+                    props.add(summaryName to (ClassName("kotlin", "Long") to "0L"))
+                }
+                if (!screen.summary.containsKey("count")) {
+                    props.add("count" to (ClassName("kotlin", "Long") to "0L"))
+                }
+            }
+            ScreenType.FORM -> {
+                val entityClass = ClassName(entityPkg, screen.entity ?: "Entity")
+                val formStateType = ClassName("com.magec.runtime.form", "FormState").parameterizedBy(entityClass)
+                props.add("form" to (formStateType.copy(nullable = true) to "null"))
+                props.add("isSaving" to (ClassName("kotlin", "Boolean") to "false"))
+                props.add("saveSuccess" to (ClassName("kotlin", "Boolean") to "false"))
+            }
+            ScreenType.DETAIL -> {
+                val entityClass = ClassName(entityPkg, screen.entity ?: "Entity")
+                val asyncType = ClassName("com.magec.runtime.data", "AsyncValue").parameterizedBy(entityClass)
+                props.add("item" to (asyncType to "%T.Loading"))
+                props.add("deleted" to (ClassName("kotlin", "Boolean") to "false"))
+            }
+            ScreenType.DASHBOARD -> {
+                props.add("isLoading" to (ClassName("kotlin", "Boolean") to "true"))
+                for (widget in screen.widgets) {
+                    val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
+                    when (widget.type) {
+                        WidgetType.STAT -> props.add(propName to (ClassName("kotlin", "Long") to "0L"))
+                        WidgetType.LIST -> {
+                            val entityClass = ClassName(entityPkg, widget.entity ?: "Entity")
+                            val listType = ClassName("kotlin.collections", "List").parameterizedBy(entityClass)
+                            props.add(propName to (listType to "emptyList()"))
+                        }
+                        WidgetType.CHART -> {
+                            val mapType = ClassName("kotlin.collections", "Map").parameterizedBy(STRING, LONG)
+                            props.add(propName to (mapType to "emptyMap()"))
+                        }
+                    }
+                }
+            }
+            ScreenType.SETTINGS -> {
+                for ((settingName, setting) in spec.settings) {
+                    val type = when (setting.type) {
+                        SettingType.BOOLEAN -> ClassName("kotlin", "Boolean")
+                        SettingType.INT -> ClassName("kotlin", "Int")
+                        SettingType.CURRENCY -> ClassName("kotlin", "Long")
+                        else -> ClassName("kotlin", "String")
+                    }
+                    val default = when (setting.type) {
+                        SettingType.BOOLEAN -> "false"
+                        SettingType.INT -> "0"
+                        SettingType.CURRENCY -> "0L"
+                        else -> "\"\""
+                    }
+                    props.add(settingName to (type to default))
+                }
+            }
+            else -> {
+                props.add("isLoading" to (ClassName("kotlin", "Boolean") to "true"))
+            }
+        }
+
+        for ((propName, pair) in props) {
+            val (typeName, defaultExpr) = pair
+            val paramBuilder = ParameterSpec.builder(propName, typeName)
+            if (defaultExpr.contains("%T")) {
+                paramBuilder.defaultValue(defaultExpr, ClassName("com.magec.runtime.data", "AsyncValue"))
+            } else {
+                paramBuilder.defaultValue(defaultExpr)
+            }
+            ctorBuilder.addParameter(paramBuilder.build())
+            classBuilder.addProperty(PropertySpec.builder(propName, typeName).initializer(propName).build())
+        }
+
+        classBuilder.primaryConstructor(ctorBuilder.build())
+
+        val file = CodegenUtils.buildFileSpec(pkg, className) {
+            addType(classBuilder.build())
+        }
+        file.writeTo(outputDir)
+        return listOf(outputPath(outputDir, pkg, "$className.kt"))
+    }
+
+    private fun generateViewModel(spec: AppSpec, name: String, screen: Screen, outputDir: Path): List<Path> {
+        val pkg = screenPackage(spec)
+        val className = CodegenUtils.viewModelClassName(name)
+        val uiStateClass = CodegenUtils.uiStateClassName(name)
+        val entityPkg = entityPackage(spec)
+        val hasBackend = spec.data?.backend == Backend.REST
+
+        val classBuilder = TypeSpec.classBuilder(className)
+            .superclass(ClassName("androidx.lifecycle", "ViewModel"))
+
+        val stateFlowType = ClassName("kotlinx.coroutines.flow", "StateFlow")
+            .parameterizedBy(ClassName(pkg, uiStateClass))
+        val mutableStateFlowType = ClassName("kotlinx.coroutines.flow", "MutableStateFlow")
+            .parameterizedBy(ClassName(pkg, uiStateClass))
+
+        classBuilder.addProperty(
+            PropertySpec.builder("_state", mutableStateFlowType)
+                .addModifiers(KModifier.PRIVATE)
+                .initializer("%T(%T())", ClassName("kotlinx.coroutines.flow", "MutableStateFlow"), ClassName(pkg, uiStateClass))
+                .build()
+        )
+        classBuilder.addProperty(
+            PropertySpec.builder("state", stateFlowType)
+                .initializer("_state.asStateFlow()")
+                .build()
+        )
+
+        when (screen.type) {
+            ScreenType.LIST -> generateListViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass, hasBackend)
+            ScreenType.FORM -> generateFormViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
+            ScreenType.DETAIL -> generateDetailViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
+            ScreenType.DASHBOARD -> generateDashboardViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
+            ScreenType.SETTINGS -> generateSettingsViewModel(spec, classBuilder, pkg, uiStateClass)
+            else -> {
+                classBuilder.primaryConstructor(FunSpec.constructorBuilder().build())
+            }
+        }
+
+        val file = CodegenUtils.buildFileSpec(pkg, className) {
+            addViewModelImports()
+            addType(classBuilder.build())
+        }
+        file.writeTo(outputDir)
+        return listOf(outputPath(outputDir, pkg, "$className.kt"))
+    }
+
+    private fun generateListViewModel(
+        spec: AppSpec, screen: Screen, classBuilder: TypeSpec.Builder,
+        entityPkg: String, pkg: String, uiStateClass: String, hasBackend: Boolean,
+    ) {
+        val entityName = screen.entity ?: "Entity"
+        val repoClass = CodegenUtils.repositoryClassName(entityName)
+        val entityClass = ClassName(entityPkg, entityName)
+        val entity = spec.entities[entityName]
+
+        classBuilder.primaryConstructor(
+            FunSpec.constructorBuilder()
+                .addParameter("repository", ClassName(entityPkg, repoClass))
+                .build()
+        )
+        classBuilder.addProperty(
+            PropertySpec.builder("repository", ClassName(entityPkg, repoClass))
+                .addModifiers(KModifier.PRIVATE)
+                .initializer("repository")
+                .build()
+        )
+
+        classBuilder.addProperty(
+            PropertySpec.builder("allItems", ClassName("kotlin.collections", "List").parameterizedBy(entityClass))
+                .addModifiers(KModifier.PRIVATE)
+                .mutable()
+                .initializer("emptyList()")
+                .build()
+        )
+
+        classBuilder.addInitializerBlock(
+            CodeBlock.builder().addStatement("loadData()").build()
+        )
+
+        val loadDataFun = FunSpec.builder("loadData")
+        loadDataFun.addStatement("viewModelScope.launch {")
+
+        if (hasBackend) {
+            loadDataFun.addStatement("    val resource = repository.getAll()")
+            loadDataFun.addStatement("    resource.data.collect { items ->")
+            loadDataFun.addStatement("        allItems = items")
+            loadDataFun.addStatement("        applyFilters()")
+            loadDataFun.addStatement("    }")
+        } else {
+            loadDataFun.addStatement("    repository.getAll().collect { items ->")
+            loadDataFun.addStatement("        allItems = items")
+            loadDataFun.addStatement("        applyFilters()")
+            loadDataFun.addStatement("    }")
+        }
+        loadDataFun.addStatement("}")
+        classBuilder.addFunction(loadDataFun.build())
+
+        val filterFun = FunSpec.builder("applyFilters")
+            .addModifiers(KModifier.PRIVATE)
+        filterFun.addStatement("val query = _state.value.searchQuery.lowercase()")
+        if (screen.filter.isNotEmpty()) {
+            filterFun.addStatement("val filters = _state.value.activeFilters")
+        }
+        filterFun.addStatement("var result = allItems")
+
+        if (screen.search.isNotEmpty() && entity != null) {
+            filterFun.addStatement("if (query.isNotBlank()) {")
+            filterFun.addStatement("    result = result.filter { item ->")
+            val conditions = screen.search.mapNotNull { field ->
+                val f = entity.fields[field]
+                if (f != null && (f.type == FieldType.TEXT || f.type == FieldType.LONG_TEXT || f.type == FieldType.EMAIL || f.type == FieldType.ENUM)) {
+                    "item.$field?.lowercase()?.contains(query) == true"
+                } else {
+                    null
+                }
+            }
+            if (conditions.isNotEmpty()) {
+                filterFun.addStatement("        ${conditions.joinToString(" || ")}")
+            } else {
+                filterFun.addStatement("        true")
+            }
+            filterFun.addStatement("    }")
+            filterFun.addStatement("}")
+        }
+
+        if (screen.filter.isNotEmpty() && entity != null) {
+            for (filter in screen.filter) {
+                val f = entity.fields[filter.field]
+                if (f != null) {
+                    filterFun.addStatement("filters[%S]?.let { filterValue ->", filter.field)
+                    if (f.type == FieldType.ENUM || f.type == FieldType.TEXT) {
+                        filterFun.addStatement("    result = result.filter { it.${filter.field} == filterValue }")
+                    }
+                    filterFun.addStatement("}")
+                }
+            }
+        }
+
+        val sort = screen.sort
+        if (sort != null) {
+            val parts = sort.split(" ")
+            val sortField = parts[0]
+            val sortDir = parts.getOrNull(1) ?: "asc"
+            if (sortDir == "desc") {
+                filterFun.addStatement("result = result.sortedWith(compareByDescending(nullsLast()) { it.$sortField })")
+            } else {
+                filterFun.addStatement("result = result.sortedWith(compareBy(nullsLast()) { it.$sortField })")
+            }
+        }
+
+        filterFun.addStatement("val items = result")
+        filterFun.addStatement("_state.update { it.copy(items = %T.Success(items), count = items.size.toLong()) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+        classBuilder.addFunction(filterFun.build())
+
+        if (screen.search.isNotEmpty()) {
+            classBuilder.addFunction(
+                FunSpec.builder("onSearchQueryChanged")
+                    .addParameter("query", String::class)
+                    .addStatement("_state.update { it.copy(searchQuery = query) }")
+                    .addStatement("applyFilters()")
+                    .build()
+            )
+        }
+
+        if (screen.filter.isNotEmpty()) {
+            classBuilder.addFunction(
+                FunSpec.builder("onFilterChanged")
+                    .addParameter("field", String::class)
+                    .addParameter("value", String::class)
+                    .addStatement("_state.update {")
+                    .addStatement("    val current = it.activeFilters[field]")
+                    .addStatement("    val newFilters = if (current == value) it.activeFilters - field else it.activeFilters + (field to value)")
+                    .addStatement("    it.copy(activeFilters = newFilters)")
+                    .addStatement("}")
+                    .addStatement("applyFilters()")
+                    .build()
+            )
+        }
+    }
+
+    private fun generateFormViewModel(
+        spec: AppSpec, screen: Screen, classBuilder: TypeSpec.Builder,
+        entityPkg: String, pkg: String, uiStateClass: String,
+    ) {
+        val entityName = screen.entity ?: "Entity"
+        val repoClass = CodegenUtils.repositoryClassName(entityName)
+        val entityClass = ClassName(entityPkg, entityName)
+        val entity = spec.entities[entityName]
+
+        classBuilder.primaryConstructor(
+            FunSpec.constructorBuilder()
+                .addParameter("repository", ClassName(entityPkg, repoClass))
+                .build()
+        )
+        classBuilder.addProperty(
+            PropertySpec.builder("repository", ClassName(entityPkg, repoClass))
+                .addModifiers(KModifier.PRIVATE)
+                .initializer("repository")
+                .build()
+        )
+
+        classBuilder.addFunction(
+            FunSpec.builder("loadForEdit")
+                .addParameter("id", String::class)
+                .addStatement("viewModelScope.launch {")
+                .addStatement("    val item = repository.getById(id) ?: return@launch")
+                .addStatement("    _state.update { it.copy(form = %T(entity = item, original = item, isDirty = false)) }", ClassName("com.magec.runtime.form", "FormState"))
+                .addStatement("}")
+                .build()
+        )
+
+        classBuilder.addFunction(
+            FunSpec.builder("initNew")
+                .addStatement("val new = %T()", entityClass)
+                .addStatement("_state.update { it.copy(form = %T(entity = new, original = new, isDirty = false)) }", ClassName("com.magec.runtime.form", "FormState"))
+                .build()
+        )
+
+        if (entity != null) {
+            for ((fieldName, field) in entity.fields) {
+                if (field.computed != null) continue
+                val paramType = formFieldParamType(field)
+                val copyExpr = formFieldCopyExpr(fieldName, field)
+                classBuilder.addFunction(
+                    FunSpec.builder("update${fieldName.replaceFirstChar { it.uppercase() }}")
+                        .addParameter("value", paramType)
+                        .addStatement("val form = _state.value.form ?: return")
+                        .addStatement("_state.update { it.copy(form = form.copy(entity = form.entity.copy($copyExpr), isDirty = true)) }")
+                        .build()
+                )
+            }
+        }
+
+        classBuilder.addFunction(
+            FunSpec.builder("save")
+                .addStatement("viewModelScope.launch {")
+                .addStatement("    val form = _state.value.form ?: return@launch")
+                .addStatement("    _state.update { it.copy(isSaving = true) }")
+                .addStatement("    try {")
+                .addStatement("        repository.save(form.entity.copy(updatedAt = java.time.Instant.now()))")
+                .addStatement("        _state.update { it.copy(isSaving = false, saveSuccess = true) }")
+                .addStatement("    } catch (e: Exception) {")
+                .addStatement("        _state.update { it.copy(isSaving = false) }")
+                .addStatement("    }")
+                .addStatement("}")
+                .build()
+        )
+
+        classBuilder.addFunction(
+            FunSpec.builder("delete")
+                .addStatement("viewModelScope.launch {")
+                .addStatement("    val form = _state.value.form ?: return@launch")
+                .addStatement("    repository.delete(form.original)")
+                .addStatement("    _state.update { it.copy(saveSuccess = true) }")
+                .addStatement("}")
+                .build()
+        )
+    }
+
+    private fun formFieldParamType(field: Field): TypeName {
+        val base = when (field.type) {
+            FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL, FieldType.PHONE,
+            FieldType.URL, FieldType.ENUM, FieldType.IMAGE, FieldType.FILE,
+            FieldType.JSON, FieldType.PASSWORD, FieldType.RELATION -> ClassName("kotlin", "String")
+            FieldType.INT -> ClassName("kotlin", "Int")
+            FieldType.DECIMAL -> ClassName("kotlin", "Double")
+            FieldType.CURRENCY -> ClassName("kotlin", "Long")
+            FieldType.BOOLEAN -> ClassName("kotlin", "Boolean")
+            FieldType.DATE -> ClassName("java.time", "LocalDate")
+            FieldType.DATETIME -> ClassName("java.time", "Instant")
+            FieldType.TIME -> ClassName("java.time", "LocalTime")
+            FieldType.RELATION_LIST -> ClassName("kotlin.collections", "List").parameterizedBy(ClassName("kotlin", "String"))
+            FieldType.LOCATION -> ClassName("com.magec.runtime.model", "Location")
+        }
+        return if (field.optional == true || field.required == false) base.copy(nullable = true) else base
+    }
+
+    private fun formFieldCopyExpr(fieldName: String, field: Field): String {
+        return "$fieldName = value"
+    }
+
+    private fun generateDetailViewModel(
+        spec: AppSpec, screen: Screen, classBuilder: TypeSpec.Builder,
+        entityPkg: String, pkg: String, uiStateClass: String,
+    ) {
+        val entityName = screen.entity ?: "Entity"
+        val repoClass = CodegenUtils.repositoryClassName(entityName)
+
+        classBuilder.primaryConstructor(
+            FunSpec.constructorBuilder()
+                .addParameter("repository", ClassName(entityPkg, repoClass))
+                .build()
+        )
+        classBuilder.addProperty(
+            PropertySpec.builder("repository", ClassName(entityPkg, repoClass))
+                .addModifiers(KModifier.PRIVATE)
+                .initializer("repository")
+                .build()
+        )
+
+        classBuilder.addFunction(
+            FunSpec.builder("loadItem")
+                .addParameter("id", String::class)
+                .addStatement("viewModelScope.launch {")
+                .addStatement("    val item = repository.getById(id)")
+                .addStatement("    if (item != null) {")
+                .addStatement("        _state.update { it.copy(item = %T.Success(item)) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("    } else {")
+                .addStatement("        _state.update { it.copy(item = %T.Empty) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("    }")
+                .addStatement("}")
+                .build()
+        )
+
+        classBuilder.addFunction(
+            FunSpec.builder("delete")
+                .addStatement("viewModelScope.launch {")
+                .addStatement("    val item = (_state.value.item as? %T.Success)?.data ?: return@launch", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("    repository.delete(item)")
+                .addStatement("    _state.update { it.copy(deleted = true) }")
+                .addStatement("}")
+                .build()
+        )
+
+        val setActions = screen.actions.filter { it.type == ActionType.SET }
+        if (setActions.isNotEmpty()) {
+            val setFun = FunSpec.builder("setField")
+                .addParameter("field", String::class)
+                .addParameter("value", String::class)
+                .addStatement("viewModelScope.launch {")
+                .addStatement("    val item = (_state.value.item as? %T.Success)?.data ?: return@launch", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("    val updated = when (field) {")
+            val entity = spec.entities[entityName]
+            val stringFields = entity?.fields?.filter {
+                it.value.type in listOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.ENUM, FieldType.EMAIL, FieldType.PHONE, FieldType.URL)
+            }?.keys ?: emptySet()
+            for (fname in stringFields) {
+                setFun.addStatement("        %S -> item.copy($fname = value)", fname)
+            }
+            setFun.addStatement("        else -> item")
+            setFun.addStatement("    }")
+            setFun.addStatement("    repository.save(updated)")
+            setFun.addStatement("    _state.update { it.copy(item = %T.Success(updated)) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+            setFun.addStatement("}")
+            classBuilder.addFunction(setFun.build())
+        }
+    }
+
+    private fun generateDashboardViewModel(
+        spec: AppSpec, screen: Screen, classBuilder: TypeSpec.Builder,
+        entityPkg: String, pkg: String, uiStateClass: String,
+    ) {
+        val defaultEntity = spec.entities.keys.firstOrNull() ?: "Entity"
+        val entities = screen.widgets.map { it.entity ?: defaultEntity }.distinct()
+        val repos = entities.map { CodegenUtils.repositoryClassName(it) to it }
+
+        val ctorBuilder = FunSpec.constructorBuilder()
+        for ((repoClass, entityName) in repos) {
+            ctorBuilder.addParameter(entityName.lowercase() + "Repo", ClassName(entityPkg, repoClass))
+        }
+        classBuilder.primaryConstructor(ctorBuilder.build())
+
+        for ((repoClass, entityName) in repos) {
+            classBuilder.addProperty(
+                PropertySpec.builder(entityName.lowercase() + "Repo", ClassName(entityPkg, repoClass))
+                    .addModifiers(KModifier.PRIVATE)
+                    .initializer(entityName.lowercase() + "Repo")
+                    .build()
+            )
+        }
+
+        classBuilder.addInitializerBlock(
+            CodeBlock.builder().addStatement("loadData()").build()
+        )
+
+        val loadDataFun = FunSpec.builder("loadData")
+        loadDataFun.addStatement("_state.update { it.copy(isLoading = true) }")
+
+        for (widget in screen.widgets) {
+            val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
+            val repoName = (widget.entity ?: defaultEntity).lowercase() + "Repo"
+
+            loadDataFun.addStatement("viewModelScope.launch {")
+            when (widget.type) {
+                WidgetType.STAT -> {
+                    val expr = widget.expression ?: ""
+                    val valueField = widget.value ?: "amount"
+                    loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
+                    if (expr.contains("sum(")) {
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L }) }")
+                    } else if (expr.contains("count(")) {
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.size.toLong()) }")
+                    } else if (expr.contains("avg(")) {
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = if (items.isEmpty()) 0L else items.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } / items.size) }")
+                    } else {
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.size.toLong()) }")
+                    }
+                    loadDataFun.addStatement("    }")
+                }
+                WidgetType.LIST -> {
+                    loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
+                    loadDataFun.addStatement("        _state.update { it.copy($propName = items.take(${widget.limit ?: 10})) }")
+                    loadDataFun.addStatement("    }")
+                }
+                WidgetType.CHART -> {
+                    val groupByField = widget.groupBy ?: "id"
+                    val valueField = widget.value ?: "amount"
+                    loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
+                    loadDataFun.addStatement("        val grouped = items.groupBy { it.$groupByField.toString().ifEmpty { \"Unknown\" } }")
+                    loadDataFun.addStatement("            .mapValues { (_, group) -> group.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } }")
+                    loadDataFun.addStatement("        _state.update { it.copy($propName = grouped) }")
+                    loadDataFun.addStatement("    }")
+                }
+            }
+            loadDataFun.addStatement("}")
+        }
+        loadDataFun.addStatement("_state.update { it.copy(isLoading = false) }")
+        classBuilder.addFunction(loadDataFun.build())
+    }
+
+    private fun generateSettingsViewModel(
+        spec: AppSpec, classBuilder: TypeSpec.Builder, pkg: String, uiStateClass: String,
+    ) {
+        classBuilder.primaryConstructor(
+            FunSpec.constructorBuilder()
+                .addParameter("settingsDataStore", ClassName("com.magec.runtime.data", "SettingsDataStore"))
+                .build()
+        )
+        classBuilder.addProperty(
+            PropertySpec.builder("settingsDataStore", ClassName("com.magec.runtime.data", "SettingsDataStore"))
+                .addModifiers(KModifier.PRIVATE)
+                .initializer("settingsDataStore")
+                .build()
+        )
+
+        classBuilder.addInitializerBlock(
+            CodeBlock.builder().addStatement("loadSettings()").build()
+        )
+
+        val loadFun = FunSpec.builder("loadSettings")
+        loadFun.addStatement("viewModelScope.launch {")
+        for ((settingName, setting) in spec.settings) {
+            val getter = when (setting.type) {
+                SettingType.BOOLEAN -> "getBoolean"
+                SettingType.INT -> "getInt"
+                SettingType.CURRENCY -> "getLong"
+                else -> "getString"
+            }
+            loadFun.addStatement("    launch {")
+            loadFun.addStatement("        settingsDataStore.$getter(%S).collect { value ->", settingName)
+            loadFun.addStatement("            _state.update { it.copy($settingName = value) }")
+            loadFun.addStatement("        }")
+            loadFun.addStatement("    }")
+        }
+        loadFun.addStatement("}")
+        classBuilder.addFunction(loadFun.build())
+
+        for ((settingName, setting) in spec.settings) {
+            val paramType = when (setting.type) {
+                SettingType.BOOLEAN -> Boolean::class
+                SettingType.INT -> Int::class
+                SettingType.CURRENCY -> Long::class
+                else -> String::class
+            }
+            val setter = when (setting.type) {
+                SettingType.BOOLEAN -> "putBoolean"
+                SettingType.INT -> "putInt"
+                SettingType.CURRENCY -> "putLong"
+                else -> "putString"
+            }
+            classBuilder.addFunction(
+                FunSpec.builder("set${settingName.replaceFirstChar { it.uppercase() }}")
+                    .addParameter("value", paramType)
+                    .addStatement("viewModelScope.launch {")
+                    .addStatement("    settingsDataStore.$setter(%S, value)", settingName)
+                    .addStatement("    _state.update { it.copy($settingName = value) }")
+                    .addStatement("}")
+                    .build()
+            )
+        }
+    }
+
+    private fun generateScreenComposable(spec: AppSpec, name: String, screen: Screen, outputDir: Path): List<Path> {
+        val pkg = screenPackage(spec)
+        val className = CodegenUtils.screenClassName(name)
+        val viewModelClass = CodegenUtils.viewModelClassName(name)
+        val uiStateClass = CodegenUtils.uiStateClassName(name)
+        val entityPkg = entityPackage(spec)
+
+        val fileBuilder = FileSpec.builder(pkg, className)
+            .addFileComment(CodegenUtils.fileHeader())
+        fileBuilder.addComposeImports()
+        fileBuilder.addImport(spec.app.id, "R")
+        val usedIcons = mutableSetOf<String>()
+        screen.actions.forEach { a -> a.icon?.let { usedIcons.add(CodegenUtils.iconClassName(it)) } }
+        screen.empty?.icon?.let { usedIcons.add(CodegenUtils.iconClassName(it)) }
+        if (usedIcons.isNotEmpty()) {
+            fileBuilder.addImport("androidx.compose.material.icons.filled", *usedIcons.toTypedArray())
+        }
+
+        val composableAnnotation = AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()
+        val optInAnnotation = AnnotationSpec.builder(ClassName("kotlin", "OptIn"))
+            .addMember("%T::class", ClassName("androidx.compose.material3", "ExperimentalMaterial3Api"))
+            .build()
+
+        val funBuilder = FunSpec.builder(className)
+            .addAnnotation(composableAnnotation)
+            .addAnnotation(optInAnnotation)
+            .addParameter("viewModel", ClassName(pkg, viewModelClass))
+            .addParameter(
+                "onNavigate",
+                ClassName("kotlin", "Function1").parameterizedBy(STRING, UNIT),
+            )
+
+        funBuilder.addStatement("val state by viewModel.state.collectAsStateWithLifecycle()")
+        funBuilder.addStatement("val context = LocalContext.current")
+
+        when (screen.type) {
+            ScreenType.LIST -> generateListScreen(spec, name, screen, funBuilder, entityPkg)
+            ScreenType.FORM -> generateFormScreen(spec, name, screen, funBuilder, entityPkg)
+            ScreenType.DETAIL -> generateDetailScreen(spec, name, screen, funBuilder, entityPkg)
+            ScreenType.DASHBOARD -> generateDashboardScreen(spec, name, screen, funBuilder, entityPkg)
+            ScreenType.SETTINGS -> generateSettingsScreen(spec, name, screen, funBuilder)
+            ScreenType.LOGIN -> generateLoginScreen(spec, name, screen, funBuilder)
+            ScreenType.REGISTER -> generateRegisterScreen(spec, name, screen, funBuilder)
+            ScreenType.WEB -> generateWebScreen(spec, name, screen, funBuilder)
+            ScreenType.WIZARD -> generateWizardScreen(spec, name, screen, funBuilder)
+            ScreenType.CUSTOM -> generateCustomScreen(spec, name, screen, funBuilder)
+        }
+
+        fileBuilder.addFunction(funBuilder.build())
+
+        val file = fileBuilder.build()
+        file.writeTo(outputDir)
+        return listOf(outputPath(outputDir, pkg, "$className.kt"))
+    }
+
+    private fun generateListScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
+        val entity = spec.entities[screen.entity ?: ""]
+        val items = screen.items
+        val screenKey = snake(name)
+
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
+        funBuilder.addStatement("    },")
+
+        val navigateAction = screen.actions.firstOrNull { it.type == ActionType.NAVIGATE }
+        if (navigateAction != null) {
+            val fabIcon = CodegenUtils.iconRef(navigateAction.icon ?: "add")
+            funBuilder.addStatement("    floatingActionButton = {")
+            funBuilder.addStatement("        FloatingActionButton(")
+            funBuilder.addStatement("            onClick = { onNavigate(%S) },", navigateAction.route ?: "")
+            funBuilder.addStatement("            modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_add_item) },")
+            funBuilder.addStatement("        ) {")
+            funBuilder.addStatement("            Icon($fabIcon, contentDescription = null)")
+            funBuilder.addStatement("        }")
+            funBuilder.addStatement("    },")
+        }
+
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    Column(modifier = Modifier.padding(padding)) {")
+
+        if (screen.search.isNotEmpty()) {
+            funBuilder.addStatement("        MagecOutlinedTextField(")
+            funBuilder.addStatement("            value = state.searchQuery,")
+            funBuilder.addStatement("            onValueChange = { viewModel.onSearchQueryChanged(it) },")
+            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = context.getString(R.string.a11y_search_field) },")
+            funBuilder.addStatement("            placeholder = { Text(stringResource(R.string.common_search)) },")
+            funBuilder.addStatement("            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },")
+            funBuilder.addStatement("            singleLine = true,")
+            funBuilder.addStatement("        )")
+        }
+
+        if (screen.filter.isNotEmpty()) {
+            funBuilder.addStatement("        Row(")
+            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),")
+            funBuilder.addStatement("            horizontalArrangement = Arrangement.spacedBy(8.dp),")
+            funBuilder.addStatement("        ) {")
+            for (filter in screen.filter) {
+                val field = entity?.fields?.get(filter.field)
+                val values = field?.values
+                if (values != null) {
+                    funBuilder.addStatement("            FilterChip(")
+                    funBuilder.addStatement("                selected = state.activeFilters[%S] != null,", filter.field)
+                    funBuilder.addStatement("                onClick = { viewModel.onFilterChanged(%S, state.activeFilters[%S] ?: %S) },", filter.field, filter.field, values.first())
+                    funBuilder.addStatement("                label = { Text(stringResource(R.string.entity_${snake(screen.entity ?: "item")}_field_${snake(filter.field)}_label)) },")
+                    funBuilder.addStatement("                modifier = Modifier.semantics { stateDescription = if (state.activeFilters[%S] != null) \"selected\" else \"not selected\" },", filter.field)
+                    funBuilder.addStatement("            )")
+                }
+            }
+            funBuilder.addStatement("        }")
+        }
+
+        if (screen.summary.isNotEmpty()) {
+            funBuilder.addStatement("        Row(")
+            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },")
+            funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceEvenly,")
+            funBuilder.addStatement("        ) {")
+            for ((summaryName, summaryConfig) in screen.summary) {
+                funBuilder.addStatement("            Column(")
+                funBuilder.addStatement("                horizontalAlignment = Alignment.CenterHorizontally,")
+                funBuilder.addStatement("                modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_stat_value, %S, state.$summaryName.toString()) },", summaryConfig.label ?: summaryName)
+                funBuilder.addStatement("            ) {")
+                funBuilder.addStatement("                Text(")
+                funBuilder.addStatement("                    text = state.$summaryName.toString(),")
+                funBuilder.addStatement("                    style = MaterialTheme.typography.headlineSmall,")
+                funBuilder.addStatement("                )")
+                funBuilder.addStatement("                Text(")
+                funBuilder.addStatement("                    text = %S,", summaryConfig.label ?: summaryName)
+                funBuilder.addStatement("                    style = MaterialTheme.typography.bodySmall,")
+                funBuilder.addStatement("                )")
+                funBuilder.addStatement("            }")
+            }
+            funBuilder.addStatement("        }")
+        }
+
+        funBuilder.addStatement("        when (val items = state.items) {")
+        funBuilder.addStatement("            is AsyncValue.Loading -> LoadingScreen()")
+        funBuilder.addStatement("            is AsyncValue.Error -> ErrorScreen(")
+        funBuilder.addStatement("                message = items.throwable.message ?: stringResource(R.string.common_error),")
+        funBuilder.addStatement("                onRetry = { viewModel.loadData() },")
+        funBuilder.addStatement("            )")
+        funBuilder.addStatement("            is AsyncValue.Empty -> EmptyScreen(")
+        val emptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "inbox")
+        funBuilder.addStatement("                icon = { Icon($emptyIcon, contentDescription = null, modifier = Modifier.size(64.dp)) },")
+        val empty = screen.empty
+        funBuilder.addStatement("                title = stringResource(R.string.screen_${screenKey}_empty_title),")
+        if (empty?.message != null) {
+            funBuilder.addStatement("                message = stringResource(R.string.screen_${screenKey}_empty_message),")
+        }
+        funBuilder.addStatement("            )")
+        funBuilder.addStatement("            is AsyncValue.Success -> {")
+        funBuilder.addStatement("                Text(")
+        funBuilder.addStatement("                    text = stringResource(R.string.a11y_results_count, items.data.size),")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(horizontal = 16.dp),")
+        funBuilder.addStatement("                    style = MaterialTheme.typography.bodySmall,")
+        funBuilder.addStatement("                    color = MaterialTheme.colorScheme.onSurfaceVariant,")
+        funBuilder.addStatement("                )")
+        funBuilder.addStatement("                LazyColumn(")
+        funBuilder.addStatement("                    modifier = Modifier.fillMaxSize(),")
+        funBuilder.addStatement("                    contentPadding = PaddingValues(16.dp),")
+        funBuilder.addStatement("                    verticalArrangement = Arrangement.spacedBy(8.dp),")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    items(items.data, key = { it.id }) { item ->")
+
+        funBuilder.addStatement("                        ListItem(")
+        val titleField = entity?.fields?.get(items?.title ?: "")
+        val titleIsString = titleField == null || titleField.type in listOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL, FieldType.ENUM, FieldType.IMAGE, FieldType.FILE, FieldType.JSON, FieldType.PASSWORD, FieldType.RELATION)
+        val titleBase = if (titleField != null && (titleField.optional == true || titleField.required == false)) "item.${items?.title} ?: \"\"" else "item.${items?.title ?: "id"}"
+        val titleExpr = if (titleIsString) titleBase else "$titleBase.toString()"
+        funBuilder.addStatement("                            headlineContent = { Text($titleExpr) },")
+        if (items?.subtitle != null) {
+            val subField = entity?.fields?.get(items.subtitle)
+            val subIsString = subField == null || subField.type in listOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL, FieldType.ENUM, FieldType.IMAGE, FieldType.FILE, FieldType.JSON, FieldType.PASSWORD, FieldType.RELATION)
+            val subBase = if (subField != null && (subField.optional == true || subField.required == false)) "item.${items.subtitle} ?: \"\"" else "item.${items.subtitle}"
+            val subExpr = if (subIsString) subBase else "$subBase.toString()"
+            funBuilder.addStatement("                            supportingContent = { Text($subExpr) },")
+        }
+        if (items?.trailing != null) {
+            val trailingField = entity?.fields?.get(items.trailing)
+            if (trailingField?.type == FieldType.CURRENCY) {
+                funBuilder.addStatement("                            trailingContent = { Text(CurrencyFormatter.format(item.${items.trailing})) },")
+            } else {
+                funBuilder.addStatement("                            trailingContent = { Text(item.${items.trailing}.toString()) },")
+            }
+        }
+        if (items?.image != null) {
+            funBuilder.addStatement("                            leadingContent = {")
+            funBuilder.addStatement("                                AsyncImage(")
+            funBuilder.addStatement("                                    model = item.${items.image},")
+            funBuilder.addStatement("                                    contentDescription = stringResource(R.string.a11y_image, $titleExpr),")
+            funBuilder.addStatement("                                    modifier = Modifier.size(48.dp).clip(CircleShape),")
+            funBuilder.addStatement("                                    contentScale = ContentScale.Crop,")
+            funBuilder.addStatement("                                )")
+            funBuilder.addStatement("                            },")
+        }
+        funBuilder.addStatement("                            modifier = Modifier")
+        val detailRoute = spec.navigation?.routes?.entries?.firstOrNull {
+            spec.screens[it.value.screen]?.type == ScreenType.DETAIL && spec.screens[it.value.screen]?.entity == screen.entity
+        }?.key ?: (screen.entity ?: "item") + "Detail"
+        funBuilder.addStatement("                                .clickable { onNavigate(%S + \"/\" + item.id) }", detailRoute)
+        funBuilder.addStatement("                                .semantics(mergeDescendants = true) { contentDescription = $titleExpr },")
+        funBuilder.addStatement("                        )")
+
+        funBuilder.addStatement("                    }")
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            }")
+        funBuilder.addStatement("        }")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateFormScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
+        val entity = spec.entities[screen.entity ?: ""]
+        val screenKey = snake(name)
+
+        funBuilder.addStatement("LaunchedEffect(Unit) {")
+        funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
+        funBuilder.addStatement("}")
+        funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
+        funBuilder.addStatement("    if (state.saveSuccess) onNavigate(\"back\")")
+        funBuilder.addStatement("}")
+        funBuilder.addStatement("val form = state.form")
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        funBuilder.addStatement("            navigationIcon = {")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            },")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    if (form == null) {")
+        funBuilder.addStatement("        LoadingScreen()")
+        funBuilder.addStatement("        return@Scaffold")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("    Column(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),")
+        funBuilder.addStatement("        verticalArrangement = Arrangement.spacedBy(16.dp),")
+        funBuilder.addStatement("    ) {")
+
+        val formFields = if (screen.fields.isNotEmpty()) {
+            screen.fields.mapNotNull { fieldName -> entity?.fields?.entries?.firstOrNull { it.key == fieldName } }
+        } else {
+            entity?.fields?.entries?.filter { it.value.computed == null }?.toList() ?: emptyList()
+        }
+
+        for ((fieldName, field) in formFields) {
+            generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
+        }
+
+        funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
+
+        funBuilder.addStatement("        Button(")
+        funBuilder.addStatement("            onClick = { viewModel.save() },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        funBuilder.addStatement("            enabled = !state.isSaving,")
+        funBuilder.addStatement("        ) {")
+        funBuilder.addStatement("            if (state.isSaving) {")
+        funBuilder.addStatement("                CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = context.getString(R.string.a11y_saving) })")
+        funBuilder.addStatement("            } else {")
+        funBuilder.addStatement("                Text(stringResource(R.string.common_save))")
+        funBuilder.addStatement("            }")
+        funBuilder.addStatement("        }")
+
+        val deleteAction = resolveActions(screen.onDelete).firstOrNull { it.type == ActionType.DELETE }
+        if (deleteAction != null) {
+            funBuilder.addStatement("        OutlinedButton(")
+            funBuilder.addStatement("            onClick = { viewModel.delete() },")
+            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+            funBuilder.addStatement("            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),")
+            funBuilder.addStatement("        ) {")
+            funBuilder.addStatement("            Text(stringResource(R.string.common_delete))")
+            funBuilder.addStatement("        }")
+        }
+
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateFormField(funBuilder: FunSpec.Builder, fieldName: String, field: Field, entity: Entity?, entityName: String) {
+        val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
+        val updateMethod = "viewModel.update${fieldName.replaceFirstChar { it.uppercase() }}"
+        val labelRes = "stringResource(R.string.entity_${snake(entityName)}_field_${snake(fieldName)}_label)"
+
+        when (field.type) {
+            FieldType.TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL -> {
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName ?: \"\",")
+                funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("            singleLine = true,")
+                if (field.type == FieldType.EMAIL) {
+                    funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),")
+                }
+                if (field.type == FieldType.PHONE) {
+                    funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),")
+                }
+                funBuilder.addStatement("        )")
+            }
+            FieldType.LONG_TEXT -> {
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName ?: \"\",")
+                funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("            maxLines = 5,")
+                funBuilder.addStatement("        )")
+            }
+            FieldType.INT -> {
+                val intSuffix = if (CodegenUtils.isNullable(field)) "?.toString() ?: \"\"" else ".toString()"
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName$intSuffix,")
+                funBuilder.addStatement("            onValueChange = { $updateMethod(it.toIntOrNull() ?: 0) },")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),")
+                funBuilder.addStatement("            singleLine = true,")
+                funBuilder.addStatement("        )")
+            }
+            FieldType.CURRENCY -> {
+                val nullableSuffix = if (CodegenUtils.isNullable(field)) " ?: 0L" else ""
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = CurrencyFormatter.formatPlain(form.entity.$fieldName$nullableSuffix),")
+                funBuilder.addStatement("            onValueChange = { $updateMethod(CurrencyFormatter.parse(it)) },")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),")
+                funBuilder.addStatement("            singleLine = true,")
+                funBuilder.addStatement("        )")
+            }
+            FieldType.DECIMAL -> {
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName.toString(),")
+                funBuilder.addStatement("            onValueChange = { $updateMethod(it.toDoubleOrNull() ?: 0.0) },")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),")
+                funBuilder.addStatement("            singleLine = true,")
+                funBuilder.addStatement("        )")
+            }
+            FieldType.BOOLEAN -> {
+                funBuilder.addStatement("        Row(")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+                funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceBetween,")
+                funBuilder.addStatement("            verticalAlignment = Alignment.CenterVertically,")
+                funBuilder.addStatement("        ) {")
+                funBuilder.addStatement("            Text($labelRes)")
+                funBuilder.addStatement("            Switch(")
+                funBuilder.addStatement("                checked = form.entity.$fieldName,")
+                funBuilder.addStatement("                onCheckedChange = { $updateMethod(it) },")
+                funBuilder.addStatement("                modifier = Modifier.semantics {")
+                funBuilder.addStatement("                    stateDescription = if (form.entity.$fieldName) context.getString(R.string.a11y_switch_on, %S) else context.getString(R.string.a11y_switch_off, %S)", label, label)
+                funBuilder.addStatement("                },")
+                funBuilder.addStatement("            )")
+                funBuilder.addStatement("        }")
+            }
+            FieldType.ENUM -> {
+                val values = field.values ?: emptyList()
+                funBuilder.addStatement("        var ${fieldName}Expanded by remember { mutableStateOf(false) }")
+                funBuilder.addStatement("        ExposedDropdownMenuBox(")
+                funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
+                funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
+                funBuilder.addStatement("        ) {")
+                funBuilder.addStatement("            MagecOutlinedTextField(")
+                funBuilder.addStatement("                value = form.entity.$fieldName ?: \"\",")
+                funBuilder.addStatement("                onValueChange = {},")
+                funBuilder.addStatement("                readOnly = true,")
+                funBuilder.addStatement("                label = { Text($labelRes) },")
+                funBuilder.addStatement("                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = ${fieldName}Expanded) },")
+                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor().semantics { contentDescription = context.getString(R.string.a11y_dropdown, %S) },", label)
+                funBuilder.addStatement("            )")
+                funBuilder.addStatement("            ExposedDropdownMenu(")
+                funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
+                funBuilder.addStatement("                onDismissRequest = { ${fieldName}Expanded = false },")
+                funBuilder.addStatement("            ) {")
+                for (value in values) {
+                    funBuilder.addStatement("                DropdownMenuItem(")
+                    funBuilder.addStatement("                    text = { Text(stringResource(R.string.entity_${snake(entityName)}_field_${snake(fieldName)}_${snake(value)})) },")
+                    funBuilder.addStatement("                    onClick = {")
+                    funBuilder.addStatement("                        $updateMethod(%S)", value)
+                    funBuilder.addStatement("                        ${fieldName}Expanded = false")
+                    funBuilder.addStatement("                    },")
+                    funBuilder.addStatement("                )")
+                }
+                funBuilder.addStatement("            }")
+                funBuilder.addStatement("        }")
+            }
+            FieldType.DATE -> {
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
+                funBuilder.addStatement("            onValueChange = {},")
+                funBuilder.addStatement("            readOnly = true,")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("        )")
+            }
+            FieldType.DATETIME -> {
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
+                funBuilder.addStatement("            onValueChange = {},")
+                funBuilder.addStatement("            readOnly = true,")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("        )")
+            }
+            FieldType.IMAGE -> {
+                funBuilder.addStatement("        Column {")
+                funBuilder.addStatement("            Text($labelRes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { heading() })")
+                funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
+                funBuilder.addStatement("            OutlinedCard(")
+                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().height(200.dp),")
+                funBuilder.addStatement("            ) {")
+                funBuilder.addStatement("                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {")
+                funBuilder.addStatement("                    if (form.entity.$fieldName != null) {")
+                funBuilder.addStatement("                        AsyncImage(")
+                funBuilder.addStatement("                            model = form.entity.$fieldName,")
+                funBuilder.addStatement("                            contentDescription = stringResource(R.string.a11y_image, %S),", label)
+                funBuilder.addStatement("                            modifier = Modifier.fillMaxSize(),")
+                funBuilder.addStatement("                            contentScale = ContentScale.Crop,")
+                funBuilder.addStatement("                        )")
+                funBuilder.addStatement("                    } else {")
+                funBuilder.addStatement("                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.a11y_add_item))")
+                funBuilder.addStatement("                    }")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("            }")
+                funBuilder.addStatement("        }")
+            }
+            else -> {
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
+                funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("        )")
+            }
+        }
+    }
+
+    private fun generateDetailScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
+        val entity = spec.entities[screen.entity ?: ""]
+        val screenKey = snake(name)
+
+        funBuilder.addStatement("LaunchedEffect(state.deleted) {")
+        funBuilder.addStatement("    if (state.deleted) onNavigate(\"back\")")
+        funBuilder.addStatement("}")
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        funBuilder.addStatement("            navigationIcon = {")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            },")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    when (val item = state.item) {")
+        funBuilder.addStatement("        is AsyncValue.Loading -> LoadingScreen()")
+        funBuilder.addStatement("        is AsyncValue.Error -> ErrorScreen(message = item.throwable.message ?: stringResource(R.string.common_error))")
+        funBuilder.addStatement("        is AsyncValue.Empty -> EmptyScreen(")
+        val detailEmptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "inbox")
+        funBuilder.addStatement("            icon = { Icon($detailEmptyIcon, contentDescription = null, modifier = Modifier.size(64.dp)) },")
+        funBuilder.addStatement("            title = stringResource(R.string.screen_${screenKey}_empty_title),")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        is AsyncValue.Success -> {")
+        funBuilder.addStatement("            Column(")
+        funBuilder.addStatement("                modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),")
+        funBuilder.addStatement("                verticalArrangement = Arrangement.spacedBy(16.dp),")
+        funBuilder.addStatement("            ) {")
+
+        val detailFields = if (screen.fields.isNotEmpty()) {
+            screen.fields.mapNotNull { fieldName -> entity?.fields?.entries?.firstOrNull { it.key == fieldName } }
+        } else {
+            entity?.fields?.entries?.filter { it.value.computed == null }?.toList() ?: emptyList()
+        }
+
+        for ((fieldName, field) in detailFields) {
+            val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
+            val labelRes = "stringResource(R.string.entity_${snake(screen.entity ?: "item")}_field_${snake(fieldName)}_label)"
+            when (field.type) {
+                FieldType.IMAGE -> {
+                    funBuilder.addStatement("                AsyncImage(")
+                    funBuilder.addStatement("                    model = item.data.$fieldName,")
+                    funBuilder.addStatement("                    contentDescription = stringResource(R.string.a11y_image, %S),", label)
+                    funBuilder.addStatement("                    modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)),")
+                    funBuilder.addStatement("                    contentScale = ContentScale.Crop,")
+                    funBuilder.addStatement("                )")
+                }
+                FieldType.CURRENCY -> {
+                    val nullableSuffix = if (CodegenUtils.isNullable(field)) " ?: 0L" else ""
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = CurrencyFormatter.format(item.data.$fieldName$nullableSuffix))")
+                }
+                FieldType.BOOLEAN -> {
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = if (item.data.$fieldName) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
+                }
+                else -> {
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
+                }
+            }
+        }
+
+        funBuilder.addStatement("                Spacer(modifier = Modifier.height(24.dp))")
+        funBuilder.addStatement("                Column(")
+        funBuilder.addStatement("                    modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("                    verticalArrangement = Arrangement.spacedBy(12.dp),")
+        funBuilder.addStatement("                ) {")
+
+        for (action in screen.actions) {
+            val entityName = screen.entity
+            val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
+
+            val visibleIfExpr = action.visibleIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
+            if (visibleIfExpr != null) {
+                funBuilder.addStatement("                    if ($visibleIfExpr) {")
+            }
+
+            when (action.type) {
+                ActionType.NAVIGATE -> {
+                    val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
+                    funBuilder.addStatement("                    Button(")
+                    funBuilder.addStatement("                        onClick = { onNavigate(%S + \"/\" + item.data.id) },", action.route ?: "")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+                    if (enabledIfExpr != null) {
+                        funBuilder.addStatement("                        enabled = $enabledIfExpr,")
+                    }
+                    funBuilder.addStatement("                    ) {")
+                    val navIcon = action.icon
+                    if (navIcon != null) {
+                        funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(navIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+                        funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
+                    }
+                    val labelStr = action.label ?: "Edit"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                    }")
+                }
+                ActionType.DELETE -> {
+                    val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
+                    funBuilder.addStatement("                    OutlinedButton(")
+                    funBuilder.addStatement("                        onClick = { viewModel.delete() },")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+                    if (enabledIfExpr != null) {
+                        funBuilder.addStatement("                        enabled = $enabledIfExpr,")
+                    }
+                    funBuilder.addStatement("                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),")
+                    funBuilder.addStatement("                    ) {")
+                    val delIcon = action.icon
+                    if (delIcon != null) {
+                        funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(delIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+                        funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
+                    }
+                    val labelStr = action.label ?: "Delete"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                    }")
+                }
+                ActionType.SET -> {
+                    funBuilder.addStatement("                    OutlinedButton(")
+                    funBuilder.addStatement("                        onClick = { viewModel.setField(%S, %S) },", action.field ?: "", action.value ?: "")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                    ) {")
+                    val setIcon = action.icon
+                    if (setIcon != null) {
+                        funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(setIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+                        funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
+                    }
+                    val labelStr = action.label ?: "Set"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                    }")
+                }
+                ActionType.BACK -> {
+                    funBuilder.addStatement("                    OutlinedButton(")
+                    funBuilder.addStatement("                        onClick = { onNavigate(\"back\") },")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                    ) {")
+                    val labelStr = action.label ?: "Back"
+                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                    }")
+                }
+                else -> {}
+            }
+
+            if (visibleIfExpr != null) {
+                funBuilder.addStatement("                    }")
+            }
+        }
+
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            }")
+        funBuilder.addStatement("        }")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateDashboardScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
+        val screenKey = snake(name)
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    if (state.isLoading) {")
+        funBuilder.addStatement("        LoadingScreen()")
+        funBuilder.addStatement("        return@Scaffold")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("    Column(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),")
+        funBuilder.addStatement("        verticalArrangement = Arrangement.spacedBy(16.dp),")
+        funBuilder.addStatement("    ) {")
+
+        for (widget in screen.widgets) {
+            val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
+            val widgetLabel = widget.label ?: when (widget.type) {
+                WidgetType.STAT -> "Statistic"
+                WidgetType.CHART -> "Chart"
+                WidgetType.LIST -> "List"
+            }
+            val widgetKey = snake(widgetLabel)
+            when (widget.type) {
+                WidgetType.STAT -> {
+                    funBuilder.addStatement("        Card(")
+                    funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_stat_value, %S, state.$propName.toString()) },", widgetLabel)
+                    funBuilder.addStatement("        ) {")
+                    funBuilder.addStatement("            Column(modifier = Modifier.padding(16.dp)) {")
+                    funBuilder.addStatement("                Text(")
+                    funBuilder.addStatement("                    text = state.$propName.toString(),")
+                    funBuilder.addStatement("                    style = MaterialTheme.typography.headlineMedium,")
+                    funBuilder.addStatement("                )")
+                    funBuilder.addStatement("                Text(")
+                    funBuilder.addStatement("                    text = stringResource(R.string.screen_${screenKey}_widget_${widgetKey}),")
+                    funBuilder.addStatement("                    style = MaterialTheme.typography.bodyMedium,")
+                    funBuilder.addStatement("                )")
+                    funBuilder.addStatement("            }")
+                    funBuilder.addStatement("        }")
+                }
+                WidgetType.CHART -> {
+                    funBuilder.addStatement("        Card(")
+                    funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+                    funBuilder.addStatement("        ) {")
+                    funBuilder.addStatement("            Column(modifier = Modifier.padding(16.dp)) {")
+                    funBuilder.addStatement("                Text(stringResource(R.string.screen_${screenKey}_widget_${widgetKey}), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })")
+                    funBuilder.addStatement("                Spacer(modifier = Modifier.height(8.dp))")
+                    funBuilder.addStatement("                state.$propName.forEach { (label, value) ->")
+                    funBuilder.addStatement("                    Row(")
+                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {},")
+                    funBuilder.addStatement("                        horizontalArrangement = Arrangement.SpaceBetween,")
+                    funBuilder.addStatement("                    ) {")
+                    funBuilder.addStatement("                        Text(label, style = MaterialTheme.typography.bodyMedium)")
+                    funBuilder.addStatement("                        Text(value.toString(), style = MaterialTheme.typography.bodyMedium)")
+                    funBuilder.addStatement("                    }")
+                    funBuilder.addStatement("                }")
+                    funBuilder.addStatement("            }")
+                    funBuilder.addStatement("        }")
+                }
+                WidgetType.LIST -> {
+                    funBuilder.addStatement("        Text(stringResource(R.string.screen_${screenKey}_widget_${widgetKey}), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })")
+                    funBuilder.addStatement("        state.$propName.forEach { item ->")
+                    funBuilder.addStatement("            ListItem(")
+                    funBuilder.addStatement("                headlineContent = { Text(item.id) },")
+                    funBuilder.addStatement("                modifier = Modifier.semantics(mergeDescendants = true) {},")
+                    funBuilder.addStatement("            )")
+                    funBuilder.addStatement("            HorizontalDivider()")
+                    funBuilder.addStatement("        }")
+                }
+            }
+        }
+
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateSettingsScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(name)
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    Column(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()),")
+        funBuilder.addStatement("    ) {")
+
+        val sections = if (screen.sections.isNotEmpty()) {
+            screen.sections
+        } else {
+            listOf(com.magec.dsl.model.SettingsSection(title = "Settings", fields = spec.settings.keys.toList()))
+        }
+
+        for (section in sections) {
+            val sectionKey = snake(section.title)
+            funBuilder.addStatement("        Text(")
+            funBuilder.addStatement("            text = stringResource(R.string.screen_${screenKey}_section_${sectionKey}),")
+            funBuilder.addStatement("            style = MaterialTheme.typography.titleSmall,")
+            funBuilder.addStatement("            color = MaterialTheme.colorScheme.primary,")
+            funBuilder.addStatement("            modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp).semantics { heading() },")
+            funBuilder.addStatement("        )")
+
+            for (fieldName in section.fields) {
+                val setting = spec.settings[fieldName]
+                if (setting == null) {
+                    funBuilder.addStatement("        // Unknown setting: $fieldName")
+                    continue
+                }
+                val label = setting.label ?: fieldName.replaceFirstChar { it.uppercase() }
+                val labelRes = "stringResource(R.string.setting_${snake(fieldName)}_label)"
+
+                when (setting.type) {
+                    SettingType.BOOLEAN -> {
+                        funBuilder.addStatement("        Row(")
+                        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),")
+                        funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceBetween,")
+                        funBuilder.addStatement("            verticalAlignment = Alignment.CenterVertically,")
+                        funBuilder.addStatement("        ) {")
+                        funBuilder.addStatement("            Text($labelRes)")
+                        funBuilder.addStatement("            Switch(")
+                        funBuilder.addStatement("                checked = state.$fieldName,")
+                        funBuilder.addStatement("                onCheckedChange = { viewModel.set${fieldName.replaceFirstChar { it.uppercase() }}(it) },")
+                        funBuilder.addStatement("                modifier = Modifier.semantics {")
+                        funBuilder.addStatement("                    contentDescription = context.getString(R.string.a11y_form_field, %S)", label)
+                        funBuilder.addStatement("                    stateDescription = if (state.$fieldName) context.getString(R.string.a11y_switch_on, %S) else context.getString(R.string.a11y_switch_off, %S)", label, label)
+                        funBuilder.addStatement("                },")
+                        funBuilder.addStatement("            )")
+                        funBuilder.addStatement("        }")
+                    }
+                    SettingType.ENUM -> {
+                        val values = setting.values ?: emptyList()
+                        funBuilder.addStatement("        var ${fieldName}Expanded by remember { mutableStateOf(false) }")
+                        funBuilder.addStatement("        ExposedDropdownMenuBox(")
+                        funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
+                        funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
+                        funBuilder.addStatement("            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),")
+                        funBuilder.addStatement("        ) {")
+                        funBuilder.addStatement("            MagecOutlinedTextField(")
+                        funBuilder.addStatement("                value = state.$fieldName,")
+                        funBuilder.addStatement("                onValueChange = {},")
+                        funBuilder.addStatement("                readOnly = true,")
+                        funBuilder.addStatement("                label = { Text($labelRes) },")
+                        funBuilder.addStatement("                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = ${fieldName}Expanded) },")
+                        funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor().semantics { contentDescription = context.getString(R.string.a11y_dropdown, %S) },", label)
+                        funBuilder.addStatement("            )")
+                        funBuilder.addStatement("            ExposedDropdownMenu(")
+                        funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
+                        funBuilder.addStatement("                onDismissRequest = { ${fieldName}Expanded = false },")
+                        funBuilder.addStatement("            ) {")
+                        for (value in values) {
+                            funBuilder.addStatement("                DropdownMenuItem(")
+                            funBuilder.addStatement("                    text = { Text(stringResource(R.string.setting_${snake(fieldName)}_${snake(value)})) },")
+                            funBuilder.addStatement("                    onClick = {")
+                            funBuilder.addStatement("                        viewModel.set${fieldName.replaceFirstChar { it.uppercase() }}(%S)", value)
+                            funBuilder.addStatement("                        ${fieldName}Expanded = false")
+                            funBuilder.addStatement("                    },")
+                            funBuilder.addStatement("                )")
+                        }
+                        funBuilder.addStatement("            }")
+                        funBuilder.addStatement("        }")
+                    }
+                    else -> {
+                        val setterName = "set${fieldName.replaceFirstChar { it.uppercase() }}"
+                        val parseExpr = when (setting.type) {
+                            SettingType.INT -> "it.toIntOrNull() ?: 0"
+                            SettingType.CURRENCY -> "CurrencyFormatter.parse(it)"
+                            else -> "it"
+                        }
+                        funBuilder.addStatement("        MagecOutlinedTextField(")
+                        funBuilder.addStatement("            value = state.$fieldName.toString(),")
+                        funBuilder.addStatement("            onValueChange = { viewModel.$setterName($parseExpr) },")
+                        funBuilder.addStatement("            label = { Text($labelRes) },")
+                        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                        funBuilder.addStatement("            singleLine = true,")
+                        funBuilder.addStatement("        )")
+                    }
+                }
+            }
+            funBuilder.addStatement("        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))")
+        }
+
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateLoginScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(name)
+        funBuilder.addStatement("var email by remember { mutableStateOf(\"\") }")
+        funBuilder.addStatement("var password by remember { mutableStateOf(\"\") }")
+        funBuilder.addStatement("var isLoading by remember { mutableStateOf(false) }")
+        funBuilder.addStatement("var error by remember { mutableStateOf<String?>(null) }")
+        funBuilder.addStatement("")
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = { TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) }) },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    Column(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp),")
+        funBuilder.addStatement("        horizontalAlignment = Alignment.CenterHorizontally,")
+        funBuilder.addStatement("        verticalArrangement = Arrangement.Center,")
+        funBuilder.addStatement("    ) {")
+        funBuilder.addStatement("        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })")
+        funBuilder.addStatement("        Spacer(modifier = Modifier.height(32.dp))")
+        funBuilder.addStatement("        MagecOutlinedTextField(")
+        funBuilder.addStatement("            value = email,")
+        funBuilder.addStatement("            onValueChange = { email = it },")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_email)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_email)) },")
+        funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),")
+        funBuilder.addStatement("            singleLine = true,")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
+        funBuilder.addStatement("        MagecOutlinedTextField(")
+        funBuilder.addStatement("            value = password,")
+        funBuilder.addStatement("            onValueChange = { password = it },")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_password)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_password)) },")
+        funBuilder.addStatement("            singleLine = true,")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        if (error != null) {")
+        funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
+        funBuilder.addStatement("            Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })")
+        funBuilder.addStatement("        }")
+        funBuilder.addStatement("        Spacer(modifier = Modifier.height(24.dp))")
+        funBuilder.addStatement("        Button(")
+        funBuilder.addStatement("            onClick = { isLoading = true },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        funBuilder.addStatement("            enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),")
+        funBuilder.addStatement("        ) {")
+        funBuilder.addStatement("            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = context.getString(R.string.common_loading) })")
+        funBuilder.addStatement("            else Text(stringResource(R.string.common_sign_in))")
+        funBuilder.addStatement("        }")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateRegisterScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(name)
+        funBuilder.addStatement("var name by remember { mutableStateOf(\"\") }")
+        funBuilder.addStatement("var email by remember { mutableStateOf(\"\") }")
+        funBuilder.addStatement("var password by remember { mutableStateOf(\"\") }")
+        funBuilder.addStatement("var confirmPassword by remember { mutableStateOf(\"\") }")
+        funBuilder.addStatement("var isLoading by remember { mutableStateOf(false) }")
+        funBuilder.addStatement("")
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        funBuilder.addStatement("            navigationIcon = {")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            },")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    Column(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),")
+        funBuilder.addStatement("        verticalArrangement = Arrangement.spacedBy(16.dp),")
+        funBuilder.addStatement("    ) {")
+        funBuilder.addStatement("        MagecOutlinedTextField(")
+        funBuilder.addStatement("            value = name,")
+        funBuilder.addStatement("            onValueChange = { name = it },")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_name)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_name)) },")
+        funBuilder.addStatement("            singleLine = true,")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        MagecOutlinedTextField(")
+        funBuilder.addStatement("            value = email,")
+        funBuilder.addStatement("            onValueChange = { email = it },")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_email)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_email)) },")
+        funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),")
+        funBuilder.addStatement("            singleLine = true,")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        MagecOutlinedTextField(")
+        funBuilder.addStatement("            value = password,")
+        funBuilder.addStatement("            onValueChange = { password = it },")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_password)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_password)) },")
+        funBuilder.addStatement("            singleLine = true,")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        MagecOutlinedTextField(")
+        funBuilder.addStatement("            value = confirmPassword,")
+        funBuilder.addStatement("            onValueChange = { confirmPassword = it },")
+        funBuilder.addStatement("            label = { Text(stringResource(R.string.common_confirm_password)) },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, context.getString(R.string.common_confirm_password)) },")
+        funBuilder.addStatement("            singleLine = true,")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        Spacer(modifier = Modifier.height(8.dp))")
+        funBuilder.addStatement("        Button(")
+        funBuilder.addStatement("            onClick = { isLoading = true },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        funBuilder.addStatement("            enabled = !isLoading && email.isNotBlank() && password.isNotBlank() && password == confirmPassword,")
+        funBuilder.addStatement("        ) {")
+        funBuilder.addStatement("            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = context.getString(R.string.common_loading) })")
+        funBuilder.addStatement("            else Text(stringResource(R.string.common_create_account))")
+        funBuilder.addStatement("        }")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateWebScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
+        val url = screen.actions.firstOrNull { it.url != null }?.url ?: "https://example.com"
+        val screenKey = snake(name)
+        funBuilder.addStatement("var backEnabled by remember { mutableStateOf(false) }")
+        funBuilder.addStatement("")
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        funBuilder.addStatement("            navigationIcon = {")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            },")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    AndroidView(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().semantics { contentDescription = context.getString(R.string.screen_${screenKey}_title) },")
+        funBuilder.addStatement("        factory = { context ->")
+        funBuilder.addStatement("            android.webkit.WebView(context).apply {")
+        funBuilder.addStatement("                webViewClient = android.webkit.WebViewClient()")
+        funBuilder.addStatement("                settings.javaScriptEnabled = true")
+        funBuilder.addStatement("                contentDescription = %S", screen.label ?: "Web content")
+        funBuilder.addStatement("                loadUrl(%S)", url)
+        funBuilder.addStatement("            }")
+        funBuilder.addStatement("        },")
+        funBuilder.addStatement("    )")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateWizardScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(name)
+        funBuilder.addStatement("var currentStep by remember { mutableStateOf(0) }")
+        funBuilder.addStatement("val totalSteps = ${screen.fields.size.coerceAtLeast(1)}")
+        funBuilder.addStatement("")
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement("    bottomBar = {")
+        funBuilder.addStatement("        Row(")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(16.dp),")
+        funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceBetween,")
+        funBuilder.addStatement("        ) {")
+        funBuilder.addStatement("            OutlinedButton(")
+        funBuilder.addStatement("                onClick = { currentStep = (currentStep - 1).coerceAtLeast(0) },")
+        funBuilder.addStatement("                enabled = currentStep > 0,")
+        funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
+        funBuilder.addStatement("            ) { Text(stringResource(R.string.common_back)) }")
+        funBuilder.addStatement("            Button(")
+        funBuilder.addStatement("                onClick = {")
+        funBuilder.addStatement("                    if (currentStep < totalSteps - 1) currentStep++")
+        funBuilder.addStatement("                    else onNavigate(%S)", "back")
+        funBuilder.addStatement("                },")
+        funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
+        funBuilder.addStatement("            ) { Text(if (currentStep < totalSteps - 1) stringResource(R.string.common_next) else stringResource(R.string.common_finish)) }")
+        funBuilder.addStatement("        }")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    Column(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp),")
+        funBuilder.addStatement("    ) {")
+        funBuilder.addStatement("        LinearProgressIndicator(")
+        funBuilder.addStatement("            progress = { (currentStep + 1).toFloat() / totalSteps },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_progress, currentStep + 1, totalSteps) },")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        Spacer(modifier = Modifier.height(24.dp))")
+        funBuilder.addStatement("        Text(")
+        funBuilder.addStatement("            text = stringResource(R.string.format_step_progress, currentStep + 1, totalSteps),")
+        funBuilder.addStatement("            style = MaterialTheme.typography.titleMedium,")
+        funBuilder.addStatement("            modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun generateCustomScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
+        val screenKey = snake(name)
+        funBuilder.addStatement("Scaffold(")
+        funBuilder.addStatement("    topBar = {")
+        funBuilder.addStatement("        TopAppBar(")
+        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        funBuilder.addStatement("            navigationIcon = {")
+        funBuilder.addStatement("                IconButton(")
+        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
+        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_navigate_back) },")
+        funBuilder.addStatement("                ) {")
+        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            },")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("    },")
+        funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    Box(")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize(),")
+        funBuilder.addStatement("        contentAlignment = Alignment.Center,")
+        funBuilder.addStatement("    ) {")
+        funBuilder.addStatement("        Text(")
+        funBuilder.addStatement("            text = stringResource(R.string.screen_${screenKey}_title),")
+        funBuilder.addStatement("            style = MaterialTheme.typography.bodyLarge,")
+        funBuilder.addStatement("        )")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+    }
+
+    private fun widgetPropertyName(widget: com.magec.dsl.model.Widget, index: Int): String {
+        return widget.label?.lowercase()?.replace(" ", "_")?.replace(Regex("[^a-z0-9_]"), "")
+            ?: "widget_$index"
+    }
+
+    private fun resolveActions(actions: List<Action>?): List<Action> {
+        return actions ?: emptyList()
+    }
+
+    private fun snake(text: String): String {
+        return text
+            .replace(Regex("([a-z])([A-Z])"), "$1_$2")
+            .replace(Regex("[\\s\\-]+"), "_")
+            .replace(Regex("[^a-zA-Z0-9_]"), "")
+            .lowercase()
+    }
+}

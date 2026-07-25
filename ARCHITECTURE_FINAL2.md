@@ -1,4 +1,4 @@
-# Simploid — Documento de Arquitectura (v1.0)
+# Magec — Documento de Arquitectura (v1.0)
 
 > **Estado:** Especificación congelada para implementación.
 > **Licencia:** Apache-2.0
@@ -34,32 +34,32 @@
 **Se rechaza la interpretación en runtime.** Motivos: rendimiento, debugging, APK ligero, integración nativa de plugins.
 
 ```
-app.yaml  →  [Simploid Compiler]  →  Kotlin/Compose fuente  →  Gradle/AGP  →  APK/AAB
+app.yaml  →  [Magec Compiler]  →  Kotlin/Compose fuente  →  Gradle/AGP  →  APK/AAB
                (KotlinPoet)             (.android-generated/)    (compilación nativa)
 ```
 
-El compilador emite código Kotlin legible, formateado y determinista en `.android-generated/`. Ese código nunca lo edita el desarrollador. La app generada depende de `simploid-runtime-android`, librería publicada en Maven.
+El compilador emite código Kotlin legible, formateado y determinista en `.android-generated/`. Ese código nunca lo edita el desarrollador. La app generada depende de `magec-runtime-android`, librería publicada en Maven.
 
 ### 1.2 Separación de responsabilidades
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     SIMPLOID CLI                             │
+│                     MAGEC CLI                             │
 │  (Kotlin/JVM → GraalVM native)                               │
 │                                                              │
 │  Responsabilidades:                                          │
-│  • simploid doctor       → Diagnóstico de entorno            │
-│  • simploid install-sdk  → Gestión de Android SDK            │
-│  • simploid create       → Scaffolding de proyecto           │
-│  • simploid emulator     → Gestión de AVDs                   │
-│  • simploid devices      → Listar dispositivos               │
-│  • simploid dashboard    → Servidor web de desarrollo        │
-│  • simploid run/build    → Orquestación Gradle               │
+│  • magec doctor       → Diagnóstico de entorno            │
+│  • magec install-sdk  → Gestión de Android SDK            │
+│  • magec create       → Scaffolding de proyecto           │
+│  • magec emulator     → Gestión de AVDs                   │
+│  • magec devices      → Listar dispositivos               │
+│  • magec dashboard    → Servidor web de desarrollo        │
+│  • magec run/build    → Orquestación Gradle               │
 └──────────┬──────────────────────────────────────┬───────────┘
            │                                      │
            ▼                                      ▼
 ┌──────────────────────────┐    ┌──────────────────────────────┐
-│  SIMPLOID GRADLE PLUGIN  │    │  SIMPLOID RUNTIME ANDROID    │
+│  MAGEC GRADLE PLUGIN  │    │  MAGEC RUNTIME ANDROID    │
 │  (codegen + build hooks) │    │  (librería Android publicada) │
 │                          │    │                               │
 │  • Lee app.yaml          │    │  • AsyncValue<T>              │
@@ -105,7 +105,7 @@ mi-app/
 │       └── src/main/
 │           ├── AndroidManifest.xml
 │           ├── java/com/example/.../
-│           │   ├── SimploidApp.kt
+│           │   ├── MagecApp.kt
 │           │   ├── MainActivity.kt
 │           │   ├── theme/
 │           │   ├── entity/
@@ -178,7 +178,7 @@ Fase 5: BUILD
 | `auth` | `AuthManager.kt`, `TokenStorage.kt`, `LoginScreen.kt`, `RegisterScreen.kt`, `authModule` Koin |
 | `entities` (c/u) | `Entity.kt`, `EntityDao.kt`, `EntityRepository.kt`, `EntityApi.kt` (si remote), `Converters.kt` |
 | `screens` (c/u) | `ScreenViewModel.kt`, `ScreenUiState.kt`, `ScreenContent.kt` |
-| `navigation` | `NavGraph.kt`, `MainActivity.kt`, `SimploidApp.kt` |
+| `navigation` | `NavGraph.kt`, `MainActivity.kt`, `MagecApp.kt` |
 | `rules` | `Rules.kt` (propiedades computadas desde SEL) |
 | `plugins` | `PluginModules.kt` (Koin), entradas en manifest, consumer rules merge |
 | `data` | `AppDatabase.kt`, `HttpClientFactory.kt` |
@@ -208,7 +208,7 @@ entities:
 
 **Código generado (`Expense.kt`):**
 ```kotlin
-// GENERADO POR SIMPLOID 0.3.0 — NO EDITAR
+// GENERADO POR MAGEC 0.3.0 — NO EDITAR
 // RUNTIME MÍNIMO: >= 0.3.0
 // Licencia del código generado: sin restricciones para el usuario.
 
@@ -360,7 +360,7 @@ val databaseModule = module {
         val builder = Room.databaseBuilder(
             androidContext(),
             AppDatabase::class.java,
-            "simploid.db",
+            "magec.db",
         )
         if (BuildConfig.DEBUG) {
             builder.fallbackToDestructiveMigration()
@@ -726,7 +726,7 @@ data class Location(
 
 Los plugins se resuelven en **tiempo de compilación vía Gradle**. No hay hot-loading en runtime.
 
-Un plugin de Simploid es un conjunto de hasta 3 artefactos:
+Un plugin de Magec es un conjunto de hasta 3 artefactos:
 
 ```
 mi-plugin/
@@ -740,11 +740,11 @@ mi-plugin/
 
 ```yaml
 plugin:
-  id: simploid-barcode-scanner
+  id: magec-barcode-scanner
   name: Barcode Scanner
   version: 1.0.0
   description: Escanea códigos de barras y QR usando ML Kit
-  author: Simploid Team
+  author: Magec Team
   license: Apache-2.0
 
 trust:
@@ -766,8 +766,8 @@ platform:
       - android.hardware.camera
     dependencies:
       - com.google.mlkit:barcode-scanning:17.3.0
-    gradlePlugin: com.simploid.plugins:barcode-scanner-gradle:1.0.0
-    runtimeArtifact: com.simploid.plugins:barcode-scanner-runtime:1.0.0
+    gradlePlugin: com.magec.plugins:barcode-scanner-gradle:1.0.0
+    runtimeArtifact: com.magec.plugins:barcode-scanner-runtime:1.0.0
 
 actions:
   scan:
@@ -803,7 +803,7 @@ components:
 
 ```yaml
 plugins:
-  - id: simploid-barcode-scanner
+  - id: magec-barcode-scanner
     version: ">=1.0.0"
 
 screens:
@@ -822,7 +822,7 @@ screens:
     entity: Product
     actions:
       - type: call
-        plugin: simploid-barcode-scanner
+        plugin: magec-barcode-scanner
         action: scan
         params:
           format: EAN-13
@@ -849,12 +849,12 @@ action: actionName
 Orden de prioridad:
 1. Carpeta `plugins/` local
 2. Repositorio Maven declarado en `settings.gradle.kts`
-3. Registry oficial (`registry.simploid.dev`)
+3. Registry oficial (`registry.magec.dev`)
 4. Git repository (referencia directa)
 
 ```yaml
 plugins:
-  - id: simploid-barcode-scanner
+  - id: magec-barcode-scanner
     version: ">=1.0.0"
     # source: auto
   - id: mi-plugin-custom
@@ -870,7 +870,7 @@ El lockfile se encuentra en `<project-root>/plugins.lock.yaml` y debe versionars
 
 ```yaml
 plugins:
-  - id: simploid-barcode-scanner
+  - id: magec-barcode-scanner
     version: ">=1.0.0"
     resolvedVersion: 1.0.1
     source: registry
@@ -882,8 +882,8 @@ plugins:
 ### 4.7 Auditoría
 
 ```bash
-simploid plugin audit              # audita todos los plugins
-simploid plugin inspect <id>       # permisos, deps, capabilities, trust, checksum
+magec plugin audit              # audita todos los plugins
+magec plugin inspect <id>       # permisos, deps, capabilities, trust, checksum
 ```
 
 ### 4.8 Modelo de confianza
@@ -894,7 +894,7 @@ Las `capabilities` son **declarativas** (informan qué necesita el plugin). Sirv
 
 ### 4.9 Consumer R8/ProGuard rules
 
-Cada plugin incluye `proguard-consumer.txt` en su runtime AAR. El Gradle plugin de Simploid mergea todas las consumer rules. Conflictos generan warning.
+Cada plugin incluye `proguard-consumer.txt` en su runtime AAR. El Gradle plugin de Magec mergea todas las consumer rules. Conflictos generan warning.
 
 ---
 
@@ -932,38 +932,38 @@ MVP: Fat JAR distribuido vía curl. V1.0: GraalVM native image.
 
 | Comando | Responsabilidad | ¿Invoca Gradle? |
 |---------|----------------|:---------------:|
-| `simploid init` | Inicializa proyecto | No |
-| `simploid create <name>` | Scaffolding desde template | No |
-| `simploid doctor` | Diagnostica entorno | No |
-| `simploid doctor --fix` | Repara problemas | No |
-| `simploid install-sdk` | Instala Android SDK | No |
-| `simploid devices` | Lista dispositivos y AVDs | No |
-| `simploid emulator create` | Crea AVD | No |
-| `simploid emulator start` | Inicia emulador | No |
-| `simploid emulator stop` | Detiene emulador | No |
-| `simploid run [--env dev]` | DSL → Codegen → Build → Run | Sí |
-| `simploid build debug [--env dev]` | DSL → Codegen → Build APK | Sí |
-| `simploid build release [--env prod]` | DSL → Codegen → Build APK release | Sí |
-| `simploid build aab [--env prod]` | DSL → Codegen → Build AAB | Sí |
-| `simploid test [--with-instrumented]` | Ejecuta tests | Sí |
-| `simploid lint` | Linter | Sí |
-| `simploid preview` | Screenshots Paparazzi | Sí |
-| `simploid logs` | Stream logcat | No |
-| `simploid dashboard` | Servidor local dev | No |
+| `magec init` | Inicializa proyecto | No |
+| `magec create <name>` | Scaffolding desde template | No |
+| `magec doctor` | Diagnostica entorno | No |
+| `magec doctor --fix` | Repara problemas | No |
+| `magec install-sdk` | Instala Android SDK | No |
+| `magec devices` | Lista dispositivos y AVDs | No |
+| `magec emulator create` | Crea AVD | No |
+| `magec emulator start` | Inicia emulador | No |
+| `magec emulator stop` | Detiene emulador | No |
+| `magec run [--env dev]` | DSL → Codegen → Build → Run | Sí |
+| `magec build debug [--env dev]` | DSL → Codegen → Build APK | Sí |
+| `magec build release [--env prod]` | DSL → Codegen → Build APK release | Sí |
+| `magec build aab [--env prod]` | DSL → Codegen → Build AAB | Sí |
+| `magec test [--with-instrumented]` | Ejecuta tests | Sí |
+| `magec lint` | Linter | Sí |
+| `magec preview` | Screenshots Paparazzi | Sí |
+| `magec logs` | Stream logcat | No |
+| `magec dashboard` | Servidor local dev | No |
 
-**Dashboard local — Seguridad:** El dashboard escucha solo en `127.0.0.1` (loopback). Puerto aleatorio o configurable. Token aleatorio generado al iniciar. No sirve filesystem arbitrario. Deshabilitado en CI con `SIMPLOID_CI=true`.
-| `simploid plugin create` | Scaffold plugin | No |
-| `simploid plugin build` | Build plugin | Sí |
-| `simploid plugin test` | Test plugin | Sí |
-| `simploid plugin audit` | Auditoría de plugins | No |
-| `simploid plugin inspect <id>` | Inspección de plugin | No |
-| `simploid plugin update` | Recalcula lockfile | No |
-| `simploid plugin verify` | Verifica integridad | No |
-| `simploid plugin publish` | Publica plugin al registry | No |
-| `simploid clean` | Limpia artifacts | Sí |
-| `simploid upgrade` | Actualiza CLI | No |
+**Dashboard local — Seguridad:** El dashboard escucha solo en `127.0.0.1` (loopback). Puerto aleatorio o configurable. Token aleatorio generado al iniciar. No sirve filesystem arbitrario. Deshabilitado en CI con `MAGEC_CI=true`.
+| `magec plugin create` | Scaffold plugin | No |
+| `magec plugin build` | Build plugin | Sí |
+| `magec plugin test` | Test plugin | Sí |
+| `magec plugin audit` | Auditoría de plugins | No |
+| `magec plugin inspect <id>` | Inspección de plugin | No |
+| `magec plugin update` | Recalcula lockfile | No |
+| `magec plugin verify` | Verifica integridad | No |
+| `magec plugin publish` | Publica plugin al registry | No |
+| `magec clean` | Limpia artifacts | Sí |
+| `magec upgrade` | Actualiza CLI | No |
 
-**Asset pipeline:** Entrada: `assets/icon.png` (1024x1024 PNG). Salida: mipmaps generados vía `BitmapFactory` + adaptive icon XML + splash con AndroidX SplashScreen. Validación en `simploid doctor`. Sin dependencias externas.
+**Asset pipeline:** Entrada: `assets/icon.png` (1024x1024 PNG). Salida: mipmaps generados vía `BitmapFactory` + adaptive icon XML + splash con AndroidX SplashScreen. Validación en `magec doctor`. Sin dependencias externas.
 
 ---
 
@@ -1134,7 +1134,7 @@ MVP: calculados en memoria (`@Ignore`). Se recalculan en el repositorio antes de
 ## 8. Estructura del Monorepo
 
 ```
-simploid/
+magec/
 ├── README.md
 ├── LICENSE                              # Apache-2.0
 ├── build.gradle.kts
@@ -1148,27 +1148,27 @@ simploid/
 ├── docs/
 │
 ├── dsl/
-│   ├── simploid-dsl-schema/             # JSON Schema v1 (appspec-v1.json)
-│   ├── simploid-dsl-model/              # AppSpec (modelo Kotlin)
-│   └── simploid-dsl-parser/             # Parser + validador semántico
+│   ├── magec-dsl-schema/             # JSON Schema v1 (appspec-v1.json)
+│   ├── magec-dsl-model/              # AppSpec (modelo Kotlin)
+│   └── magec-dsl-parser/             # Parser + validador semántico
 │
 ├── sel/
-│   ├── simploid-sel-grammar/            # Gramática PEG
-│   ├── simploid-sel-parser/             # Parser → SEL AST
-│   └── simploid-sel-transpiler/         # SEL AST → KotlinPoet
+│   ├── magec-sel-grammar/            # Gramática PEG
+│   ├── magec-sel-parser/             # Parser → SEL AST
+│   └── magec-sel-transpiler/         # SEL AST → KotlinPoet
 │
 ├── codegen/
-│   ├── simploid-codegen-core/           # Core generators + KotlinPoet helpers
-│   ├── simploid-codegen-entity/         # Entity + DAO + Repository + Api
-│   ├── simploid-codegen-screen/         # Screen + ViewModel + UiState
-│   ├── simploid-codegen-app/            # App, Manifest, Theme, NavGraph, DI, Database
-│   └── simploid-codegen-gradle/         # Build files
+│   ├── magec-codegen-core/           # Core generators + KotlinPoet helpers
+│   ├── magec-codegen-entity/         # Entity + DAO + Repository + Api
+│   ├── magec-codegen-screen/         # Screen + ViewModel + UiState
+│   ├── magec-codegen-app/            # App, Manifest, Theme, NavGraph, DI, Database
+│   └── magec-codegen-gradle/         # Build files
 │
 ├── gradle-plugin/
-│   └── simploid-gradle-plugin/          # Simploid Gradle plugin
+│   └── magec-gradle-plugin/          # Magec Gradle plugin
 │
 ├── runtime/
-│   └── simploid-runtime-android/
+│   └── magec-runtime-android/
 │       ├── ui/
 │       ├── nav/
 │       ├── form/
@@ -1182,7 +1182,7 @@ simploid/
 │       └── analytics/
 │
 ├── cli/
-│   └── simploid-cli/
+│   └── magec-cli/
 │
 ├── plugins/
 │   ├── official/
@@ -1203,7 +1203,7 @@ simploid/
 
 ## 9. Esquema DSL Completo
 
-> **JSON Schema canónico:** `dsl/simploid-dsl-schema/src/main/resources/schemas/appspec-v1.json`
+> **JSON Schema canónico:** `dsl/magec-dsl-schema/src/main/resources/schemas/appspec-v1.json`
 > **Fixtures de validación:** `test-fixtures/dsl-samples/` (minimal.yaml, full-featured.yaml, invalid-*.yaml)
 
 ### 9.1 App spec completo de ejemplo (v1.0)
@@ -1426,7 +1426,7 @@ rules:
   recentExpenses: expenses where date >= today - 7 orderBy date desc limit 5
 
 plugins:
-  - id: simploid-charts
+  - id: magec-charts
     version: ">=1.0.0"
 
 settings:
@@ -1459,11 +1459,11 @@ Toda acción tiene `type` explícito. El parser acepta shorthand y normaliza:
 
 ```yaml
 # Shorthand plugin action
-action: simploid-barcode-scanner.scan
+action: magec-barcode-scanner.scan
 
 # Normalizado a
 type: call
-plugin: simploid-barcode-scanner
+plugin: magec-barcode-scanner
 action: scan
 ```
 
@@ -1571,7 +1571,7 @@ AppSpec (modelo validado)
   ├─► ScreenGenerator ─────► Por screen: ViewModel.kt, UiState.kt, ScreenContent.kt
   ├─► NavGraphGenerator ───► NavGraph.kt, MainActivity.kt
   ├─► DiGenerator ─────────► AppModule.kt (condicional: database, network, auth, settings, runtime)
-  ├─► AppClassGenerator ───► SimploidApp.kt
+  ├─► AppClassGenerator ───► MagecApp.kt
   ├─► RulesGenerator ──────► Rules.kt
   ├─► SettingsGenerator ───► SettingsDataStore.kt, SettingsRepository.kt
   ├─► ResourceGenerator ───► strings.xml, colors.xml, themes.xml
@@ -1594,7 +1594,7 @@ AppSpec (modelo validado)
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── java/com/example/expenses/
-│       │   ├── SimploidApp.kt
+│       │   ├── MagecApp.kt
 │       │   ├── MainActivity.kt
 │       │   ├── theme/
 │       │   ├── entity/
@@ -1701,14 +1701,14 @@ class PluginRegistry {
 - `ErrorScreen(message, onRetry?)` — icono error + botón reintentar
 - `EmptyScreen(icon, title, message?, actionLabel?, onAction?)` — estado vacío
 
-### 11.6 SimploidApp
+### 11.6 MagecApp
 
 ```kotlin
-open class SimploidApp : Application() {
+open class MagecApp : Application() {
     override fun onCreate() {
         super.onCreate()
         startKoin {
-            androidContext(this@SimploidApp)
+            androidContext(this@MagecApp)
             modules(databaseModule, repositoryModule, screenModule, runtimeModule)
         }
         initializePlugins()
@@ -1794,11 +1794,11 @@ data:
 Solo por variables de entorno, nunca argumentos CLI:
 
 ```bash
-SIMPLOID_KEYSTORE_PATH=/path/to/release.jks \
-SIMPLOID_KEYSTORE_PASSWORD=... \
-SIMPLOID_KEY_ALIAS=upload \
-SIMPLOID_KEY_PASSWORD=... \
-simploid build release
+MAGEC_KEYSTORE_PATH=/path/to/release.jks \
+MAGEC_KEYSTORE_PASSWORD=... \
+MAGEC_KEY_ALIAS=upload \
+MAGEC_KEY_PASSWORD=... \
+magec build release
 ```
 
 Debug keystore se genera automáticamente.
@@ -1808,8 +1808,8 @@ Opcional: `--keystore-password-stdin` permite pasar la contraseña del keystore 
 ### 12.5 Selección de entorno
 
 ```bash
-simploid run --env dev
-simploid build release --env prod
+magec run --env dev
+magec build release --env prod
 ```
 
 Default: `dev` para run/debug, `prod` para release.
@@ -1887,7 +1887,7 @@ Interfaz `ScreenshotProvider` en runtime. Paparazzi como principal. Roborazzi co
 
 ### 14.3 Límites del DSL
 
-Apps no aptas para Simploid:
+Apps no aptas para Magec:
 - Juegos
 - UI extremadamente custom (fuera de Material 3)
 - Múltiples Activities/Services complejos
@@ -1903,14 +1903,14 @@ Apps no aptas para Simploid:
 
 ### 14.5 Secure self-update
 
-- `simploid upgrade` con checksums y firmas
+- `magec upgrade` con checksums y firmas
 - Canal stable/beta
 
 ### 14.6 Telemetría opt-in
 
 - Nunca por defecto
 - Sin contenido de `app.yaml`
-- `SIMPLOID_TELEMETRY=0` para deshabilitar
+- `MAGEC_TELEMETRY=0` para deshabilitar
 
 ### 14.7 Licencia del código generado
 
@@ -1918,7 +1918,7 @@ El código generado pertenece al usuario. Sin restricciones de licencia. Runtime
 
 ### 14.8 Migración de versión del DSL
 
-`simploid migrate` para `schema: "1.0"` → `"2.0"`. Breaking changes documentados por versión.
+`magec migrate` para `schema: "1.0"` → `"2.0"`. Breaking changes documentados por versión.
 
 ---
 
@@ -1928,12 +1928,12 @@ El código generado pertenece al usuario. Sin restricciones de licencia. Runtime
 **Objetivo:** App local con una entidad corriendo desde CLI sin Android Studio.
 
 - Setup monorepo Gradle + version catalog + convention plugins
-- `simploid-dsl-model`, `simploid-dsl-parser` (YAML → AppSpec + JSON Schema + validación semántica)
-- `simploid-codegen-*` (core, entity, screen, app, gradle)
-- `simploid-runtime-android` core (AsyncValue, LoadingScreen, ErrorScreen, EmptyScreen, NetworkBoundResource)
-- `simploid-gradle-plugin` (codegen task integrada en build)
+- `magec-dsl-model`, `magec-dsl-parser` (YAML → AppSpec + JSON Schema + validación semántica)
+- `magec-codegen-*` (core, entity, screen, app, gradle)
+- `magec-runtime-android` core (AsyncValue, LoadingScreen, ErrorScreen, EmptyScreen, NetworkBoundResource)
+- `magec-gradle-plugin` (codegen task integrada en build)
 - CLI: `init`, `create`, `doctor`, `run`, `build debug`, `clean`, `install-sdk`
-- `simploid-sel-*` (grammar, parser, transpiler)
+- `magec-sel-*` (grammar, parser, transpiler)
 - Ejemplo `expenses` local-only
 - Tests unitarios + Paparazzi screenshots
 - CI pipeline básico
@@ -1943,8 +1943,8 @@ El código generado pertenece al usuario. Sin restricciones de licencia. Runtime
 - Todos los tipos de campo en codegen y runtime
 - Screen types restantes (dashboard, wizard, web, login, register)
 - Auth básico (email)
-- `simploid test`, `simploid preview`, `simploid lint`
-- `simploid doctor --fix` completo
+- `magec test`, `magec preview`, `magec lint`
+- `magec doctor --fix` completo
 - SEL completo (date arithmetic, computed fields, rules globales)
 - Ejemplo `inventory` local
 - Screenshot tests para todos los estados
@@ -1954,9 +1954,9 @@ El código generado pertenece al usuario. Sin restricciones de licencia. Runtime
 - Plugin manifest parser + resolution (Maven, git, local, registry)
 - PluginRegistry + ActionDispatcher en runtime
 - Plugins oficiales: barcode-scanner, biometric-auth, charts
-- `simploid plugin create/build/test/publish/audit/inspect`
-- `simploid emulator create/start/stop`
-- `simploid dashboard`
+- `magec plugin create/build/test/publish/audit/inspect`
+- `magec emulator create/start/stop`
+- `magec dashboard`
 - Ejemplo `inventory` con barcode plugin + `booking`
 
 ### Fase 4 — Backend y Offline (Meses 8-11)
@@ -1965,7 +1965,7 @@ El código generado pertenece al usuario. Sin restricciones de licencia. Runtime
 - SyncEngine + ConnectivityChecker + SyncWorker en runtime
 - Supabase + Firebase backend support
 - Auth providers (Google, biometric)
-- `simploid build aab`
+- `magec build aab`
 - Configuración de entornos (`--env`)
 - Ejemplo `expenses` con backend REST
 
@@ -2012,26 +2012,26 @@ El código generado pertenece al usuario. Sin restricciones de licencia. Runtime
 
 ---
 
-## Apéndice A: Flujo completo de `simploid run`
+## Apéndice A: Flujo completo de `magec run`
 
 ```
-$ simploid run --env dev
+$ magec run --env dev
 
 1.  [CLI] Leer app.yaml
 2.  [CLI] Validar contra JSON Schema v1
 3.  [CLI] Parsear AppSpec (YAML → modelo Kotlin)
 4.  [CLI] Validar semántica (entidades, screens, plugins, campos, ciclos, tipos)
 5.  [CLI] Resolver plugins (registry/maven/local → classpath)
-6.  [CLI] Verificar SDK tools (si no: sugerir simploid install-sdk)
-7.  [CLI] Verificar dispositivo (si no: sugerir simploid emulator start)
-8.  [CLI] Invocar ./gradlew simploidCodegen
+6.  [CLI] Verificar SDK tools (si no: sugerir magec install-sdk)
+7.  [CLI] Verificar dispositivo (si no: sugerir magec emulator start)
+8.  [CLI] Invocar ./gradlew magecCodegen
     └─► [Gradle Plugin] Generar .android-generated/
         ├── build.gradle.kts, settings.gradle.kts
         ├── AndroidManifest.xml
         ├── Entities, DAOs, Repositories
         ├── AppDatabase, Converters
         ├── ViewModels, UiStates, Screens
-        ├── NavGraph, MainActivity, SimploidApp
+        ├── NavGraph, MainActivity, MagecApp
         ├── Theme, Colors, Typography
         ├── DI modules (Koin, condicionales)
         ├── Rules (SEL transpilado a Kotlin)
@@ -2043,10 +2043,10 @@ $ simploid run --env dev
 12. [CLI] Invocar adb logcat --pid=$(adb shell pidof com.example.app)
 ```
 
-## Apéndice B: `simploid doctor`
+## Apéndice B: `magec doctor`
 
 ```
-$ simploid doctor
+$ magec doctor
 
 [✓] JDK 17 (Temurin) — /usr/lib/jvm/java-17-temurin
 [✓] ANDROID_HOME — /home/user/Android/Sdk
@@ -2058,7 +2058,7 @@ $ simploid doctor
 [✓] Gradle wrapper — 8.7
 [✓] ADB — 35.0.2
 [✓] icon.png — 1024x1024 PNG
-[!] Emulador no encontrado → simploid install-sdk --emulator
+[!] Emulador no encontrado → magec install-sdk --emulator
 [!] KVM no disponible → instala kvm o ejecuta en CI mode
 [✓] Disco: 42 GB libres
 [✓] Dispositivos: 1 (emulator-5554)
@@ -2069,7 +2069,7 @@ $ simploid doctor
 Cada archivo generado incluye header:
 
 ```kotlin
-// GENERADO POR SIMPLOID 0.3.0 — NO EDITAR
+// GENERADO POR MAGEC 0.3.0 — NO EDITAR
 // RUNTIME MÍNIMO: >= 0.3.0
 // Licencia del código generado: sin restricciones para el usuario.
 ```

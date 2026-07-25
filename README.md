@@ -1,21 +1,21 @@
-# Simploid
+# Magec (ⵎⴰⴳⴻⴽ)
 
 **Declarative Android app development. CLI-first. No Android Studio required.**
 
-Write your app in YAML. Simploid generates native Kotlin/Compose + Room + Ktor source code and builds APKs/AABs.
+Write your app in YAML. Magec generates native Kotlin/Compose + Room + Ktor source code and builds APKs/AABs.
 
 ## Quick Start
 
 ```bash
-curl -sSL https://get.simploid.dev | bash
-simploid init
-simploid create my-app
-simploid run
+curl -sSL https://get.magec.dev | bash
+magec init
+magec create my-app
+magec run
 ```
 
 ## Architecture
 
-Simploid reads `app.yaml`, validates it against a JSON Schema, transpiles SEL expressions to Kotlin, and generates a complete Android project with KotlinPoet. The generated code lives in `.android-generated/` and is compiled by Gradle/AGP.
+Magec reads `app.yaml`, validates it against a JSON Schema, transpiles SEL expressions to Kotlin, and generates a complete Android project with KotlinPoet. The generated code lives in `.android-generated/` and is compiled by Gradle/AGP.
 
 ### Stack
 
@@ -43,18 +43,18 @@ my-app/
 
 | Command | Description |
 |---------|------------|
-| `simploid init` | Initialize project |
-| `simploid create <name>` | Scaffold from template |
-| `simploid doctor` | Diagnose environment |
-| `simploid run` | Build and run |
-| `simploid build debug` | Build debug APK |
-| `simploid build release` | Build release APK |
-| `simploid build aab` | Build Android App Bundle |
-| `simploid test` | Run tests |
-| `simploid preview` | Paparazzi screenshots |
-| `simploid dashboard` | Local dev server |
-| `simploid plugin create` | Scaffold plugin |
-| `simploid plugin publish` | Publish plugin |
+| `magec init` | Initialize project |
+| `magec create <name>` | Scaffold from template |
+| `magec doctor` | Diagnose environment |
+| `magec run` | Build and run |
+| `magec build debug` | Build debug APK |
+| `magec build release` | Build release APK |
+| `magec build aab` | Build Android App Bundle |
+| `magec test` | Run tests |
+| `magec preview` | Paparazzi screenshots |
+| `magec dashboard` | Local dev server |
+| `magec plugin create` | Scaffold plugin |
+| `magec plugin publish` | Publish plugin |
 
 ## License
 

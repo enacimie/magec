@@ -1,23 +1,23 @@
-# Simploid — Guía de Uso
+# Magec — Guía de Uso
 
-## ¿Qué es Simploid?
+## ¿Qué es Magec?
 
-Simploid es un framework declarativo para crear apps Android nativas escribiendo un solo archivo YAML. Genera código Kotlin/Compose + Room + Koin, compila el APK y lo instala. Sin Android Studio.
+Magec es un framework declarativo para crear apps Android nativas escribiendo un solo archivo YAML. Genera código Kotlin/Compose + Room + Koin, compila el APK y lo instala. Sin Android Studio.
 
 ## Instalación
 
 ```bash
-curl -sSL https://get.simploid.dev | bash
-simploid doctor  # verifica SDK, Java, etc.
+curl -sSL https://get.magec.dev | bash
+magec doctor  # verifica SDK, Java, etc.
 ```
 
 ## Crear una app
 
 ```bash
 mkdir mi-app && cd mi-app
-simploid init          # crea app.yaml base
-simploid build         # genera código + compila APK
-simploid run           # build + instala en dispositivo conectado
+magec init          # crea app.yaml base
+magec build         # genera código + compila APK
+magec run           # build + instala en dispositivo conectado
 ```
 
 El único archivo que editas es `app.yaml`. Todo lo demás se genera en `.android-generated/`.
@@ -395,7 +395,7 @@ rules:
   overdueAlert: tasks where dueDate < today and status != Done count > 0
 ```
 
-SEL (Simploid Expression Language) se transpila a Kotlin. Soporta:
+SEL (Magec Expression Language) se transpila a Kotlin. Soporta:
 - Comparaciones: `==`, `!=`, `>`, `<`, `>=`, `<=`
 - Lógica: `and`, `or`, `not`
 - Filtros: `entity where condition`
@@ -439,7 +439,7 @@ Se persisten con DataStore. Accesibles desde rules como `settings.fieldName`.
 Toda app generada incluye automáticamente:
 - Touch targets ≥ 48dp (WCAG 2.5.8)
 - `contentDescription` en todos los elementos interactivos
-- Contraste AAA 7:1 garantizado (SimploidTheme ajusta colores)
+- Contraste AAA 7:1 garantizado (MagecTheme ajusta colores)
 - `mergeDescendants` en list items
 - `liveRegion` para anuncios de resultados
 - Navegación por focus completa

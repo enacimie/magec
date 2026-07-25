@@ -8,7 +8,7 @@ ADB="adb -s $DEVICE"
 
 mkdir -p "$OUTPUT_DIR/screenshots" "$OUTPUT_DIR/trees"
 
-echo "=== Simploid Accessibility Validation ==="
+echo "=== Magec Accessibility Validation ==="
 echo "Device: $DEVICE"
 echo "Package: $PACKAGE"
 echo "Output: $OUTPUT_DIR"

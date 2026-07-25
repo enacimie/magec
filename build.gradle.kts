@@ -9,6 +9,6 @@ plugins {
 }
 
 subprojects {
-    group = "com.simploid"
+    group = "com.magec"
     version = "0.3.0"
 }

@@ -1,0 +1,7 @@
+plugins {
+    id("magec.jvm-library")
+}
+
+dependencies {
+    implementation(libs.kotlinx.serialization.json)
+}

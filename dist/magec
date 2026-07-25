@@ -1,0 +1,29 @@
+#!/bin/sh
+set -e
+
+MAGEC_HOME="${MAGEC_HOME:-$HOME/.magec}"
+JAR=""
+
+if [ -f "$MAGEC_HOME/magec-cli-all.jar" ]; then
+    JAR="$MAGEC_HOME/magec-cli-all.jar"
+else
+    JAR=$(find "$MAGEC_HOME" -maxdepth 1 -name 'magec-cli-*-all.jar' 2>/dev/null | sort -V | tail -1)
+fi
+
+if [ -z "$JAR" ] || [ ! -f "$JAR" ]; then
+    SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+    if [ -f "$SCRIPT_DIR/magec-cli-all.jar" ]; then
+        JAR="$SCRIPT_DIR/magec-cli-all.jar"
+    else
+        JAR=$(find "$SCRIPT_DIR" -maxdepth 1 -name 'magec-cli-*-all.jar' 2>/dev/null | sort -V | tail -1)
+    fi
+fi
+
+if [ -z "$JAR" ] || [ ! -f "$JAR" ]; then
+    echo "magec-cli-all.jar not found." >&2
+    echo "Install: cp magec-cli-*-all.jar ~/.magec/" >&2
+    echo "Or set MAGEC_HOME to the directory containing the jar." >&2
+    exit 1
+fi
+
+exec java -Xmx512m -jar "$JAR" "$@"

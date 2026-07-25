@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://magec.dev/schemas/appspec-v1.json",
+  "title": "Magec App Spec v1",
+  "description": "JSON Schema for Magec app.yaml DSL v1.0",
+  "type": "object",
+  "required": ["schema", "app"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "description": "Schema version. Must be '1.0' for this spec.",
+      "const": "1.0"
+    },
+    "app": {
+      "type": "object",
+      "required": ["name", "id", "version", "versionCode", "minSdk", "targetSdk"],
+      "properties": {
+        "name": { "type": "string", "description": "Human-readable app name" },
+        "id": {
+          "type": "string",
+          "description": "App identifier (reverse domain notation). Minimum 2 segments.",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "versionCode": { "type": "integer", "minimum": 1 },
+        "minSdk": { "type": "integer", "minimum": 21 },
+        "targetSdk": {
+          "oneOf": [
+            { "type": "integer", "minimum": 21 },
+            { "type": "string", "const": "latest" }
+          ]
+        },
+        "description": { "type": "string" },
+        "category": { "type": "string" }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "required": ["primary", "secondary"],
+      "properties": {
+        "primary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "secondary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "surface": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "darkMode": { "type": "string", "enum": ["system", "always", "never"] },
+        "font": { "type": "string", "default": "default" },
+        "rounding": { "type": "string", "enum": ["none", "small", "medium", "large"] }
+      }
+    },
+    "use": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "internet", "camera", "notifications", "biometrics",
+          "location", "locationBackground", "storage", "bluetooth", "alarms"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "verification": { "type": "boolean" }
+          }
+        },
+        "biometric": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["none", "rest"]
+        },
+        "baseUrl": { "type": "string", "format": "uri" },
+        "auth": {
+          "type": "string",
+          "enum": ["none", "bearer", "apiKey"]
+        },
+        "apiKeyName": { "type": "string" },
+        "apiKeyIn": {
+          "type": "string",
+          "enum": ["header", "query"]
+        },
+        "apiKey": {
+          "type": "string",
+          "pattern": "^secret:[A-Z_][A-Z0-9_]*$"
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "baseUrl": { "type": "string", "format": "uri" }
+            }
+          }
+        }
+      }
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z_][A-Z0-9_]*$"
+      },
+      "uniqueItems": true
+    },
+    "entities": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "screens": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/screen"
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "required": ["start", "type"],
+      "properties": {
+        "start": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["bottomTabs", "drawer", "rail", "stack"]
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "icon", "route"],
+            "properties": {
+              "label": { "type": "string" },
+              "icon": { "type": "string" },
+              "route": { "type": "string" }
+            }
+          }
+        },
+        "routes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["screen"],
+            "properties": {
+              "screen": { "type": "string" },
+              "params": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              },
+              "deepLinks": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "description": "SEL expression"
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "string" },
+          "source": { "type": "string", "enum": ["auto", "maven", "git", "local", "registry"] },
+          "url": { "type": "string", "format": "uri" },
+          "ref": { "type": "string" }
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/setting"
+      }
+    }
+  },
+
+  "$defs": {
+    "entity": {
+      "type": "object",
+      "required": ["fields"],
+      "properties": {
+        "label": { "type": "string" },
+        "pluralLabel": { "type": "string" },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "properties": {
+            "write": { "$ref": "#/$defs/permissionLevel" },
+            "read": { "$ref": "#/$defs/permissionLevel" },
+            "delete": { "$ref": "#/$defs/permissionLevel" }
+          }
+        }
+      }
+    },
+
+    "field": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "text", "longText", "int", "decimal", "currency",
+            "boolean", "date", "datetime", "time",
+            "email", "phone", "url",
+            "enum", "image", "file",
+            "relation", "relationList", "json",
+            "password", "location"
+          ]
+        },
+        "required": { "type": "boolean" },
+        "optional": { "type": "boolean" },
+        "label": { "type": "string" },
+        "default": { "description": "Default value. Type depends on field type." },
+        "min": { "description": "Minimum value or length" },
+        "max": { "description": "Maximum value or length" },
+        "values": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Enum values. Required for type=enum."
+        },
+        "relationTo": { "type": "string", "description": "Target entity for relation fields" },
+        "computed": { "type": "string", "description": "SEL expression for computed field" }
+      }
+    },
+
+    "screen": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "list", "detail", "form",
+            "login", "register",
+            "settings", "dashboard",
+            "custom", "web", "wizard"
+          ]
+        },
+        "entity": { "type": "string" },
+        "label": { "type": "string" },
+        "sort": { "type": "string" },
+        "search": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["field", "type"],
+            "properties": {
+              "field": { "type": "string" },
+              "type": { "type": "string", "enum": ["chips", "dateRange", "select", "toggle"] }
+            }
+          }
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["expression"],
+            "properties": {
+              "label": { "type": "string" },
+              "expression": { "type": "string" }
+            }
+          }
+        },
+        "items": {
+          "type": "object",
+          "required": ["title"],
+          "properties": {
+            "title": { "type": "string" },
+            "subtitle": { "type": "string" },
+            "trailing": { "type": "string" },
+            "image": { "type": "string" }
+          }
+        },
+        "empty": {
+          "type": "object",
+          "required": ["icon", "title"],
+          "properties": {
+            "icon": { "type": "string" },
+            "title": { "type": "string" },
+            "message": { "type": "string" }
+          }
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "component": { "type": "string" },
+                    "label": { "type": "string" },
+                    "visibleIf": { "type": "string" },
+                    "enabledIf": { "type": "string" }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "layout": { "type": "string", "enum": ["vertical", "horizontal", "grid"] },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+        "onSave": {
+          "oneOf": [
+            { "$ref": "#/$defs/action" },
+            { "type": "array", "items": { "$ref": "#/$defs/action" } }
+          ]
+        },
+        "onDelete": {
+          "oneOf": [
+            { "$ref": "#/$defs/action" },
+            { "type": "array", "items": { "$ref": "#/$defs/action" } }
+          ]
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["title", "fields"],
+            "properties": {
+              "title": { "type": "string" },
+              "fields": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "enum": ["chart", "stat", "list"] },
+              "kind": { "type": "string", "enum": ["pie", "bar", "line"] },
+              "entity": { "type": "string" },
+              "groupBy": { "type": "string" },
+              "value": { "type": "string" },
+              "label": { "type": "string" },
+              "expression": { "type": "string" },
+              "limit": { "type": "integer" },
+              "sort": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "action": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "navigate", "back", "save", "delete", "call",
+            "set", "openUrl", "share", "logout",
+            "startWorker", "submitForm", "refresh",
+            "showSnackbar", "showDialog", "requestPermission"
+          ]
+        },
+        "label": { "type": "string" },
+        "icon": { "type": "string" },
+        "confirm": { "type": "string" },
+        "enabledIf": { "type": "string" },
+        "visibleIf": { "type": "string" },
+        "route": { "type": "string" },
+        "params": { "type": "object" },
+        "plugin": { "type": "string" },
+        "action": { "type": "string" },
+        "field": { "type": "string" },
+        "value": { "type": "string", "description": "SEL expression" },
+        "url": { "type": "string" },
+        "data": { "type": "string" },
+        "validate": { "type": "boolean" },
+        "worker": { "type": "string" },
+        "constraints": { "type": "object" },
+        "message": { "type": "string" },
+        "title": { "type": "string" },
+        "permission": { "type": "string" },
+        "onSuccess": {
+          "oneOf": [
+            { "$ref": "#/$defs/action" },
+            { "type": "array", "items": { "$ref": "#/$defs/action" } }
+          ]
+        },
+        "onError": {
+          "oneOf": [
+            { "$ref": "#/$defs/action" },
+            { "type": "array", "items": { "$ref": "#/$defs/action" } }
+          ]
+        }
+      }
+    },
+
+    "setting": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "text", "int", "decimal", "currency",
+            "boolean", "date", "time",
+            "email", "phone", "url", "enum"
+          ]
+        },
+        "default": {},
+        "label": { "type": "string" },
+        "values": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "min": {},
+        "max": {}
+      }
+    },
+
+    "permissionLevel": {
+      "type": "string",
+      "enum": ["public", "authenticated", "owner"]
+    }
+  }
+}

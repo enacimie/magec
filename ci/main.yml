@@ -25,10 +25,10 @@ jobs:
         run: ./gradlew test --no-daemon
 
       - name: Run Paparazzi screenshot tests
-        run: ./gradlew :runtime:simploid-runtime-android:verifyPaparazziDebug --no-daemon
+        run: ./gradlew :runtime:magec-runtime-android:verifyPaparazziDebug --no-daemon
 
       - name: Build debug APK
-        run: ./gradlew :runtime:simploid-runtime-android:assembleDebug --no-daemon
+        run: ./gradlew :runtime:magec-runtime-android:assembleDebug --no-daemon
 
       - name: Run lint
         run: ./gradlew lintDebug --no-daemon
@@ -48,4 +48,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
 
       - name: Validate DSL test fixtures
-        run: ./gradlew :dsl:simploid-dsl-parser:test --no-daemon -Dtest.single=AppSpecParserTest
+        run: ./gradlew :dsl:magec-dsl-parser:test --no-daemon -Dtest.single=AppSpecParserTest

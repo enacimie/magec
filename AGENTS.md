@@ -1,18 +1,18 @@
-# AGENTS.md — Simploid AI Agent Reference
+# AGENTS.md — Magec AI Agent Reference
 
 ## Overview
 
-Simploid generates native Android apps (Kotlin/Compose/Room/Koin) from a single `app.yaml` file. This document is the complete reference for AI agents creating apps with Simploid.
+Magec generates native Android apps (Kotlin/Compose/Room/Koin) from a single `app.yaml` file. This document is the complete reference for AI agents creating apps with Magec.
 
 ## Commands
 
 ```bash
-simploid build              # codegen + compile APK (run from project dir with app.yaml)
-simploid run                # build + install on connected device
-simploid doctor             # check environment
+magec build              # codegen + compile APK (run from project dir with app.yaml)
+magec run                # build + install on connected device
+magec doctor             # check environment
 ```
 
-The CLI jar is at `~/.simploid/simploid-cli-0.3.0-all.jar`. Build output: `.android-generated/app/build/outputs/apk/debug/app-debug.apk`
+The CLI jar is at `~/.magec/magec-cli-0.3.0-all.jar`. Build output: `.android-generated/app/build/outputs/apk/debug/app-debug.apk`
 
 ## Project Structure
 
@@ -138,7 +138,7 @@ navigation:
 
 Unknown names are capitalized: `myIcon` → `Icons.Default.MyIcon`
 
-### SEL (Simploid Expression Language)
+### SEL (Magec Expression Language)
 
 Used in: `computed`, `rules`, `visibleIf`, `enabledIf`, `summary.expression`
 
@@ -191,7 +191,7 @@ For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + str
 
 - All touch targets ≥ 48dp
 - contentDescription on all interactive elements
-- Contrast AAA 7:1 enforced by SimploidTheme (adjusts colors automatically)
+- Contrast AAA 7:1 enforced by MagecTheme (adjusts colors automatically)
 - mergeDescendants on list items
 - liveRegion for result count announcements
 - Full focus navigation + TalkBack support
@@ -283,6 +283,6 @@ PROJECT_DIR=./my-app bash validation/validate.sh <device-serial> <package-id> ./
 
 ```bash
 ./gradlew test                    # run all tests
-./gradlew :cli:simploid-cli:shadowJar  # rebuild CLI fat jar
-cp cli/simploid-cli/build/libs/simploid-cli-0.3.0-all.jar ~/.simploid/
+./gradlew :cli:magec-cli:shadowJar  # rebuild CLI fat jar
+cp cli/magec-cli/build/libs/magec-cli-0.3.0-all.jar ~/.magec/
 ```

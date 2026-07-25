@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Programmatic contrast checker for Simploid-generated themes.
+"""Programmatic contrast checker for Magec-generated themes.
 Verifies WCAG AAA (7:1) for all text/background color pairs."""
 
 import json
@@ -48,8 +48,8 @@ def extract_colors_from_theme(theme_path: Path) -> dict:
     return colors
 
 
-def extract_colors_from_simploid_theme(primary: str, secondary: str, surface: str) -> dict:
-    """Simulate what SimploidTheme.buildAccessiblePalette does."""
+def extract_colors_from_magec_theme(primary: str, secondary: str, surface: str) -> dict:
+    """Simulate what MagecTheme.buildAccessiblePalette does."""
     def best_text_color(bg_hex):
         white_ratio = contrast_ratio("#FFFFFF", bg_hex)
         black_ratio = contrast_ratio("#000000", bg_hex)
@@ -152,7 +152,7 @@ def main():
         if m:
             surface = m.group(1)
 
-    colors = extract_colors_from_simploid_theme(primary, secondary, surface)
+    colors = extract_colors_from_magec_theme(primary, secondary, surface)
     results = check_all_pairs(colors)
 
     all_aaa = all(r["aaa"] for r in results)

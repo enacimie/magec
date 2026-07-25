@@ -15,24 +15,24 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "simploid"
+rootProject.name = "magec"
 
-include(":dsl:simploid-dsl-schema")
-include(":dsl:simploid-dsl-model")
-include(":dsl:simploid-dsl-parser")
+include(":dsl:magec-dsl-schema")
+include(":dsl:magec-dsl-model")
+include(":dsl:magec-dsl-parser")
 
-include(":sel:simploid-sel-grammar")
-include(":sel:simploid-sel-parser")
-include(":sel:simploid-sel-transpiler")
+include(":sel:magec-sel-grammar")
+include(":sel:magec-sel-parser")
+include(":sel:magec-sel-transpiler")
 
-include(":codegen:simploid-codegen-core")
-include(":codegen:simploid-codegen-entity")
-include(":codegen:simploid-codegen-screen")
-include(":codegen:simploid-codegen-app")
-include(":codegen:simploid-codegen-gradle")
+include(":codegen:magec-codegen-core")
+include(":codegen:magec-codegen-entity")
+include(":codegen:magec-codegen-screen")
+include(":codegen:magec-codegen-app")
+include(":codegen:magec-codegen-gradle")
 
-include(":gradle-plugin:simploid-gradle-plugin")
+include(":gradle-plugin:magec-gradle-plugin")
 
-include(":runtime:simploid-runtime-android")
+include(":runtime:magec-runtime-android")
 
-include(":cli:simploid-cli")
+include(":cli:magec-cli")

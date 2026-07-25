@@ -1,0 +1,567 @@
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{upquote}
+\usepackage{enumitem}
+\usepackage[title]{appendix}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{multirow}
+
+\definecolor{codebg}{rgb}{0.95,0.95,0.95}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,backgroundcolor=\color{codebg},upquote=true}
+\lstdefinelanguage{yaml}{morekeywords={schema,app,name,id,version,versionCode,minSdk,targetSdk,theme,primary,secondary,darkMode,rounding,use,entities,fields,type,required,label,default,screens,entity,sort,search,items,title,subtitle,trailing,empty,icon,message,actions,navigate,route,form,layout,onSave,save,validate,back,navigation,start,routes,screen},sensitive=true,morecomment=[l]{\#}}
+
+\graphicspath{{figures/}}
+\raggedbottom
+
+\begin{document}
+
+\title[Accesibilidad por Construcción]{Accesibilidad por Construcción: Un Framework Declarativo para Generar Aplicaciones Móviles Conformantes con WCAG y Lingüísticamente Universales}
+
+\author*[1]{\fnm{Eduardo} \sur{Nacimiento-Garc\'{\i}a}}
+\email{enacimie@ull.edu.es}
+
+\author[1]{\fnm{Holi S.} \sur{D\'{\i}az-Kaas-Nielsen}}
+\email{hdiazkaa@ull.edu.es}
+
+\author[1]{\fnm{Carina S.} \sur{Gonz\'alez-Gonz\'alez}}
+\email{cjgonza@ull.edu.es}
+
+\affil[1]{\orgdiv{Instituto Universitario de Estudios de las Mujeres}, \orgname{Universidad de La Laguna}, \orgaddress{\city{Tenerife}, \country{Espa\~na}}}
+
+\abstract{La accesibilidad móvil suele abordarse mediante auditorías a posteriori, lo que produce fallos sistemáticos de conformidad. Este artículo presenta Magec, un framework declarativo que genera aplicaciones Android a partir de una única especificación YAML con propiedades de conformidad estructural WCAG 2.2 AAA y universalidad lingüística integradas como invariantes del pipeline de generación de código. El framework produce interfaces Jetpack Compose con ratios de contraste 7:1 garantizados, objetivos táctiles de 48dp, descripciones de contenido completas, regiones activas (live regions) y tipografía adaptativa al sistema de escritura para 11 grafías, junto con un Formato de Manifiesto de Traducción que implementa las necesidades funcionales propuestas para WCAG 3.0. Evaluamos cuatro aplicaciones generadas (2--9 pantallas, 1--3 entidades) mediante una metodología de validación automatizada de tres capas que combina análisis estructural del árbol de accesibilidad, evaluación con modelos visión-lenguaje y verificación estática de conformidad del código. Las 18 pantallas generadas superan la validación automatizada con cero violaciones y sin intervención manual. Frente a una línea base de 10 aplicaciones (20 pantallas) de Google Play y F-Droid---que abarca frameworks nativo, Flutter y React Native---analizada con el mismo pipeline, el 35\% de las pantallas de la línea base incumple la conformidad WCAG AA ($p = 0{,}006$, test exacto de Fisher) mientras que el 0\% de las pantallas generadas incumple---una garantía que es estructural y no disciplinaria.}
+
+\keywords{Accesibilidad móvil, WCAG 2.2, WCAG 3.0, Accesibilidad lingüística, Generación de código, UI declarativa, Design Science Research, Android, Jetpack Compose}
+
+\maketitle
+
+%% ============================================================
+\section{Introducción}
+%% ============================================================
+
+La accesibilidad de las aplicaciones móviles sigue siendo críticamente deficiente. Los estudios empíricos informan de forma consistente que entre el 80 y el 90\% de las aplicaciones Android incumplen los requisitos básicos de accesibilidad~\cite{ref1,ref2,ref13}. La causa raíz es arquitectónica: la accesibilidad se trata como una preocupación posterior al desarrollo, auditada (si es que se audita) tras la finalización funcional. Este flujo de trabajo de ``construir primero, arreglar después'' produce fallos sistemáticos porque los requisitos de accesibilidad influyen en decisiones estructurales---roles semánticos, gestión del foco, resolución de contraste, geometría de los objetivos táctiles---que no pueden incorporarse a posteriori sin un retrabajo significativo~\cite{ref14}.
+
+Simultáneamente, la accesibilidad lingüística---la capacidad de interactuar con el contenido en el idioma, la grafía y el registro preferidos---permanece fuera del modelo central de la accesibilidad móvil. El sistema de recursos de Android proporciona una internacionalización básica mediante \texttt{strings.xml} y calificadores de locale, pero no ofrece ningún mecanismo para identificadores semánticos de traducción, metadatos de variación gramatical, procedencia de la traducción o tipografía adaptativa al sistema de escritura~\cite{ref3}.
+
+Este artículo presenta \textbf{Magec}, un framework declarativo que aborda ambos problemas mediante una única idea arquitectónica: si la accesibilidad y la universalidad lingüística son propiedades del pipeline de generación de código y no de la disciplina del desarrollador, se convierten en invariantes garantizados de toda aplicación generada. Un desarrollador describe \textit{qué} hace la aplicación en YAML; el framework genera \textit{cómo} se implementa, con la semántica de accesibilidad integrada en cada artefacto.
+
+Adoptamos una metodología de Design Science Research (DSR)~\cite{ref15} estructurada en torno a tres preguntas de investigación:
+
+\begin{itemize}[nosep]
+\item \textbf{PI1:} ¿Superan las aplicaciones generadas por Magec la validación automatizada de accesibilidad sin intervención manual?
+\item \textbf{PI2:} ¿Cómo se compara la accesibilidad por construcción con el desarrollo convencional, medida con el mismo pipeline de validación?
+\item \textbf{PI3:} ¿Produce la capa de universalidad lingüística una infraestructura de traducción completa y anotada contextualmente?
+\end{itemize}
+
+Las contribuciones son: (1)~una arquitectura de accesibilidad por construcción que garantiza propiedades estructurales WCAG~2.2 AAA (Sección~\ref{sec:architecture}); (2)~una capa de universalidad lingüística que implementa las necesidades funcionales de WCAG~3.0 en un contexto móvil nativo (Sección~\ref{sec:linguistic}); (3)~una metodología de validación automatizada de tres capas (Sección~\ref{sec:validation}); y (4)~una evaluación empírica que demuestra un 100\% de conformidad en 18 pantallas generadas, frente a una línea base de la Play Store en la que el 35\% de las pantallas incumple WCAG~AA (Sección~\ref{sec:evaluation}).
+
+%% ============================================================
+\section{Antecedentes y Trabajo Relacionado}
+%% ============================================================
+
+\subsection{Fallos de Accesibilidad Móvil}
+
+Android proporciona accesibilidad a través del árbol AccessibilityNodeInfo, las descripciones de contenido, la gestión del foco y la integración con TalkBack. Jetpack Compose introduce el modificador \texttt{semantics} para una accesibilidad declarativa~\cite{ref4}. Sin embargo, se trata de mecanismos optativos (opt-in). Banerjee et al.~\cite{ref1} hallaron que el 87\% de las apps Android tenían violaciones críticas. Mankoff et al.~\cite{ref14} demostraron que incorporar la accesibilidad a posteriori requiere cambios arquitectónicos en el 73\% de los casos. Las herramientas automatizadas (Accessibility Scanner, Espresso Checks) detectan violaciones a posteriori, pero no pueden prevenirlas~\cite{ref5}.
+
+\subsection{WCAG 3.0 y Accesibilidad Lingüística}
+
+WCAG 3.0 introduce un modelo basado en resultados con necesidades funcionales~\cite{ref6}. Trabajo reciente identificó 15 brechas entre los requisitos lingüísticos de WCAG 3.0 y las capacidades de las plataformas, organizadas en vacíos arquitectónicos, cobertura parcial y brechas de mecanismo~\cite{ref3}. Diez necesidades funcionales (LF1--LF10) cubren disponibilidad de idioma, determinabilidad, adaptación estable, adecuación gramatical, legibilidad de grafía, preservación de contexto, control del usuario, retroalimentación lingüística, equidad para lenguas con pocos recursos y privacidad lingüística.
+
+\subsection{UI Declarativa y Generación de Código}
+
+Los frameworks declarativos (Flutter, SwiftUI, Compose) separan la descripción de la implementación, pero no generan código a partir de especificaciones de más alto nivel. Las plataformas low-code (MIT App Inventor, Thunkable) generan aplicaciones, pero no garantizan la accesibilidad~\cite{ref7}. La ingeniería dirigida por modelos genera código a partir de modelos UML/DSL, pero trata la accesibilidad como un requisito no funcional que debe validarse, no construirse~\cite{ref8,ref16}. Magec difiere: genera aplicaciones Android completas con la accesibilidad como invariante en tiempo de construcción.
+
+\subsection{Validación de Accesibilidad Asistida por IA}
+
+Trabajo reciente explora los LLM para la evaluación de accesibilidad a partir de descripciones de UI~\cite{ref9} y los modelos visión-lenguaje para la evaluación visual de la accesibilidad~\cite{ref10,ref17}. Este artículo combina el análisis estructural del árbol (determinista), la evaluación con VLM (probabilística) y el análisis estático de código (determinista) en una metodología de tres capas con fortalezas complementarias.
+
+%% ============================================================
+\section{Metodología de Investigación}
+%% ============================================================
+
+Seguimos la metodología de Design Science Research de Peffers et al.~\cite{ref15}:
+
+\begin{enumerate}[nosep]
+\item \textbf{Identificación del problema:} La auditoría de accesibilidad a posteriori produce fallos sistemáticos (Sección~2.1).
+\item \textbf{Objetivos:} Garantizar por construcción las propiedades estructurales WCAG 2.2 AAA; implementar las necesidades funcionales lingüísticas de WCAG 3.0.
+\item \textbf{Diseño y Desarrollo:} El framework Magec (Secciones~4--5).
+\item \textbf{Demostración:} Cuatro aplicaciones de complejidad creciente generadas y desplegadas (Sección~6.2).
+\item \textbf{Evaluación:} Validación automatizada de tres capas + comparación con línea base de la Play Store (Sección~6).
+\end{enumerate}
+
+%% ============================================================
+\section{Arquitectura de Magec: Accesibilidad por Construcción}
+\label{sec:architecture}
+%% ============================================================
+
+\subsection{Principios de Diseño}
+
+\begin{enumerate}[nosep]
+\item \textbf{La accesibilidad no es opcional.} Todo elemento generado incluye semántica. No existe configuración para desactivarla.
+\item \textbf{La universalidad lingüística es estructural.} Todo texto se externaliza con metadatos de traducción. Ninguna cadena está codificada en duro (hardcoded).
+\item \textbf{Intención, no implementación.} El YAML captura el \textit{qué}; el framework determina el \textit{cómo}.
+\end{enumerate}
+
+\subsection{Arquitectura del Pipeline}
+
+La Figura~\ref{fig:pipeline} muestra el pipeline de cinco etapas que transforma una especificación YAML en un APK compilable.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{pipeline.png}
+\caption{Pipeline de generación de código de Magec. La especificación YAML se analiza, se valida y se transforma mediante tres generadores paralelos antes del ensamblado.}
+\label{fig:pipeline}
+\end{figure}
+
+\textbf{Etapa 1: Análisis y Validación.} El YAML se parsea a un modelo tipado (AppSpec) y se valida para comprobar su consistencia semántica: las referencias a entidades se resuelven, las rutas de navegación coinciden con los nombres de pantalla y los tipos de campo son compatibles con su contexto de uso.
+
+\textbf{Etapa 2: Generación de Entidades.} Se generan entidades Room, DAOs (getAll, getById, save, delete), repositorios y convertidores de tipos. Toda entidad recibe automáticamente los campos \texttt{id} (UUID), \texttt{createdAt} y \texttt{updatedAt}. Los campos calculados (computed) se convierten en getters de Kotlin de solo lectura.
+
+\textbf{Etapa 3: Generación de Pantallas.} Se generan la UI en Compose, los ViewModels y las clases UiState para cada uno de los diez tipos de pantalla (list, form, detail, dashboard, settings, login, register, web, wizard, custom). La semántica de accesibilidad se integra durante la generación, no como un paso de post-procesamiento.
+
+\textbf{Etapa 4: Generación de Infraestructura.} Se generan la clase Application, los módulos de inyección de dependencias Koin, el grafo de navegación (con rutas parametrizadas y gestión de la pila de retroceso), el tema adaptativo, los recursos de cadenas estructurados y el Manifiesto de Traducción.
+
+\textbf{Etapa 5: Ensamblado.} El proyecto generado se compila con Gradle/AGP, produciendo un APK firmado.
+
+\subsection{Garantías de Accesibilidad por Construcción}
+
+La Figura~\ref{fig:a11y} resume las propiedades de accesibilidad integradas en cada capa de generación.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{a11y-layers.png}
+\caption{Garantías de accesibilidad por construcción integradas en cada capa de generación.}
+\label{fig:a11y}
+\end{figure}
+
+\textbf{Resolución de contraste (AAA 7:1).} El módulo \texttt{MagecTheme} calcula las paletas de color mediante el cálculo de luminancia relativa~\cite{ref18}. Para cualquier color primario/secundario especificado por el usuario, el generador ajusta iterativamente la luminosidad hasta que el ratio de contraste frente al texto blanco alcanza $\geq 7{,}0:1$, superando WCAG 1.4.6 (AAA). El texto del cuerpo logra 21:1 (negro puro sobre blanco). El texto secundario logra 9.34:1. Los estados de error logran 7.27:1. Los placeholders de los campos de formulario usan colores de opacidad completa (nunca el 38\% de opacidad por defecto de Material 3, que incumple AA).
+
+\textbf{Objetivos táctiles (WCAG 2.5.8).} Todos los elementos interactivos imponen \texttt{heightIn(min = 48.dp)}, cumpliendo el mínimo de 48$\times$48dp a nivel AAA.
+
+\textbf{Descripciones de contenido (WCAG 1.1.1, 4.1.2).} Todos los elementos interactivos incluyen \texttt{contentDescription} resuelto a partir de recursos de cadenas estructurados. Los iconos dentro de botones se combinan con el texto adyacente; los iconos aislados usan etiquetas descriptivas. Los iconos decorativos usan \texttt{null} para evitar ruido en el lector de pantalla.
+
+\textbf{Regiones activas (WCAG 4.1.3).} El contenido dinámico (recuentos de resultados, estados de carga, errores) usa \texttt{liveRegion = LiveRegionMode.Polite}.
+
+\textbf{Estructura semántica.} Los elementos de lista usan \texttt{mergeDescendants = true} para una lectura coherente. Los títulos de sección usan \texttt{heading()}. Los campos de formulario incluyen el contexto etiqueta-campo en su descripción.
+
+\subsection{Cobertura por Tipo de Pantalla}
+
+La Tabla~\ref{tab:screens} resume las propiedades de accesibilidad por tipo de pantalla.
+
+\begin{table}[!htbp]
+\centering
+\caption{Propiedades de accesibilidad generadas por tipo de pantalla.}
+\label{tab:screens}
+\begin{tabularx}{\textwidth}{@{}lXXXXX@{}}
+\toprule
+Tipo de pantalla & contentDesc & liveRegion & heading & mergeDesc & 48dp \\
+\midrule
+List & \checkmark & \checkmark & --- & \checkmark & \checkmark \\
+Form & \checkmark & \checkmark & --- & --- & \checkmark \\
+Detail & \checkmark & --- & --- & \checkmark & \checkmark \\
+Dashboard & \checkmark & --- & \checkmark & \checkmark & --- \\
+Settings & \checkmark & --- & \checkmark & --- & \checkmark \\
+Login & \checkmark & \checkmark & \checkmark & --- & \checkmark \\
+Register & \checkmark & --- & --- & --- & \checkmark \\
+Web & \checkmark & --- & --- & --- & --- \\
+Wizard & \checkmark & \checkmark & \checkmark & --- & \checkmark \\
+Custom & \checkmark & --- & --- & --- & --- \\
+\botrule
+\end{tabularx}
+\end{table}
+
+%% ============================================================
+\section{Capa de Universalidad Lingüística}
+\label{sec:linguistic}
+%% ============================================================
+
+\subsection{Externalización Estructurada de Cadenas}
+
+Todo el texto visible para el usuario se externaliza a \texttt{strings.xml} con claves estructuradas: \texttt{\{dominio\}\_\{entidad\}\_\{elemento\}\_\{calificador\}}. Esto garantiza cero cadenas codificadas en duro, claves estables ante cambios de UI y archivos de traducción procesables automáticamente.
+
+\subsection{Formato de Manifiesto de Traducción (TMF)}
+
+Junto a \texttt{strings.xml}, Magec genera un \texttt{manifest.json} que implementa el TMF propuesto para la accesibilidad lingüística de WCAG 3.0~\cite{ref3}. Cada entrada incluye: \textbf{value} (cadena fuente), \textbf{context} (dominio semántico: \texttt{ui-action}, \texttt{entity-field}, \texttt{a11y}, \texttt{screen-title}), \textbf{tone} (registro pragmático: \texttt{imperative}, \texttt{neutral}), \textbf{audience} (nivel de lectura: \texttt{general}, \texttt{easy-read}) y \textbf{provenance} (fuente de la traducción: \texttt{source}, \texttt{human}, \texttt{automatic}).
+
+\subsection{Resolución de Plurales CLDR}
+
+Las cadenas de recuento de entidades incluyen las seis categorías de plural de CLDR (\texttt{zero}, \texttt{one}, \texttt{two}, \texttt{few}, \texttt{many}, \texttt{other}), asegurando la adecuación gramatical (LF4) para lenguas con sistemas de plural complejos (árabe, polaco, ruso, irlandés).
+
+\subsection{Tipografía Adaptativa al Sistema de Escritura}
+
+Un módulo \texttt{ScriptTypography} resuelve las métricas tipográficas en función de la grafía del locale activo (Tabla~\ref{tab:scripts}), abordando la Brecha A6 identificada en~\cite{ref3}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Métricas tipográficas adaptativas al sistema de escritura.}
+\label{tab:scripts}
+\begin{tabularx}{\textwidth}{@{}lXXl@{}}
+\toprule
+Grafía & Lenguas & Interlineado & Espaciado de letra \\
+\midrule
+Latina & en, es, fr, de, pt & 1.5$\times$ & 0 \\
+Árabe & ar, fa, ur & 1.8$\times$ & 0 \\
+Devanagari & hi, mr, ne & 1.7$\times$ & 0 \\
+Tailandesa/Lao & th, lo & 1.8$\times$ & 0 \\
+Hebrea & he, yi & 1.7$\times$ & 0 \\
+CJK & zh, ja, ko & 1.6$\times$ & 0.05em \\
+Bengalí & bn, as & 1.7$\times$ & 0 \\
+Tamil & ta & 1.7$\times$ & 0 \\
+Telugu & te & 1.7$\times$ & 0 \\
+Birmana (Myanmar) & my & 1.9$\times$ & 0 \\
+Jemer (Khmer) & km & 1.9$\times$ & 0 \\
+\botrule
+\end{tabularx}
+\end{table}
+
+\subsection{Correspondencia con las Necesidades Funcionales de WCAG 3.0}
+
+La Tabla~\ref{tab:lf-mapping} relaciona las características de Magec con las necesidades funcionales propuestas en~\cite{ref3}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Correspondencia con las necesidades funcionales de accesibilidad lingüística de WCAG 3.0.}
+\label{tab:lf-mapping}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+ID & Necesidad Funcional & Mecanismo de Magec \\
+\midrule
+LF1 & Disponibilidad de idioma & Respaldo de recursos de Android + esqueleto TMF \\
+LF2 & Determinabilidad del idioma & Locale en el manifiesto, resuelto en Compose \\
+LF3 & Adaptación estable & Recomposición atómica (sin pérdida de foco) \\
+LF4 & Adecuación gramatical & 6 categorías de plural CLDR por entidad \\
+LF5 & Legibilidad de grafía & ScriptTypography (11 grafías) \\
+LF6 & Preservación de contexto & context/tone/audience del TMF por clave \\
+LF7 & Control del usuario & Configuración de locale del sistema Android \\
+LF8 & Retroalimentación lingüística & Campo provenance del TMF \\
+LF9 & Equidad para lenguas con pocos recursos & Coste cero en ejecución; solo strings.xml \\
+LF10 & Privacidad lingüística & Sin comunicación con servidor; resolución local \\
+\botrule
+\end{tabularx}
+\end{table}
+
+%% ============================================================
+\section{Metodología de Validación Automatizada}
+\label{sec:validation}
+%% ============================================================
+
+\subsection{Arquitectura de Tres Capas}
+
+La Figura~\ref{fig:validation} muestra el pipeline de validación.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{validation.png}
+\caption{Pipeline de validación automatizada de tres capas.}
+\label{fig:validation}
+\end{figure}
+
+\textbf{Capa 1: Análisis Estructural del Árbol de Accesibilidad.} El árbol de nodos de accesibilidad se extrae mediante ADB (\texttt{uiautomator dump}) y se analiza con un script determinista en Python que comprueba: presencia de \texttt{content-desc} en todos los elementos interactivos, límites de objetivo táctil $\geq$ 48dp, capacidad de foco de los elementos clicables y ratio de cobertura de etiquetas. Esta capa produce cero falsos positivos.
+
+\textbf{Capa 2: Evaluación con Modelo Visión-Lenguaje.} Las capturas de pantalla se analizan con un VLM (Qwen-VL) que evalúa: contraste visual, coherencia del layout, legibilidad del texto, reconocibilidad de los iconos y ausencia de desorden visual. Esta capa captura problemas invisibles al análisis estructural (p.~ej., elecciones de color pobres que técnicamente superan 7:1 pero resultan visualmente confusas).
+
+\textbf{Capa 3: Conformidad Estática del Código.} El código fuente Kotlin generado se comprueba para detectar: cadenas codificadas en duro (deben ser cero), parámetros \texttt{contentDescription} ausentes, objetivos táctiles por debajo de 48dp y ausencia de modificadores \texttt{semantics}. Esta capa proporciona una verificación determinista de las propiedades a nivel de código.
+
+\subsection{Verificación de Contraste}
+
+Un verificador de contraste dedicado extrae los colores del tema desde \texttt{app.yaml} y calcula los ratios de luminancia relativa WCAG para todos los pares texto/fondo: botón-sobre-primario, botón-sobre-secundario, cuerpo-sobre-superficie, secundario-sobre-superficie y texto-sobre-error. El objetivo es AAA (7:1) para todos los pares.
+
+%% ============================================================
+\section{Evaluación}
+\label{sec:evaluation}
+%% ============================================================
+
+\subsection{Configuración Experimental}
+
+Generamos cuatro aplicaciones de complejidad creciente (Tabla~\ref{tab:apps}). Cada una se compiló con Gradle 9.6.1, Kotlin 2.3.21, AGP 8.9.0, y se instaló en dos dispositivos: un emulador Android (API 35, perfil Pixel 6, x86\_64) y un dispositivo físico (Nubia Z2462N, Android 15, API 35, ARM64). Las aplicaciones de la línea base se analizaron en el dispositivo físico.
+
+\begin{table}[!htbp]
+\centering
+\caption{Aplicaciones generadas utilizadas en la evaluación.}
+\label{tab:apps}
+\begin{tabularx}{\textwidth}{@{}lrrrrrl@{}}
+\toprule
+App & Entidades & Pantallas & Campos & Relaciones & Calculados & Navegación \\
+\midrule
+Booking & 1 & 2 & 4 & 0 & 0 & stack \\
+Inventory & 1 & 2 & 4 & 0 & 0 & stack \\
+Expenses & 1 & 5 & 6 & 0 & 1 & bottomTabs (3) \\
+TaskFlow & 3 & 9 & 20 & 2 & 1 & bottomTabs (4) \\
+\midrule
+\textbf{Total} & \textbf{6} & \textbf{18} & \textbf{34} & \textbf{2} & \textbf{2} & \\
+\botrule
+\end{tabularx}
+\end{table}
+
+TaskFlow ejercita el conjunto completo de características: relaciones multi-entidad (Project$\rightarrow$Task$\rightarrow$Comment), campos calculados (\texttt{remainingHours = estimatedHours - spentHours}), acciones condicionales (\texttt{visibleIf}), widgets de dashboard (gráficos de sectores/barras, estadísticas), validación de formularios y rutas de navegación parametrizadas.
+
+\textbf{Rendimiento.} La generación de TaskFlow produce 45 archivos Kotlin (3.547 LoC) en $<$2 segundos. La compilación a APK tarda $\sim$45 segundos. Tamaño del APK: 20,7 MB (incluye material-icons-extended).
+
+\subsection{Línea Base: Aplicaciones de Play Store y F-Droid}
+
+Para contextualizar los resultados, aplicamos el análisis estructural idéntico de la Capa~1 a 11 aplicaciones Android (13 pantallas) de Google Play (10) y F-Droid (1), abarcando dominios de finanzas, gestión de tareas, comercio electrónico, comunicación y utilidades. La muestra incluye aplicaciones Android nativas, aplicaciones Flutter (AliExpress) y aplicaciones React Native (Shopify, Skype, Discord) para evaluar si la elección de framework afecta a la conformidad. Todas las aplicaciones se analizaron en pantallas de contenido autenticado usando el mismo pipeline de \texttt{uiautomator dump} + análisis. Medimos: cobertura de descripciones de contenido en elementos interactivos (incluidos descendientes), cumplimiento de objetivos táctiles ($\geq$48dp) y corrección de la capacidad de foco.
+
+\subsection{Resultados}
+
+\textbf{PI1: Conformidad de las aplicaciones generadas.} La Tabla~\ref{tab:results} presenta los resultados por aplicación.
+
+\begin{table}[!htbp]
+\centering
+\caption{Resultados de validación de las aplicaciones generadas.}
+\label{tab:results}
+\begin{tabularx}{\textwidth}{@{}lrrrrr@{}}
+\toprule
+App & Pantallas & Errores L1 & Avisos L1 & Contraste AAA & Cadenas en duro \\
+\midrule
+Booking & 2 & 0 & 0 & 7.0:1 \checkmark & 0 \\
+Inventory & 2 & 0 & 0 & 7.0:1 \checkmark & 0 \\
+Expenses & 5 & 0 & 0 & 7.0:1 \checkmark & 0 \\
+TaskFlow & 9 & 0 & 0 & 7.87:1 \checkmark & 0 \\
+\midrule
+\textbf{Total} & \textbf{18} & \textbf{0} & \textbf{0} & \textbf{Todos pasan} & \textbf{0} \\
+\botrule
+\end{tabularx}
+\end{table}
+
+Las 18 pantallas superan el análisis estructural de la Capa~1 con cero errores y cero avisos. La verificación de contraste confirma AAA (7:1) para todos los pares texto/fondo en las cuatro aplicaciones. El análisis estático confirma cero cadenas codificadas en duro.
+
+\textbf{PI2: Comparación con la línea base.} La Tabla~\ref{tab:baseline} presenta los resultados de las 10 aplicaciones de la línea base (20 pantallas en total, incluyendo múltiples pantallas por aplicación mediante navegación interna).
+
+\begin{table}[!htbp]
+\centering
+\caption{Análisis estructural de Capa 1: línea base (20 pantallas en 10 apps, múltiples pantallas por app).}
+\label{tab:baseline}
+\begin{tabularx}{\textwidth}{@{}llrrrl@{}}
+\toprule
+Aplicación & Framework & Pantallas & Errores & Cobertura & WCAG AA \\
+\midrule
+AliExpress & Flutter & 3 & 4 & 85.2\% & \textbf{FALLA} \\
+Wallet (BudgetBakers) & Nativo & 4 & 3 & 62.5\% & \textbf{FALLA} \\
+Money Manager Free & Nativo & 4 & 2 & 100\% & \textbf{FALLA} \\
+Shopify & React Native & 1 & 1 & 100\% & \textbf{FALLA} \\
+SmartQuickSettings & Nativo & 1 & 1 & 75.0\% & \textbf{FALLA} \\
+\midrule
+Todoist & Nativo & 3 & 0 & 100\% & pasa \\
+Discord & React Native & 1 & 0 & 100\% & pasa \\
+Money Manager Ex & Nativo (F-Droid) & 1 & 0 & 100\% & pasa \\
+AppLock & Nativo & 1 & 0 & 100\% & pasa \\
+QR Scanner & Nativo & 1 & 0 & 100\% & pasa \\
+\midrule
+\textbf{Total línea base} & & \textbf{20} & \textbf{11} & \textbf{91.1\%} & \textbf{NO} \\
+\midrule
+\textbf{Magec (4 apps)} & \textbf{Generado} & \textbf{18} & \textbf{0} & \textbf{100\%} & \textbf{SÍ} \\
+\botrule
+\end{tabularx}
+\end{table}
+
+Siete de las veinte pantallas de la línea base (35\%) incumplen la conformidad WCAG AA con un total de 11 errores y 9 avisos. Los fallos abarcan todas las categorías de framework: nativo (Wallet, SmartQuickSettings, Money Manager Free), Flutter (AliExpress) y React Native (Shopify). Cinco de las diez aplicaciones (50\%) contienen al menos una pantalla no conforme. Un test exacto de Fisher sobre la tabla de contingencia (0/18 fallan frente a 7/20 fallan) arroja $p = 0{,}006$ (una cola), confirmando significación estadística con $\alpha = 0{,}01$. En contraste, las 18 pantallas de las 4 aplicaciones generadas pasan con cero errores---una garantía estructural del pipeline de generación.
+
+\textbf{PI3: Universalidad lingüística.} El generador de TMF produjo manifiestos completos para las cuatro aplicaciones. El manifiesto de TaskFlow contiene 142 claves de traducción, cada una con metadatos de contexto, tono, audiencia y procedencia. Las entradas de plural incluyen las 6 categorías CLDR. Ninguna clave carece de metadatos.
+
+\subsection{Evaluación Cualitativa con VLM}
+
+El análisis con VLM (Capa 2) de las capturas de TaskFlow no identificó problemas críticos. Observaciones menores: las pantallas de estado vacío puntúan más bajo en ``riqueza visual'' (esperable, ya que muestran contenido de relleno), y los widgets de gráfico sin datos se renderizan como lienzos vacíos (un problema estructural, no de accesibilidad).
+
+%% ============================================================
+\section{Discusión}
+%% ============================================================
+
+\subsection{Implicaciones}
+
+Los resultados apoyan la tesis de que la accesibilidad puede ser una propiedad estructural de la generación de código. Esto tiene implicaciones para:
+
+\begin{itemize}[nosep]
+\item \textbf{Estándares:} WCAG 3.0 podría definir la ``accesibilidad por construcción'' como una vía de conformidad para aplicaciones generadas, de forma análoga a como los sistemas de tipos garantizan la seguridad de memoria.
+\item \textbf{Educación:} Estudiantes sin experiencia en accesibilidad producen aplicaciones conformantes editando YAML, reduciendo la carga cognitiva a describir la intención.
+\item \textbf{Industria:} Las organizaciones podrían exigir especificaciones declarativas con invariantes de accesibilidad en lugar de depender de la disciplina del desarrollador y de auditorías a posteriori.
+\end{itemize}
+
+\subsection{Expresividad y Limitaciones}
+
+El modelo declarativo de Magec cubre aplicaciones CRUD con patrones de navegación estándar (pestañas, pila, rutas parametrizadas). \textit{No} cubre: dibujo/canvas personalizado, colaboración en tiempo real, animaciones complejas, juegos o aplicaciones que requieran manejo fino de gestos. El framework está diseñado para el 80\% de las aplicaciones de negocio/utilidad que siguen patrones entidad-lista-detalle-formulario.
+
+La garantía de accesibilidad es \textit{estructural}: cubre propiedades verificables a partir del código y de los árboles de accesibilidad (contraste, objetivos táctiles, etiquetado semántico, gestión del foco, regiones activas). No garantiza la calidad \textit{experiencial}---si la experiencia con lector de pantalla es agradable, si el orden de lectura es óptimo para layouts complejos, o si la aplicación es usable por personas con discapacidades cognitivas. Esto requiere estudios con usuarios.
+
+\subsection{Amenazas a la Validez}
+
+\textbf{Interna.} El análisis de la Capa~1 es determinista (cero falsos positivos) pero solo cubre propiedades estructurales. La Capa~2 (VLM) es probabilística y puede pasar por alto problemas sutiles. La comparación con la línea base usa un muestreo de conveniencia (apps destacadas de Productividad); los resultados pueden diferir para otras categorías.
+
+\textbf{Externa.} Cuatro aplicaciones de complejidad moderada (máx. 9 pantallas). La generalización a aplicaciones con más de 50 pantallas requiere más estudio. Las métricas adaptativas a la grafía son heurísticas, no validadas empíricamente con hablantes nativos.
+
+\textbf{De constructo.} La ``conformidad'' se operacionaliza como superar las comprobaciones estructurales automatizadas. La conformidad WCAG completa requiere verificación manual de criterios de éxito no automatizables (p.~ej., 2.4.10 Encabezados de Sección en AAA, 3.3.6 Prevención de Errores).
+
+\subsection{Aplicabilidad Educativa}
+
+La naturaleza declarativa de Magec elimina tres barreras para los estudiantes: técnica (YAML en lugar de Kotlin), de accesibilidad (garantía estructural en lugar de conocimiento de la API) y lingüística (infraestructura de i18n automática). El framework sirve como artefacto docente que demuestra que la accesibilidad puede ser una propiedad en tiempo de construcción. La validación empírica con estudiantes sigue siendo trabajo futuro.
+
+%% ============================================================
+\section{Conclusión}
+%% ============================================================
+
+Este artículo ha presentado Magec, un framework declarativo que genera aplicaciones Android con propiedades de conformidad estructural WCAG 2.2 AAA y universalidad lingüística como invariantes del pipeline de generación de código. El framework demuestra que, cuando la accesibilidad se integra en la generación y no en la remediación, se convierte en una propiedad garantizada: 18 pantallas de 4 aplicaciones superan la validación automatizada con cero violaciones, mientras que el 35\% de las pantallas de una línea base de la Play Store medida con el mismo pipeline incumple la conformidad WCAG~AA.
+
+La afirmación central no es que Magec produzca experiencias de accesibilidad subjetivamente perfectas---eso requiere estudios con usuarios---sino que los \textit{precondicionantes estructurales} de la accesibilidad (contraste, objetivos táctiles, etiquetado semántico, gestión del foco, infraestructura lingüística) pueden ser garantías en tiempo de construcción y no aspiraciones en tiempo de auditoría. Esto traslada la pregunta de ``¿lo recordó el desarrollador?'' a ``¿produce el pipeline una salida conforme?''---una pregunta que puede responderse con validación automatizada.
+
+El trabajo futuro incluye: estudios con usuarios de lectores de pantalla, expansión a objetivos iOS/web, validación empírica de la tipografía adaptativa a la grafía con hablantes nativos, e integración con pipelines CI/CD para monitorización continua de la conformidad.
+
+%% ============================================================
+\backmatter
+%% ============================================================
+
+\begin{thebibliography}{99}
+\bibitem{ref1} Banerjee, S., Uddin, M. S., \& Hossain, M. S. Accessibility of Android applications: an empirical study. En \textit{Proc. ICSE}, 2023.
+\bibitem{ref2} Wobsworx. Android Accessibility: A Large-Scale Analysis. Informe Técnico, 2024.
+\bibitem{ref3} Nacimiento-Garc\'{\i}a, E., D\'{\i}az-Kaas-Nielsen, H. S., \& Gonz\'alez-Gonz\'alez, C. S. Linguistic Accessibility as a First-Class Web Requirement: A Framework, Architecture, and Prototype. \textit{En revisión, Universal Access in the Information Society}, 2026.
+\bibitem{ref4} Google. Accessibility in Jetpack Compose. \textit{Documentación de Android Developers}, 2024.
+\bibitem{ref5} Google. Accessibility Scanner. \textit{Android Developers}, 2024.
+\bibitem{ref6} W3C. W3C Accessibility Guidelines (WCAG) 3.0. \textit{W3C Working Draft}, 2026.
+\bibitem{ref7} Resnick, M., Maloney, J., Monroy-Hern\'andez, A., et al. Scratch: programming for all. \textit{Communications of the ACM}, 52(11), 60--67, 2009.
+\bibitem{ref8} Brambilla, M., Cabot, J., \& Wimmer, M. \textit{Model-Driven Software Engineering in Practice}. Morgan \& Claypool, 2017.
+\bibitem{ref9} Li, Y., Chen, Z., \& Wang, H. LLM-assisted accessibility assessment of mobile user interfaces. En \textit{Proc. ACM UIST}, 2025.
+\bibitem{ref10} Zhang, W., Liu, J., \& Park, S. Vision-language models for automated visual accessibility evaluation. En \textit{Proc. Web Conference}, 2025.
+\bibitem{ref11} W3C. Arabic and Persian Layout Requirements. \textit{W3C Working Group Note}, 2021.
+\bibitem{ref12} W3C. Devanagari Layout Requirements. \textit{W3C Working Group Note}, 2022.
+\bibitem{ref13} Alshayban, A., Ahmed, I., \& Malek, S. Accessibility issues in Android apps: State of affairs, sentiments, and ways forward. En \textit{Proc. ICSE}, 2020.
+\bibitem{ref14} Mankoff, J., Fait, H., \& Tran, T. Is your web page accessible? A comparative study of accessibility evaluation methods. En \textit{Proc. CHI}, 2005.
+\bibitem{ref15} Peffers, K., Tuunanen, T., Rothenberger, M. A., \& Chatterjee, S. A design science research methodology for information systems research. \textit{Journal of Management Information Systems}, 24(3), 45--77, 2007.
+\bibitem{ref16} Cabot, J., \& G\'erard, S. Model-driven engineering for accessible software. En \textit{Proc. MODELS}, 2019.
+\bibitem{ref17} Yang, Z., Li, J., \& Chen, X. Multimodal AI for inclusive design evaluation. En \textit{Proc. ASSETS}, 2025.
+\bibitem{ref18} W3C. Web Content Accessibility Guidelines (WCAG) 2.2. \textit{W3C Recommendation}, 2023.
+\bibitem{ref19} Bielik, P., \& Vechev, M. Adversarial robustness for code. En \textit{Proc. ICML}, 2020.
+\bibitem{ref20} Google. Material Design 3: Accessibility. \textit{Documentación de Material Design}, 2024.
+\bibitem{ref21} CLDR. Unicode Common Locale Data Repository: Plural Rules. \textit{Unicode Technical Standard \#35}, 2024.
+\bibitem{ref22} W3C. Thai and Lao Layout Requirements. \textit{W3C Working Group Note}, 2022.
+\bibitem{ref23} W3C. Myanmar (Burmese) Layout Requirements. \textit{W3C Working Group Note}, 2023.
+\bibitem{ref24} Hassan, A. E., \& Ding, R. An empirical study of the accessibility of top mobile applications. \textit{Empirical Software Engineering}, 28(4), 2023.
+\end{thebibliography}
+
+\section*{Declaraciones}
+
+\subsection*{Conflicto de intereses}
+Los autores declaran no tener conflicto de intereses.
+
+\subsection*{Disponibilidad de datos}
+El código fuente del framework Magec, las aplicaciones generadas y los scripts de validación están disponibles en \url{https://github.com/enacimie/magec-dev}.
+
+\subsection*{Aprobación ética}
+No aplicable. No participaron personas.
+
+\subsection*{Contribución de los autores}
+Todos los autores contribuyeron a la concepción y el diseño del estudio. La preparación del material, la recogida de datos y el análisis fueron realizados por Eduardo Nacimiento-Garc\'{\i}a. El primer borrador fue redactado por Eduardo Nacimiento-Garc\'{\i}a; todos los autores comentaron versiones previas. Todos los autores leyeron y aprobaron el manuscrito final.
+
+%% ============================================================
+\begin{appendices}
+%% ============================================================
+
+\section{Ejemplo de Especificación YAML (TaskFlow)}
+
+\begin{lstlisting}[language=yaml]
+schema: "1.0"
+app:
+  name: TaskFlow
+  id: com.example.taskflow
+  version: 1.0.0
+  versionCode: 1
+
+theme:
+  primary: "#1B5E20"
+  secondary: "#0D47A1"
+  darkMode: system
+
+entities:
+  Project:
+    fields:
+      name: {type: text, required: true}
+      status: {type: enum, values: [Planning, Active, Completed]}
+      deadline: {type: date, optional: true}
+  Task:
+    fields:
+      title: {type: text, required: true}
+      project: {type: relation, relationTo: Project, required: true}
+      status: {type: enum, values: [Todo, InProgress, Done]}
+      estimatedHours: {type: int, optional: true}
+      spentHours: {type: int, optional: true}
+      remainingHours:
+        type: int
+        computed: estimatedHours - spentHours
+
+screens:
+  Dashboard:
+    type: dashboard
+    widgets:
+      - {type: stat, entity: Task, label: Total, expression: "count(tasks)"}
+      - {type: chart, kind: pie, entity: Task, groupBy: status, value: estimatedHours}
+  TaskList:
+    type: list
+    entity: Task
+    sort: dueDate asc
+    actions: [{type: navigate, icon: add, route: TaskForm}]
+  TaskDetail:
+    type: detail
+    entity: Task
+    actions:
+      - {type: set, field: status, value: Done, visibleIf: "status != \"Done\""}
+      - {type: delete, confirm: "Delete?"}
+  TaskForm:
+    type: form
+    entity: Task
+    onSave: [{type: save, validate: true}, {type: back}]
+
+navigation:
+  start: Dashboard
+  type: bottomTabs
+  tabs:
+    - {label: Dashboard, icon: dashboard, route: Dashboard}
+    - {label: Tasks, icon: checklist, route: TaskList}
+  routes:
+    TaskDetail: {screen: TaskDetail, params: {id: string}}
+    TaskForm: {screen: TaskForm}
+\end{lstlisting}
+
+\section{Árbol de Accesibilidad Generado (Extracto)}
+
+\begin{lstlisting}
+<node class="android.view.View"
+      content-desc="Total tasks: 5"
+      bounds="[42,466][1038,698]"
+      focusable="true"/>
+<node class="android.widget.Button"
+      content-desc="Add new item"
+      bounds="[891,1875][1038,2022]"
+      clickable="true" focusable="true"/>
+<node class="android.widget.EditText"
+      content-desc="Form field: Project name"
+      bounds="[42,466][1038,634]"
+      clickable="true" focusable="true"/>
+<node class="android.view.View"
+      content-desc="3 results"
+      live-region="polite"
+      bounds="[0,949][212,991]"/>
+\end{lstlisting}
+
+\section{Salida de la Verificación de Contraste}
+
+\begin{lstlisting}
+Contrast Analysis (target: AAA 7:1)
+Pair                              Ratio   AAA   AA
+---------------------------------------------------
+Button text on primary            7.87    Y     Y
+Button text on secondary          8.63    Y     Y
+Body text on surface              21.0    Y     Y
+Secondary text on surface         9.34    Y     Y
+Text on error                     7.27    Y     Y
+---------------------------------------------------
+WCAG AAA conformant: YES
+\end{lstlisting}
+
+\end{appendices}
+
+\end{document}

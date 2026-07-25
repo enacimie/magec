@@ -15,13 +15,13 @@ dependencies {
 
 gradlePlugin {
     plugins {
-        register("simploidJvmLibrary") {
-            id = "simploid.jvm-library"
-            implementationClass = "com.simploid.convention.JvmLibraryConventionPlugin"
+        register("magecJvmLibrary") {
+            id = "magec.jvm-library"
+            implementationClass = "com.magec.convention.JvmLibraryConventionPlugin"
         }
-        register("simploidAndroidLibrary") {
-            id = "simploid.android-library"
-            implementationClass = "com.simploid.convention.AndroidLibraryConventionPlugin"
+        register("magecAndroidLibrary") {
+            id = "magec.android-library"
+            implementationClass = "com.magec.convention.AndroidLibraryConventionPlugin"
         }
     }
 }
