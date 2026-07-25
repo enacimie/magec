@@ -34,7 +34,7 @@ object CodegenUtils {
         addImport("androidx.compose.material3", "Button", "ButtonDefaults", "Card", "CircularProgressIndicator", "DropdownMenuItem", "ExposedDropdownMenuBox", "ExposedDropdownMenuDefaults", "FilterChip", "FloatingActionButton", "HorizontalDivider", "Icon", "IconButton", "ListItem", "MaterialTheme", "NavigationBar", "NavigationBarItem", "OutlinedButton", "OutlinedCard", "Scaffold", "Switch", "Text", "TopAppBar")
         addImport("androidx.compose.material.icons", "Icons")
         addImport("androidx.compose.material.icons.filled", "Add", "ArrowBack", "DateRange", "Delete", "Edit", "Error", "Home", "Inbox", "Search", "Settings")
-        addImport("androidx.compose.runtime", "Composable", "getValue", "mutableStateOf", "remember", "setValue")
+        addImport("androidx.compose.runtime", "Composable", "LaunchedEffect", "getValue", "mutableStateOf", "remember", "setValue")
         addImport("androidx.compose.ui", "Alignment", "Modifier")
         addImport("androidx.compose.ui.draw", "clip")
         addImport("androidx.compose.ui.layout", "ContentScale")

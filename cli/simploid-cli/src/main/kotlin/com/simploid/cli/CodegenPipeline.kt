@@ -71,7 +71,7 @@ class CodegenPipeline(
         generatedFiles.addAll(TranslationManifestGenerator().generate(spec, outputDir))
 
         generateManifest(spec)
-        copyAssets()
+        copyAssets(spec)
         copyRuntimeSources()
         copyGradleWrapper()
         SdkManager.writeLocalProperties(outputDir.toFile())
@@ -170,7 +170,7 @@ class CodegenPipeline(
         Files.writeString(manifestDir.resolve("AndroidManifest.xml"), manifest)
     }
 
-    private fun copyAssets() {
+    private fun copyAssets(spec: AppSpec) {
         val assetsDir = File(projectDir, "assets")
         val resDir = outputDir.resolve("app/src/main/res")
         Files.createDirectories(resDir)
@@ -181,28 +181,45 @@ class CodegenPipeline(
             Files.createDirectories(mipmapDir)
             Files.copy(iconFile.toPath(), mipmapDir.resolve("ic_launcher.png"))
         } else {
-            generateDefaultIcon(resDir)
+            generateDefaultIcon(resDir, spec)
         }
     }
 
-    private fun generateDefaultIcon(resDir: Path) {
+    private fun generateDefaultIcon(resDir: Path, spec: AppSpec) {
+        val primaryColor = spec.theme?.primary ?: "#2563EB"
         val valuesDir = resDir.resolve("values")
         Files.createDirectories(valuesDir)
-        val icLauncherBackground = resDir.resolve("values/ic_launcher_background.xml")
-        if (!Files.exists(icLauncherBackground)) {
-            Files.writeString(icLauncherBackground, """<?xml version="1.0" encoding="utf-8"?>
+        Files.writeString(valuesDir.resolve("ic_launcher_background.xml"), """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#2563EB</color>
+    <color name="ic_launcher_background">$primaryColor</color>
 </resources>
 """)
-        }
+
+        val drawableDir = resDir.resolve("drawable")
+        Files.createDirectories(drawableDir)
+        Files.writeString(drawableDir.resolve("ic_launcher_foreground.xml"), """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 L54,78 M38,42 L54,30 L70,42 M38,54 L54,42 L70,54 M38,66 L54,54 L70,66"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,36 h24 v4 h-24 z M42,48 h24 v4 h-24 z M42,60 h24 v4 h-24 z M42,72 h16 v4 h-16 z"/>
+</vector>
+""")
 
         val mipmapDir = resDir.resolve("mipmap-anydpi-v26")
         Files.createDirectories(mipmapDir)
         Files.writeString(mipmapDir.resolve("ic_launcher.xml"), """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background"/>
-    <foreground android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>
 """)
     }

@@ -837,6 +837,9 @@ class ScreenGenerator : BaseGenerator() {
         val entity = spec.entities[screen.entity ?: ""]
         val screenKey = snake(name)
 
+        funBuilder.addStatement("LaunchedEffect(Unit) {")
+        funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
+        funBuilder.addStatement("}")
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
