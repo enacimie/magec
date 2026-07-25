@@ -126,6 +126,8 @@ class AppGenerator : BaseGenerator() {
 
         funBuilder.addStatement("val navController = rememberNavController()")
 
+        val navigateLambda = "{ route -> if (route == \"back\") navController.popBackStack() else navController.navigate(route) }"
+
         if (nav != null && nav.type == NavigationType.BOTTOM_TABS) {
             funBuilder.addStatement("val navBackStackEntry by navController.currentBackStackEntryAsState()")
             funBuilder.addStatement("val currentRoute = navBackStackEntry?.destination?.route")
@@ -161,32 +163,50 @@ class AppGenerator : BaseGenerator() {
             funBuilder.addStatement(") {")
         }
 
+        val parameterizedScreens = nav?.routes?.filter { it.value.params.isNotEmpty() }?.map { it.value.screen }?.toSet() ?: emptySet()
+
         for ((screenName, screen) in spec.screens) {
+            if (screenName in parameterizedScreens) continue
             val composableName = CodegenUtils.screenClassName(screenName)
             val viewModelName = CodegenUtils.viewModelClassName(screenName)
             funBuilder.addStatement("        composable(%S) {", screenName)
             funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
             funBuilder.addStatement("            $screenPkg.$composableName(")
             funBuilder.addStatement("                viewModel = viewModel,")
-            funBuilder.addStatement("                onNavigate = { route -> navController.navigate(route) },")
+            funBuilder.addStatement("                onNavigate = $navigateLambda,")
             funBuilder.addStatement("            )")
             funBuilder.addStatement("        }")
         }
 
         if (nav != null) {
             for ((routeName, route) in nav.routes) {
+                val composableName = CodegenUtils.screenClassName(route.screen)
+                val viewModelName = CodegenUtils.viewModelClassName(route.screen)
+                val screenDef = spec.screens[route.screen]
+
                 if (route.params.isNotEmpty()) {
                     val routePattern = "$routeName/{${route.params.keys.joinToString("/")}}"
-                    val composableName = CodegenUtils.screenClassName(route.screen)
-                    val viewModelName = CodegenUtils.viewModelClassName(route.screen)
                     funBuilder.addStatement("        composable(%S) { backStackEntry ->", routePattern)
                     for (param in route.params.keys) {
                         funBuilder.addStatement("            val $param = backStackEntry.arguments?.getString(%S) ?: return@composable", param)
                     }
                     funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
+                    if (screenDef?.type == ScreenType.DETAIL) {
+                        funBuilder.addStatement("            LaunchedEffect(id) { viewModel.loadItem(id) }")
+                    } else if (screenDef?.type == ScreenType.FORM) {
+                        funBuilder.addStatement("            LaunchedEffect(id) { viewModel.loadForEdit(id) }")
+                    }
                     funBuilder.addStatement("            $screenPkg.$composableName(")
                     funBuilder.addStatement("                viewModel = viewModel,")
-                    funBuilder.addStatement("                onNavigate = { route -> navController.navigate(route) },")
+                    funBuilder.addStatement("                onNavigate = $navigateLambda,")
+                    funBuilder.addStatement("            )")
+                    funBuilder.addStatement("        }")
+                } else {
+                    funBuilder.addStatement("        composable(%S) {", routeName)
+                    funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
+                    funBuilder.addStatement("            $screenPkg.$composableName(")
+                    funBuilder.addStatement("                viewModel = viewModel,")
+                    funBuilder.addStatement("                onNavigate = $navigateLambda,")
                     funBuilder.addStatement("            )")
                     funBuilder.addStatement("        }")
                 }
@@ -202,6 +222,7 @@ class AppGenerator : BaseGenerator() {
 
         val file = CodegenUtils.buildFileSpec(pkg, "NavGraph") {
             addNavImports()
+            addImport("androidx.compose.runtime", "LaunchedEffect")
             nav?.tabs?.forEach { tab ->
                 addImport("androidx.compose.material.icons.filled", CodegenUtils.iconClassName(tab.icon))
             }

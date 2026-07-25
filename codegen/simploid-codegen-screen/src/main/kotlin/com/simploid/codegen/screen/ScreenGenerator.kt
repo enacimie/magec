@@ -84,6 +84,7 @@ class ScreenGenerator : BaseGenerator() {
                 val entityClass = ClassName(entityPkg, screen.entity ?: "Entity")
                 val asyncType = ClassName("com.simploid.runtime.data", "AsyncValue").parameterizedBy(entityClass)
                 props.add("item" to (asyncType to "%T.Loading"))
+                props.add("deleted" to (ClassName("kotlin", "Boolean") to "false"))
             }
             ScreenType.DASHBOARD -> {
                 props.add("isLoading" to (ClassName("kotlin", "Boolean") to "true"))
@@ -290,9 +291,9 @@ class ScreenGenerator : BaseGenerator() {
             val sortField = parts[0]
             val sortDir = parts.getOrNull(1) ?: "asc"
             if (sortDir == "desc") {
-                filterFun.addStatement("result = result.sortedByDescending { it.$sortField }")
+                filterFun.addStatement("result = result.sortedWith(compareByDescending(nullsLast()) { it.$sortField })")
             } else {
-                filterFun.addStatement("result = result.sortedBy { it.$sortField }")
+                filterFun.addStatement("result = result.sortedWith(compareBy(nullsLast()) { it.$sortField })")
             }
         }
 
@@ -359,7 +360,8 @@ class ScreenGenerator : BaseGenerator() {
 
         classBuilder.addFunction(
             FunSpec.builder("initNew")
-                .addStatement("_state.update { it.copy(form = %T(entity = %T(), original = %T(), isDirty = false)) }", ClassName("com.simploid.runtime.form", "FormState"), entityClass, entityClass)
+                .addStatement("val new = %T()", entityClass)
+                .addStatement("_state.update { it.copy(form = %T(entity = new, original = new, isDirty = false)) }", ClassName("com.simploid.runtime.form", "FormState"))
                 .build()
         )
 
@@ -398,6 +400,7 @@ class ScreenGenerator : BaseGenerator() {
                 .addStatement("viewModelScope.launch {")
                 .addStatement("    val form = _state.value.form ?: return@launch")
                 .addStatement("    repository.delete(form.original)")
+                .addStatement("    _state.update { it.copy(saveSuccess = true) }")
                 .addStatement("}")
                 .build()
         )
@@ -463,6 +466,7 @@ class ScreenGenerator : BaseGenerator() {
                 .addStatement("viewModelScope.launch {")
                 .addStatement("    val item = (_state.value.item as? %T.Success)?.data ?: return@launch", ClassName("com.simploid.runtime.data", "AsyncValue"))
                 .addStatement("    repository.delete(item)")
+                .addStatement("    _state.update { it.copy(deleted = true) }")
                 .addStatement("}")
                 .build()
         )
@@ -821,7 +825,10 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("                            },")
         }
         funBuilder.addStatement("                            modifier = Modifier")
-        funBuilder.addStatement("                                .clickable { onNavigate(%S + \"/\" + item.id) }", screen.entity?.lowercase() ?: "item")
+        val detailRoute = spec.navigation?.routes?.entries?.firstOrNull {
+            spec.screens[it.value.screen]?.type == ScreenType.DETAIL && spec.screens[it.value.screen]?.entity == screen.entity
+        }?.key ?: (screen.entity ?: "item") + "Detail"
+        funBuilder.addStatement("                                .clickable { onNavigate(%S + \"/\" + item.id) }", detailRoute)
         funBuilder.addStatement("                                .semantics(mergeDescendants = true) { contentDescription = $titleExpr },")
         funBuilder.addStatement("                        )")
 
@@ -839,6 +846,9 @@ class ScreenGenerator : BaseGenerator() {
 
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
+        funBuilder.addStatement("}")
+        funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
+        funBuilder.addStatement("    if (state.saveSuccess) onNavigate(\"back\")")
         funBuilder.addStatement("}")
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
@@ -935,8 +945,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.INT -> {
+                val intSuffix = if (CodegenUtils.isNullable(field)) "?.toString() ?: \"\"" else ".toString()"
                 funBuilder.addStatement("        SimploidOutlinedTextField(")
-                funBuilder.addStatement("            value = form.entity.$fieldName.toString(),")
+                funBuilder.addStatement("            value = form.entity.$fieldName$intSuffix,")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it.toIntOrNull() ?: 0) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
                 funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
@@ -1069,6 +1080,9 @@ class ScreenGenerator : BaseGenerator() {
         val entity = spec.entities[screen.entity ?: ""]
         val screenKey = snake(name)
 
+        funBuilder.addStatement("LaunchedEffect(state.deleted) {")
+        funBuilder.addStatement("    if (state.deleted) onNavigate(\"back\")")
+        funBuilder.addStatement("}")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
