@@ -36,7 +36,7 @@
 
 \affil[1]{\orgdiv{Women's Studies Research Institute}, \orgname{University of La Laguna}, \orgaddress{\city{Tenerife}, \country{Spain}}}
 
-\abstract{Mobile accessibility is typically addressed through post-hoc auditing, resulting in systematic conformance failures. This paper presents Magec, a declarative framework that generates Android applications from a single YAML specification with WCAG 2.2 AAA structural conformance properties and linguistic universality embedded as invariants of the code generation pipeline. The framework produces Jetpack Compose UI with guaranteed 7:1 contrast ratios, 48dp touch targets, complete content descriptions, live regions, and script-adaptive typography for 11 writing systems, alongside a Translation Manifest Format implementing functional needs proposed for WCAG 3.0. We evaluate four generated applications (2--9 screens, 1--3 entities) through a three-layer automated validation methodology combining structural accessibility tree analysis, vision-language model assessment, and static code conformance checking. All 18 generated screens pass automated validation with zero violations without manual intervention. Compared to a baseline of 10 applications (20 screens) from Google Play and F-Droid---spanning native, Flutter, and React Native frameworks---analyzed with the same pipeline, 35\% of baseline screens fail WCAG AA conformance ($p = 0.006$, Fisher's exact test) while 0\% of generated screens fail---a guarantee that is structural rather than disciplinary.}
+\abstract{Mobile accessibility is typically addressed through post-hoc auditing, resulting in systematic conformance failures. This paper presents Magec, a declarative framework that generates Android applications from a single YAML specification with WCAG 2.2 AAA structural conformance properties and linguistic universality embedded as invariants of the code generation pipeline. The framework produces Jetpack Compose UI with guaranteed 7:1 contrast ratios, 48dp touch targets, complete content descriptions, live regions, and script-adaptive typography for 11 writing systems, alongside a Translation Manifest Format implementing functional needs proposed for WCAG 3.0. We evaluate four generated applications (2--9 screens, 1--3 entities) through a three-layer automated validation methodology combining structural accessibility tree analysis, vision-language model assessment, and static code conformance checking. All 18 generated screens pass automated structural validation with zero violations, without manual intervention. Compared to a baseline of 10 applications (20 screens) from Google Play and F-Droid---spanning native, Flutter, and React Native frameworks---analyzed with the same pipeline, 35\% of baseline screens fail WCAG AA conformance ($p = 0.006$, Fisher's exact test) while 0\% of generated screens fail---a guarantee that is structural rather than disciplinary.}
 
 \keywords{Mobile accessibility, WCAG 2.2, WCAG 3.0, Linguistic accessibility, Code generation, Declarative UI, Design Science Research, Android, Jetpack Compose}
 
@@ -60,7 +60,7 @@ We adopt a Design Science Research (DSR) methodology~\cite{ref15} structured aro
 \item \textbf{RQ3:} Does the linguistic universality layer produce complete, context-annotated translation infrastructure?
 \end{itemize}
 
-The contributions are: (1)~an accessibility-by-construction architecture guaranteeing WCAG~2.2 AAA structural properties (Section~\ref{sec:architecture}); (2)~a linguistic universality layer implementing WCAG~3.0 functional needs in a native mobile context (Section~\ref{sec:linguistic}); (3)~a three-layer automated validation methodology (Section~\ref{sec:validation}); and (4)~an empirical evaluation demonstrating 100\% conformance across 18 generated screens, compared with a Play Store baseline in which 35\% of screens fail WCAG~AA (Section~\ref{sec:evaluation}).
+The contributions are: (1)~an accessibility-by-construction architecture guaranteeing WCAG~2.2 AAA structural properties (Section~\ref{sec:architecture}); (2)~a linguistic universality layer implementing WCAG~3.0 functional needs in a native mobile context (Section~\ref{sec:linguistic}); (3)~a three-layer automated validation methodology (Section~\ref{sec:validation}); and (4)~an empirical evaluation demonstrating 100\% structural conformance across 18 generated screens, compared with a Play Store baseline in which 35\% of screens fail WCAG~AA (Section~\ref{sec:evaluation}).
 
 %% ============================================================
 \section{Background and Related Work}
@@ -68,7 +68,7 @@ The contributions are: (1)~an accessibility-by-construction architecture guarant
 
 \subsection{Mobile Accessibility Failures}
 
-Android provides accessibility through the AccessibilityNodeInfo tree, content descriptions, focus management, and TalkBack integration. Jetpack Compose introduces the \texttt{semantics} modifier for declarative accessibility~\cite{ref4}. However, these are opt-in mechanisms. Banerjee et al.~\cite{ref1} found 87\% of Android apps had critical violations. Mankoff et al.~\cite{ref14} demonstrated that retrofitting accessibility requires architectural changes in 73\% of cases. Automated tools (Accessibility Scanner, Espresso Checks) detect violations post-hoc but cannot prevent them~\cite{ref5}.
+Android provides accessibility through the AccessibilityNodeInfo tree, content descriptions, focus management, and TalkBack integration. Jetpack Compose introduces the \texttt{semantics} modifier for declarative accessibility~\cite{ref4}. However, these are opt-in mechanisms. Banerjee et al.~\cite{ref1} found 87\% of Android apps had critical violations, and Hassan and Ding~\cite{ref24} report consistent findings among top mobile applications. Mankoff et al.~\cite{ref14} demonstrated that retrofitting accessibility requires architectural changes in 73\% of cases. Automated tools (Accessibility Scanner, Espresso Checks) detect violations post-hoc but cannot prevent them~\cite{ref5}.
 
 \subsection{WCAG 3.0 and Linguistic Accessibility}
 
@@ -77,6 +77,12 @@ WCAG 3.0 introduces an outcome-based model with functional needs~\cite{ref6}. Re
 \subsection{Declarative UI and Code Generation}
 
 Declarative frameworks (Flutter, SwiftUI, Compose) separate description from implementation but do not generate code from higher-level specifications. Low-code platforms (MIT App Inventor, Thunkable) generate applications but do not guarantee accessibility~\cite{ref7}. Model-driven engineering generates code from UML/DSL models but treats accessibility as a non-functional requirement to be validated, not constructed~\cite{ref8,ref16}. Magec differs: it generates complete Android applications with accessibility as a construction-time invariant.
+
+\subsection{Correctness-by-Construction}
+
+The intellectual foundation of this work is \textit{correctness-by-construction}: embedding correctness properties in the production process rather than verifying them after the fact. This principle is established across software engineering. Design by contract embeds preconditions, postconditions, and invariants in code, so that contract violations are detected at the point of construction~\cite{ref25}. Type systems statically enforce memory safety and the absence of entire error classes, so that well-typed programs cannot exhibit those errors by construction~\cite{ref26}. In both cases the guarantee is a property of the \textit{mechanism}, not of the programmer's vigilance.
+
+Accessibility engineering has not adopted this stance: conformance is typically established by post-hoc auditing of finished artifacts, which is inherently remedial. Magec transposes correctness-by-construction to accessibility. WCAG structural properties are invariants of the generation pipeline, so every generated artifact satisfies them by construction, independently of the developer's accessibility expertise. The analogy is precise: as a type system makes illegal states unrepresentable, an accessibility-by-construction generator makes non-conformant UI ungenerable.
 
 \subsection{AI-Assisted Accessibility Validation}
 
@@ -141,7 +147,7 @@ Figure~\ref{fig:a11y} summarizes the accessibility properties embedded at each g
 \label{fig:a11y}
 \end{figure}
 
-\textbf{Contrast resolution (AAA 7:1).} The \texttt{MagecTheme} module computes color palettes using relative luminance calculation~\cite{ref18}. For any user-specified primary/secondary color, the generator iteratively adjusts lightness until the contrast ratio against white text reaches $\geq 7.0:1$, exceeding WCAG 1.4.6 (AAA). Body text achieves 21:1 (pure black on white). Secondary text achieves 9.34:1. Error states achieve 7.27:1. Form field placeholders use full-opacity colors (never the 38\% opacity default of Material 3, which fails AA).
+\textbf{Contrast resolution (AAA 7:1).} The \texttt{MagecTheme} module computes color palettes using relative luminance calculation~\cite{ref18}. For any user-specified primary/secondary color, the generator iteratively adjusts lightness until the contrast ratio against white text reaches $\geq 7.0:1$, exceeding WCAG 1.4.6 (AAA). Body text achieves 21:1 (pure black on white). Secondary text achieves 9.34:1. Error states achieve 7.27:1. Form field placeholders use full-opacity colors (never the 38\% opacity default of Material 3, which fails AA~\cite{ref20}).
 
 \textbf{Touch targets (WCAG 2.5.8).} All interactive elements enforce \texttt{heightIn(min = 48.dp)}, meeting the 48$\times$48dp minimum at AAA level.
 
@@ -192,11 +198,11 @@ Alongside \texttt{strings.xml}, Magec generates a \texttt{manifest.json} impleme
 
 \subsection{CLDR Plural Resolution}
 
-Entity count strings include all six CLDR plural categories (\texttt{zero}, \texttt{one}, \texttt{two}, \texttt{few}, \texttt{many}, \texttt{other}), ensuring grammatical appropriateness (LF4) for languages with complex plural systems (Arabic, Polish, Russian, Irish).
+Entity count strings include all six CLDR plural categories (\texttt{zero}, \texttt{one}, \texttt{two}, \texttt{few}, \texttt{many}, \texttt{other}), ensuring grammatical appropriateness (LF4) for languages with complex plural systems (Arabic, Polish, Russian, Irish), following CLDR plural rules~\cite{ref21}.
 
 \subsection{Script-Adaptive Typography}
 
-A \texttt{ScriptTypography} module resolves typographic metrics based on the active locale's script (Table~\ref{tab:scripts}), addressing Gap A6 identified in~\cite{ref3}.
+A \texttt{ScriptTypography} module resolves typographic metrics based on the active locale's script (Table~\ref{tab:scripts}), addressing Gap A6 identified in~\cite{ref3}, and drawing on W3C layout requirements for Arabic and Persian~\cite{ref11}, Devanagari~\cite{ref12}, Thai and Lao~\cite{ref22}, and Myanmar~\cite{ref23}.
 
 \begin{table}[!htbp]
 \centering
@@ -440,6 +446,8 @@ Future work includes: user studies with screen reader users, iOS/web target expa
 \bibitem{ref22} W3C. Thai and Lao Layout Requirements. \textit{W3C Working Group Note}, 2022.
 \bibitem{ref23} W3C. Myanmar (Burmese) Layout Requirements. \textit{W3C Working Group Note}, 2023.
 \bibitem{ref24} Hassan, A. E., \& Ding, R. An empirical study of the accessibility of top mobile applications. \textit{Empirical Software Engineering}, 28(4), 2023.
+\bibitem{ref25} Meyer, B. Applying ``Design by Contract''. \textit{IEEE Computer}, 25(10), 40--51, 1992.
+\bibitem{ref26} Pierce, B. C. \textit{Types and Programming Languages}. MIT Press, 2002.
 \end{thebibliography}
 
 \section*{Declarations}
