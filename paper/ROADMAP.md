@@ -33,14 +33,14 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 
 ## Fase 2 — Evaluación con expertos (personas; yo diseño+analizo)
 
-- [ ] Protocolo de heuristic evaluation comparativa (generadas vs baseline) sobre WCAG 2.2
+- [x] (yo) Protocolo de heuristic evaluation comparativa (generadas vs baseline) sobre WCAG 2.2 -> paper/evaluation/expert-evaluation-protocol.md
 - [ ] Reclutar 3–5 expertos en accesibilidad
 - [ ] Fiabilidad inter-evaluador (Krippendorff's α / Cohen's κ) + análisis cualitativo
 - [ ] Sección "Expert evaluation" en el paper
 
 ## Fase 3 — User study con lectores de pantalla (personas; yo diseño+analizo)
 
-- [ ] Diseño: tareas comparativas con TalkBack (éxito, tiempo, errores, SUS, cualitativo)
+- [x] (yo) Diseño: tareas comparativas con TalkBack (éxito, tiempo, errores, SUS, cualitativo) -> paper/evaluation/user-study-protocol.md
 - [ ] Reclutamiento usuarios de lector de pantalla (estrategias: ONCE/asociaciones, listas, redes)
 - [ ] Ejecución + análisis
 - [ ] Plan B si no hay N suficiente: estudio formativo pequeño o fusionar con Fase 2; documentar como limitación
