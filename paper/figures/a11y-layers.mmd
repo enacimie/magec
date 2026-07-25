@@ -1,0 +1,17 @@
+flowchart TD
+    subgraph "By-Construction Guarantees"
+        A["SimploidTheme<br/>Contrast AAA 7:1"] --> B["Color Palette<br/>(auto-adjusted)"]
+        C["ScreenGenerator"] --> D["contentDescription<br/>on all interactive"]
+        C --> E["48dp touch targets<br/>heightIn(min=48.dp)"]
+        C --> F["mergeDescendants<br/>on list items"]
+        C --> G["liveRegion<br/>on dynamic content"]
+        C --> H["heading() on<br/>section titles"]
+        I["ResourceGenerator"] --> J["strings.xml<br/>(0 hardcoded)"]
+        I --> K["TMF manifest.json<br/>(context/tone/audience)"]
+        L["ScriptTypography"] --> M["11 script-adaptive<br/>line heights"]
+    end
+    
+    style A fill:#e8f5e9,stroke:#2e7d32
+    style C fill:#e3f2fd,stroke:#1565c0
+    style I fill:#fff3e0,stroke:#e65100
+    style L fill:#f3e5f5,stroke:#6a1b9a
