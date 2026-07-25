@@ -60,7 +60,7 @@ We adopt a Design Science Research (DSR) methodology~\cite{ref15} structured aro
 \item \textbf{RQ3:} Does the linguistic universality layer produce complete, context-annotated translation infrastructure?
 \end{itemize}
 
-The contributions are: (1)~an accessibility-by-construction architecture guaranteeing WCAG~2.2 AAA structural properties (Section~\ref{sec:architecture}); (2)~a linguistic universality layer implementing WCAG~3.0 functional needs in a native mobile context (Section~\ref{sec:linguistic}); (3)~a three-layer automated validation methodology (Section~\ref{sec:validation}); and (4)~an empirical evaluation demonstrating 100\% conformance across 18 screens versus 23\% in a Play Store baseline (Section~\ref{sec:evaluation}).
+The contributions are: (1)~an accessibility-by-construction architecture guaranteeing WCAG~2.2 AAA structural properties (Section~\ref{sec:architecture}); (2)~a linguistic universality layer implementing WCAG~3.0 functional needs in a native mobile context (Section~\ref{sec:linguistic}); (3)~a three-layer automated validation methodology (Section~\ref{sec:validation}); and (4)~an empirical evaluation demonstrating 100\% conformance across 18 generated screens, compared with a Play Store baseline in which 35\% of screens fail WCAG~AA (Section~\ref{sec:evaluation}).
 
 %% ============================================================
 \section{Background and Related Work}
@@ -405,7 +405,7 @@ Simploid's declarative nature eliminates three barriers for students: technical 
 \section{Conclusion}
 %% ============================================================
 
-This paper has presented Simploid, a declarative framework that generates Android applications with WCAG 2.2 AAA structural conformance properties and linguistic universality as invariants of the code generation pipeline. The framework demonstrates that when accessibility is embedded in generation rather than remediation, it becomes a guaranteed property: 18 screens across 4 applications pass automated validation with zero violations, versus 23\% conformance in a Play Store baseline measured with the same pipeline.
+This paper has presented Simploid, a declarative framework that generates Android applications with WCAG 2.2 AAA structural conformance properties and linguistic universality as invariants of the code generation pipeline. The framework demonstrates that when accessibility is embedded in generation rather than remediation, it becomes a guaranteed property: 18 screens across 4 applications pass automated validation with zero violations, whereas 35\% of screens in a Play Store baseline measured with the same pipeline fail WCAG~AA conformance.
 
 The central claim is not that Simploid produces subjectively perfect accessible experiences---that requires user studies---but that the \textit{structural preconditions} for accessibility (contrast, touch targets, semantic labeling, focus management, linguistic infrastructure) can be construction-time guarantees rather than audit-time aspirations. This shifts the question from ``did the developer remember?'' to ``does the pipeline produce conformant output?''---a question answerable by automated validation.
 
