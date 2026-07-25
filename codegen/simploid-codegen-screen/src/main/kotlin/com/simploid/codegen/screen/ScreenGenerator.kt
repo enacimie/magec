@@ -1358,6 +1358,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                checked = state.$fieldName,")
                         funBuilder.addStatement("                onCheckedChange = { viewModel.set${fieldName.replaceFirstChar { it.uppercase() }}(it) },")
                         funBuilder.addStatement("                modifier = Modifier.semantics {")
+                        funBuilder.addStatement("                    contentDescription = context.getString(R.string.a11y_form_field, %S)", label)
                         funBuilder.addStatement("                    stateDescription = if (state.$fieldName) context.getString(R.string.a11y_switch_on, %S) else context.getString(R.string.a11y_switch_off, %S)", label, label)
                         funBuilder.addStatement("                },")
                         funBuilder.addStatement("            )")

@@ -110,8 +110,21 @@ def analyze_file(xml_path: Path) -> dict:
     issues.extend(check_empty_text(nodes))
     issues.extend(check_focus_order(nodes))
 
-    clickable_count = sum(1 for n in nodes if n["clickable"])
-    labeled_count = sum(1 for n in nodes if n["clickable"] and (n["content_desc"] or n["text"]))
+    tree = ET.parse(xml_path)
+    root = tree.getroot()
+
+    def has_label_recursive(elem):
+        if elem.get("content-desc", "") or elem.get("text", ""):
+            return True
+        return any(has_label_recursive(child) for child in elem)
+
+    clickable_count = 0
+    labeled_count = 0
+    for elem in root.iter("node"):
+        if elem.get("clickable") == "true":
+            clickable_count += 1
+            if has_label_recursive(elem):
+                labeled_count += 1
 
     return {
         "file": str(xml_path.name),
