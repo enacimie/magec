@@ -41,6 +41,7 @@ class AuditSession:
         opencode_config: OpencodeConfig | None = None,
         audit_config: AuditConfig | None = None,
         output_dir: Path | None = None,
+        device_serial: str | None = None,
     ) -> None:
         from blind_auditor_client import BlindAuditorClient
 
@@ -49,7 +50,7 @@ class AuditSession:
         self.audit_config = audit_config or AuditConfig()
         self.output_dir = output_dir
 
-        self.client = BlindAuditorClient()
+        self.client = BlindAuditorClient(device_serial=device_serial)
         self.brain = _make_brain(llm_config, opencode_config)
 
         self.metrics = AuditMetric()
@@ -193,7 +194,7 @@ class AuditSession:
                         step, self.audit_config.max_steps, elapsed)
 
             tts_feedback = await self._wait_for_feedback(
-                silence_threshold=1.5, max_wait=4.0, poll_interval=0.2
+                silence_threshold=1.2, max_wait=3.0, poll_interval=0.2
             )
             self._recent_tts_feedbacks = self._recent_tts_feedbacks[-5:] + [tts_feedback]
             logger.info("TTS: %s", tts_feedback[:400])
@@ -338,17 +339,17 @@ class AuditSession:
                 if text:
                     self.client.type_text_fast(text)
                     logger.info("Typed (fast): %s", text)
-                    time.sleep(1.0)
+                    time.sleep(0.7)
                 else:
                     logger.warning("TYPE_TEXT_FAST sin texto")
             elif action == ActionType.TYPE_TEXT:
                 if text:
                     self.client.type_text_fast(text)  # se prefiere fast
-                    time.sleep(1.0)
+                    time.sleep(0.7)
                 else:
                     logger.warning("TYPE_TEXT sin texto")
             elif action == ActionType.WAIT:
-                time.sleep(2.0)
+                time.sleep(1.5)
             elif action == ActionType.BACK:
                 self.client.back()
             elif action == ActionType.HOME:

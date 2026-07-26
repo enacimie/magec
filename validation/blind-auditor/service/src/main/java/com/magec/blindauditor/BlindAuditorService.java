@@ -155,23 +155,11 @@ public class BlindAuditorService extends AccessibilityService {
                 break;
 
             case "SCROLL_DOWN":
-                boolean down = tryTwoFingerScroll(390, 1800, 390, 600, 690, 1800, 690, 600, 800);
-                if (!down) {
-                    performGlobalAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
-                    sendReply("OK SCROLL_DOWN (accessibility action)");
-                } else {
-                    sendReply("OK SCROLL_DOWN dispatched (2-finger)");
-                }
+                sendReply(scrollContainer(true));
                 break;
 
             case "SCROLL_UP":
-                boolean up = tryTwoFingerScroll(390, 600, 390, 1800, 690, 600, 690, 1800, 800);
-                if (!up) {
-                    performGlobalAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
-                    sendReply("OK SCROLL_UP (accessibility action)");
-                } else {
-                    sendReply("OK SCROLL_UP dispatched (2-finger)");
-                }
+                sendReply(scrollContainer(false));
                 break;
 
             case "SCROLL_RIGHT":
@@ -672,7 +660,16 @@ public class BlindAuditorService extends AccessibilityService {
         sb.append("|");
         sb.append(event.getPackageName());
         sb.append("|");
-        sb.append(extractText(event, src));
+        // En TYPE_VIEW_TEXT_TRAVERSED el texto recorrido va en event.getText(); el
+        // contentDescription es la etiqueta del campo, no lo que el usuario oye al recorrer.
+        if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY
+                && event.getText() != null && !event.getText().isEmpty()) {
+            StringBuilder t = new StringBuilder();
+            for (CharSequence cs : event.getText()) t.append(cs);
+            sb.append(t);
+        } else {
+            sb.append(extractText(event, src));
+        }
         sb.append("|");
         sb.append(event.getClassName());
         return sb.toString();
@@ -860,6 +857,19 @@ public class BlindAuditorService extends AccessibilityService {
                 matches.get(i).getBoundsInScreen(b);
                 if (b.equals(cur)) { currentIdx = i; break; }
             }
+            if (currentIdx == -1) {
+                // El teclado o el scroll pueden desplazar los bounds y romper la coincidencia
+                // exacta; sin este fallback la navegación reinicia al primer elemento (WCAG 2.4.3).
+                long bestDist = Long.MAX_VALUE;
+                int cx = cur.centerX(), cy = cur.centerY();
+                for (int i = 0; i < matches.size(); i++) {
+                    android.graphics.Rect b = new android.graphics.Rect();
+                    matches.get(i).getBoundsInScreen(b);
+                    long dx = b.centerX() - cx, dy = b.centerY() - cy;
+                    long dist = dx * dx + dy * dy;
+                    if (dist < bestDist) { bestDist = dist; currentIdx = i; }
+                }
+            }
         }
         int n = matches.size();
         int targetIdx = (currentIdx == -1)
@@ -941,6 +951,54 @@ public class BlindAuditorService extends AccessibilityService {
         target.recycle();
         root.recycle();
         return "OK TEXT " + granularity + " " + (next ? "next" : "prev") + " result=" + ok;
+    }
+
+    // Scroll programático del contenedor scrolleable (ACTION_SCROLL_FORWARD/BACKWARD sobre el
+    // nodo). Los gestos de 2 dedos inyectados no los reconoce TalkBack 17, así que el scroll por
+    // gesto no hacía nada; la acción de nodo sí desplaza el contenido y expone los elementos que
+    // estaban fuera del viewport (p.ej. el botón Save al final de un formulario largo).
+    private String scrollContainer(boolean forward) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "ERR no active window";
+        int action = forward ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                             : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
+        AccessibilityNodeInfo focused = null;
+        android.graphics.Rect cur;
+        synchronized (focusLock) {
+            cur = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
+        }
+        if (cur != null) focused = findNodeWithBounds(root, cur);
+        if (focused == null) focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        AccessibilityNodeInfo scrollable = focused != null ? findScrollableAncestor(focused) : null;
+        if (scrollable == null) scrollable = findFirstScrollable(root);
+        if (scrollable == null) {
+            root.recycle();
+            return "OK no scrollable container";
+        }
+        boolean ok = scrollable.performAction(action);
+        root.recycle();
+        return "OK SCROLL_" + (forward ? "DOWN" : "UP") + " (node action) result=" + ok;
+    }
+
+    private AccessibilityNodeInfo findScrollableAncestor(AccessibilityNodeInfo node) {
+        AccessibilityNodeInfo cur = node;
+        int guard = 0;
+        while (cur != null && guard++ < 32) {
+            if (cur.isScrollable()) return cur;
+            cur = cur.getParent();
+        }
+        return null;
+    }
+
+    private AccessibilityNodeInfo findFirstScrollable(AccessibilityNodeInfo node) {
+        if (node == null) return null;
+        if (node.isScrollable()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            AccessibilityNodeInfo found = findFirstScrollable(child);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     // Activa el elemento enfocado con ACTION_CLICK (la acción que TalkBack ejecuta al hacer

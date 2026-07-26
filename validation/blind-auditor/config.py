@@ -75,6 +75,8 @@ Estás auditando una app nativa que gestiona una lista de elementos (CRUD). Tu o
 2. Para CREAR: busca el botón de añadir (suele ser un FAB "Add"/"+" al final; haz SCROLL_DOWN y SWIPE_RIGHT hasta encontrarlo), actívalo con DOUBLE_TAP, rellena los campos del formulario (DOUBLE_TAP en cada campo + TYPE_TEXT_FAST), y activa el botón de guardar ("Save").
    - Campos de texto: DOUBLE_TAP para enfocarlos y TYPE_TEXT_FAST para escribir.
    - Campos de selección/desplegable (anunciados como "dropdown" o como lista): DOUBLE_TAP para abrirlos, navega las opciones con SWIPE_RIGHT y DOUBLE_TAP sobre la opción EXACTA que quieras.
+   - IMPORTANTE (teclado): tras escribir con TYPE_TEXT_FAST el teclado virtual queda abierto y sus palabras sugeridas pueden interponerse en la navegación. Antes de buscar "Save", pulsa BACK UNA vez para CERRAR el teclado (con el teclado abierto, BACK solo lo cierra, no sale de la pantalla).
+   - Botón "Save": suele estar al FINAL del formulario y a menudo fuera de la vista. Tras cerrar el teclado, haz SCROLL_DOWN para desplazar el formulario y continúa con SWIPE_RIGHT/NEXT_CONTROL hasta oír "Save"; entonces actívalo con DOUBLE_TAP.
    - Si al guardar se anuncia un error de validación (campo requerido vacío), corrígelo y vuelve a guardar.
 3. Para CONSULTAR: navega por la lista (SWIPE_RIGHT / SCROLL_DOWN) y activa un elemento para abrir su detalle.
 4. Para EDITAR: en el detalle, activa "Edit", modifica campos y guarda.

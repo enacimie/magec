@@ -127,6 +127,7 @@ async def main():
         opencode_config=opencode_config,
         llm_config=llm_config,
         output_dir=output_dir,
+        device_serial=controller.device_serial,
     )
 
     try:

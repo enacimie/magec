@@ -137,8 +137,11 @@ class AppGenerator : BaseGenerator() {
         if (nav != null && nav.type == NavigationType.BOTTOM_TABS) {
             funBuilder.addStatement("val navBackStackEntry by navController.currentBackStackEntryAsState()")
             funBuilder.addStatement("val currentRoute = navBackStackEntry?.destination?.route")
+            val tabRoutesLiteral = nav.tabs.joinToString(", ") { "\"" + it.route + "\"" }
+            funBuilder.addStatement("val tabRoutes = setOf($tabRoutesLiteral)")
             funBuilder.addStatement("Scaffold(")
             funBuilder.addStatement("    bottomBar = {")
+            funBuilder.addStatement("        if (currentRoute in tabRoutes) {")
             funBuilder.addStatement("        NavigationBar {")
             for (tab in nav.tabs) {
                 funBuilder.addStatement("            NavigationBarItem(")
@@ -154,6 +157,7 @@ class AppGenerator : BaseGenerator() {
                 funBuilder.addStatement("                label = { Text(%S) },", tab.label)
                 funBuilder.addStatement("            )")
             }
+            funBuilder.addStatement("        }")
             funBuilder.addStatement("        }")
             funBuilder.addStatement("    }")
             funBuilder.addStatement(") { padding ->")

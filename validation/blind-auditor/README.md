@@ -70,8 +70,8 @@ e independiente de la versión de TalkBack:
 | | `NEXT/PREV_LIST_ITEM` | ✅ | Filtra elementos de colección (`getCollectionItemInfo()`) + foco. |
 | | `NEXT/PREV_LINK` | ✅ | Filtra enlaces + foco. |
 | | `NEXT/PREV_FOCUSABLE` | ✅ | Filtra enfocables visibles + foco. |
-| **Granularidad micro** (texto dentro del nodo enfocado) | `TEXT_NEXT`/`TEXT_PREV` (`CHARACTER\|WORD\|LINE\|PARAGRAPH`) | 🔧 | Acción pública `ACTION_NEXT/PREVIOUS_AT_MOVEMENT_GRANULARITY` (la misma que usa TalkBack); se captura `TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY`. |
-| Scroll | `SCROLL_DOWN`/`SCROLL_UP` | ⚠️ | `ACTION_SCROLL_FORWARD/BACKWARD`; solo si el contenido es desplazable. |
+| **Granularidad micro** (texto dentro del nodo enfocado) | `TEXT_NEXT`/`TEXT_PREV` (`CHARACTER\|WORD\|LINE\|PARAGRAPH`) | ⚠️ | La acción pública `ACTION_NEXT/PREVIOUS_AT_MOVEMENT_GRANULARITY` se ejecuta (`result=true`) y dispara `TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY`; un usuario ciego real oye el texto recorrido (TalkBack lo lee de su cursor interno). **Limitación de captura:** Compose no puebla `event.getText()` con el texto recorrido (solo el `contentDescription` del campo) y emite un único evento, no uno por paso, así que el instrumento no puede transcribir lo anunciado. |
+| Scroll | `SCROLL_DOWN`/`SCROLL_UP` | ✅ | Acción de nodo `ACTION_SCROLL_FORWARD/BACKWARD` sobre el contenedor desplazable (ancestro del foco o primero del árbol). Los gestos de 2 dedos inyectados no los reconoce TalkBack 17, así que el scroll es siempre programático; imprescindible para revelar elementos fuera del viewport (p.ej. el `Save` al final de un formulario). |
 | Atrás / Home | `BACK`/`HOME` | ✅ | `performGlobalAction`. |
 | Exploración táctil | `EXPLORE_TOUCH` | ⚠️ | Solo anuncia el elemento final; el descubrimiento se suple con la granularidad macro. |
 | Control de lectura *por gesto* | `NEXT_READING_CONTROL`, `RC_NEXT` (L) | ❌ | TalkBack 17 no reconoce los gestos inyectados. **Sustituido** por la granularidad macro de arriba. |
@@ -105,6 +105,37 @@ adb -s <SERIAL> install -r build/outputs/apk/debug/blind-auditor-service-debug.a
   (conceder el permiso de servicio de accesibilidad).
 
 > El servicio debe estar activo para que capture eventos y ejecute gestos.
+
+#### 2b. Si el servicio queda "enabled" pero no enlaza (Android 13+, configuración restringida)
+
+Tras un `install -r`, Android marca las apps sideloaded (instalador `null`) como *configuración
+restringida* y el `AccessibilityManagerService` **omite el bind** aunque el interruptor esté ON
+(`dumpsys accessibility` muestra el servicio en *Enabled services* pero `Binding services:{}` vacío,
+y `Bound services` solo trae TalkBack). La UI de Nubia/Android 15 no siempre ofrece el botón
+"Permitir ajustes restringidos", así que la vía fiable es programática:
+
+```bash
+S=<SERIAL>
+TB=com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
+BA=com.magec.blindauditor/.BlindAuditorService
+# 1) Levantar el flag de configuración restringida
+adb -s $S shell appops set com.magec.blindauditor ACCESS_RESTRICTED_SETTINGS allow
+# 2) Dejar SOLO Magec y ciclar accessibility_enabled (con TalkBack en la lista el sistema no re-evalúa Magec)
+adb -s $S shell settings put secure enabled_accessibility_services "$BA"
+adb -s $S shell settings put secure accessibility_enabled 0
+sleep 2
+adb -s $S shell settings put secure accessibility_enabled 1
+sleep 6
+# 3) Reincorporar TalkBack (ya no rompe el enlace de Magec)
+adb -s $S shell settings put secure enabled_accessibility_services "$BA:$TB"
+# Comprobar: debe aparecer "Magec Blind Auditor" en Bound services
+adb -s $S shell dumpsys accessibility | grep "Bound services"
+```
+
+> **Botón flotante de accesibilidad.** Si en la ficha del servicio se activó la "Combinación",
+> Android pone un botón flotante (`accessibility_button_targets`) que **atrapa el foco de TalkBack**
+> y deja la auditoría en silencio. Desactivarlo:
+> `adb -s $S shell settings delete secure accessibility_button_targets`.
 
 ### 3. Instalar la app a auditar
 

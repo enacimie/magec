@@ -61,14 +61,17 @@ PROFILES: dict[str, AppProfile] = {
         activity="com.example.taskflow.generated.MainActivity",
         entity="task",
         create_task=(
-            "Every task must belong to a Project, so create one first. "
-            "(1) Go to the 'Projects' section using the bottom navigation tabs. "
-            "(2) Activate the Add button, type the project name 'Proyecto Auditoría' with "
-            "TYPE_TEXT_FAST, and activate 'Save'. "
-            "(3) Go to the 'Tasks' section, activate the Add button, type the title "
-            "'Auditoría de accesibilidad' with TYPE_TEXT_FAST, select 'Proyecto Auditoría' "
-            "in the 'Project' field, and activate 'Save'. "
-            "Confirm via TalkBack that the new task appears in the list."
+            "Every task must belong to a Project, so create one first. BE EFFICIENT: go DIRECTLY "
+            "to the tab you need with the bottom navigation; do NOT explore the Dashboard or other "
+            "screens. After typing in a field, press BACK once to dismiss the keyboard before "
+            "navigating to the next control or to 'Save' (the Save button is at the BOTTOM of the "
+            "form; use SCROLL_DOWN if it is not announced). "
+            "(1) Activate the 'Projects' tab, activate 'Add new item', type the project name "
+            "'Proyecto Auditoría' with TYPE_TEXT_FAST, dismiss the keyboard (BACK), then activate 'Save'. "
+            "(2) Activate the 'Tasks' tab, activate 'Add new item', type the title "
+            "'Auditoría de accesibilidad' with TYPE_TEXT_FAST, type 'Proyecto Auditoría' in the "
+            "'Project' field (it is a text field), dismiss the keyboard (BACK), then activate 'Save'. "
+            "Confirm via TalkBack that the new task appears in the list, then set task_completed=true."
         ),
         read_task=(
             "Go to the task list and navigate through the tasks with SWIPE_RIGHT/SCROLL_DOWN. "
