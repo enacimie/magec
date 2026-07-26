@@ -948,16 +948,19 @@ public class BlindAuditorService extends AccessibilityService {
     private String activateFocused() {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "ERR no active window";
-        AccessibilityNodeInfo focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        // Preferimos el elemento según la caché de foco: refleja lo que el agente oyó
+        // anunciado. findFocus(FOCUS_ACCESSIBILITY) no es fiable en Compose (puede devolver
+        // otro nodo), así que solo se usa como respaldo.
+        AccessibilityNodeInfo focused = null;
+        android.graphics.Rect cur;
+        synchronized (focusLock) {
+            cur = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
+        }
+        if (cur != null) {
+            focused = findNodeWithBounds(root, cur);
+        }
         if (focused == null) {
-            // Compose a veces no expone el foco vía findFocus: buscamos por las bounds cacheadas.
-            android.graphics.Rect cur;
-            synchronized (focusLock) {
-                cur = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
-            }
-            if (cur != null) {
-                focused = findClickableAtBounds(root, cur.centerX(), cur.centerY());
-            }
+            focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
         }
         if (focused == null) {
             root.recycle();
@@ -970,23 +973,20 @@ public class BlindAuditorService extends AccessibilityService {
         return "OK ACTIVATE \"" + label + "\" result=" + ok;
     }
 
-    private AccessibilityNodeInfo findClickableAtBounds(AccessibilityNodeInfo node, int cx, int cy) {
+    private AccessibilityNodeInfo findNodeWithBounds(AccessibilityNodeInfo node, android.graphics.Rect target) {
         if (node == null) return null;
-        // Primero los hijos (buscamos el nodo interactivo más profundo que contenga el punto).
+        android.graphics.Rect b = new android.graphics.Rect();
+        node.getBoundsInScreen(b);
+        if (b.equals(target)) return node;
         for (int i = 0; i < node.getChildCount(); i++) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child == null) continue;
-            AccessibilityNodeInfo found = findClickableAtBounds(child, cx, cy);
+            AccessibilityNodeInfo found = findNodeWithBounds(child, target);
             if (found != null) {
                 if (found != child) child.recycle();
                 return found;
             }
             child.recycle();
-        }
-        android.graphics.Rect b = new android.graphics.Rect();
-        node.getBoundsInScreen(b);
-        if (b.contains(cx, cy) && (node.isClickable() || node.isFocusable())) {
-            return node;
         }
         return null;
     }
