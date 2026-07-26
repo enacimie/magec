@@ -1,3 +1,4 @@
+import os
 import socket
 import logging
 from typing import Optional
@@ -5,11 +6,31 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 class BlindAuditorClient:
-    def __init__(self, host: str = "localhost", port: int = 5005):
+    def __init__(self, host: str = "localhost", port: int = 5005,
+                 device_serial: Optional[str] = None):
         self.host = host
         self.port = port
+        self.device_serial = device_serial or os.environ.get("ANDROID_SERIAL")
         self.socket: Optional[socket.socket] = None
         self.adb_forward_set = False
+
+    def _adb(self, *args) -> list:
+        base = ["adb"]
+        if self.device_serial:
+            base += ["-s", self.device_serial]
+        return base + list(args)
+
+    def _read_until_end(self) -> str:
+        """Lee del socket hasta recibir el marcador ---END---"""
+        response = ""
+        while True:
+            chunk = self.socket.recv(8192).decode('utf-8')
+            if not chunk:
+                break
+            response += chunk
+            if "---END---" in response:
+                break
+        return response
 
     def connect(self) -> bool:
         """Conecta al servicio BlindAuditor"""
@@ -17,8 +38,8 @@ class BlindAuditorClient:
             # Configurar port forward si no está hecho
             if not self.adb_forward_set:
                 import subprocess
-                subprocess.run(["adb", "forward", "--remove-all"], capture_output=True)
-                subprocess.run(["adb", "forward", f"tcp:{self.port}", f"tcp:{self.port}"], check=True)
+                subprocess.run(self._adb("forward", "--remove-all"), capture_output=True)
+                subprocess.run(self._adb("forward", f"tcp:{self.port}", f"tcp:{self.port}"), check=True)
                 self.adb_forward_set = True
                 logger.info(f"Port forward configurado: tcp:{self.port}")
 
@@ -26,8 +47,8 @@ class BlindAuditorClient:
             self.socket.settimeout(5.0)
             self.socket.connect((self.host, self.port))
 
-            # Leer mensaje de bienvenida
-            response = self.socket.recv(1024).decode('utf-8').strip()
+            # Leer el mensaje de bienvenida completo (hasta ---END---)
+            response = self._read_until_end().strip()
             logger.info(f"Conectado: {response}")
             return "ready" in response.lower()
 
@@ -42,19 +63,7 @@ class BlindAuditorClient:
 
         try:
             self.socket.sendall(f"{command}\n".encode('utf-8'))
-            
-            # Leer hasta ---END---
-            response = ""
-            while True:
-                chunk = self.socket.recv(8192).decode('utf-8')
-                if not chunk:
-                    break
-                response += chunk
-                if "---END---" in response:
-                    break
-            
-            # Eliminar ---END--- de la respuesta
-            response = response.replace("---END---", "").strip()
+            response = self._read_until_end().replace("---END---", "").strip()
             logger.debug(f"Comando: {command} -> {response[:100]}...")
             return response
         except Exception as e:
@@ -106,6 +115,63 @@ class BlindAuditorClient:
         """Mover al reading control anterior (gesto compuesto: down then up)"""
         return self.send_command("PREV_READING_CONTROL")
 
+    def rc_next(self) -> str:
+        """Control de lectura siguiente (gesto en L: arriba y luego derecha)"""
+        return self.send_command("RC_NEXT")
+
+    def rc_prev(self) -> str:
+        """Control de lectura anterior (gesto en L: abajo y luego izquierda)"""
+        return self.send_command("RC_PREV")
+
+    # ── Navegación por granularidad (macro y micro) ───────────────────────────
+    def next_heading(self) -> str:
+        """Salta al siguiente encabezado y lo enfoca"""
+        return self.send_command("NEXT_HEADING")
+
+    def prev_heading(self) -> str:
+        """Salta al encabezado anterior y lo enfoca"""
+        return self.send_command("PREV_HEADING")
+
+    def next_control(self) -> str:
+        """Salta al siguiente control (elemento interactivo) y lo enfoca"""
+        return self.send_command("NEXT_CONTROL")
+
+    def prev_control(self) -> str:
+        """Salta al control anterior y lo enfoca"""
+        return self.send_command("PREV_CONTROL")
+
+    def next_list_item(self) -> str:
+        """Salta al siguiente elemento de lista y lo enfoca"""
+        return self.send_command("NEXT_LIST_ITEM")
+
+    def prev_list_item(self) -> str:
+        """Salta al elemento de lista anterior y lo enfoca"""
+        return self.send_command("PREV_LIST_ITEM")
+
+    def next_link(self) -> str:
+        """Salta al siguiente enlace y lo enfoca"""
+        return self.send_command("NEXT_LINK")
+
+    def prev_link(self) -> str:
+        """Salta al enlace anterior y lo enfoca"""
+        return self.send_command("PREV_LINK")
+
+    def next_focusable(self) -> str:
+        """Salta al siguiente elemento enfocable y lo enfoca"""
+        return self.send_command("NEXT_FOCUSABLE")
+
+    def prev_focusable(self) -> str:
+        """Salta al elemento enfocable anterior y lo enfoca"""
+        return self.send_command("PREV_FOCUSABLE")
+
+    def text_next(self, granularity: str = "WORD") -> str:
+        """Avanza por el texto del nodo enfocado (CHARACTER|WORD|LINE|PARAGRAPH)"""
+        return self.send_command(f"TEXT_NEXT|{granularity}")
+
+    def text_prev(self, granularity: str = "WORD") -> str:
+        """Retrocede por el texto del nodo enfocado (CHARACTER|WORD|LINE|PARAGRAPH)"""
+        return self.send_command(f"TEXT_PREV|{granularity}")
+
     def explore_touch(self) -> str:
         """Arrastrar el dedo en zigzag para descubrir elementos (explore by touch)"""
         return self.send_command("EXPLORE_TOUCH")
@@ -142,6 +208,10 @@ class BlindAuditorClient:
         """Doble toque en coordenadas específicas"""
         return self.send_command(f"DOUBLE_TAP|{x},{y}")
 
+    def activate(self) -> str:
+        """Activa el elemento enfocado con ACTION_CLICK (doble-tap de TalkBack, fiable)"""
+        return self.send_command("ACTIVATE")
+
     def get_events(self) -> list[str]:
         """Obtiene eventos de accesibilidad en buffer"""
         response = self.send_command("GET_EVENTS")
@@ -173,5 +243,5 @@ class BlindAuditorClient:
             self.socket = None
         if self.adb_forward_set:
             import subprocess
-            subprocess.run(["adb", "forward", "--remove-all"], capture_output=True)
+            subprocess.run(self._adb("forward", "--remove-all"), capture_output=True)
             self.adb_forward_set = False

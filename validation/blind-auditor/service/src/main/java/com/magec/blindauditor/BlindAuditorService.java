@@ -54,6 +54,15 @@ public class BlindAuditorService extends AccessibilityService {
     private final Deque<String> eventBuffer = new ArrayDeque<>();
     private final Object bufferLock = new Object();
 
+    // Último elemento con foco de accesibilidad. En Compose, findFocus(FOCUS_ACCESSIBILITY)
+    // no funciona, así que cacheamos el nodo fuente de los eventos de foco para poder
+    // obtener coordenadas reales en DOUBLE_TAP/LONG_PRESS.
+    private final Object focusLock = new Object();
+    private String lastFocusedDesc;
+    private String lastFocusedText;
+    private String lastFocusedClass;
+    private android.graphics.Rect lastFocusedBounds;
+
     // Tamaño real de pantalla (se rellena en onServiceConnected).
     private int screenW = (int) DESIGN_W;
     private int screenH = (int) DESIGN_H;
@@ -185,6 +194,68 @@ public class BlindAuditorService extends AccessibilityService {
                 sendReply("OK PREV_READING_CONTROL dispatched");
                 break;
 
+            case "RC_NEXT":
+                // Control de lectura siguiente: gesto en L (arriba y luego derecha).
+                compoundSwipeGesture(300, 1500, 300, 700, 300, 700, 900, 700, 150, 150);
+                sendReply("OK RC_NEXT (up-right L) dispatched");
+                break;
+
+            case "RC_PREV":
+                // Control de lectura anterior: gesto en L (abajo y luego izquierda).
+                compoundSwipeGesture(900, 700, 900, 1500, 900, 1500, 300, 1500, 150, 150);
+                sendReply("OK RC_PREV (down-left L) dispatched");
+                break;
+
+            // Navegación por granularidad "macro" (estructural, entre nodos). Réplica de la
+            // navegación de TalkBack con acciones públicas: recorre el árbol, filtra por
+            // granularidad y mueve el foco de accesibilidad al siguiente/anterior.
+            case "NEXT_HEADING":
+                sendReply(navigateByGranularity("HEADING", true));
+                break;
+            case "PREV_HEADING":
+                sendReply(navigateByGranularity("HEADING", false));
+                break;
+            case "NEXT_CONTROL":
+                sendReply(navigateByGranularity("CONTROL", true));
+                break;
+            case "PREV_CONTROL":
+                sendReply(navigateByGranularity("CONTROL", false));
+                break;
+            case "NEXT_LIST_ITEM":
+                sendReply(navigateByGranularity("LIST_ITEM", true));
+                break;
+            case "PREV_LIST_ITEM":
+                sendReply(navigateByGranularity("LIST_ITEM", false));
+                break;
+            case "NEXT_LINK":
+                sendReply(navigateByGranularity("LINK", true));
+                break;
+            case "PREV_LINK":
+                sendReply(navigateByGranularity("LINK", false));
+                break;
+            case "NEXT_FOCUSABLE":
+                sendReply(navigateByGranularity("FOCUSABLE", true));
+                break;
+            case "PREV_FOCUSABLE":
+                sendReply(navigateByGranularity("FOCUSABLE", false));
+                break;
+
+            // Navegación por granularidad "micro" (texto dentro del nodo enfocado), con la
+            // acción pública ACTION_NEXT/PREVIOUS_AT_MOVEMENT_GRANULARITY que usa TalkBack.
+            // param = CHARACTER | WORD | LINE | PARAGRAPH.
+            case "TEXT_NEXT":
+                sendReply(navigateText(param, true));
+                break;
+            case "TEXT_PREV":
+                sendReply(navigateText(param, false));
+                break;
+
+            // Activar el elemento enfocado con ACTION_CLICK (lo que TalkBack ejecuta
+            // internamente al hacer doble-tap; más fiable que inyectar el gesto).
+            case "ACTIVATE":
+                sendReply(activateFocused());
+                break;
+
             case "EXPLORE_TOUCH":
                 exploreTouchGesture();
                 sendReply("OK EXPLORE_TOUCH dispatched");
@@ -309,8 +380,10 @@ public class BlindAuditorService extends AccessibilityService {
             sendReply("ERR device too old for gestures");
             return;
         }
+        // x,y proceden de getBoundsInScreen (coordenadas de pantalla real): NO se escalan
+        // (a diferencia de los gestos de swipe, definidos sobre el lienzo de diseño).
         Path path = new Path();
-        path.moveTo(sx(x), sy(y));
+        path.moveTo(x, y);
         dispatchGesture(buildGesture(path, 50), defaultCallback("Tap@" + x + "," + y), null);
     }
 
@@ -318,8 +391,9 @@ public class BlindAuditorService extends AccessibilityService {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             return;
         }
+        // x,y proceden de getBoundsInScreen (coordenadas de pantalla real): NO se escalan.
         Path path = new Path();
-        path.moveTo(sx(x), sy(y));
+        path.moveTo(x, y);
         dispatchGesture(buildGesture(path, duration), defaultCallback("LongPress"), null);
     }
 
@@ -447,13 +521,13 @@ public class BlindAuditorService extends AccessibilityService {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return false;
         try {
-            AccessibilityNodeInfo edit = findFocusedEditable(root);
+            AccessibilityNodeInfo edit = findEditableTarget(root);
             if (edit == null) {
                 Log.w(TAG, "No focused editable node to inject text");
                 return false;
             }
             Bundle args = new Bundle();
-            args.putCharSequence("ACTION_ARGUMENT_SET_TEXT_CHAR_SEQUENCE", text);
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
             boolean ok = edit.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
             edit.recycle();
             Log.d(TAG, "ACTION_SET_TEXT result=" + ok + " text='" + text + "'");
@@ -466,13 +540,65 @@ public class BlindAuditorService extends AccessibilityService {
         }
     }
 
+    private boolean isEditable(AccessibilityNodeInfo node) {
+        if (node == null) return false;
+        if (node.isEditable()) return true;
+        CharSequence cn = node.getClassName();
+        return cn != null && cn.toString().contains("EditText");
+    }
+
+    private AccessibilityNodeInfo findEditableTarget(AccessibilityNodeInfo root) {
+        // 1) Foco de input: el campo que se está editando ahora mismo.
+        AccessibilityNodeInfo input = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (input != null) {
+            if (isEditable(input)) return input;
+            input.recycle();
+        }
+        // 2) Foco de accesibilidad.
+        AccessibilityNodeInfo acc = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        if (acc != null) {
+            if (isEditable(acc)) return acc;
+            acc.recycle();
+        }
+        // 3) Nodo enfocado cacheado (Compose no siempre expone el foco vía findFocus):
+        //    buscamos el editable situado en esas coordenadas.
+        android.graphics.Rect cached;
+        synchronized (focusLock) {
+            cached = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
+        }
+        if (cached != null) {
+            AccessibilityNodeInfo byBounds = findEditableAtBounds(root, cached);
+            if (byBounds != null) return byBounds;
+        }
+        // 4) Recorrido: editable que tenga foco.
+        return findFocusedEditable(root);
+    }
+
+    private AccessibilityNodeInfo findEditableAtBounds(AccessibilityNodeInfo node, android.graphics.Rect target) {
+        if (node == null) return null;
+        if (isEditable(node)) {
+            android.graphics.Rect b = new android.graphics.Rect();
+            node.getBoundsInScreen(b);
+            if (b.contains(target.centerX(), target.centerY())) {
+                return node;
+            }
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child == null) continue;
+            AccessibilityNodeInfo found = findEditableAtBounds(child, target);
+            if (found != null) {
+                if (found != child) child.recycle();
+                return found;
+            }
+            child.recycle();
+        }
+        return null;
+    }
+
     private AccessibilityNodeInfo findFocusedEditable(AccessibilityNodeInfo node) {
         if (node == null) return null;
-        boolean editable = node.isEditable()
-                || (node.getClassName() != null && node.getClassName().toString().contains("EditText"));
-        if (node.isFocused() && editable) return node;
-        // Fallback: primer nodo editable aunque no tenga foco explícito.
-        if (editable && node.isEnabled()) return node;
+        if (node.isFocused() && isEditable(node)) return node;
         for (int i = 0; i < node.getChildCount(); i++) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child != null) {
@@ -503,44 +629,105 @@ public class BlindAuditorService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
         int eventType = event.getEventType();
-        if (eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED
+        boolean relevant = eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED
                 || eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
                 || eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT
-                || eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
-            String eventStr = formatEvent(event);
-            synchronized (bufferLock) {
-                eventBuffer.add(eventStr);
-                if (eventBuffer.size() > 100) eventBuffer.removeFirst();
-            }
-            Log.d(TAG, "Event: " + eventStr);
+                || eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+                || eventType == AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY;
+        if (!relevant) return;
+
+        AccessibilityNodeInfo src = event.getSource();
+        String eventStr = formatEvent(event, src);
+        synchronized (bufferLock) {
+            eventBuffer.add(eventStr);
+            if (eventBuffer.size() > 100) eventBuffer.removeFirst();
+        }
+        Log.d(TAG, "Event: " + eventStr);
+
+        if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
+                || eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+            cacheFocused(src);
+        }
+        if (src != null) src.recycle();
+    }
+
+    private void cacheFocused(AccessibilityNodeInfo src) {
+        if (src == null) return;
+        String label = nodeLabel(src);
+        synchronized (focusLock) {
+            lastFocusedDesc = label.length() > 0 ? label : null;
+            lastFocusedText = null;
+            lastFocusedClass = src.getClassName() != null
+                    ? src.getClassName().toString() : null;
+            lastFocusedBounds = new android.graphics.Rect();
+            src.getBoundsInScreen(lastFocusedBounds);
         }
     }
 
-    private String formatEvent(AccessibilityEvent event) {
+    private String formatEvent(AccessibilityEvent event, AccessibilityNodeInfo src) {
         StringBuilder sb = new StringBuilder();
         sb.append("EVT|");
         sb.append(AccessibilityEvent.eventTypeToString(event.getEventType()));
         sb.append("|");
         sb.append(event.getPackageName());
         sb.append("|");
-        if (event.getContentDescription() != null) {
-            sb.append(event.getContentDescription());
-        } else if (event.getText() != null && !event.getText().isEmpty()) {
-            for (CharSequence t : event.getText()) {
-                sb.append(t);
-            }
-        } else if (event.getSource() != null) {
-            AccessibilityNodeInfo sourceNode = event.getSource();
-            CharSequence hint = sourceNode.getHintText();
-            if (hint != null && hint.length() > 0) {
-                sb.append("[HINT] ").append(hint);
-            }
-            sourceNode.recycle();
-        }
+        sb.append(extractText(event, src));
         sb.append("|");
         sb.append(event.getClassName());
         return sb.toString();
+    }
+
+    private String extractText(AccessibilityEvent event, AccessibilityNodeInfo src) {
+        // 1) Texto a nivel de evento (views del sistema, anuncios, notificaciones).
+        if (event.getContentDescription() != null
+                && event.getContentDescription().length() > 0) {
+            return event.getContentDescription().toString();
+        }
+        if (event.getText() != null && !event.getText().isEmpty()) {
+            StringBuilder t = new StringBuilder();
+            for (CharSequence cs : event.getText()) t.append(cs);
+            if (t.length() > 0) return t.toString();
+        }
+        // 2) Nodo fuente (Compose expone la semántica aquí, no en el evento).
+        return nodeLabel(src);
+    }
+
+    private String nodeLabel(AccessibilityNodeInfo src) {
+        if (src == null) return "";
+        // Etiqueta propia o agregada de descendientes no interactivos (como hace TalkBack).
+        String label = aggregateText(src, 3);
+        if (label.length() > 0) return label;
+        if (src.getHintText() != null && src.getHintText().length() > 0) {
+            return "[HINT] " + src.getHintText().toString();
+        }
+        return "";
+    }
+
+    private String aggregateText(AccessibilityNodeInfo node, int maxDepth) {
+        if (node == null || maxDepth < 0) return "";
+        if (node.getContentDescription() != null && node.getContentDescription().length() > 0) {
+            return node.getContentDescription().toString();
+        }
+        StringBuilder sb = new StringBuilder();
+        if (node.getText() != null && node.getText().length() > 0) {
+            sb.append(node.getText());
+        }
+        if (maxDepth > 0) {
+            for (int i = 0; i < node.getChildCount(); i++) {
+                AccessibilityNodeInfo child = node.getChild(i);
+                if (child == null) continue;
+                if (!child.isClickable() && !child.isFocusable()) {
+                    String childText = aggregateText(child, maxDepth - 1);
+                    if (childText.length() > 0) {
+                        if (sb.length() > 0) sb.append(" ");
+                        sb.append(childText);
+                    }
+                }
+                child.recycle();
+            }
+        }
+        return sb.toString().trim();
     }
 
     private String getBufferedEvents() {
@@ -577,6 +764,8 @@ public class BlindAuditorService extends AccessibilityService {
         if (node.isFocusable()) sb.append(" focusable");
         if (node.isFocused()) sb.append(" FOCUSED");
         if (node.isEditable()) sb.append(" editable");
+        if (node.isHeading()) sb.append(" HEADING");
+        if (node.isScrollable()) sb.append(" scrollable");
         if (node.isEnabled()) sb.append(" enabled");
         android.graphics.Rect bounds = new android.graphics.Rect();
         node.getBoundsInScreen(bounds);
@@ -592,6 +781,18 @@ public class BlindAuditorService extends AccessibilityService {
     }
 
     private String getFocusedElement() {
+        // Preferimos la caché (funciona en Compose, donde el recorrido isFocused() da null).
+        synchronized (focusLock) {
+            if (lastFocusedBounds != null) {
+                StringBuilder sb = new StringBuilder("OK focused:");
+                if (lastFocusedDesc != null) sb.append(" desc=\"").append(lastFocusedDesc).append("\"");
+                if (lastFocusedText != null) sb.append(" text=\"").append(lastFocusedText).append("\"");
+                sb.append(" class=").append(lastFocusedClass);
+                sb.append(" bounds=").append(lastFocusedBounds);
+                return sb.toString();
+            }
+        }
+        // Fallback: recorrido del árbol (views tradicionales).
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "ERR no active window";
         AccessibilityNodeInfo focused = findFocused(root);
@@ -622,6 +823,170 @@ public class BlindAuditorService extends AccessibilityService {
                 }
                 child.recycle();
             }
+        }
+        return null;
+    }
+
+    // ── Navegación por granularidad (réplica de la navegación de TalkBack con acciones
+    //    públicas de accesibilidad; genérica para cualquier app e independiente de la
+    //    versión de TalkBack, cuyos gestos de control de lectura no se pueden inyectar) ──
+
+    // Granularidad "macro": saltar entre nodos por tipo (como el Reading Control de TalkBack).
+    private String navigateByGranularity(String granularity, boolean next) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "ERR no active window";
+        java.util.List<AccessibilityNodeInfo> matches = new java.util.ArrayList<>();
+        collectByGranularity(root, granularity, matches);  // recicla root y no-coincidentes
+        if (matches.isEmpty()) {
+            return "OK no " + granularity + " found";
+        }
+        // Orden de lectura aproximado: arriba→abajo, izquierda→derecha.
+        java.util.Collections.sort(matches, (a, b) -> {
+            android.graphics.Rect ra = new android.graphics.Rect();
+            android.graphics.Rect rb = new android.graphics.Rect();
+            a.getBoundsInScreen(ra);
+            b.getBoundsInScreen(rb);
+            if (ra.top != rb.top) return ra.top - rb.top;
+            return ra.left - rb.left;
+        });
+        int currentIdx = -1;
+        android.graphics.Rect cur;
+        synchronized (focusLock) {
+            cur = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
+        }
+        if (cur != null) {
+            for (int i = 0; i < matches.size(); i++) {
+                android.graphics.Rect b = new android.graphics.Rect();
+                matches.get(i).getBoundsInScreen(b);
+                if (b.equals(cur)) { currentIdx = i; break; }
+            }
+        }
+        int n = matches.size();
+        int targetIdx = (currentIdx == -1)
+                ? (next ? 0 : n - 1)
+                : (next ? (currentIdx + 1) % n : (currentIdx - 1 + n) % n);
+        AccessibilityNodeInfo target = matches.get(targetIdx);
+        target.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+        String label = nodeLabel(target);
+        android.graphics.Rect tb = new android.graphics.Rect();
+        target.getBoundsInScreen(tb);
+        for (AccessibilityNodeInfo m : matches) m.recycle();
+        return "OK " + granularity + " " + (next ? "next" : "prev") + " \"" + label
+                + "\" bounds=" + tb + " (" + (targetIdx + 1) + "/" + n + ")";
+    }
+
+    private boolean matchesGranularity(AccessibilityNodeInfo node, String granularity) {
+        switch (granularity) {
+            case "HEADING":
+                return node.isHeading();
+            case "CONTROL":
+                // Elementos interactivos (botones, checkboxes, campos...): el "Controls" de TalkBack.
+                return node.isClickable() || node.isCheckable() || node.isEditable();
+            case "LINK":
+                CharSequence cn = node.getClassName();
+                return cn != null && cn.toString().toLowerCase().contains("link");
+            case "LIST_ITEM":
+                // Nodos que son elemento de una colección (lista/cuadrícula).
+                return node.getCollectionItemInfo() != null;
+            case "FOCUSABLE":
+                return node.isFocusable() && node.isEnabled() && node.isVisibleToUser();
+            default:
+                return false;
+        }
+    }
+
+    private void collectByGranularity(AccessibilityNodeInfo node, String granularity,
+                                      java.util.List<AccessibilityNodeInfo> out) {
+        if (node == null) return;
+        boolean matches = matchesGranularity(node, granularity);
+        if (matches) {
+            out.add(node);  // se recicla al final en navigateByGranularity
+            // De un encabezado no descendemos (sus hijos forman parte de él).
+            if (granularity.equals("HEADING")) return;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) collectByGranularity(child, granularity, out);
+        }
+        if (!matches) node.recycle();
+    }
+
+    // Granularidad "micro": recorrer texto dentro del nodo enfocado (Character/Word/Line/Paragraph).
+    private String navigateText(String granularity, boolean next) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "ERR no active window";
+        AccessibilityNodeInfo target = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (target == null) target = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        if (target == null) {
+            root.recycle();
+            return "OK no focused text node";
+        }
+        int gran;
+        switch (granularity == null ? "" : granularity) {
+            case "CHARACTER": gran = AccessibilityNodeInfo.MOVEMENT_GRANULARITY_CHARACTER; break;
+            case "WORD":      gran = AccessibilityNodeInfo.MOVEMENT_GRANULARITY_WORD; break;
+            case "LINE":      gran = AccessibilityNodeInfo.MOVEMENT_GRANULARITY_LINE; break;
+            case "PARAGRAPH": gran = AccessibilityNodeInfo.MOVEMENT_GRANULARITY_PARAGRAPH; break;
+            default:
+                target.recycle();
+                root.recycle();
+                return "ERR unknown text granularity: " + granularity;
+        }
+        Bundle args = new Bundle();
+        args.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT, gran);
+        int action = next
+                ? AccessibilityNodeInfo.ACTION_NEXT_AT_MOVEMENT_GRANULARITY
+                : AccessibilityNodeInfo.ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY;
+        boolean ok = target.performAction(action, args);
+        target.recycle();
+        root.recycle();
+        return "OK TEXT " + granularity + " " + (next ? "next" : "prev") + " result=" + ok;
+    }
+
+    // Activa el elemento enfocado con ACTION_CLICK (la acción que TalkBack ejecuta al hacer
+    // doble-tap; más fiable que inyectar el gesto, que TalkBack no siempre reconoce).
+    private String activateFocused() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "ERR no active window";
+        AccessibilityNodeInfo focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        if (focused == null) {
+            // Compose a veces no expone el foco vía findFocus: buscamos por las bounds cacheadas.
+            android.graphics.Rect cur;
+            synchronized (focusLock) {
+                cur = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
+            }
+            if (cur != null) {
+                focused = findClickableAtBounds(root, cur.centerX(), cur.centerY());
+            }
+        }
+        if (focused == null) {
+            root.recycle();
+            return "OK no focused element to activate";
+        }
+        String label = nodeLabel(focused);
+        boolean ok = focused.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        if (focused != root) focused.recycle();
+        root.recycle();
+        return "OK ACTIVATE \"" + label + "\" result=" + ok;
+    }
+
+    private AccessibilityNodeInfo findClickableAtBounds(AccessibilityNodeInfo node, int cx, int cy) {
+        if (node == null) return null;
+        // Primero los hijos (buscamos el nodo interactivo más profundo que contenga el punto).
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child == null) continue;
+            AccessibilityNodeInfo found = findClickableAtBounds(child, cx, cy);
+            if (found != null) {
+                if (found != child) child.recycle();
+                return found;
+            }
+            child.recycle();
+        }
+        android.graphics.Rect b = new android.graphics.Rect();
+        node.getBoundsInScreen(b);
+        if (b.contains(cx, cy) && (node.isClickable() || node.isFocusable())) {
+            return node;
         }
         return null;
     }

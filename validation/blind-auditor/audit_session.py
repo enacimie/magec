@@ -177,6 +177,7 @@ class AuditSession:
     async def _audit_loop(self) -> None:
         action_history: list[str] = []
         feedback_history: list[str] = []
+        wcag_accum: list[str] = []
 
         await asyncio.sleep(2.0)  # dar tiempo a que la app esté lista
 
@@ -226,7 +227,10 @@ class AuditSession:
             feedback_history.append(tts_feedback)
             self.metrics.steps_taken = step
             self.metrics.actions_history = list(action_history)
-            self.metrics.wcag_bugs = list(response.wcag_bugs_found)
+            for bug in response.wcag_bugs_found:
+                if bug not in wcag_accum:
+                    wcag_accum.append(bug)
+            self.metrics.wcag_bugs = list(wcag_accum)
 
             if response.task_completed:
                 logger.info("Agent reports task COMPLETED")
@@ -277,19 +281,43 @@ class AuditSession:
                 self.client.next_reading_control()
             elif action == ActionType.PREV_READING_CONTROL:
                 self.client.prev_reading_control()
+            elif action == ActionType.NEXT_HEADING:
+                self.client.next_heading()
+            elif action == ActionType.PREV_HEADING:
+                self.client.prev_heading()
+            elif action == ActionType.NEXT_CONTROL:
+                self.client.next_control()
+            elif action == ActionType.PREV_CONTROL:
+                self.client.prev_control()
+            elif action == ActionType.NEXT_LIST_ITEM:
+                self.client.next_list_item()
+            elif action == ActionType.PREV_LIST_ITEM:
+                self.client.prev_list_item()
+            elif action == ActionType.NEXT_LINK:
+                self.client.next_link()
+            elif action == ActionType.PREV_LINK:
+                self.client.prev_link()
+            elif action == ActionType.NEXT_FOCUSABLE:
+                self.client.next_focusable()
+            elif action == ActionType.PREV_FOCUSABLE:
+                self.client.prev_focusable()
+            elif action == ActionType.TEXT_NEXT:
+                self.client.text_next(text or "WORD")
+            elif action == ActionType.TEXT_PREV:
+                self.client.text_prev(text or "WORD")
             elif action == ActionType.EXPLORE_TOUCH:
                 self.client.explore_touch()
             elif action == ActionType.DOUBLE_TAP:
                 if target:
-                    coords = self._find_element_coords(target)
-                    if coords:
-                        self.client.double_tap(*coords)
-                        logger.info("Double tap en %s (x=%d,y=%d)", target, *coords)
+                    if self._target_was_announced(target):
+                        # ACTION_CLICK sobre el elemento enfocado (lo que TalkBack ejecuta al
+                        # hacer doble-tap); más fiable que inyectar el gesto.
+                        self.client.activate()
+                        logger.info("Activate (ACTION_CLICK) en %s", target)
                     else:
-                        logger.warning("Elemento '%s' no anunciado; swipe_down", target)
-                        self.client.swipe_down()
+                        logger.warning("Elemento '%s' no anunciado; no se activa", target)
                 else:
-                    logger.warning("DOUBLE_TAP sin target, ignorando")
+                    self.client.activate()
             elif action == ActionType.LONG_PRESS:
                 if target:
                     coords = self._find_element_coords(target)
@@ -330,18 +358,21 @@ class AuditSession:
         except Exception as e:
             logger.error("Error ejecutando %s: %s", action, e)
 
-    def _find_element_coords(self, target: str) -> tuple[int, int] | None:
-        """Valida que el target fue anunciado por TalkBack recientemente (anti-atajo)
-        y devuelve las coordenadas del elemento enfocado."""
+    def _target_was_announced(self, target: str) -> bool:
+        """Anti-atajo: el target debe haber sido anunciado por TalkBack recientemente."""
         target_lower = target.lower()
-        target_found_in_tts = any(
-            target_lower in fb.lower() for fb in self._recent_tts_feedbacks
-        )
-        if not target_found_in_tts:
+        found = any(target_lower in fb.lower() for fb in self._recent_tts_feedbacks)
+        if not found:
             logger.warning(
                 "Target '%s' no encontrado en feedback reciente de TalkBack (posible atajo).",
                 target,
             )
+        return found
+
+    def _find_element_coords(self, target: str) -> tuple[int, int] | None:
+        """Valida que el target fue anunciado por TalkBack recientemente (anti-atajo)
+        y devuelve las coordenadas del elemento enfocado."""
+        if not self._target_was_announced(target):
             return None
         return self._get_focused_coords()
 

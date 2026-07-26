@@ -53,15 +53,22 @@ class AppProfile:
 
 PROFILES: dict[str, AppProfile] = {
     # ── Apps generadas por Magec ─────────────────────────────────────────────
+    # NOTA: en TaskFlow, Task.project es una relación REQUERIDA, así que crear una tarea
+    # exige que exista al menos un Project. La tarea de creación incluye crearlo primero.
     "taskflow": AppProfile(
         name="TaskFlow",
         package="com.example.taskflow",
         activity="com.example.taskflow.generated.MainActivity",
         entity="task",
         create_task=(
-            "Create a new task: find and activate the Add button (a floating '+' button, "
-            "usually reached by scrolling down), fill the 'Title' field with "
-            "'Auditoría de accesibilidad' using TYPE_TEXT_FAST, then activate 'Save'."
+            "Every task must belong to a Project, so create one first. "
+            "(1) Go to the 'Projects' section using the bottom navigation tabs. "
+            "(2) Activate the Add button, type the project name 'Proyecto Auditoría' with "
+            "TYPE_TEXT_FAST, and activate 'Save'. "
+            "(3) Go to the 'Tasks' section, activate the Add button, type the title "
+            "'Auditoría de accesibilidad' with TYPE_TEXT_FAST, select 'Proyecto Auditoría' "
+            "in the 'Project' field, and activate 'Save'. "
+            "Confirm via TalkBack that the new task appears in the list."
         ),
         read_task=(
             "Go to the task list and navigate through the tasks with SWIPE_RIGHT/SCROLL_DOWN. "
