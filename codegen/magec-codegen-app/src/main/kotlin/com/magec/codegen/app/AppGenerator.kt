@@ -126,6 +126,11 @@ class AppGenerator : BaseGenerator() {
             .addAnnotation(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build())
 
         funBuilder.addStatement("val navController = rememberNavController()")
+        // Anunciar el título de pantalla al navegar (accesibilidad por construcción): sin esto,
+        // la navegación entre pestañas/destinos dentro de la misma Activity es silenciosa para
+        // TalkBack (no dispara TYPE_WINDOW_STATE_CHANGED) → WCAG 4.1.3 / 2.4.1.
+        funBuilder.addStatement("val a11yView = LocalView.current")
+        funBuilder.addStatement("val a11yContext = LocalContext.current")
 
         val navigateLambda = "{ route -> if (route == \"back\") navController.popBackStack() else navController.navigate(route) }"
 
@@ -172,6 +177,7 @@ class AppGenerator : BaseGenerator() {
             val viewModelName = CodegenUtils.viewModelClassName(screenName)
             funBuilder.addStatement("        composable(%S) {", screenName)
             funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
+            funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${snake(screenName)}_title)) }")
             funBuilder.addStatement("            $screenPkg.$composableName(")
             funBuilder.addStatement("                viewModel = viewModel,")
             funBuilder.addStatement("                onNavigate = $navigateLambda,")
@@ -192,6 +198,7 @@ class AppGenerator : BaseGenerator() {
                         funBuilder.addStatement("            val $param = backStackEntry.arguments?.getString(%S) ?: return@composable", param)
                     }
                     funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
+                    funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${snake(route.screen)}_title)) }")
                     if (screenDef?.type == ScreenType.DETAIL) {
                         funBuilder.addStatement("            LaunchedEffect(id) { viewModel.loadItem(id) }")
                     } else if (screenDef?.type == ScreenType.FORM) {
@@ -205,6 +212,7 @@ class AppGenerator : BaseGenerator() {
                 } else {
                     funBuilder.addStatement("        composable(%S) {", routeName)
                     funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
+                    funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${snake(route.screen)}_title)) }")
                     funBuilder.addStatement("            $screenPkg.$composableName(")
                     funBuilder.addStatement("                viewModel = viewModel,")
                     funBuilder.addStatement("                onNavigate = $navigateLambda,")
@@ -224,6 +232,7 @@ class AppGenerator : BaseGenerator() {
         val file = CodegenUtils.buildFileSpec(pkg, "NavGraph") {
             addNavImports()
             addImport("androidx.compose.runtime", "LaunchedEffect")
+            addImport(spec.app.id, "R")
             nav?.tabs?.forEach { tab ->
                 addImport("androidx.compose.material.icons.filled", CodegenUtils.iconClassName(tab.icon))
             }
@@ -555,5 +564,13 @@ class AppGenerator : BaseGenerator() {
         val file = fileBuilder.build()
         file.writeTo(outputDir)
         return listOf(outputPath(outputDir, pkg, "ScriptTypography.kt"))
+    }
+
+    private fun snake(text: String): String {
+        return text
+            .replace(Regex("([a-z])([A-Z])"), "$1_$2")
+            .replace(Regex("[\\s\\-]+"), "_")
+            .replace(Regex("[^a-zA-Z0-9_]"), "")
+            .lowercase()
     }
 }

@@ -59,6 +59,7 @@ object CodegenUtils {
         addImport("androidx.compose.material3", "Icon", "NavigationBar", "NavigationBarItem", "Scaffold", "Text")
         addImport("androidx.compose.material.icons", "Icons")
         addImport("androidx.navigation.compose", "NavHost", "composable", "currentBackStackEntryAsState", "rememberNavController")
+        addImport("androidx.compose.ui.platform", "LocalContext", "LocalView")
         addImport("org.koin.androidx.compose", "koinViewModel")
     }
 
