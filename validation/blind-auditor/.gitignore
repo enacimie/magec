@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+
+# Resultados de auditoría
+audit_results/
+audit_output/
+
+# Build del servicio (artefactos generados)
+service/build/
+service/.gradle/
+service/local.properties
+
+# Conservar el gradle-wrapper del servicio (necesario para compilar de forma reproducible)
+!service/gradle/wrapper/gradle-wrapper.jar

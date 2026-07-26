@@ -1,0 +1,5 @@
+# Dependencias del orquestador Python del Blind Auditor (Magec)
+pydantic>=2.0
+
+# Opcional: solo si se usa el backend de API (BLIND_AUDITOR_LLM_BACKEND=api)
+openai>=1.0

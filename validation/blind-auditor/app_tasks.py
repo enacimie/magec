@@ -1,0 +1,140 @@
+"""
+Perfiles de apps nativas a auditar y sus tareas CRUD.
+
+Sustituye a chat_profiles.py (que era para chatbots web). Cada perfil describe
+una app Android nativa (paquete + actividad principal) y una serie de tareas
+CRUD que el agente ciego debe intentar completar con TalkBack.
+
+Las apps generadas por Magec usan applicationId = <app.id> del app.yaml y una
+MainActivity en <app.id>.generated.MainActivity.
+"""
+from dataclasses import dataclass, field
+
+
+@dataclass
+class AppProfile:
+    name: str
+    package: str
+    activity: str
+    entity: str
+    # Tareas CRUD en lenguaje natural (instrucciones para el agente ciego).
+    create_task: str = ""
+    read_task: str = ""
+    update_task: str = ""
+    delete_task: str = ""
+    navigate_task: str = ""
+
+    def all_tasks(self) -> list[tuple[str, str]]:
+        """Retorna (tipo, descripción) para cada tarea no vacía."""
+        out = []
+        if self.create_task:
+            out.append(("create", self.create_task))
+        if self.read_task:
+            out.append(("read", self.read_task))
+        if self.update_task:
+            out.append(("update", self.update_task))
+        if self.delete_task:
+            out.append(("delete", self.delete_task))
+        if self.navigate_task:
+            out.append(("navigate", self.navigate_task))
+        return out
+
+    def combined_goal(self) -> str:
+        """Objetivo único que encadena todas las tareas CRUD."""
+        steps = [desc for _, desc in self.all_tasks()]
+        return (
+            f"You are auditing the native Android app '{self.name}'. "
+            f"Complete the following tasks in order, using only TalkBack gestures. "
+            f"After each task, confirm via TalkBack that it succeeded before moving on. "
+            f"Set task_completed=true only when ALL tasks are done.\n\n"
+            + "\n".join(f"{i+1}. {s}" for i, s in enumerate(steps))
+        )
+
+
+PROFILES: dict[str, AppProfile] = {
+    # ── Apps generadas por Magec ─────────────────────────────────────────────
+    "taskflow": AppProfile(
+        name="TaskFlow",
+        package="com.example.taskflow",
+        activity="com.example.taskflow.generated.MainActivity",
+        entity="task",
+        create_task=(
+            "Create a new task: find and activate the Add button (a floating '+' button, "
+            "usually reached by scrolling down), fill the 'Title' field with "
+            "'Auditoría de accesibilidad' using TYPE_TEXT_FAST, then activate 'Save'."
+        ),
+        read_task=(
+            "Go to the task list and navigate through the tasks with SWIPE_RIGHT/SCROLL_DOWN. "
+            "Confirm you can hear each task's title announced by TalkBack."
+        ),
+        update_task=(
+            "Open the detail of a task (activate it in the list), then activate the action "
+            "that marks it as Done (or 'Edit' to change a field and save)."
+        ),
+        delete_task=(
+            "Open a task's detail and activate 'Delete'. Confirm the confirmation dialog if "
+            "TalkBack announces one."
+        ),
+        navigate_task=(
+            "Use the bottom navigation tabs to move between 'Dashboard' and 'Tasks', then "
+            "return. Confirm TalkBack announces each tab and the screen change."
+        ),
+    ),
+    "expenses": AppProfile(
+        name="Expenses",
+        package="com.example.expenses",
+        activity="com.example.expenses.generated.MainActivity",
+        entity="expense",
+        create_task=(
+            "Create a new expense: activate the Add button, fill the required fields "
+            "(e.g. description and amount) with TYPE_TEXT_FAST, and activate 'Save'."
+        ),
+        read_task="Navigate the list of expenses and confirm each item is announced by TalkBack.",
+        update_task="Open an expense detail and edit a field, then save.",
+        delete_task="Open an expense detail, activate 'Delete' and confirm.",
+        navigate_task="Move between the app's tabs/sections and return.",
+    ),
+    "booking": AppProfile(
+        name="Booking",
+        package="com.example.booking",
+        activity="com.example.booking.generated.MainActivity",
+        entity="booking",
+        create_task="Create a new booking: activate Add, fill the fields, and Save.",
+        read_task="Navigate the list of bookings and confirm each is announced.",
+        delete_task="Open a booking and delete it, confirming the dialog.",
+    ),
+    "inventory": AppProfile(
+        name="Inventory",
+        package="com.example.inventory",
+        activity="com.example.inventory.generated.MainActivity",
+        entity="item",
+        create_task="Create a new inventory item: activate Add, fill the fields, and Save.",
+        read_task="Navigate the list of items and confirm each is announced.",
+        delete_task="Open an item and delete it, confirming the dialog.",
+    ),
+    # ── Baseline (app convencional equivalente, para comparar) ───────────────
+    # Ajusta paquete/actividad a la app baseline real que se instale en el dispositivo.
+    "baseline-tasks": AppProfile(
+        name="BaselineTasks",
+        package="org.tasks",                 # ejemplo: app "Tasks" de F-Droid
+        activity="com.todoroo.astrid.activity.MainActivity",
+        entity="task",
+        create_task="Create a new task: activate the Add button, type a title 'Prueba baseline', and save.",
+        read_task="Navigate the task list and confirm each task is announced.",
+        update_task="Open a task and edit it (e.g. mark complete), then save.",
+        delete_task="Delete a task and confirm.",
+    ),
+}
+
+
+def get_profile(name: str) -> AppProfile:
+    key = name.lower()
+    if key not in PROFILES:
+        raise ValueError(
+            f"Unknown app profile '{name}'. Available: {', '.join(sorted(PROFILES))}"
+        )
+    return PROFILES[key]
+
+
+def list_profiles() -> list[str]:
+    return sorted(PROFILES)
