@@ -1,7 +1,11 @@
-# Roadmap — Paper Q1 (UAIS): Magec
+# Roadmap — Paper Q1 (HCI; revista por decidir): Magec
 
-Objetivo: llevar el paper a nivel Q1 (Universal Access in the Information Society) cerrando las
-carencias detectadas. Se intenta todo; lo que no cuaje se documenta como limitación.
+Objetivo: llevar el paper a nivel Q1 cerrando las carencias detectadas. Se intenta todo; lo que no
+cuaje se documenta como limitación.
+
+> **Nota (revista objetivo):** este roadmap es para el paper de **Magec**. La revista objetivo es de
+> ámbito **HCI** (candidatas: TACCESS / IJHCS / TOCHI), a decidir al final. **UAIS es para el paper de
+> LangDOM** (accesibilidad lingüística), NO para este.
 
 Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutable por el agente · `(personas)` requiere humanos
 
@@ -17,11 +21,11 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 
 ## Fase 0 — Cimientos y quick wins (yo)
 
-- [ ] Reformular claims: "100% conformity" → "guaranteed STRUCTURAL conformance" (abstract/intro/conclusion, EN+ES)
-- [ ] Matizar explícitamente que la conformidad WCAG completa requiere verificación manual de algunos SC
-- [ ] Fortalecer related work: correctness-by-construction (type systems, design-by-contract), más estudios empíricos de a11y móvil, WCAG 3.0, MDE/codegen
+- [x] Reformular claims: "100% conformity" → "guaranteed STRUCTURAL conformance" (abstract/intro/conclusion, EN+ES)
+- [x] Matizar explícitamente que la conformidad WCAG completa requiere verificación manual de algunos SC
+- [x] Fortalecer related work: correctness-by-construction (type systems, design-by-contract), más estudios empíricos de a11y móvil, WCAG 3.0, MDE/codegen
 - [ ] Paquete de replicabilidad: DOI Zenodo (code + datos baseline + scripts) + enlazar en Data Availability
-- [ ] Compliance UAIS: verificar guías de autor (límite palabras, abstract estructurado, declaraciones)
+- [~] Compliance revista objetivo (HCI): verificar guías de autor (límite palabras, abstract estructurado —ya hecho—, declaraciones)
 - [ ] Pulido de figuras (estética de publicación)
 
 ## Fase 1 — Reforzar evaluación automatizada (yo)
@@ -30,6 +34,17 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 - [ ] Estadística: effect size + intervalos de confianza (además de Fisher); reporte por categoría
 - [ ] Protocolo VLM riguroso: rúbrica estructurada + fiabilidad inter-ejecución / segundo modelo
 - [ ] Triangulación: Accessibility Scanner / Espresso Checks como capa extra
+
+## Fase 1.5 — Validación experiencial simulada: Blind Auditor (yo; Capa 4)
+
+- [x] Instrumento Blind Auditor (validation/blind-auditor): agente LLM que conduce TalkBack en dispositivo real, solo con lo que oye (anti-atajo)
+- [x] Navegación por granularidad (encabezados/controles/listas) sobre acciones públicas de accesibilidad, réplica del Reading Control de TalkBack
+- [x] Activación fiable (ACTION_CLICK sobre el nodo enfocado) + entrada de texto (ACTION_SET_TEXT)
+- [x] Anuncio de cambio de pantalla por construcción (codegen: announceForAccessibility por destino) — resuelve WCAG 4.1.3
+- [x] Integrado en el paper como Capa 4 (EN+ES) + figura de validación actualizada
+- [x] Validación preliminar en dispositivo: tarea `navigate` completada (task_completed=true)
+- [ ] Confirmar granularidad de texto (TEXT_NEXT/PREV) con texto real y completar tarea `create` (requiere crear un Project antes)
+- [ ] Estudio comparativo CRUD completo (generadas vs baseline): task completion, pasos y violaciones detectadas por interacción
 
 ## Fase 2 — Evaluación con expertos (personas; yo diseño+analizo)
 
