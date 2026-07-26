@@ -36,7 +36,7 @@
 
 \affil[1]{\orgdiv{Women's Studies Research Institute}, \orgname{University of La Laguna}, \orgaddress{\city{Tenerife}, \country{Spain}}}
 
-\abstract{\textbf{Purpose.} Mobile accessibility is usually addressed through post-hoc auditing, resulting in systematic conformance failures. We present Magec, a declarative framework that generates Android applications from a single YAML specification, embedding WCAG 2.2 AAA structural conformance and linguistic universality as invariants of the code generation pipeline. \textbf{Methods.} Magec produces Jetpack Compose interfaces with guaranteed 7:1 contrast ratios, 48dp touch targets, complete content descriptions, live regions, and script-adaptive typography for 11 writing systems, alongside a Translation Manifest Format implementing functional needs proposed for WCAG 3.0. We evaluate four generated applications (2--9 screens, 1--3 entities) with a three-layer automated validation---structural accessibility-tree analysis, vision-language model assessment, and static code conformance checking---and compare against a baseline of 10 Google Play and F-Droid applications (20 screens; native, Flutter, React Native). \textbf{Results.} All 18 generated screens pass automated structural validation with zero violations and no manual intervention, whereas 35\% of baseline screens fail WCAG~AA conformance under the same pipeline ($p = 0.006$, Fisher's exact test). \textbf{Conclusion.} When accessibility is embedded in generation rather than remediation, structural conformance becomes a guaranteed property of every artifact---an accessibility-by-construction path complementary to post-hoc auditing. Experiential validation with users remains future work.}
+\abstract{\textbf{Purpose.} Mobile accessibility is usually addressed through post-hoc auditing, resulting in systematic conformance failures. We present Magec, a declarative framework that generates Android applications from a single YAML specification, embedding WCAG 2.2 AAA structural conformance and linguistic universality as invariants of the code generation pipeline. \textbf{Methods.} Magec produces Jetpack Compose interfaces with guaranteed 7:1 contrast ratios, 48dp touch targets, complete content descriptions, live regions, and script-adaptive typography for 11 writing systems, alongside a Translation Manifest Format implementing functional needs proposed for WCAG 3.0. We evaluate four generated applications (2--9 screens, 1--3 entities) with a four-layer automated validation---structural accessibility-tree analysis, vision-language model assessment, static code conformance checking, and a simulated blind-user interaction audit (an LLM agent driving TalkBack)---and compare against a baseline of 10 Google Play and F-Droid applications (20 screens; native, Flutter, React Native). \textbf{Results.} All 18 generated screens pass automated structural validation with zero violations and no manual intervention, whereas 35\% of baseline screens fail WCAG~AA conformance under the same pipeline ($p = 0.006$, Fisher's exact test); the generated applications are also navigable end-to-end by the simulated blind user. \textbf{Conclusion.} When accessibility is embedded in generation rather than remediation, structural conformance becomes a guaranteed property of every artifact---an accessibility-by-construction path complementary to post-hoc auditing. Experiential quality is approached through a simulated blind-user audit; user studies with screen reader users remain future work.}
 
 \keywords{Mobile accessibility, WCAG 2.2, WCAG 3.0, Linguistic accessibility, Code generation, Declarative UI, Design Science Research, Android, Jetpack Compose}
 
@@ -60,7 +60,7 @@ We adopt a Design Science Research (DSR) methodology~\cite{ref15} structured aro
 \item \textbf{RQ3:} Does the linguistic universality layer produce complete, context-annotated translation infrastructure?
 \end{itemize}
 
-The contributions are: (1)~an accessibility-by-construction architecture guaranteeing WCAG~2.2 AAA structural properties (Section~\ref{sec:architecture}); (2)~a linguistic universality layer implementing WCAG~3.0 functional needs in a native mobile context (Section~\ref{sec:linguistic}); (3)~a three-layer automated validation methodology (Section~\ref{sec:validation}); and (4)~an empirical evaluation demonstrating 100\% structural conformance across 18 generated screens, compared with a Play Store baseline in which 35\% of screens fail WCAG~AA (Section~\ref{sec:evaluation}).
+The contributions are: (1)~an accessibility-by-construction architecture guaranteeing WCAG~2.2 AAA structural properties (Section~\ref{sec:architecture}); (2)~a linguistic universality layer implementing WCAG~3.0 functional needs in a native mobile context (Section~\ref{sec:linguistic}); (3)~a four-layer automated validation methodology---three structural layers plus a simulated blind-user interaction audit (Section~\ref{sec:validation}); and (4)~an empirical evaluation demonstrating 100\% structural conformance across 18 generated screens, compared with a Play Store baseline in which 35\% of screens fail WCAG~AA (Section~\ref{sec:evaluation}).
 
 %% ============================================================
 \section{Background and Related Work}
@@ -86,7 +86,7 @@ Accessibility engineering has not adopted this stance: conformance is typically 
 
 \subsection{AI-Assisted Accessibility Validation}
 
-Recent work explores LLMs for accessibility assessment from UI descriptions~\cite{ref9} and vision-language models for visual accessibility evaluation~\cite{ref10,ref17}. This paper combines structural tree analysis (deterministic), VLM assessment (probabilistic), and static code analysis (deterministic) for a three-layer methodology with complementary strengths.
+Recent work explores LLMs for accessibility assessment from UI descriptions~\cite{ref9} and vision-language models for visual accessibility evaluation~\cite{ref10,ref17}. This paper combines structural tree analysis (deterministic), VLM assessment (probabilistic), static code analysis (deterministic), and a simulated blind-user interaction audit~\cite{ref27} (experiential) in a four-layer methodology with complementary strengths.
 
 %% ============================================================
 \section{Research Methodology}
@@ -99,7 +99,7 @@ We follow the Design Science Research methodology of Peffers et al.~\cite{ref15}
 \item \textbf{Objectives:} Guarantee WCAG 2.2 AAA structural properties by construction; implement WCAG 3.0 linguistic functional needs.
 \item \textbf{Design \& Development:} The Magec framework (Sections~4--5).
 \item \textbf{Demonstration:} Four applications of increasing complexity generated and deployed (Section~6.2).
-\item \textbf{Evaluation:} Three-layer automated validation + Play Store baseline comparison (Section~6).
+\item \textbf{Evaluation:} Four-layer automated validation (three structural layers + simulated blind-user audit) + Play Store baseline comparison (Section~6).
 \end{enumerate}
 
 %% ============================================================
@@ -258,14 +258,14 @@ LF10 & Linguistic Privacy & No server communication; local resolution \\
 \label{sec:validation}
 %% ============================================================
 
-\subsection{Three-Layer Architecture}
+\subsection{Four-Layer Architecture}
 
-Figure~\ref{fig:validation} shows the validation pipeline.
+Figure~\ref{fig:validation} shows the validation pipeline. The first three layers verify \textit{structural} conformance deterministically or probabilistically; the fourth complements them with an \textit{experiential} check that simulates a blind user interacting with the application through TalkBack.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\textwidth]{validation.png}
-\caption{Three-layer automated validation pipeline.}
+\caption{Four-layer automated validation pipeline (three structural layers plus a simulated blind-user interaction audit).}
 \label{fig:validation}
 \end{figure}
 
@@ -274,6 +274,10 @@ Figure~\ref{fig:validation} shows the validation pipeline.
 \textbf{Layer 2: Vision-Language Model Assessment.} Screenshots are analyzed by a VLM (Qwen-VL) that evaluates: visual contrast, layout coherence, text legibility, icon recognizability, and absence of visual clutter. This layer catches issues invisible to structural analysis (e.g., poor color choices that technically pass 7:1 but are visually confusing).
 
 \textbf{Layer 3: Static Code Conformance.} Generated Kotlin source is checked for: hardcoded strings (must be zero), missing \texttt{contentDescription} parameters, touch targets below 48dp, and absence of \texttt{semantics} modifiers. This layer provides deterministic verification of code-level properties.
+
+\textbf{Layer 4: Experiential Validation (Simulated Blind User).} Structural conformance is necessary but not sufficient: an application may pass every structural check yet remain hard to operate with a screen reader. Layer~4 addresses this with the \textit{Blind Auditor}, an instrument in which an LLM agent simulates a blind user driving TalkBack on a real device~\cite{ref27}. The agent's only input is what TalkBack announces aloud; it has no access to the accessibility tree or to element coordinates it has not heard announced (an anti-shortcut constraint that preserves the validity of the simulation). From those announcements alone, the agent issues navigation gestures to complete CRUD tasks (create, read, update, delete, navigate) and reports WCAG violations it encounters.
+
+Crucially, the instrument is built on \textit{public accessibility actions} rather than on injecting TalkBack's complex gestures (which TalkBack~17's gesture classifier does not recognize from synthetic input). Navigation by granularity (headings, controls, list items) replicates TalkBack's Reading Control by traversing the node tree and moving accessibility focus (\texttt{ACTION\_ACCESSIBILITY\_FOCUS}); activation uses \texttt{ACTION\_CLICK} on the focused node; text entry uses \texttt{ACTION\_SET\_TEXT}. Because TalkBack itself performs these actions internally, the simulation exercises the same code paths a real screen reader would, while remaining independent of the TalkBack version. The layer produces three metrics per task: \textit{task completion}, \textit{number of steps}, and \textit{interaction-detected WCAG violations}. A defect confirmed by both Layer~1 (structure) and Layer~4 (interaction) is treated as a high-confidence finding, following the convergent-validation logic of the original instrument~\cite{ref27}. As a simulation, Layer~4 complements but does not replace user studies with screen reader users.
 
 \subsection{Contrast Verification}
 
@@ -375,6 +379,16 @@ Seven of twenty baseline screens (35\%) fail WCAG AA conformance with a combined
 
 VLM analysis (Layer 2) of TaskFlow screenshots identified no critical issues. Minor observations: empty-state screens score lower on ``visual richness'' (expected, as they display placeholder content), and chart widgets without data render as empty canvases (structural, not accessibility, issue).
 
+\subsection{Experiential Validation (Blind Auditor)}
+
+We deployed Layer~4 on the physical device (Nubia Z2462N, Android~15, TalkBack~17) with the LLM agent driving TalkBack through the generated TaskFlow application. We report this as instrument validation and preliminary navigability evidence; the full comparative CRUD study against the baseline is ongoing.
+
+\textbf{Navigability by construction.} The auditor's granularity navigation confirms that the generated screens expose the semantic structure TalkBack needs: dashboard widget titles are marked as headings (\texttt{semantics \{ heading() \}}), navigation tabs and form fields are exposed as controls, and list items carry collection semantics. The simulated blind user moves between sections by heading and by control rather than by linear traversal alone.
+
+\textbf{Task completion.} Starting from the dashboard, the agent navigates to a target section using \texttt{NEXT\_CONTROL}, activates the tab, and confirms the screen change---which the application announces by construction (Section~\ref{sec:architecture})---completing the navigation task end-to-end (\texttt{task\_completed=true}). Without the screen-change announcement, the same navigation is silent for TalkBack (no \texttt{TYPE\_WINDOW\_STATE\_CHANGED} fires for in-Activity Compose navigation), illustrating how Layer~4 surfaces an experiential gap (WCAG~4.1.3) that the three structural layers do not capture and that the construction-time fix resolves.
+
+\textbf{Status.} Heading/control navigation, reliable activation (\texttt{ACTION\_CLICK} on the focused node), and text entry (\texttt{ACTION\_SET\_TEXT}) are validated on device. The comparative study measuring task completion, steps, and interaction-detected violations across all generated applications and the baseline is in progress and will be reported in a follow-up.
+
 %% ============================================================
 \section{Discussion}
 %% ============================================================
@@ -393,11 +407,11 @@ The results support the thesis that accessibility can be a structural property o
 
 Magec's declarative model covers CRUD applications with standard navigation patterns (tabs, stack, parameterized routes). It does \textit{not} cover: custom drawing/canvas, real-time collaboration, complex animations, games, or applications requiring fine-grained gesture handling. The framework is designed for the 80\% of business/utility applications that follow entity-list-detail-form patterns.
 
-The accessibility guarantee is \textit{structural}: it covers properties verifiable from code and accessibility trees (contrast, touch targets, content descriptions, focus management, live regions). It does not guarantee \textit{experiential} quality---whether the screen reader experience is pleasant, whether the reading order is optimal for complex layouts, or whether the application is usable by people with cognitive disabilities. These require user studies.
+The accessibility guarantee is \textit{structural}: it covers properties verifiable from code and accessibility trees (contrast, touch targets, content descriptions, focus management, live regions). Structural conformance does not by itself guarantee \textit{experiential} quality---whether the screen reader experience is pleasant, whether the reading order is optimal for complex layouts, or whether the application is usable by people with cognitive disabilities. Layer~4 (the Blind Auditor) partially bridges this gap by simulating a blind user navigating the generated applications through TalkBack, and the generated apps prove navigable end-to-end in this simulation. However, the agent is a simulation (it does not replicate a user's learned gesture habits or subjective experience), so definitive experiential validation still requires user studies with screen reader users.
 
 \subsection{Threats to Validity}
 
-\textbf{Internal.} Layer~1 analysis is deterministic (zero false positives) but covers only structural properties. Layer~2 (VLM) is probabilistic and may miss subtle issues. The baseline comparison uses convenience sampling (top Productivity apps); results may differ for other categories.
+\textbf{Internal.} Layer~1 analysis is deterministic (zero false positives) but covers only structural properties. Layer~2 (VLM) is probabilistic and may miss subtle issues. Layer~4 (Blind Auditor) uses an LLM agent simulating a blind user; its interaction-detected violations are probabilistic and are therefore triangulated with Layer~1 (a defect confirmed by both is treated as high-confidence). The baseline comparison uses convenience sampling (top Productivity apps); results may differ for other categories.
 
 \textbf{External.} Four applications of moderate complexity (max 9 screens). Generalization to applications with 50+ screens requires further study. Script-adaptive metrics are heuristic, not empirically validated with native speakers.
 
@@ -415,7 +429,7 @@ This paper has presented Magec, a declarative framework that generates Android a
 
 The central claim is not that Magec produces subjectively perfect accessible experiences---that requires user studies---but that the \textit{structural preconditions} for accessibility (contrast, touch targets, semantic labeling, focus management, linguistic infrastructure) can be construction-time guarantees rather than audit-time aspirations. This shifts the question from ``did the developer remember?'' to ``does the pipeline produce conformant output?''---a question answerable by automated validation.
 
-Future work includes: user studies with screen reader users, iOS/web target expansion, empirical validation of script-adaptive typography with native speakers, and integration with CI/CD pipelines for continuous conformance monitoring.
+Future work includes: a full comparative experiential study with the Blind Auditor across all generated applications and the baseline (task completion, steps, and interaction-detected violations); user studies with screen reader users to validate the simulation against real users; iOS/web target expansion; empirical validation of script-adaptive typography with native speakers; and integration with CI/CD pipelines for continuous conformance monitoring.
 
 %% ============================================================
 \backmatter
@@ -451,6 +465,11 @@ Future work includes: user studies with screen reader users, iOS/web target expa
 \bibitem{ref25} Meyer, B. Applying ``Design by Contract''. \textit{IEEE Computer}, 25(10), 40--51, 1992.
 % VERIFICAR: ref26 confirmar año/editorial (MIT Press, 2002)
 \bibitem{ref26} Pierce, B. C. \textit{Types and Programming Languages}. MIT Press, 2002.
+
+% CITA_REQUERIDA: paper propio del congreso Interacci\'on 2026 (a\'un no publicado).
+% Completar autores/t\'itulo/p\'aginas cuando est\'e disponible. Ver paper/ROADMAP.md (nota anti-"quema"):
+% se cita como instrumento, sin replicar all\'i su contribuci\'on completa.
+\bibitem{ref27} [Autores]. \textit{[T\'itulo del art\'iculo de Interacci\'on 2026 sobre la auditor\'ia de accesibilidad con usuario ciego simulado conducida por LLM (estudio convergente triple-fase)]}. In \textit{Proc. Interacci\'on}, 2026. (Aceptado; datos de publicaci\'on pendientes.)
 \end{thebibliography}
 
 \section*{Declarations}

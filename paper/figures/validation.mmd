@@ -3,17 +3,21 @@ flowchart TD
     B --> C["ADB: uiautomator dump<br/>(Accessibility Tree)"]
     B --> D["ADB: screencap<br/>(Screenshot)"]
     B --> E["Static Analysis<br/>(Generated Source)"]
-    
+    B --> J["TalkBack + LLM Agent<br/>(Simulated Blind User)"]
+
     C --> F["Layer 1: Structural<br/>Analysis (Python)"]
     D --> G["Layer 2: VLM<br/>Assessment"]
     E --> H["Layer 3: Code<br/>Conformance"]
-    
+    J --> K["Layer 4: Experiential<br/>Validation (Blind Auditor)"]
+
     F --> I["Conformance<br/>Report"]
     G --> I
     H --> I
-    
+    K --> I
+
     style A fill:#e3f2fd,stroke:#1565c0
     style I fill:#e8f5e9,stroke:#2e7d32
     style F fill:#fff3e0,stroke:#e65100
     style G fill:#fff3e0,stroke:#e65100
     style H fill:#fff3e0,stroke:#e65100
+    style K fill:#f3e5f5,stroke:#6a1b9a
