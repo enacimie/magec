@@ -1,0 +1,1 @@
+import "./components/ms-app";

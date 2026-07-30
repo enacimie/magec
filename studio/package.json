@@ -1,0 +1,24 @@
+{
+  "name": "magec-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Visual editor for Magec app.yaml — accessible, agent-friendly, no-code.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "js-yaml": "^4.1.0",
+    "lit": "^3.2.1"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}
