@@ -375,9 +375,35 @@ export class MsGuide extends LitElement {
   private lastFocused: HTMLElement | null = null;
   private headings: HTMLElement[] = [];
 
+  private static readonly FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select, ' +
+    'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
   private onKey = (e: KeyboardEvent): void => {
-    if (e.key === "Escape") this.close();
+    if (e.key === "Escape") {
+      this.close();
+      return;
+    }
+    if (e.key === "Tab") this.trapTab(e);
   };
+
+  private trapTab(e: KeyboardEvent): void {
+    const focusables = Array.from(
+      this.shadowRoot?.querySelectorAll<HTMLElement>(MsGuide.FOCUSABLE) ?? []
+    ).filter((el) => el.checkVisibility?.() ?? true);
+    if (focusables.length === 0) return;
+    const active = this.shadowRoot?.activeElement;
+    const idx = focusables.indexOf(active as HTMLElement);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && idx <= 0) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (idx === -1 || idx === focusables.length - 1)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   close(): void {
     this.open = false;

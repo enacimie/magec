@@ -153,7 +153,7 @@ export class MsApp extends LitElement {
 
     return html`
       <a class="visually-hidden" href="#inspector">Skip to editor</a>
-      <header>
+      <header ?inert=${this.guideOpen}>
         <div class="brand">Magec <span>Studio</span></div>
         <span
           class="badge ${result.valid ? "ok" : "err"}"
@@ -194,7 +194,7 @@ export class MsApp extends LitElement {
         />
       </header>
 
-      <div class="layout ${this.panelOpen ? "" : "no-right"}">
+      <div class="layout ${this.panelOpen ? "" : "no-right"}" ?inert=${this.guideOpen}>
         <nav aria-label="App structure">
           <ms-outline></ms-outline>
         </nav>
