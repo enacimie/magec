@@ -206,4 +206,28 @@ class SelParserTest {
         assertEquals(2, func.args.size)
         assertTrue(func.args[0] is Expr.Query)
     }
+
+    @Test
+    fun `parses implies with lowest precedence`() {
+        val expr = parse("a and b implies c or d")
+        assertTrue(expr is Expr.Logical)
+        assertEquals(LogicalOp.IMPLIES, (expr as Expr.Logical).operator)
+        // left side binds tighter: (a and b)
+        assertTrue(expr.left is Expr.Logical)
+        assertEquals(LogicalOp.AND, (expr.left as Expr.Logical).operator)
+        // right side: (c or d), right-associativity allows chains below
+        assertTrue(expr.right is Expr.Logical)
+        assertEquals(LogicalOp.OR, (expr.right as Expr.Logical).operator)
+    }
+
+    @Test
+    fun `parses chained implies right-associatively`() {
+        val expr = parse("a implies b implies c")
+        assertTrue(expr is Expr.Logical)
+        val outer = expr as Expr.Logical
+        assertEquals(LogicalOp.IMPLIES, outer.operator)
+        assertEquals("a", ((outer.left as Expr.Path).segments[0] as PathSegment.Property).name)
+        // right side is (b implies c)
+        assertEquals(LogicalOp.IMPLIES, (outer.right as Expr.Logical).operator)
+    }
 }

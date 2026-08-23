@@ -62,13 +62,26 @@ class CodegenPipeline(
 
         val generatedFiles = mutableListOf<Path>()
 
-        generatedFiles.addAll(GradleGenerator().generate(spec, outputDir))
-        generatedFiles.addAll(EntityGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
-        generatedFiles.addAll(ScreenGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
-        generatedFiles.addAll(AppGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
-        generatedFiles.addAll(RulesGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
-        generatedFiles.addAll(ResourceGenerator().generate(spec, outputDir))
-        generatedFiles.addAll(TranslationManifestGenerator().generate(spec, outputDir))
+        try {
+            generatedFiles.addAll(GradleGenerator().generate(spec, outputDir))
+            generatedFiles.addAll(EntityGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
+            generatedFiles.addAll(ScreenGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
+            generatedFiles.addAll(AppGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
+            generatedFiles.addAll(RulesGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
+            generatedFiles.addAll(ResourceGenerator().generate(spec, outputDir))
+            generatedFiles.addAll(TranslationManifestGenerator().generate(spec, outputDir))
+        } catch (e: Exception) {
+            return PipelineResult(
+                success = false,
+                spec = spec,
+                errors = listOf(
+                    ValidationError(
+                        e.message ?: "Codegen failed (${e.javaClass.simpleName})",
+                        "codegen",
+                    )
+                ),
+            )
+        }
 
         generateManifest(spec)
         copyAssets(spec)

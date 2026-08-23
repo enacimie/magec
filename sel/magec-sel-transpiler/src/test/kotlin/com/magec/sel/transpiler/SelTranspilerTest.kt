@@ -57,7 +57,7 @@ class SelTranspilerTest {
     @Test
     fun `transpiles date subtraction`() {
         val result = transpile("today - 7")
-        assertEquals("(LocalDate.now() - 7)", result)
+        assertEquals("LocalDate.now().minusDays(7)", result)
     }
 
     @Test
@@ -112,9 +112,60 @@ class SelTranspilerTest {
     fun `transpiles query with orderBy desc`() {
         val result = transpile("expenses where date >= today - 7 orderBy date desc limit 5", "Expense")
         assertEquals(
-            "it.expenses.filter { it -> (it.date >= (LocalDate.now() - 7)) }.sortedByDescending { it.date }.take(5)",
+            "it.expenses.filter { it -> (it.date >= LocalDate.now().minusDays(7)) }.sortedByDescending { it.date }.take(5)",
             result
         )
+    }
+
+    @Test
+    fun `transpiles implies as material implication`() {
+        val result = transpile("deadline != empty implies deadline >= today", "Project")
+        assertEquals(
+            "(it.deadline == null || (it.deadline >= LocalDate.now()))",
+            result
+        )
+    }
+
+    @Test
+    fun `date shift supports plus and minus`() {
+        assertEquals(
+            "LocalDate.now().plusDays(7)",
+            transpile("today + 7", "Expense")
+        )
+        assertEquals(
+            "LocalDate.now().minusDays(1)",
+            transpile("today - 1", "Expense")
+        )
+    }
+
+    @Test
+    fun `known collections transpile to bare identifiers`() {
+        val expr = SelParser("tasks where project == empty").parse()
+        val context = SelTranspiler.SelContext(
+            entityName = "Task",
+            knownCollections = setOf("tasks"),
+        )
+        val result = SelTranspiler(currentEntity = "Task", context = context).transpile(expr)
+        assertEquals("tasks.filter { it -> (it.project == null) }", result)
+    }
+
+    @Test
+    fun `query predicates keep it scope with custom itemVar`() {
+        val expr = SelParser("count(tasks where project == empty) == 0").parse()
+        val context = SelTranspiler.SelContext(
+            entityName = "Task",
+            knownCollections = setOf("tasks"),
+        )
+        val result = SelTranspiler(currentEntity = "Task", context = context, itemVar = "item").transpile(expr)
+        assertEquals("(tasks.filter { it -> (it.project == null) }.count() == 0)", result)
+    }
+
+    @Test
+    fun `settings placeholders replace leaves`() {
+        val expr = SelParser("settings.monthlyBudget > 0").parse()
+        val context = SelTranspiler.SelContext(entityName = "Expense", settingsPlaceholders = true)
+        val result = SelTranspiler(currentEntity = "Expense", context = context, itemVar = "item").transpile(expr)
+        assertEquals("(__SETTING_MONTHLYBUDGET__ > 0)", result)
     }
 
     @Test

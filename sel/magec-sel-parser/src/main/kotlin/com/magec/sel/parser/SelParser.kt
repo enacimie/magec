@@ -52,16 +52,30 @@ class SelParser(private val input: String) {
     }
 
     private fun parseNullCoalesce(): Expr {
-        var left = parseOr()
+        var left = parseImplies()
         while (true) {
             skipWhitespace()
             if (pos + 1 < input.length && input[pos] == '?' && input[pos + 1] == '?') {
                 pos += 2
-                val right = parseOr()
+                val right = parseImplies()
                 left = Expr.NullCoalesce(left, right)
             } else {
                 break
             }
+        }
+        return left
+    }
+
+    /**
+     * `a implies b` — lowest-precedence logical operator, right-associative.
+     */
+    private fun parseImplies(): Expr {
+        val left = parseOr()
+        skipWhitespace()
+        if (peekWord() == "implies") {
+            consumeWord("implies")
+            val right = parseImplies()
+            return Expr.Logical(left, LogicalOp.IMPLIES, right)
         }
         return left
     }

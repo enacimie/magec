@@ -29,7 +29,7 @@ sealed class LiteralValue {
     object Empty : LiteralValue()
 }
 
-enum class LogicalOp { AND, OR }
+enum class LogicalOp { AND, OR, IMPLIES }
 enum class CompOp { EQ, NEQ, GT, GTE, LT, LTE }
 enum class ArithOp { ADD, SUB, MUL, DIV, MOD }
 

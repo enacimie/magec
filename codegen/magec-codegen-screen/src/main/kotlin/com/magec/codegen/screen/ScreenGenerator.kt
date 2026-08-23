@@ -1153,14 +1153,26 @@ class ScreenGenerator : BaseGenerator() {
             val entityName = screen.entity
             val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
 
-            val visibleIfExpr = action.visibleIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
+            val visibleIfExpr = action.visibleIf?.let {
+                SelHelper.transpileConditionStrict(
+                    it,
+                    site = "detail screen '$name' action '${action.label ?: action.type}' visibleIf",
+                    entityName, currencyFields, "item.data",
+                )
+            }
             if (visibleIfExpr != null) {
                 funBuilder.addStatement("                    if ($visibleIfExpr) {")
             }
 
             when (action.type) {
                 ActionType.NAVIGATE -> {
-                    val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
+                    val enabledIfExpr = action.enabledIf?.let {
+                        SelHelper.transpileConditionStrict(
+                            it,
+                            site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
+                            entityName, currencyFields, "item.data",
+                        )
+                    }
                     funBuilder.addStatement("                    Button(")
                     funBuilder.addStatement("                        onClick = { onNavigate(%S + \"/\" + item.data.id) },", action.route ?: "")
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
@@ -1178,7 +1190,13 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                    }")
                 }
                 ActionType.DELETE -> {
-                    val enabledIfExpr = action.enabledIf?.let { SelHelper.transpileCondition(it, entityName, currencyFields, "item.data") }
+                    val enabledIfExpr = action.enabledIf?.let {
+                        SelHelper.transpileConditionStrict(
+                            it,
+                            site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
+                            entityName, currencyFields, "item.data",
+                        )
+                    }
                     funBuilder.addStatement("                    OutlinedButton(")
                     funBuilder.addStatement("                        onClick = { viewModel.delete() },")
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")

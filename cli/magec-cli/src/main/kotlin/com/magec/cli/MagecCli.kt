@@ -543,6 +543,7 @@ class RunCommand : CliktCommand(name = "run") {
 class BuildCommand : CliktCommand(name = "build") {
     val target by option("--target", help = "Target: debug, release, aab").default("debug")
     val env by option("--env", help = "Environment").default("dev")
+    val noGradle by option("--no-gradle", help = "Codegen only: validate app.yaml, generate sources and exit (skips APK build)").flag()
     override fun run() {
         echo("magec build $target --env $env")
         echo("")
@@ -568,6 +569,11 @@ class BuildCommand : CliktCommand(name = "build") {
 
         val spec = result.spec!!
         echo("  ✓ Codegen complete (${result.generatedFiles.size} files)")
+
+        if (noGradle) {
+            echo("  --no-gradle: skipping APK build (output in .android-generated/)")
+            return
+        }
 
         echo("[2/3] Building $target...")
         val task = when (target) {

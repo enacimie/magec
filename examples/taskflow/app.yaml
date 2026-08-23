@@ -414,8 +414,8 @@ navigation:
 rules:
   taskValid: title != empty and project != empty
   projectHasDeadline: deadline != empty implies deadline >= today
-  noOrphanTasks: tasks where project == empty count == 0
-  overdueAlert: tasks where dueDate < today and status != Done count > 0
+  noOrphanTasks: count(tasks where project == empty) == 0
+  overdueAlert: count(tasks where dueDate < today and status != "Done") > 0
 
 settings:
   workspaceName:

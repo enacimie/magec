@@ -17,7 +17,7 @@
 
 | # | Fake | Ubicación | Severidad | Plan | Estado |
 |---|------|-----------|-----------|------|--------|
-| F1 | `rules:` genera `// SEL: …` como comentario; la expresión **nunca se evalúa** | `codegen/magec-codegen-app/.../RulesGenerator.kt:44-54` | 🔴 | Transpilar con `SelHelper.transpileCondition`; si una expresión no es transpilable → error de validación (no silencio) | ⬜ W2 |
+| F1 ✅ este commit | `rules:` genera `// SEL: …` como comentario; la expresión **nunca se evalúa** | `codegen/magec-codegen-app/.../RulesGenerator.kt:44-54` | 🔴 | Transpilar con `SelHelper.transpileCondition`; si una expresión no es transpilable → error de validación (no silencio) | ⬜ W2 |
 | F2 | `isBlocking()` devuelve `true` siempre (concepto sin semántica) | `cli/.../CodegenPipeline.kt:88-90` | 🟠 | Implementar clasificación real warning/bloqueante o eliminar el concepto | ⬜ W1 |
 | F3 | Wizard: cuenta pasos pero **no renderiza campos ni guarda nada** | `codegen/magec-codegen-screen/.../ScreenGenerator.kt:1576-1621` | 🟠 | Reutilizar `generateFormField` paso a paso + persistencia real | ⬜ W3 |
 | F4 | Custom: pantalla-placeholder solo con título; no extensible por DSL | `ScreenGenerator.kt:1623-1650` | 🟠 | Hook de extensión real (`extensions/`) o eliminar tipo del schema/docs | ⬜ W3 |

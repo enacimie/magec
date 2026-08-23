@@ -192,23 +192,27 @@ class EntityGenerator : BaseGenerator() {
         }.keys
         for ((fieldName, field) in entity.fields) {
             val computed = field.computed ?: continue
-            val transpiled = SelHelper.transpile(computed, entityName = name, currencyFields = currencyFields, itemVar = "")
-            if (transpiled != null) {
-                var expr = transpiled.replace("it.", "")
-                    .replace(Regex("CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")
-                    .replace(Regex("CurrencyMath\\.divide\\((.+?), (.+?)\\)"), "($1 / $2).toLong()")
-                for (nf in nullableNumericFields) {
-                    expr = expr.replace(Regex("\\b$nf\\b"), "($nf ?: 0)")
-                }
-                if (!expr.endsWith(".toLong()")) {
-                    expr = "($expr).toLong()"
-                }
-                classBuilder.addProperty(
-                    PropertySpec.builder(fieldName, ClassName("kotlin", "Long"))
-                        .getter(FunSpec.getterBuilder().addStatement("return $expr").build())
-                        .build()
-                )
+            val transpiled = SelHelper.transpileStrict(
+                computed,
+                site = "computed field '$fieldName' of entity '$name'",
+                entityName = name,
+                currencyFields = currencyFields,
+                itemVar = "",
+            )
+            var expr = transpiled.replace("it.", "")
+                .replace(Regex("CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")
+                .replace(Regex("CurrencyMath\\.divide\\((.+?), (.+?)\\)"), "($1 / $2).toLong()")
+            for (nf in nullableNumericFields) {
+                expr = expr.replace(Regex("\\b$nf\\b"), "($nf ?: 0)")
             }
+            if (!expr.endsWith(".toLong()")) {
+                expr = "($expr).toLong()"
+            }
+            classBuilder.addProperty(
+                PropertySpec.builder(fieldName, ClassName("kotlin", "Long"))
+                    .getter(FunSpec.getterBuilder().addStatement("return $expr").build())
+                    .build()
+            )
         }
 
         val file = CodegenUtils.buildFileSpec(pkg, className) {
