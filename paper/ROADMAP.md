@@ -3,6 +3,13 @@
 Objetivo: llevar el paper a nivel Q1 cerrando las carencias detectadas. Se intenta todo; lo que no
 cuaje se documenta como limitación.
 
+> **Nota (track de ingeniería):** la calidad del sistema tiene roadmap propio y
+> vivo en [`docs/ENGINEERING-ROADMAP.md`](../docs/ENGINEERING-ROADMAP.md),
+> bajo política **cero stubs/mocks/placeholders**. Los hallazgos de la auditoría
+> que afectan a afirmaciones de este paper están replicados como ítems en la
+> Fase 0 de abajo (reglas SEL, tabla por tipo de pantalla, cifra de APK,
+> contrato agent-ready).
+
 > **Nota (revista objetivo):** este roadmap es para el paper de **Magec**. La revista objetivo es de
 > ámbito **HCI** (candidatas: TACCESS / IJHCS / TOCHI), a decidir al final. **UAIS es para el paper de
 > LangDOM** (accesibilidad lingüística), NO para este.
@@ -27,6 +34,9 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 - [ ] Paquete de replicabilidad: DOI Zenodo (code + datos baseline + scripts) + enlazar en Data Availability
 - [~] Compliance revista objetivo (HCI): verificar guías de autor (límite palabras, abstract estructurado —ya hecho—, declaraciones)
 - [ ] Pulido de figuras (estética de publicación)
+- [ ] (ingeniería) Alinear docs/código que sostienen afirmaciones: **reglas SEL son stubs** (F1), relation≠dropdown en AGENTS.md, enum darkMode en guía -> docs/ENGINEERING-ROADMAP.md §5/§7
+- [ ] (ingeniería) Medir APK **release+R8** y actualizar cifra de rendimiento (~20 MB actual = debug con icons-extended) -> §2/§7
+- [ ] (ingeniería) Normalizar hex en colors.xml para que el claim de contraste cubra también recursos estáticos -> §2/§7
 
 ## Fase 1 — Reforzar evaluación automatizada (yo)
 

@@ -1,0 +1,246 @@
+# Roadmap de Ingeniería — Magec (calidad de sistema)
+
+> **Principio rector:** cero stubs, mocks, placeholders o chapuzas. Todo lo que
+> esté expuesto al usuario/documentado debe funcionar de verdad; lo que no,
+> se implementa o se elimina/rechaza explícitamente en validación.
+>
+> Origen: auditoría profunda 2026-08 (tres informes: CLI/pipeline, codegen/
+> runtime, Studio full-stack). Este fichero es el inventario vivo; cada ítem
+> referencia `ruta:línea` original cuando aplica.
+>
+> Leyenda: severidad 🔴 crítico · 🟠 importante · 🟡 mejora — esfuerzo **S/M/L**
+> — estado ✅ hecho (commit) · ⬜ pendiente
+
+---
+
+## 0. Inventario de "fakes" vivos (objetivo: tabla vacía)
+
+| # | Fake | Ubicación | Severidad | Plan | Estado |
+|---|------|-----------|-----------|------|--------|
+| F1 | `rules:` genera `// SEL: …` como comentario; la expresión **nunca se evalúa** | `codegen/magec-codegen-app/.../RulesGenerator.kt:44-54` | 🔴 | Transpilar con `SelHelper.transpileCondition`; si una expresión no es transpilable → error de validación (no silencio) | ⬜ W2 |
+| F2 | `isBlocking()` devuelve `true` siempre (concepto sin semántica) | `cli/.../CodegenPipeline.kt:88-90` | 🟠 | Implementar clasificación real warning/bloqueante o eliminar el concepto | ⬜ W1 |
+| F3 | Wizard: cuenta pasos pero **no renderiza campos ni guarda nada** | `codegen/magec-codegen-screen/.../ScreenGenerator.kt:1576-1621` | 🟠 | Reutilizar `generateFormField` paso a paso + persistencia real | ⬜ W3 |
+| F4 | Custom: pantalla-placeholder solo con título; no extensible por DSL | `ScreenGenerator.kt:1623-1650` | 🟠 | Hook de extensión real (`extensions/`) o eliminar tipo del schema/docs | ⬜ W3 |
+| F5 | Plugins `source: git|maven…` aceptados por schema pero **inertes** (no se descargan) | `SemanticValidator` acepta; `AppGenerator.kt:73-77` solo registra id | 🟠 | Rechazar en validación hasta que exista cliente de registro | ⬜ W2 |
+| F6 | `translate` sugiere flag inexistente `--mt` | `MagecCli.kt` (texto de salida) | 🟡 | Corregir texto o implementar MT | ⬜ W1 |
+| F7 | `dashboard` simulaba servidor inexistente (sleep infinito) | `MagecCli.kt` | 🟠 | ~~Falso éxito~~ → ahora falla con código 2 hasta implementarse | ✅ `7ba003f` |
+| F8 | `plugin publish/audit` fingían éxito ("✓ All plugins verified" sin verificar) | `MagecCli.kt` | 🟠 | Ahora son honestos (exit 2) hasta implementación real | ✅ `7ba003f` |
+
+---
+
+## 1. CLI y pipeline
+
+### Hecho (✅ `7ba003f`)
+- Exit codes reales en todos los comandos vía `fail()`/`CliktError`.
+- Runtime garantizado: `MAGEC_RUNTIME_DIR` → rutas monorepo (dev) → `~/.magec`
+  → **runtime embebido en el jar** (version-matched, independiente del cwd);
+  error explícito si no hay fuente. Verificado con build completo en dir profundo.
+- `logs`: PID resuelto explícitamente (ProcessBuilder no expande `$(...)`).
+- `test`/`preview`: inyectan entorno SDK como build/run y respetan exit de Gradle.
+- `adb install` fallido hace fallar `run`; `doctor` comprueba JDK 17+ y adb.
+
+### Pendiente
+- [ ] 🟠 **M** Runner de procesos único (`GradleRunner`): env obligatoria, salida
+      **en streaming** (hoy `readText()` bloquea: 45 s sin progreso), timeouts,
+      captura para ErrorMapper, propagación de exit. Elimina duplicación
+      build/run (~50 líneas) y habilita I2/I1 definitivamente.
+      `MagecCli.kt:442-467 ≈ 558-593`
+- [ ] 🟠 **M** Codegen incremental + configuration cache: fingerprint
+      SHA-256(app.yaml)+versión CLI+hash runtime en
+      `.android-generated/.magec-fingerprint`; skip total si coincide;
+      escritura skip-if-unchanged si no; retirar `--no-configuration-cache`
+      (`MagecCli.kt:445,571`). Impacto: rebuilds ~45 s → ~10-20 s.
+      Nota: `cleanOutputDir()` borra `.android-generated` entero cada vez
+      (`CodegenPipeline.kt:60,92-97`) matando la incrementalidad de Kotlin/KSP.
+- [ ] 🟠 **S** ErrorMapper ampliado: regex Linux-only `file:///`
+      (`ErrorMapper.kt:20`); no cubre errores Gradle/AAPT/manifest/"Execution
+      failed"; filtro de fallback demasiado estrecho; `yamlLines` sin control IO.
+- [ ] 🟡 **S** `doctor` completo: dispositivo/emulador (`adb devices`), red,
+      espacio en disco, cmdline-tools, licencias aceptadas, coherencia de
+      versiones CLI↔runtime↔schema, validación sintáctica de app.yaml (hoy solo
+      existencia). Parcial hecho con JDK17+/adb (`7ba003f`).
+- [ ] 🟠 **S** `SdkManager`: `acceptLicenses` ignora exit code (stream de "y\n"
+      a ciegas, `SdkManager.kt:87-95`); Zip Slip en `unzip` (sanear
+      `entry.name`, líneas 137-152); revisión cmdline-tools hardcodeada (línea 53).
+- [ ] 🟡 **S** Sanitización de appId inconsistente `init` vs `create`
+      (`Regex("[^a-z0-9]")` línea 53 vs `replace("-","")…` línea 252 →
+      `"My App"` genera id inválido con espacio).
+- [ ] 🟡 **S** Duplicaciones: `magecHome` (`BundleInstaller.kt:9-10` ≡
+      `SdkManager.kt:11-12`); literal `.android-generated` ×5
+      (`MagecCli.kt:443,569,613,629,678`) → usar `pipeline.outputDir`;
+      bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
+- [ ] 🟡 **M** Logging: `println`/`echo` dispersos; `slf4j-api` en classpath sin
+      binding ni uso; añadir `--verbose/--quiet`.
+- [ ] 🟡 **S** Watch mode robusto: `take()` sin try/catch, resultado de
+      `runCycle()` ignorado (`MagecCli.kt:489-518`).
+- [ ] 🟡 **S** Test de integración resuelve fixture por CWD relativo
+      (`CodegenPipelineIntegrationTest.kt:24-33`) — mismo antipatrón eliminado
+      en el pipeline; además es la ÚNICA suite del CLI.
+- [ ] 🟡 **S** `-Xskip-metadata-version-check` global
+      (`cli/magec-cli/build.gradle.kts:7-11`) enmascara incompatibilidades.
+- [ ] 🟡 **S** Prompts manuales `readlnOrNull` → `prompt()` nativo de Clikt.
+- [ ] 🟡 **S** Handler global de excepciones en `main()` (IOException cruda hoy).
+
+---
+
+## 2. Codegen, runtime y plantillas
+
+### Hecho (✅ `7ba003f`)
+- Escapado de literales Kotlin: `data.baseUrl`, `apiKeyName`, nombre de env
+  (con fix funcional del prefijo `secret:`), defaults de campo
+  (`EntityGenerator.kt:89`).
+- `rootProject.name` saneado para scripts Gradle; `android:label` con escape XML.
+- Guardas de colisión: `id` auto omitido si el usuario lo define; choque con
+  columnas de sync (`syncState/serverId/deletedAt/version`) → error claro.
+- Colores Compose en ARGB correcto (`0xFFrrggbb`); antes `0xRRGGBBFF` ponía el
+  alpha en canal equivocado (temas casi transparentes); normaliza `#RGB`.
+
+### Pendiente
+- [ ] 🔴 **M** **Sanitizador central de identificadores** (`SemanticValidator`):
+      lista de reservadas Kotlin, rechazo de unicode/dígito-inicial/vacío en
+      entity/field/screen/rule names; unicidad de claves de recurso;
+      **unificar `snake()` triplicado** (`ResourceGenerator.kt:269-275`,
+      `ScreenGenerator.kt:1661-1667`, `AppGenerator.kt:573-579`) que colapsa
+      nombres distintos → recursos duplicados (error AAPT tardío) o cadena vacía;
+      `widgetPropertyName` colisiona igualmente y con `isLoading`
+      (`ScreenGenerator.kt:90,1652-1655`). Con esto desaparece la clase entera
+      de fallos crípticos post-codegen.
+- [ ] 🔴 **M/L** **F1 — reglas SEL reales** (ver tabla de fakes): transpilar cada
+      regla con `SelHelper` a funciones Kotlin evaluables; cobertura con tests
+      golden. Alternativa mínima: rechazar `rules:` en validación hasta existir.
+- [ ] 🟠 **M** Icon subsetting: dependender de `material-icons-core` cuando el
+      conjunto usado ⊆ núcleo; validar nombres desconocidos en parse-time
+      (`CodegenUtils.iconClassName` capitaliza basura hoy, `:143-144`).
+      Ahorro estimado **~20-26 MB en debug** (dexes ×2 de icons-extended).
+- [ ] 🟠 **M** Dependencias condicionales del módulo runtime generado
+      (`GradleGenerator.kt:437-448`): no emitir Ktor/WorkManager/
+      security-crypto/coil/datastore cuando `backend != REST` u offline
+      (el módulo app sí condiciona, el runtime arrastra todo). `SyncWorker` jamás
+      se referencia desde apps generadas.
+- [ ] 🟠 **S** Proguard fino: relajar `-keep com.magec.runtime.** {*;}` y
+      `-keep io.ktor.** {*;}` (`GradleGenerator.kt:278,285`) a keeps mínimos
+      para que R8 recorte en release.
+- [ ] 🟠 **M** Web/Wizard/Custom completos (F3/F4) + Web endurecido: `heading()`
+      ausente, `javaScriptEnabled=true` sin safe-browsing/allowlist de dominios
+      (`ScreenGenerator.kt:1542-1574`).
+- [ ] 🟠 **S** `Detail` descarta acciones no-NAVIGATE/DELETE/SET/BACK en silencio
+      (`ScreenGenerator.kt:1222 else -> {}`) → error de validación.
+- [ ] 🟠 **S** Colores crudos en `colors.xml` (`ResourceGenerator.kt:216-226`)
+      → normalizar con la misma lógica `composeArgb` (hex inválido = fallo AAPT).
+- [ ] 🟡 **S** Eliminar solucionador de contraste muerto duplicado en codegen
+      (`AppGenerator.kt:437-491`, cero llamadas; el real vive en
+      `runtime/ui/MagecTheme.kt:33-54`) — o cablearlo a `colors.xml` si se quiere
+      contraste también ahí. Decidir: borrar (limpieza) vs integrar.
+- [ ] 🟡 **S** SQL/rutas API con tableName/nombres con espacios o símbolos
+      producen SQL inválido aunque `%S` evite inyección
+      (`EntityGenerator.kt:234-256,402-413`) — cubierto por sanitizador central.
+- [ ] 🟡 **M** Migrar cuerpos string-crudos dentro de KotlinPoet a `CodeBlock`
+      donde se toque (mantenibilidad; `ScreenGenerator` 1668 líneas es el foco).
+- [ ] 🟡 **S** Medir APK release con R8 (nunca verificado; el paper afirma ~20 MB
+      con debug). Vinculado a paper.
+- [ ] 🟡 **S** `indexOf(widget)` en bucles de widgets O(w²) — trivial.
+- [ ] 🟠 **L** Runtime como AAR/artefacto Maven: elimina copia de fuentes,
+      `include(":magec-runtime")` (`GradleGenerator.kt:162`), maquinaria
+      findWrapper/findRuntime, y compila el runtime una sola vez.
+
+---
+
+## 3. Seguridad (restante tras `7ba003f`/`a3fec14`)
+
+- [ ] 🟠 **S** `format: uri` del schema **no se verifica** por defecto
+      (jsonschema requiere `FormatChecker`; hoy la protección efectiva de
+      `baseUrl` es el `require(http…)` en codegen). Añadir checker en server o
+      validación explícita URI — defensa en profundidad.
+- [ ] 🟡 **S** `os.environ.copy()` pasa TODO el entorno del server al CLI
+      (`build_jobs.py`) — filtrar a whitelist mínima (PATH/HOME/JAVA/ANDROID).
+- [ ] 🟡 **S** XSS latente en `ms-guide` vía `unsafeHTML(marked(md))`: contenido
+      estático propio (`?raw`), riesgo solo si el repo se compromete —
+      documentar o sanear con DOMPurify si se vuelve dinámico.
+- [ ] 🟡 **S** Preview: `style="background:${theme.primary}"` sin validar +
+      inputs hex aceptan basura hasta ajv (`ms-editor-theme.ts:61-69`,
+      `ms-preview.ts:240`) → validar hex en el input.
+
+---
+
+## 4. Studio frontend
+
+- [ ] 🔴 **M** **Capa de modelo para renames**: mover `rename*` fuera de los
+      componentes a funciones puras testables que reescriban TODAS las
+      referencias (matriz completa en informe de auditoría §b):
+      SEL opacas (`rules`, `computed`, `visibleIf/enabledIf`, `summary`,
+      expresiones de widgets, `settings.x`), `onSave/onDelete` + anidadas
+      `onSuccess/onError` (**bug confirmado**: `renameScreen` sólo recorre
+      `actions`, `ms-editor-screen.ts:126-128`), `search[]`, `sort`,
+      `items.title/subtitle/trailing/image`, `fields[]` form/detail,
+      `filter[].field`, `detail.label`, claves de secciones de Settings.
+      Base requerida: parser mínimo de identificadores en expresiones SEL.
+- [ ] 🟠 **S** Round-trip YAML corrompe fechas (verificado):
+      `yaml.load(t)` convierte `2026-01-15` → Date → re-dump ISO medianoche UTC.
+      Fix: `yaml.load(text, { schema: JSON_SCHEMA })`. Documentar política de
+      normalización (folded `>` → literal `|`, re-citado de `'1.0'`).
+- [ ] 🟠 **S** `npm audit fix`: js-yaml 4.3.0 (CVE consumo cuadrático, high),
+      fast-uri (high), nanoid (high); evaluar Vite 6 por esbuild (breaking).
+- [ ] 🟠 **S** Accesibilidad modal guía: focus-trap + `inert` al FONDO mientras
+      está abierta (hoy el Tab escapa); IDs de TOC únicos (`slug()` puede
+      duplicar); patrón ARIA tabs completo (`tabpanel` + flechas);
+      atributo basura `}` en `ms-app.ts:163`.
+- [ ] 🟠 **S/M** Rendimiento edición: debounce (150-300 ms) de `validateSpec` +
+      `toYaml` (hoy clone+validate+dump **por tecla**), memoización por versión
+      de spec; mapear `instancePath` de ajv → error inline en la tarjeta/campo
+      con click-para-saltar (hoy lista plana).
+- [ ] 🟠 **S/M** Persistencia (autosave localStorage + aviso `beforeunload`
+      si dirty), undo/redo (snapshots baratos: ya hay `structuredClone`),
+      multi-proyecto.
+- [ ] 🟡 **M** Refactor `ms-editor-screen.ts` (719 líneas): extraer
+      `ms-action-card` (reutilizable en actions/onSave/onDelete — elimina
+      duplicación actual), `ms-widget-list`, `ms-section-list`.
+- [ ] 🟡 **S** Backend volátil: al reiniciar, polls devuelven 404 y el front
+      **sondea eternamente en silencio** (`ms-right-panel.ts:207-224`) →
+      tratar 404 como fin con mensaje; (cola persistente sqlite: opcional).
+- [ ] 🟡 **S** Relajar constraint BUILD_ROOT: el runtime embebido del CLI
+      (`7ba003f`) elimina la dependencia de profundidad — actualizar comentario/
+      código/README y añadir precheck temprano de `dist/magec` + `runtime/`.
+- [ ] 🟡 **S** Props muertas: `appName` pasado-nunca-usado (`ms-inspector.ts:37`),
+      kinds `entities/screens` nunca emitidos, estilo `removeKey` inconsistente.
+- [ ] 🟡 **S** Deduplicar schema (dsl ↔ src/schema ↔ public/schema): generar
+      `public/` desde la fuente canónica en build.
+- [ ] 🟠 **M** **Tests**: cero en frontend — vitest (modelo renames/yaml/store)
+      + smoke E2E reutilizando el harness CDP ya existente; pytest para server
+      (auth/422/413/pruning ya verificados manualmente).
+
+---
+
+## 5. Consistencia docs ↔ código
+
+- [ ] 🟡 **S** `docs/guide.md:48`: `darkMode: system|light|dark` — el schema dice
+      `system|always|never`. Alinear.
+- [ ] 🟠 **S** `AGENTS.md`: afirma que relation se renderiza como **dropdown**;
+      en dispositivo se observó `MagecOutlinedTextField` plano. Arreglar código
+      (dropdown) o corregir doc. Afecta credibilidad del contrato agent-ready.
+- [ ] 🟡 **S** README raíz: tabla de comandos lista `dashboard`/`plugin publish`
+      que ahora fallan honestamente → marcar "(planned)" o retirarlos.
+- [ ] 🟡 **S** `ARCHITECTURE_FINAL2.md:954` describe dashboard loopback+token
+      (stale respecto a F7).
+
+---
+
+## 6. Olas de ejecución propuestas
+
+| Wave | Contenido | Criterio de aceptación |
+|------|-----------|------------------------|
+| **W1 — Higiene (quick wins S)** | F2/F6, YAML fechas, npm audit, focus trap/tabs/`}`, props muertas, darkMode doc, README comandos, borrar contraste muerto, relajar BUILD_ROOT + prechecks, dedup schema, pins requirements, whitelisting env subprocess | Build+tests verdes; guía accesible con teclado puro; sin CVEs high |
+| **W2 — Correctitud crítica** | Sanitizador identificadores + unificación snake + unicidad recursos; **reglas SEL reales** (o rechazo explícito); capa de renames frontend + tests; rechazar plugins inertes; Detail acciones desconocidas → validación | Specs inválidos fallan EN VALIDACIÓN con mensaje accionable; renames no dejan referencias rotas (tests); reglas se evalúan (test golden) |
+| **W3 — Promesas de producto** | Wizard real, Web endurecido, Custom hook o baja de schema, icon-subsetting + deps condicionales + proguard fino, codegen incremental + config cache, GradleRunner streaming, ErrorMapper ampliado, doctor completo, persistencia/undo Studio, split componentes | APK debug ≤ ~5 MB con icons-core; rebuild <20 s; wizard crea registros reales; cero referencias a features fantasma |
+| **W4 — Infra opcional** | Runtime AAR (L), cola persistente builds, multi-proyecto Studio, CI completo (cli tests + studio vitest/pytest + build demo app) | Pipeline CI verde en PR |
+
+---
+
+## 7. Vínculo con las afirmaciones del paper
+
+| Afirmación en riesgo | Origen | Acción |
+|----------------------|--------|--------|
+| "rules: {nombre: SEL}" documentado en AGENTS.md/guía | F1 | W2 obligatorio antes de difundir el contrato |
+| Tabla de garantías por tipo de pantalla (Web/Wizard/Custom reducidas) | §2 | Ya declarado honestamente en el paper; si W3 completa tipos, actualizar tabla |
+| "~20 MB APK" (medido en debug con icons-extended) | §2 | Medir release+R8 tras W3; ajustar cifra/claim |
+| Contraste AAA "por construcción" en colores.xml | §2 (colors crudo) | Normalizar hex en ResourceGenerator (W2) |
+| "relation se renderiza como dropdown" (AGENTS.md) | §5 | Alinear código o doc antes de promover el contrato agent-ready |
