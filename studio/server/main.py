@@ -56,7 +56,22 @@ if _SCHEMA is not None:
     try:
         from jsonschema import Draft202012Validator
 
-        _VALIDATOR = Draft202012Validator(_SCHEMA)
+        _VALIDATOR = Draft202012Validator(
+            _SCHEMA, format_checker=Draft202012Validator.FORMAT_CHECKER
+        )
+        if "uri" not in Draft202012Validator.FORMAT_CHECKER.checkers:
+            # jsonschema silently skips formats whose checker lib is missing.
+            # uri needs rfc3987; without it, invalid baseUrl/url defaults pass.
+            if STUDIO_TOKEN:
+                raise RuntimeError(
+                    "STUDIO_TOKEN is set but rfc3987 is unavailable; "
+                    "URI format checks would be silently skipped. "
+                    "Install requirements.txt before exposing this server."
+                )
+            print(
+                "[studio] WARNING: rfc3987 not installed — URI format "
+                "validation is disabled (install requirements.txt)"
+            )
     except ImportError:
         _VALIDATOR = None
 

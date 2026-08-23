@@ -249,7 +249,29 @@
         },
         "relationTo": { "type": "string", "description": "Target entity for relation fields" },
         "computed": { "type": "string", "description": "SEL expression for computed field" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "date" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "anyOf": [{ "const": "now" }, { "type": "string", "format": "date" }] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "datetime" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "anyOf": [{ "const": "now" }, { "type": "string", "format": "date-time" }] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "time" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string", "format": "time" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "email" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string", "format": "email" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "url" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string", "format": "uri" } } }
+        }
+      ]
     },
 
     "screen": {
@@ -448,7 +470,25 @@
         },
         "min": {},
         "max": {}
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "date" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "anyOf": [{ "const": "now" }, { "type": "string", "format": "date" }] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "time" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string", "format": "time" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "email" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string", "format": "email" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "url" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string", "format": "uri" } } }
+        }
+      ]
     },
 
     "permissionLevel": {
