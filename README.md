@@ -56,6 +56,15 @@ my-app/
 | `magec plugin create` | Scaffold plugin |
 | `magec plugin publish` | Publish plugin |
 
+## Magec Studio
+
+Prefer a visual editor over YAML? **Magec Studio** (`studio/`) is an accessible,
+no-code web UI that produces the same `app.yaml` and can build the APK in the
+browser — a deliberately simpler App Inventor with no programming logic.
+
+- **User guide:** [docs/studio.md](docs/studio.md)
+- **Setup & architecture:** [studio/README.md](studio/README.md)
+
 ## License
 
 Apache-2.0. Generated code has no license restrictions — it belongs to you.

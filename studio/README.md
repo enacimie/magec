@@ -10,6 +10,10 @@ logic to wire up, because Magec apps are fully declarative. The only
 free-text expressions are SEL (`computed`, `rules`, `visibleIf`), edited as
 plain text with hints.
 
+> **Building an app with the interface?** Read the end-user guide first:
+> [docs/studio.md](../docs/studio.md). This README covers setup, architecture
+> and the build API (for developers/operators).
+
 ## Architecture
 
 ```

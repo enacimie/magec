@@ -8,6 +8,7 @@ import { emptySpec } from "../model/defaults";
 import "./ms-outline";
 import "./ms-inspector";
 import "./ms-right-panel";
+import "./ms-guide";
 
 @customElement("ms-app")
 export class MsApp extends LitElement {
@@ -97,6 +98,7 @@ export class MsApp extends LitElement {
 
   @state() private status = "";
   @state() private panelOpen = true;
+  @state() private guideOpen = false;
   @query("#file-input") private fileInput!: HTMLInputElement;
 
   private announce(message: string): void {
@@ -171,6 +173,13 @@ export class MsApp extends LitElement {
         <button class="primary" @click=${this.handleDownload}>Download</button>
         <button
           class="ghost"
+          aria-haspopup="dialog"
+          @click=${() => (this.guideOpen = true)}
+        >
+          ? Guide
+        </button>
+        <button
+          class="ghost"
           aria-pressed=${this.panelOpen}
           @click=${() => (this.panelOpen = !this.panelOpen)}
         >
@@ -202,6 +211,11 @@ export class MsApp extends LitElement {
       <div class="visually-hidden" role="status" aria-live="polite">
         ${this.status}
       </div>
+
+      <ms-guide
+        .open=${this.guideOpen}
+        @guide-close=${() => (this.guideOpen = false)}
+      ></ms-guide>
     `;
   }
 }
