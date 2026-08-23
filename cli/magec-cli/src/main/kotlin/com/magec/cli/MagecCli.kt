@@ -1,6 +1,7 @@
 package com.magec.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.CliktError
 import com.github.ajalt.clikt.core.main
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.arguments.argument
@@ -10,6 +11,18 @@ import com.github.ajalt.clikt.parameters.options.option
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+
+/**
+ * Fails the current command with a non-zero exit code.
+ * Clikt turns CliktError into System.exit(statusCode).
+ */
+private fun fail(message: String, code: Int = 1): Nothing = throw CliktError(message, statusCode = code)
+
+/** Resolves adb from ~/.magec first, falling back to PATH. */
+private fun adbPath(): String {
+    val localAdb = File(System.getProperty("user.home"), ".magec/android-sdk/platform-tools/adb")
+    return if (localAdb.exists()) localAdb.absolutePath else "adb"
+}
 
 class MagecCli : CliktCommand(name = "magec") {
     override fun run() = Unit
@@ -241,10 +254,7 @@ class CreateCommand : CliktCommand(name = "create") {
     val name by argument(help = "Project name")
     override fun run() {
         val dir = File(name)
-        if (dir.exists()) {
-            echo("Error: directory '$name' already exists.", err = true)
-            return
-        }
+        if (dir.exists()) fail("Directory '$name' already exists.")
         dir.mkdirs()
         File(dir, "assets").mkdirs()
         File(dir, "extensions/src/main/kotlin").mkdirs()
@@ -349,9 +359,14 @@ class DoctorCommand : CliktCommand(name = "doctor") {
         echo("===============")
         echo("")
 
-        val javaHome = System.getProperty("java.home")
-        val javaVersion = System.getProperty("java.version")
-        check(javaHome != null, "JDK", "$javaVersion — $javaHome")
+        // AGP 8.9 requires JDK 17+; a bare java.home check is always true.
+        val javaVersion = System.getProperty("java.version") ?: "unknown"
+        val javaMajor = javaVersion.substringBefore('.').toIntOrNull() ?: 0
+        check(
+            javaMajor >= 17,
+            "JDK 17+",
+            if (javaMajor >= 17) "$javaVersion" else "$javaVersion — AGP 8.9 requires 17+",
+        )
 
         val sdkInstalled = com.magec.cli.sdk.SdkManager.isInstalled
         val sdkPath = com.magec.cli.sdk.SdkManager.sdkRoot.absolutePath
@@ -363,6 +378,12 @@ class DoctorCommand : CliktCommand(name = "doctor") {
             val platforms = File(sdkDir, "platforms").listFiles()?.filter { it.name.startsWith("android-") }
             check(!platforms.isNullOrEmpty(), "platforms", platforms?.lastOrNull()?.name ?: "none")
         }
+
+        val adbFile = File(adbPath())
+        val adbOk = adbFile.exists() || runCatching {
+            ProcessBuilder(adbPath(), "version").start().waitFor() == 0
+        }.getOrDefault(false)
+        check(adbOk, "adb", if (adbOk) adbPath() else "not found in PATH or ~/.magec/android-sdk")
 
         val appYaml = File("app.yaml")
         check(appYaml.exists(), "app.yaml", if (appYaml.exists()) "found" else "not found → magec init")
@@ -407,13 +428,10 @@ class RunCommand : CliktCommand(name = "run") {
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         when (sdkResult) {
             is com.magec.cli.sdk.SdkResult.Success -> echo("  ✓ SDK at ${sdkResult.sdkPath}")
-            is com.magec.cli.sdk.SdkResult.Error -> {
-                echo("  ! ${sdkResult.message}", err = true)
-                return
-            }
+            is com.magec.cli.sdk.SdkResult.Error -> fail(sdkResult.message)
         }
 
-        if (!runCycle()) return
+        if (!runCycle()) fail("magec run failed.")
 
         if (watch) {
             echo("")
@@ -468,18 +486,22 @@ class RunCommand : CliktCommand(name = "run") {
 
         echo("[4/5] Installing APK...")
         val apkPath = ".android-generated/app/build/outputs/apk/debug/app-debug.apk"
-        val adbPath = findAdb()
-        val installProcess = ProcessBuilder(adbPath, "install", "-r", apkPath)
+        val installExit = ProcessBuilder(adbPath(), "install", "-r", apkPath)
             .inheritIO()
             .start()
-        installProcess.waitFor()
+            .waitFor()
+        if (installExit != 0) {
+            fail("'adb install' failed with exit code $installExit — is a device connected?", code = 3)
+        }
 
         echo("[5/5] Launching app...")
-        val launchProcess = ProcessBuilder(
-            adbPath, "shell", "am", "start",
+        val launchExit = ProcessBuilder(
+            adbPath(), "shell", "am", "start",
             "-n", "${spec.app.id}/.generated.MainActivity"
-        ).inheritIO().start()
-        launchProcess.waitFor()
+        ).inheritIO().start().waitFor()
+        if (launchExit != 0) {
+            echo("  ! Could not launch activity (exit $launchExit). The app is installed.", err = true)
+        }
 
         echo("")
         echo("App running. Use 'magec logs' to stream logcat.")
@@ -516,11 +538,6 @@ class RunCommand : CliktCommand(name = "run") {
             key.reset()
         }
     }
-
-    private fun findAdb(): String {
-        val localAdb = File(System.getProperty("user.home"), ".magec/android-sdk/platform-tools/adb")
-        return if (localAdb.exists()) localAdb.absolutePath else "adb"
-    }
 }
 
 class BuildCommand : CliktCommand(name = "build") {
@@ -534,10 +551,7 @@ class BuildCommand : CliktCommand(name = "build") {
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         when (sdkResult) {
             is com.magec.cli.sdk.SdkResult.Success -> echo("  ✓ SDK ready")
-            is com.magec.cli.sdk.SdkResult.Error -> {
-                echo("  ! ${sdkResult.message}", err = true)
-                return
-            }
+            is com.magec.cli.sdk.SdkResult.Error -> fail(sdkResult.message)
         }
 
         val pipeline = CodegenPipeline(File("."), env)
@@ -549,7 +563,7 @@ class BuildCommand : CliktCommand(name = "build") {
                 echo("  ${error.path}: ${error.message}", err = true)
                 error.suggestion?.let { echo("  Suggestion: $it", err = true) }
             }
-            return
+            fail("app.yaml validation failed.")
         }
 
         val spec = result.spec!!
@@ -560,10 +574,7 @@ class BuildCommand : CliktCommand(name = "build") {
             "debug" -> "assembleDebug"
             "release" -> "assembleRelease"
             "aab" -> "bundleRelease"
-            else -> {
-                echo("Unknown target: $target. Use: debug, release, aab", err = true)
-                return
-            }
+            else -> fail("Unknown target: $target. Use: debug, release, aab", code = 2)
         }
 
         val genDir = File(".android-generated")
@@ -589,7 +600,7 @@ class BuildCommand : CliktCommand(name = "build") {
             } else {
                 echo(output.lines().filter { it.contains("e: ") || it.contains("error:") }.take(10).joinToString("\n"), err = true)
             }
-            return
+            fail("Build failed with exit code $exitCode.")
         }
 
         echo("[3/3] Done.")
@@ -611,15 +622,19 @@ class TestCommand : CliktCommand(name = "test") {
         if (withInstrumented) tasks.add("connectedDebugAndroidTest")
 
         val gradlew = File(".android-generated/gradlew")
-        if (gradlew.exists()) {
-            val process = ProcessBuilder(listOf("./gradlew") + tasks)
-                .directory(File(".android-generated"))
-                .inheritIO()
-                .start()
-            process.waitFor()
-        } else {
-            echo("  ⚠ .android-generated/ not found. Run 'magec build debug' first.")
+        if (!gradlew.exists()) {
+            fail("No .android-generated/gradlew — run 'magec build debug' first.")
         }
+
+        val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
+        if (sdkResult is com.magec.cli.sdk.SdkResult.Error) fail(sdkResult.message)
+
+        val pb = ProcessBuilder(listOf("./gradlew") + tasks)
+            .directory(File(".android-generated"))
+            .inheritIO()
+        pb.environment().putAll(com.magec.cli.sdk.SdkManager.gradleEnvironment())
+        val exitCode = pb.start().waitFor()
+        if (exitCode != 0) fail("Tests failed (exit code $exitCode).")
     }
 }
 
@@ -627,49 +642,53 @@ class PreviewCommand : CliktCommand(name = "preview") {
     override fun run() {
         echo("Generating Paparazzi screenshots...")
         val gradlew = File(".android-generated/gradlew")
-        if (gradlew.exists()) {
-            val process = ProcessBuilder("./gradlew", "recordPaparazziDebug")
-                .directory(File(".android-generated"))
-                .inheritIO()
-                .start()
-            process.waitFor()
-        } else {
-            echo("  ⚠ .android-generated/ not found. Run 'magec build debug' first.")
+        if (!gradlew.exists()) {
+            fail("No .android-generated/gradlew — run 'magec build debug' first.")
         }
+
+        val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
+        if (sdkResult is com.magec.cli.sdk.SdkResult.Error) fail(sdkResult.message)
+
+        val pb = ProcessBuilder("./gradlew", "recordPaparazziDebug")
+            .directory(File(".android-generated"))
+            .inheritIO()
+        pb.environment().putAll(com.magec.cli.sdk.SdkManager.gradleEnvironment())
+        val exitCode = pb.start().waitFor()
+        if (exitCode != 0) fail("Screenshot recording failed (exit code $exitCode).")
     }
 }
 
 class LogsCommand : CliktCommand(name = "logs") {
     override fun run() {
         val appYaml = File("app.yaml")
-        if (!appYaml.exists()) {
-            echo("app.yaml not found.", err = true)
-            return
-        }
+        if (!appYaml.exists()) fail("app.yaml not found.")
+
         val appId = com.magec.dsl.parser.AppSpecParser()
             .parseAndValidate(appYaml.readText())
             .getOrNull()?.first?.app?.id
-        if (appId == null) {
-            echo("Could not parse app id from app.yaml.", err = true)
-            return
+            ?: fail("Could not parse app id from app.yaml.")
+
+        // Resolve the PID explicitly: ProcessBuilder does not run a shell, so
+        // $(...) substitution would be passed through literally.
+        val pid = ProcessBuilder(adbPath(), "shell", "pidof", appId)
+            .redirectErrorStream(true)
+            .start()
+            .inputStream.bufferedReader().readText().trim()
+
+        if (pid.isEmpty()) {
+            fail("App '$appId' is not running on any connected device.", code = 3)
         }
-        val process = ProcessBuilder("adb", "logcat", "--pid=\$(adb shell pidof $appId)")
+
+        ProcessBuilder(adbPath(), "logcat", "--pid=$pid")
             .inheritIO()
             .start()
-        process.waitFor()
+            .waitFor()
     }
 }
 
 class DashboardCommand : CliktCommand(name = "dashboard") {
     override fun run() {
-        if (System.getenv("MAGEC_CI") == "true") {
-            echo("Dashboard disabled in CI mode.", err = true)
-            return
-        }
-        echo("Starting dashboard on http://127.0.0.1:8080")
-        echo("Token: ${java.util.UUID.randomUUID()}")
-        echo("Press Ctrl+C to stop.")
-        Thread.sleep(Long.MAX_VALUE)
+        fail("dashboard is not implemented yet in this build.", code = 2)
     }
 }
 
@@ -731,9 +750,7 @@ class PluginCreateCommand : CliktCommand(name = "create") {
 
 class PluginPublishCommand : CliktCommand(name = "publish") {
     override fun run() {
-        echo("Publishing plugin to registry.magec.dev...")
-        echo("  ⚠ Plugin publishing requires authentication.")
-        echo("  Set MAGEC_REGISTRY_TOKEN environment variable.")
+        fail("plugin publish is not implemented yet — no registry client in this build.", code = 2)
     }
 }
 
@@ -744,8 +761,10 @@ class PluginAuditCommand : CliktCommand(name = "audit") {
             echo("No plugins.lock.yaml found. No plugins to audit.")
             return
         }
-        echo("Auditing plugins...")
-        echo("  ✓ All plugins verified.")
+        fail(
+            "plugin audit is not implemented yet — plugins.lock.yaml was NOT verified.",
+            code = 2,
+        )
     }
 }
 

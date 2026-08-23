@@ -329,20 +329,26 @@ class AppGenerator : BaseGenerator() {
         if (hasBackend) {
             val dataConfig = spec.data
             val baseUrl = dataConfig?.baseUrl ?: "https://api.example.com"
+            require(baseUrl.startsWith("http://") || baseUrl.startsWith("https://")) {
+                "data.baseUrl must start with http:// or https:// — got '$baseUrl'"
+            }
             fileBuilder.addProperty(
                 PropertySpec.builder("networkModule", ClassName("org.koin.core.module", "Module"))
                     .initializer(buildString {
                         append("module {\n")
                         append("    single {\n")
                         append("        com.magec.runtime.data.HttpClientFactory.create(\n")
-                        append("            baseUrl = \"$baseUrl\",\n")
+                        append("            baseUrl = ${kotlinLiteral(baseUrl)},\n")
                         if (dataConfig?.auth == com.magec.dsl.model.AuthType.BEARER) {
                             append("            authManager = getOrNull(),\n")
                         }
                         if (dataConfig?.auth == com.magec.dsl.model.AuthType.API_KEY && dataConfig.apiKeyName != null) {
-                            append("            apiKeyName = \"${dataConfig.apiKeyName}\",\n")
-                            append("            apiKeyValue = System.getenv(\"${dataConfig.apiKey ?: dataConfig.apiKeyName}\") ?: \"\",\n")
-                            append("            apiKeyIn = \"${dataConfig.apiKeyIn.name.lowercase()}\",\n")
+                            // "secret:NAME" is a reference to env var NAME; env names cannot contain ':'.
+                            val apiKeyEnvName = dataConfig.apiKey?.removePrefix("secret:")?.takeIf { it.isNotBlank() }
+                                ?: dataConfig.apiKeyName ?: ""
+                            append("            apiKeyName = ${kotlinLiteral(dataConfig.apiKeyName ?: "")},\n")
+                            append("            apiKeyValue = System.getenv(${kotlinLiteral(apiKeyEnvName)}) ?: \"\",\n")
+                            append("            apiKeyIn = ${kotlinLiteral(dataConfig.apiKeyIn.name.lowercase())},\n")
                         }
                         append("            debug = BuildConfig.DEBUG,\n")
                         append("        )\n")
@@ -420,9 +426,9 @@ class AppGenerator : BaseGenerator() {
             )
             .addParameter("content", composableLambda)
             .addStatement("MagecTheme(")
-            .addStatement("    primary = Color(0x${primary.removePrefix("#")}FF),")
-            .addStatement("    secondary = Color(0x${secondary.removePrefix("#")}FF),")
-            .addStatement("    surface = Color(0x${surface.removePrefix("#")}FF),")
+            .addStatement("    primary = Color(%L),", composeArgb(primary))
+            .addStatement("    secondary = Color(%L),", composeArgb(secondary))
+            .addStatement("    surface = Color(%L),", composeArgb(surface))
             .addStatement("    darkTheme = darkTheme,")
             .addStatement("    content = content,")
             .addStatement(")")
@@ -576,5 +582,33 @@ class AppGenerator : BaseGenerator() {
             .replace(Regex("[\\s\\-]+"), "_")
             .replace(Regex("[^a-zA-Z0-9_]"), "")
             .lowercase()
+    }
+
+    /**
+     * Escapes an arbitrary spec string as a safe Kotlin double-quoted literal,
+     * preventing quote/dollar/newline injection into generated code.
+     */
+    private fun kotlinLiteral(value: Any?): String = "\"" + value.toString()
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("$", "\\$")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t") + "\""
+
+    /**
+     * Normalizes #RGB / #RRGGBB into a Compose ARGB literal (alpha first).
+     * The previous emission appended FF *after* RGB, which placed alpha in the
+     * wrong channel and produced near-transparent colors.
+     */
+    private fun composeArgb(hex: String?): String {
+        val raw = hex?.removePrefix("#").orEmpty()
+        val rgb = when (raw.length) {
+            3 -> raw.map { "$it$it" }.joinToString("")
+            6 -> raw
+            else -> "1B5E20"
+        }
+        val valid = rgb.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+        return "0xFF${if (valid) rgb.uppercase() else "1B5E20"}"
     }
 }

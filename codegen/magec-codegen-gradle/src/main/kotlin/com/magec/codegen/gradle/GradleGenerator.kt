@@ -40,7 +40,14 @@ class GradleGenerator : BaseGenerator() {
             appendLine("    }")
             appendLine("}")
             appendLine()
-            appendLine("rootProject.name = \"${spec.app.name.lowercase().replace(" ", "-")}\"")
+            // Sanitized: app.name is free-form user input and must never reach
+            // the Gradle script as a raw interpolated literal.
+            val safeProjectName = spec.app.name.lowercase()
+                .map { if (it.isLetterOrDigit()) it else '-' }
+                .joinToString("")
+                .trim('-')
+                .ifEmpty { "magec-app" }
+            appendLine("rootProject.name = \"$safeProjectName\"")
             appendLine("include(\":app\")")
             appendLine("include(\":magec-runtime\")")
         }

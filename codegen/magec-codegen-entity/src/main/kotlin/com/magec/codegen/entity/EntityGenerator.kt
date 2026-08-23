@@ -54,15 +54,19 @@ class EntityGenerator : BaseGenerator() {
 
         val ctorBuilder = FunSpec.constructorBuilder()
 
-        val idParam = ParameterSpec.builder("id", String::class)
-            .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "PrimaryKey")).build())
-            .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
-                .addMember("name = %S", "id")
-                .build())
-            .defaultValue("java.util.UUID.randomUUID().toString()")
-            .build()
-        ctorBuilder.addParameter(idParam)
-        classBuilder.addProperty(PropertySpec.builder("id", String::class).initializer("id").build())
+        // Auto primary key. Skip when the user declared their own "id" field,
+        // otherwise the data class would get a duplicate constructor parameter.
+        if (!entity.fields.containsKey("id")) {
+            val idParam = ParameterSpec.builder("id", String::class)
+                .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "PrimaryKey")).build())
+                .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
+                    .addMember("name = %S", "id")
+                    .build())
+                .defaultValue("java.util.UUID.randomUUID().toString()")
+                .build()
+            ctorBuilder.addParameter(idParam)
+            classBuilder.addProperty(PropertySpec.builder("id", String::class).initializer("id").build())
+        }
 
         for ((fieldName, field) in entity.fields) {
             if (field.computed != null) continue
@@ -86,7 +90,7 @@ class EntityGenerator : BaseGenerator() {
                     FieldType.BOOLEAN -> if (default == "true") "true" else "false"
                     FieldType.CURRENCY -> "${default.toLongOrNull() ?: 0L}L"
                     FieldType.INT -> (default.toIntOrNull() ?: 0).toString()
-                    else -> "\"$default\""
+                    else -> kotlinLiteral(default)
                 }
                 paramBuilder.defaultValue(init)
             } else if (isNullable(field)) {
@@ -597,4 +601,16 @@ class EntityGenerator : BaseGenerator() {
             FieldType.LOCATION -> ClassName("com.magec.runtime.model", "Location")
         }
     }
+
+    /**
+     * Escapes an arbitrary spec value as a safe Kotlin double-quoted literal,
+     * so user-provided defaults cannot break or inject into generated code.
+     */
+    private fun kotlinLiteral(value: Any?): String = "\"" + value.toString()
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("$", "\\$")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t") + "\""
 }

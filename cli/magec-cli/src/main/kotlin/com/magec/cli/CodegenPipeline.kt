@@ -150,7 +150,7 @@ class CodegenPipeline(
             appendLine("        android:name=\"${pkg}.generated.MagecApp\"")
             appendLine("        android:allowBackup=\"true\"")
             appendLine("        android:icon=\"@mipmap/ic_launcher\"")
-            appendLine("        android:label=\"${spec.app.name}\"")
+            appendLine("        android:label=\"${xmlEscape(spec.app.name)}\"")
             appendLine("        android:supportsRtl=\"true\"")
             appendLine("        android:theme=\"@style/Theme.Magec\">")
             appendLine()
@@ -225,10 +225,18 @@ class CodegenPipeline(
     }
 
     private fun copyRuntimeSources() {
-        val runtimeSrc = findRuntimeSource() ?: return
         val targetDir = outputDir.resolve("magec-runtime/src/main/kotlin")
-        Files.createDirectories(targetDir)
-        runtimeSrc.copyRecursively(targetDir.toFile(), overwrite = true)
+        val externalSource = findExternalRuntimeSource()
+        if (externalSource != null) {
+            Files.createDirectories(targetDir)
+            externalSource.copyRecursively(targetDir.toFile(), overwrite = true)
+        } else if (!com.magec.cli.sdk.BundleInstaller.extractBundledRuntime(targetDir.toFile())) {
+            throw IllegalStateException(
+                "Magec runtime sources not found. " +
+                    "Set MAGEC_RUNTIME_DIR to a runtime/magec-runtime-android checkout, " +
+                    "or reinstall the CLI so its bundled runtime is available."
+            )
+        }
 
         val manifestTarget = outputDir.resolve("magec-runtime/src/main")
         Files.createDirectories(manifestTarget)
@@ -238,15 +246,33 @@ class CodegenPipeline(
         Files.writeString(manifestTarget.resolve("AndroidManifest.xml"), manifestContent)
     }
 
-    private fun findRuntimeSource(): File? {
-        val candidates = listOf(
+    /**
+     * Explicit external runtime sources only: env override, monorepo-relative
+     * checkouts (dev mode), or a previously installed ~/.magec bundle.
+     * When none apply, copyRuntimeSources() falls back to the runtime bundled
+     * inside this CLI jar — version-matched and independent of cwd depth.
+     */
+    private fun findExternalRuntimeSource(): File? {
+        val envDir = System.getenv("MAGEC_RUNTIME_DIR")?.let { env ->
+            listOf(File(env), File(env, "src/main/kotlin")).firstOrNull { it.isDirectory }
+        }
+        val candidates = listOfNotNull(
+            envDir,
             File(projectDir, "../runtime/magec-runtime-android/src/main/kotlin"),
             File(projectDir, "../../runtime/magec-runtime-android/src/main/kotlin"),
             File(projectDir, "../../../runtime/magec-runtime-android/src/main/kotlin"),
-            com.magec.cli.sdk.BundleInstaller.runtimeDir,
+            com.magec.cli.sdk.BundleInstaller.runtimeDir.takeIf { it.isDirectory },
         )
-        return candidates.firstOrNull { it.exists() }
+        return candidates.firstOrNull { it.isDirectory }
     }
+
+    /** Escapes a spec string for safe inclusion in XML attributes. */
+    private fun xmlEscape(value: String): String = value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&apos;")
 
     private fun copyGradleWrapper() {
         val wrapperJar = findWrapperJar() ?: return

@@ -18,6 +18,23 @@ object BundleInstaller {
     val isInstalled: Boolean
         get() = runtimeDir.exists() && wrapperJar.exists()
 
+    /** True when the running artifact embeds runtime sources under bundle/runtime. */
+    fun hasBundledRuntime(): Boolean =
+        javaClass.classLoader.getResource("bundle/runtime") != null
+
+    /**
+     * Extracts the runtime sources bundled inside the CLI artifact into
+     * [targetDir]. Returns false when no bundle is present.
+     *
+     * This is the preferred source: it is version-matched to the running CLI
+     * and does not depend on the working directory layout.
+     */
+    fun extractBundledRuntime(targetDir: File): Boolean {
+        if (!hasBundledRuntime()) return false
+        extractResourceDir("bundle/runtime", targetDir)
+        return true
+    }
+
     fun ensureInstalled(): Boolean {
         if (isInstalled) return true
         return try {
