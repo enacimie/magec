@@ -79,6 +79,20 @@ result.
 Builds run asynchronously in a bounded thread pool (default 1 concurrent).
 The log streams while Gradle runs.
 
+### Security & retention knobs
+
+| Env | Default | Purpose |
+|-----|---------|---------|
+| `STUDIO_TOKEN` | *(unset)* | When set, all mutating/read API routes require header `X-Studio-Token`. **Set this if the server is reachable beyond localhost** — builds are expensive and logs are readable. |
+| `MAGEC_MAX_BODY` | 262144 | Max accepted `/api/build` body size in bytes (413 beyond). |
+| `MAGEC_MAX_JOBS` | 20 | In-memory job records kept (oldest finished ones are dropped). |
+| `MAGEC_RETENTION_HOURS` | 24 | Build workdirs older than this are deleted at startup and every 30 min. |
+| `MAGEC_LOG_MAX_BYTES` | 200000 | Per-job log kept in memory (tail-truncated). |
+
+The submitted YAML is validated server-side against the canonical
+`appspec-v1.json` schema before a job is queued (422 on violations), so the
+generator never sees out-of-schema input from the network.
+
 ### Build workdir constraint (important)
 
 The Magec CLI resolves the runtime sources with a relative lookup
