@@ -147,10 +147,11 @@
 
 ## 3. Seguridad (restante tras `7ba003f`/`a3fec14`)
 
-- [ ] 🟠 **S** `format: uri` del schema **no se verifica** por defecto
-      (jsonschema requiere `FormatChecker`; hoy la protección efectiva de
-      `baseUrl` es el `require(http…)` en codegen). Añadir checker en server o
-      validación explícita URI — defensa en profundidad.
+- [x] 🟠 **S** `format: uri` del schema **no se verifica** por defecto
+      ✅ `37a142b` — FORMAT_CHECKER en server (+`rfc3987` en requirements, fail-loud
+      bajo token) y formats condicionales para defaults tipados (date/time/email/uri)
+      en appspec-v1.json; copias sincronizadas. Queda la validación explícita
+      URI en codegen como defensa en profundidad.
 - [ ] 🟡 **S** `os.environ.copy()` pasa TODO el entorno del server al CLI
       (`build_jobs.py`) — filtrar a whitelist mínima (PATH/HOME/JAVA/ANDROID).
 - [ ] 🟡 **S** XSS latente en `ms-guide` vía `unsafeHTML(marked(md))`: contenido
@@ -174,10 +175,11 @@
       `items.title/subtitle/trailing/image`, `fields[]` form/detail,
       `filter[].field`, `detail.label`, claves de secciones de Settings.
       Base requerida: parser mínimo de identificadores en expresiones SEL.
-- [ ] 🟠 **S** Round-trip YAML corrompe fechas (verificado):
-      `yaml.load(t)` convierte `2026-01-15` → Date → re-dump ISO medianoche UTC.
-      Fix: `yaml.load(text, { schema: JSON_SCHEMA })`. Documentar política de
-      normalización (folded `>` → literal `|`, re-citado de `'1.0'`).
+- [x] 🟠 **S** Round-trip YAML corrompe fechas (verificado): ✅ este commit
+      Frontend: `yaml.load(text, { schema: JSON_SCHEMA })` (fechas quedan strings).
+      Server: loader `SafeLoader` sin resolver de timestamps (mismo criterio;
+      necesario tras añadir `format: date` — si no, falsos 422). Política de
+      normalización de dump documentada en el código.
 - [ ] 🟠 **S** `npm audit fix`: js-yaml 4.3.0 (CVE consumo cuadrático, high),
       fast-uri (high), nanoid (high); evaluar Vite 6 por esbuild (breaking).
 - [ ] 🟠 **S** Accesibilidad modal guía: focus-trap + `inert` al FONDO mientras
@@ -212,11 +214,12 @@
 
 ## 5. Consistencia docs ↔ código
 
-- [ ] 🟡 **S** `docs/guide.md:48`: `darkMode: system|light|dark` — el schema dice
-      `system|always|never`. Alinear.
-- [ ] 🟠 **S** `AGENTS.md`: afirma que relation se renderiza como **dropdown**;
-      en dispositivo se observó `MagecOutlinedTextField` plano. Arreglar código
-      (dropdown) o corregir doc. Afecta credibilidad del contrato agent-ready.
+- [x] 🟡 **S** `docs/guide.md:48`: `darkMode: system|light|dark` — ✅ este commit,
+      alineado con schema (`system|always|never`).
+- [x] 🟠 **S** `AGENTS.md`: afirma que relation se renderiza como **dropdown**;
+      en dispositivo se observó `MagecOutlinedTextField` plano. ✅ este commit:
+      doc corregida (texto plano, dropdown pendiente → §3 W3). El picker
+      real queda como ítem de producto en §3/W3.
 - [ ] 🟡 **S** README raíz: tabla de comandos lista `dashboard`/`plugin publish`
       que ahora fallan honestamente → marcar "(planned)" o retirarlos.
 - [ ] 🟡 **S** `ARCHITECTURE_FINAL2.md:954` describe dashboard loopback+token

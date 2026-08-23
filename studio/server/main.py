@@ -10,6 +10,26 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import yaml
+
+
+class _NoTimestampLoader(yaml.SafeLoader):
+    """SafeLoader without the timestamp implicit resolver.
+
+    PyYAML turns unquoted `2026-01-15` into datetime.date, which then
+    round-trips through dumps as a UTC-midnight datetime and fails our
+    string-based `format: date` checks. Dates must stay strings, matching
+    the frontend (js-yaml JSON_SCHEMA).
+    """
+
+
+_NoTimestampLoader.yaml_implicit_resolvers = {
+    prefix: [
+        (tag, regexp)
+        for tag, regexp in resolvers
+        if tag != "tag:yaml.org,2002:timestamp"
+    ]
+    for prefix, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -134,7 +154,7 @@ async def create_build(request: Request) -> dict:
     if not text.strip():
         raise HTTPException(status_code=400, detail="yaml is empty")
     try:
-        data = yaml.safe_load(text)
+        data = yaml.load(text, Loader=_NoTimestampLoader)
     except yaml.YAMLError as exc:
         raise HTTPException(status_code=400, detail=f"invalid YAML: {exc}")
     if not isinstance(data, dict):

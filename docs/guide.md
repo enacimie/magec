@@ -45,7 +45,7 @@ theme:
   primary: "#1B5E20"
   secondary: "#0D47A1"
   surface: "#FFFFFF"
-  darkMode: system    # system | light | dark
+  darkMode: system    # system | always | never
   rounding: medium    # small | medium | large
 
 use:

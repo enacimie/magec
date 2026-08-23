@@ -176,7 +176,7 @@ For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + str
 
 - `optional: true` → nullable Kotlin type (String?, Int?, etc.)
 - `computed` fields → read-only getter property (not stored in DB)
-- `relation` fields → stored as String (ID), rendered as dropdown in forms
+- `relation` fields → stored as String (ID), rendered as a plain text field in forms (dropdown picker pending — see docs/ENGINEERING-ROADMAP.md §3)
 - Every entity gets auto `id` (UUID), `createdAt`, `updatedAt` fields (unless explicitly defined)
 - Forms auto-initialize with `initNew()` via LaunchedEffect
 - Save/delete auto-navigate back via `saveSuccess` state observation
