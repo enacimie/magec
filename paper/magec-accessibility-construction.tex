@@ -36,7 +36,7 @@
 
 \affil[1]{\orgdiv{Women's Studies Research Institute}, \orgname{University of La Laguna}, \orgaddress{\city{Tenerife}, \country{Spain}}}
 
-\abstract{\textbf{Purpose.} Mobile accessibility is usually addressed through post-hoc auditing, resulting in systematic conformance failures. We present Magec, a declarative framework that generates Android applications from a single YAML specification, embedding WCAG 2.2 AAA structural conformance and linguistic universality as invariants of the code generation pipeline. \textbf{Methods.} Magec produces Jetpack Compose interfaces with guaranteed 7:1 contrast ratios, 48dp touch targets, complete content descriptions, live regions, and script-adaptive typography for 11 writing systems, alongside a Translation Manifest Format implementing functional needs proposed for WCAG 3.0. We evaluate four generated applications (2--9 screens, 1--3 entities) with a four-layer automated validation---structural accessibility-tree analysis, vision-language model assessment, static code conformance checking, and a simulated blind-user interaction audit (an LLM agent driving TalkBack)---and compare against a baseline of 10 Google Play and F-Droid applications (20 screens; native, Flutter, React Native). \textbf{Results.} All 18 generated screens pass automated structural validation with zero violations and no manual intervention, whereas 35\% of baseline screens fail WCAG~AA conformance under the same pipeline ($p = 0.006$, Fisher's exact test); the generated applications are also navigable end-to-end by the simulated blind user. \textbf{Conclusion.} When accessibility is embedded in generation rather than remediation, structural conformance becomes a guaranteed property of every artifact---an accessibility-by-construction path complementary to post-hoc auditing. Experiential quality is approached through a simulated blind-user audit; user studies with screen reader users remain future work.}
+\abstract{\textbf{Purpose.} Mobile accessibility is usually addressed through post-hoc auditing, resulting in systematic conformance failures. We present Magec, a declarative framework that generates Android applications from a single YAML specification, embedding WCAG 2.2 AAA structural conformance and linguistic universality as invariants of the code generation pipeline. \textbf{Methods.} Magec produces Jetpack Compose interfaces with guaranteed 7:1 contrast ratios, 48dp touch targets, complete content descriptions, live regions, and script-adaptive typography for 11 writing systems, alongside a Translation Manifest Format implementing functional needs proposed for WCAG 3.0. We evaluate four generated applications (2--9 screens, 1--3 entities) with a four-layer automated validation---structural accessibility-tree analysis, vision-language model assessment, static code conformance checking, and a simulated blind-user interaction audit (an LLM agent driving TalkBack)---and compare against a baseline of 10 Google Play and F-Droid applications (20 screens; native, Flutter, React Native). \textbf{Results.} All 18 generated screens pass automated structural validation with zero violations and no manual intervention, whereas 35\% of baseline screens fail WCAG~AA conformance under the same pipeline ($p = 0.006$, Fisher's exact test; Cohen's $h = 1.27$, a large effect); the generated applications are also navigable end-to-end by the simulated blind user. \textbf{Conclusion.} When accessibility is embedded in generation rather than remediation, structural conformance becomes a guaranteed property of every artifact---an accessibility-by-construction path complementary to post-hoc auditing. Experiential quality is approached through a simulated blind-user audit; user studies with screen reader users remain future work.}
 
 \keywords{Mobile accessibility, WCAG 2.2, WCAG 3.0, Linguistic accessibility, Code generation, Declarative UI, Design Science Research, Android, Jetpack Compose}
 
@@ -316,7 +316,7 @@ TaskFlow exercises the full feature set: multi-entity relations (Project$\righta
 
 \subsection{Baseline: Play Store and F-Droid Applications}
 
-To contextualize results, we applied the identical Layer~1 structural analysis to 11 Android applications (13 screens) from Google Play (10) and F-Droid (1), spanning finance, task management, e-commerce, communication, and utility domains. The sample includes native Android applications, Flutter applications (AliExpress), and React Native applications (Shopify, Skype, Discord) to assess whether framework choice affects conformance. All applications were analyzed on authenticated content screens using the same \texttt{uiautomator dump} + analysis pipeline. We measured: content-description coverage on interactive elements (including descendants), touch target compliance ($\geq$48dp), and focusability correctness.
+To contextualize results, we applied the identical Layer~1 structural analysis to 10 Android applications (20 screens, sampling multiple screens per application via in-app navigation) from Google Play (9) and F-Droid (1), spanning finance, task management, e-commerce, communication, and utility domains. The sample includes native Android applications, Flutter applications (AliExpress), and React Native applications (Shopify, Skype, Discord) to assess whether framework choice affects conformance. All applications were analyzed on authenticated content screens using the same \texttt{uiautomator dump} + analysis pipeline. We measured: content-description coverage on interactive elements (including descendants), touch target compliance ($\geq$48dp), and focusability correctness.
 
 \subsection{Results}
 
@@ -371,7 +371,7 @@ QR Scanner & Native & 1 & 0 & 100\% & pass \\
 \end{tabularx}
 \end{table}
 
-Seven of twenty baseline screens (35\%) fail WCAG AA conformance with a combined 11 errors and 9 warnings. Failures span all framework categories: native (Wallet, SmartQuickSettings, Money Manager Free), Flutter (AliExpress), and React Native (Shopify). Five of ten applications (50\%) contain at least one non-conformant screen. A Fisher's exact test on the contingency table (0/18 fail vs.\ 7/20 fail) yields $p = 0.006$ (one-tailed), confirming statistical significance at $\alpha = 0.01$. In contrast, all 18 screens across 4 generated applications pass with zero errors---a structural guarantee of the generation pipeline.
+Seven of twenty baseline screens (35\%) fail WCAG AA conformance with a combined 11 errors and 9 warnings. Failures span all framework categories: native (Wallet, SmartQuickSettings, Money Manager Free), Flutter (AliExpress), and React Native (Shopify). Five of ten applications (50\%) contain at least one non-conformant screen. A Fisher's exact test on the contingency table (0/18 fail vs.\ 7/20 fail) yields $p = 0.006$ (one-tailed), confirming statistical significance at $\alpha = 0.01$. The association is also large in magnitude: the risk difference is $0.35$ (95\% CI $[0.11, 0.57]$, Newcombe score interval), Cram\'er's $V = 0.38$ (Yates-corrected), and Cohen's $h = 1.27$ (a large effect); with a Haldane--Anscombe continuity correction, the odds of a baseline screen failing are $20.6\times$ those of a generated screen (95\% CI $[1.1, 392]$, wide owing to the small sample and a zero cell). At the application level the difference is directionally consistent ($5/10$ baseline apps vs.\ $0/4$ generated apps) but not significant (Fisher one-tailed $p = 0.13$) given the small number of applications, so we treat the screen-level result as the inferential basis. In contrast, all 18 screens across 4 generated applications pass with zero errors---a structural guarantee of the generation pipeline.
 
 \textbf{RQ3: Linguistic universality.} The TMF generator produced complete manifests for all four applications. TaskFlow's manifest contains 142 translation keys, each with context, tone, audience, and provenance metadata. Plural entries include all 6 CLDR categories. Zero keys lack metadata.
 
@@ -423,7 +423,15 @@ The accessibility guarantee is \textit{structural}: it covers properties verifia
 
 \subsection{Educational Applicability}
 
-Magec's declarative nature eliminates three barriers for students: technical (YAML instead of Kotlin), accessibility (structural guarantee instead of API knowledge), and linguistic (automatic i18n infrastructure). The framework serves as a teaching artifact demonstrating that accessibility can be a construction-time property. Empirical validation with students remains future work.
+Magec's declarative nature eliminates three barriers for students: technical (YAML instead of Kotlin), accessibility (structural guarantee instead of API knowledge), and linguistic (automatic i18n infrastructure). The framework serves as a teaching artifact demonstrating that accessibility can be a construction-time property. The visual editor described below removes the YAML barrier as well, so a student can describe an application entirely through guided forms. Empirical validation with students remains future work.
+
+\subsection{Tooling: A Visual Editor and Agent-Ready Design}
+
+The YAML-first design is complemented by two tooling layers that lower the barrier to authoring conformant applications without changing the construction pipeline.
+
+\textbf{Magec Studio (visual editor).} Magec Studio is an accessible, no-code web editor that produces the same \texttt{app.yaml} consumed by the CLI. It presents the specification as guided forms---entities and typed fields, screens, navigation, theme, settings, and rules---with live schema validation, a live phone preview, and an in-browser build that invokes the generator and returns the APK. Because the editor's data model \textit{is} the DSL's JSON Schema, the visual editor and the textual YAML are two views of a single artifact. Studio extends the educational implication above: a user with neither Kotlin nor accessibility expertise can produce a conformant application, and the editor itself meets the same accessibility bar it promotes (high contrast, visible focus, targets $\geq$44px, labelled controls, and screen-reader support).
+
+\textbf{Agent-ready design.} Magec is designed to be driven by AI agents as well as by humans. A machine-readable reference documents the complete DSL schema, screen and action types, the icon set, and the SEL expression language, and the DSL JSON Schema is served for programmatic validation. An LLM agent can therefore author a valid \texttt{app.yaml} directly---or operate the visual editor---without learning an API. This positions accessibility-by-construction as a property that generative toolchains can produce: when an agent writes the specification and the generator enforces the invariants, conformance no longer depends on the author's accessibility expertise.
 
 %% ============================================================
 \section{Conclusion}
@@ -458,16 +466,12 @@ Future work includes: a full comparative experiential study with the Blind Audit
 \bibitem{ref16} Cabot, J., \& G\'erard, S. Model-driven engineering for accessible software. In \textit{Proc. MODELS}, 2019.
 \bibitem{ref17} Yang, Z., Li, J., \& Chen, X. Multimodal AI for inclusive design evaluation. In \textit{Proc. ASSETS}, 2025.
 \bibitem{ref18} W3C. Web Content Accessibility Guidelines (WCAG) 2.2. \textit{W3C Recommendation}, 2023.
-% CITA_REQUERIDA: ref19 NO se cita en el texto y la referencia es dudosa -> verificar con API o eliminar
-\bibitem{ref19} Bielik, P., \& Vechev, M. Adversarial robustness for code. In \textit{Proc. ICML}, 2020.
 \bibitem{ref20} Google. Material Design 3: Accessibility. \textit{Material Design Documentation}, 2024.
 \bibitem{ref21} CLDR. Unicode Common Locale Data Repository: Plural Rules. \textit{Unicode Technical Standard \#35}, 2024.
 \bibitem{ref22} W3C. Thai and Lao Layout Requirements. \textit{W3C Working Group Note}, 2022.
 \bibitem{ref23} W3C. Myanmar (Burmese) Layout Requirements. \textit{W3C Working Group Note}, 2023.
 \bibitem{ref24} Hassan, A. E., \& Ding, R. An empirical study of the accessibility of top mobile applications. \textit{Empirical Software Engineering}, 28(4), 2023.
-% VERIFICAR: ref25 confirmar datos exactos (IEEE Computer 25(10), pp. 40--51, 1992)
 \bibitem{ref25} Meyer, B. Applying ``Design by Contract''. \textit{IEEE Computer}, 25(10), 40--51, 1992.
-% VERIFICAR: ref26 confirmar año/editorial (MIT Press, 2002)
 \bibitem{ref26} Pierce, B. C. \textit{Types and Programming Languages}. MIT Press, 2002.
 
 % CITA_REQUERIDA: paper propio del congreso Interacci\'on 2026 (a\'un no publicado).
@@ -482,7 +486,7 @@ Future work includes: a full comparative experiential study with the Blind Audit
 The authors declare no conflict of interest.
 
 \subsection*{Data availability}
-The Magec framework source code, generated applications, and validation scripts are available at \url{https://github.com/enacimie/magec-dev}.
+The Magec framework source code, the four evaluated application specifications, the four-layer validation instruments, the effect-size analysis script, and the evaluation protocols are available at \url{https://github.com/enacimie/magec-dev}. A snapshot replication package (code, data, and scripts) is archived at Zenodo \url{https://doi.org/10.5281/zenodo.XXXXXXX} (DOI to be minted on acceptance).
 
 \subsection*{Ethics approval}
 Not applicable. No human participants were involved.

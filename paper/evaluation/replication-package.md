@@ -1,0 +1,93 @@
+# Paquete de Replicabilidad — Magec
+
+Objetivo: que cualquier revisor pueda reproducir los resultados del paper.
+Este documento inventaría los artefactos, cómo obtenerlos/ejecutarlos, y lo que
+falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
+`zenodo-metadata.json`) y se enlaza en *Data Availability* del paper.
+
+---
+
+## 1. Contenido del paquete
+
+### 1.1 Código del framework
+- `cli/`, `codegen/`, `dsl/`, `runtime/`, `sel/`, `templates/`, `gradle-plugin/`,
+  `plugins/` — Magec completo (parser, validación de esquema, transpilador SEL,
+  generadores Kotlin/Compose/Room/Koin, runtime Android).
+- `dist/magec` — wrapper del CLI.
+
+### 1.2 Aplicaciones generadas (evaluación)
+- `examples/booking/`, `examples/inventory/`, `examples/expenses/`,
+  `examples/taskflow/` — cada una con su `app.yaml` (la única fuente editada).
+- El proyecto generado (`.android-generated/`) se regenera con `magec build`;
+  no se archiva (es derivado).
+
+### 1.3 Instrumentos de validación
+- `validation/analyze_tree.py` — Capa 1: análisis estructural del árbol de
+  accesibilidad (uiautomator dump).
+- `validation/check_contrast.py` — verificación determinista de contraste AAA.
+- `validation/validate.sh` — pipeline completo (7 pasos).
+- `validation/vlm_analyze.sh` — Capa 2 (VLM).
+- `validation/blind-auditor/` — Capa 4 (agente LLM conduciendo TalkBack),
+  incluida la app de servicio Android.
+
+### 1.4 Análisis y protocolos
+- `paper/evaluation/effect_size_analysis.py` — effect sizes e IC del RQ2
+  (reproduce las cifras de la sección de Resultados).
+- `paper/evaluation/expert-evaluation-protocol.md`,
+  `user-study-protocol.md`, `vlm-evaluation-protocol.md`.
+
+### 1.5 Datos
+- `validation/blind-auditor/audit_results/` — logs de las auditorías
+  (`steps.jsonl`, `summary.json`, `conversation.jsonl`).
+
+---
+
+## 2. Cómo reproducir
+
+```bash
+# 0. Entorno
+magec doctor
+
+# 1. Regenerar + compilar las 4 apps
+for app in booking inventory expenses taskflow; do
+  (cd examples/$app && magec build)
+done
+
+# 2. Capa 1 (estructural) + contraste sobre una app
+PROJECT_DIR=./examples/taskflow bash validation/validate.sh <serial> com.example.taskflow ./results
+
+# 3. Estadística del RQ2 (no requiere dispositivo)
+python3 paper/evaluation/effect_size_analysis.py
+```
+
+La Capa 4 requiere un dispositivo con TalkBack (ver
+`validation/blind-auditor/README.md`).
+
+---
+
+## 3. Estado de los datos (qué hay / qué falta)
+
+| Artefacto | Estado | Acción |
+|-----------|--------|--------|
+| Código framework | ✅ en el repo | archivar snapshot |
+| `app.yaml` de las 4 apps | ✅ en `examples/` | incluido |
+| Scripts de validación | ✅ en `validation/` | incluido |
+| `effect_size_analysis.py` | ✅ | incluido |
+| Logs Blind Auditor (create) | ✅ en `audit_results/` | incluido |
+| **Datos crudos del baseline** (dumps + análisis por pantalla de las 10 apps) | ⚠️ **solo el agregado en la Tabla del paper** | **capturar y archivar los dumps/outputs por pantalla** |
+| **Salidas crudas VLM** | ⚠️ no archivadas aún | ejecutar `vlm-evaluation-protocol.md` y archivar |
+| **Capturas de pantalla** (generadas + baseline, claro/oscuro) | ⚠️ no archivadas | capturar y archivar |
+| Datos de estudios con personas (Fases 2–4) | ⏳ pendientes | se archivarán si se ejecutan |
+
+> **Brecha principal:** los resultados del baseline existen hoy como agregado en
+> la Tabla `tab:baseline`. Para replicabilidad completa hay que archivar los
+> `uiautomator dump` y las salidas de `analyze_tree.py` de cada una de las 20
+> pantallas. Esto requiere volver a capturar en dispositivo/emulador.
+
+---
+
+## 4. Metadatos y licencia
+
+- Licencia del código: Apache-2.0 (el código generado no tiene restricciones).
+- Licencia de datos: CC-BY-4.0.
+- Metadatos Zenodo: `zenodo-metadata.json` (rellenar DOI del paper al enviar).

@@ -31,7 +31,7 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 ## Fase 1 — Reforzar evaluación automatizada (yo)
 
 - [ ] Ampliar baseline a 40–60 pantallas, muestreo estratificado por categoría y framework
-- [ ] Estadística: effect size + intervalos de confianza (además de Fisher); reporte por categoría
+- [x] Estadística: effect size + intervalos de confianza (además de Fisher); reporte por categoría -> paper/evaluation/effect_size_analysis.py (RQ2: diff riesgo 0.35 [0.11,0.57], V Cramér 0.38, h Cohen 1.27, OR 20.6 [1.1,392]; integrado EN+ES)
 - [ ] Protocolo VLM riguroso: rúbrica estructurada + fiabilidad inter-ejecución / segundo modelo
 - [ ] Triangulación: Accessibility Scanner / Espresso Checks como capa extra
 
@@ -80,7 +80,7 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 - [ ] Integrar resultados (Fases 1–5) en tablas/figuras
 - [ ] Reescribir Discussion (implicaciones + limitaciones actualizadas)
 - [ ] Ciclo de revisión interna con coautores
-- [ ] Enviar a UAIS
+- [ ] Enviar a la revista HCI elegida (TACCESS / IJHCS / TOCHI) — NO a UAIS (UAIS es para el paper de LangDOM)
 
 ---
 

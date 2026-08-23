@@ -3,6 +3,15 @@
 > Evaluación con expertos en accesibilidad como evidencia humana "suelo"
 > (más factible que un user study y suficiente como ancla si la Fase 3 se complica).
 > Listo para anexar a la solicitud del Comité de Ética de la ULL.
+>
+> **Variante piloto (N = 2):** existe un paquete listo para ejecutar con 2
+> expertos en [`expert-evaluation/`](./expert-evaluation/README.md). Con N = 2
+> el estudio es **formativo/descriptivo**: se mide fiabilidad inter-evaluador
+> (κ de Cohen para pass/fail de WCAG, ICC(3,1) para Likert) y se reportan
+> descriptivas por condición, **sin** tests de hipótesis (n insuficiente). La
+> fiabilidad con 2 evaluadores se interpreta con κ de Cohen (no Krippendorff's α,
+> más indicado para ≥3). El objetivo del piloto es anclar la evidencia humana y
+> justificar/refinar una evaluación experta completa (N = 3–5).
 
 ## 1. Objetivo y preguntas de investigación
 

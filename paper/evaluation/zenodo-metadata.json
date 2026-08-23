@@ -1,0 +1,34 @@
+{
+  "metadata": {
+    "title": "Magec: Accessibility-by-Construction for Mobile Applications — Replication Package",
+    "upload_type": "software",
+    "description": "Replication package for the paper 'Accessibility-by-Construction: A Declarative Framework for Generating WCAG-Conformant and Linguistically Universal Mobile Applications'. Contains the Magec code generation framework (Kotlin/Compose/Room/Koin), the four evaluated app specifications (app.yaml), the four-layer validation instruments (structural tree analysis, VLM assessment, static conformance checking, and the Blind Auditor simulated blind-user agent), the effect-size analysis script, and the evaluation protocols.",
+    "creators": [
+      { "name": "Nacimiento-García, Eduardo", "affiliation": "University of La Laguna" },
+      { "name": "Díaz-Kaas-Nielsen, Holi S.", "affiliation": "University of La Laguna" },
+      { "name": "González-González, Carina S.", "affiliation": "University of La Laguna" }
+    ],
+    "keywords": [
+      "mobile accessibility",
+      "WCAG 2.2",
+      "WCAG 3.0",
+      "code generation",
+      "declarative UI",
+      "Android",
+      "Jetpack Compose",
+      "design science research",
+      "screen reader",
+      "TalkBack"
+    ],
+    "access_right": "open",
+    "license": "Apache-2.0",
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/enacimie/magec-dev",
+        "relation": "isSupplementTo",
+        "scheme": "url"
+      }
+    ],
+    "notes": "Funding and the paper DOI must be added before publication. Data license: CC-BY-4.0."
+  }
+}
