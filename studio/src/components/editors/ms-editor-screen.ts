@@ -3,6 +3,7 @@ import { customElement, property } from "lit/decorators.js";
 import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { newAction } from "../../model/defaults";
+import { renameScreenInSpec } from "../../model/rename";
 import type {
   Action,
   ActionType,
@@ -105,29 +106,11 @@ export class MsEditorScreen extends LitElement {
   private renameScreen = (newName: string): void => {
     const old = this.name;
     if (!newName || newName === old) return;
+    let renamed = false;
     store.update((d) => {
-      const screens = d.screens ?? {};
-      if (screens[newName] || !screens[old]) return;
-      const v = screens[old];
-      delete screens[old];
-      screens[newName] = v;
-      const nav = d.navigation;
-      if (nav) {
-        if (nav.start === old) nav.start = newName;
-        for (const t of nav.tabs ?? []) if (t.route === old) t.route = newName;
-        const routes = nav.routes ?? {};
-        if (routes[old]) {
-          routes[newName] = routes[old];
-          delete routes[old];
-        }
-        for (const r of Object.values(routes))
-          if (r.screen === old) r.screen = newName;
-      }
-      for (const s of Object.values(screens)) {
-        for (const a of s.actions ?? []) if (a.route === old) a.route = newName;
-      }
+      renamed = renameScreenInSpec(d, old, newName);
     });
-    store.select({ kind: "screen", name: newName });
+    if (renamed) store.select({ kind: "screen", name: newName });
   };
 
   private stringList(value: string[] | undefined, label: string, hint: string, onSet: (v: string[]) => void) {

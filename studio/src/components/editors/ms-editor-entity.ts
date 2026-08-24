@@ -3,6 +3,7 @@ import { customElement, property } from "lit/decorators.js";
 import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { newField } from "../../model/defaults";
+import { renameEntityInSpec, renameFieldInSpec } from "../../model/rename";
 import type { Entity, Field, FieldType } from "../../model/types";
 
 const FIELD_TYPES: FieldType[] = [
@@ -88,23 +89,11 @@ export class MsEditorEntity extends LitElement {
   private renameEntity = (newName: string): void => {
     const old = this.name;
     if (!newName || newName === old) return;
+    let renamed = false;
     store.update((d) => {
-      const entities = d.entities ?? {};
-      if (entities[newName] || !entities[old]) return;
-      const value = entities[old];
-      delete entities[old];
-      entities[newName] = value;
-      for (const ent of Object.values(entities)) {
-        for (const f of Object.values(ent.fields)) {
-          if (f.relationTo === old) f.relationTo = newName;
-        }
-      }
-      for (const s of Object.values(d.screens ?? {})) {
-        if (s.entity === old) s.entity = newName;
-        for (const w of s.widgets ?? []) if (w.entity === old) w.entity = newName;
-      }
+      renamed = renameEntityInSpec(d, old, newName);
     });
-    store.select({ kind: "entity", name: newName });
+    if (renamed) store.select({ kind: "entity", name: newName });
   };
 
   private addField = (): void => {
@@ -125,11 +114,8 @@ export class MsEditorEntity extends LitElement {
 
   private renameField = (oldName: string, newName: string): void => {
     if (!newName || newName === oldName) return;
-    this.mutate((e) => {
-      if (e.fields[newName] || !e.fields[oldName]) return;
-      const v = e.fields[oldName];
-      delete e.fields[oldName];
-      e.fields[newName] = v;
+    store.update((d) => {
+      renameFieldInSpec(d, this.name, oldName, newName);
     });
   };
 
