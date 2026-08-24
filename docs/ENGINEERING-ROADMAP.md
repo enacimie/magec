@@ -223,6 +223,17 @@
 
 ---
 
+## 6b. Smoke-test en dispositivo (hecho)
+
+- Release R8 fino **instalada y viva** en hardware real: wiztest (AAR,
+  icons-core) PID estable >5 min; taskflow (extended) igual — `Status:
+  ok`, sin entradas en crash-buffer. El proguard fino es seguro al
+  arranque y el runtime-AAR funciona.
+- Wizard end-to-end verificado por uiautomator: Step 1/2 → título →
+  Next → Step 2/2 → Save → lista "1 results" (persistencia Room ✓).
+- 🟡 Bug menor nuevo: list sin `items.title` muestra el id (fallback
+  debería ser primer campo texto del entity). Pendiente S.
+
 ## 7. Vínculo con las afirmaciones del paper
 
 | Afirmación en riesgo | Origen | Acción |
