@@ -91,7 +91,12 @@ object SdkManager {
             .redirectErrorStream(true)
             .start()
         process.outputStream.use { it.write("y\ny\ny\ny\ny\ny\ny\ny\n".toByteArray()) }
-        process.waitFor()
+        val output = process.inputStream.bufferedReader().readText()
+        val exitCode = process.waitFor()
+        if (exitCode != 0) {
+            val tail = output.lineSequence().lastOrNull { it.isNotBlank() }?.take(200) ?: "no output"
+            throw IllegalStateException("License acceptance failed (exit $exitCode): $tail")
+        }
     }
 
     private fun runSdkManager(vararg packages: String) {

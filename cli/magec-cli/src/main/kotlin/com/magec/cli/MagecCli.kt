@@ -385,6 +385,21 @@ class DoctorCommand : CliktCommand(name = "doctor") {
         }.getOrDefault(false)
         check(adbOk, "adb", if (adbOk) adbPath() else "not found in PATH or ~/.magec/android-sdk")
 
+        if (adbOk) {
+            val devices = runCatching {
+                ProcessBuilder(adbPath(), "devices").start().inputStream
+                    .bufferedReader().readLines()
+                    .drop(1)
+                    .filter { it.isNotBlank() && !it.startsWith("*") }
+                    .map { it.substringBefore("\t") }
+            }.getOrDefault(emptyList())
+            check(
+                devices.isNotEmpty(),
+                "device/emulator",
+                if (devices.isNotEmpty()) devices.joinToString(", ") else "none connected (needed for 'magec run')",
+            )
+        }
+
         val appYaml = File("app.yaml")
         check(appYaml.exists(), "app.yaml", if (appYaml.exists()) "found" else "not found → magec init")
 

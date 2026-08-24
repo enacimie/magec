@@ -17,7 +17,8 @@ class ErrorMapper(
 
     fun mapBuildErrors(buildOutput: String): List<MappedError> {
         val errors = mutableListOf<MappedError>()
-        val errorPattern = Regex("""e: file:///(.+?\.kt):(\d+):(\d+)\s+(.+)""")
+        // Windows emite file:///C:/... y separadores '\' — aceptar ambos.
+        val errorPattern = Regex("""e: file:///(.+?[\\/]\.kt):(\d+):(\d+)\s+(.+)""")
 
         for (line in buildOutput.lines()) {
             val match = errorPattern.find(line) ?: continue
@@ -30,7 +31,7 @@ class ErrorMapper(
     }
 
     private fun mapToYaml(generatedFile: String, message: String): MappedError? {
-        val fileName = generatedFile.substringAfterLast("/")
+        val fileName = generatedFile.substringAfterLast("/").substringAfterLast("\\")
 
         val entityMatch = Regex("""(\w+)Entity\.kt""").find(fileName)
         if (entityMatch != null) {

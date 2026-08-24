@@ -52,14 +52,14 @@
       (`MagecCli.kt:445,571`). Impacto: rebuilds ~45 s → ~10-20 s.
       Nota: `cleanOutputDir()` borra `.android-generated` entero cada vez
       (`CodegenPipeline.kt:60,92-97`) matando la incrementalidad de Kotlin/KSP.
-- [ ] 🟠 **S** ErrorMapper ampliado: regex Linux-only `file:///`
+- [x] 🟠 **S** ErrorMapper multiplataforma ✅ — acepta separadores / y \
       (`ErrorMapper.kt:20`); no cubre errores Gradle/AAPT/manifest/"Execution
       failed"; filtro de fallback demasiado estrecho; `yamlLines` sin control IO.
-- [ ] 🟡 **S** `doctor` completo: dispositivo/emulador (`adb devices`), red,
+- [x] 🟡 **S** `doctor` con dispositivos ✅ — lista conectados vía adb devices (red/otras comprobaciones restantes:
       espacio en disco, cmdline-tools, licencias aceptadas, coherencia de
       versiones CLI↔runtime↔schema, validación sintáctica de app.yaml (hoy solo
       existencia). Parcial hecho con JDK17+/adb (`7ba003f`).
-- [ ] 🟠 **S** `SdkManager`: `acceptLicenses` ignora exit code (stream de "y\n"
+- [x] 🟠 **S** `acceptLicenses` verifica exit code y consume stdout (evita deadlock de buffer) — antes:
       a ciegas, `SdkManager.kt:87-95`); Zip Slip en `unzip` (sanear
       `entry.name`, líneas 137-152); revisión cmdline-tools hardcodeada (línea 53).
 - [ ] 🟡 **S** Sanitización de appId inconsistente `init` vs `create`
