@@ -16,12 +16,31 @@ from typing import Optional
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STUDIO_DIR = Path(__file__).resolve().parents[1]
 MAGEC_CLI = os.environ.get("MAGEC_CLI") or str(REPO_ROOT / "dist" / "magec")
-# Build workdirs must sit exactly three levels below the repo root so the
-# Magec CLI's relative runtime lookup ("../../../runtime/magec-runtime-android")
-# resolves. studio/builds/<job> -> <repo>/studio/builds/<job> satisfies this.
+# Workdir depth no longer matters: the CLI resolves its runtime via
+# MAGEC_RUNTIME_DIR, repo-relative paths, ~/.magec or the jar bundle.
 BUILD_ROOT = Path(
     os.environ.get("MAGEC_STUDIO_BUILDS") or (STUDIO_DIR / "builds")
 )
+
+# Minimal environment for build subprocesses. Inheriting os.environ leaks
+# server secrets (STUDIO_TOKEN, proxy vars, ...) into every job and makes
+# builds depend on ambient state.
+_BUILD_ENV_WHITELIST = (
+    "PATH", "HOME", "LANG", "LC_ALL", "TZ",
+    "JAVA_HOME", "JAVA_TOOL_OPTIONS", "GRADLE_USER_HOME",
+    "ANDROID_HOME", "ANDROID_SDK_ROOT", "ANDROID_USER_HOME",
+    "MAGEC_RUNTIME_DIR", "MAGEC_CLI",
+)
+
+
+def _build_env() -> dict:
+    env = {k: v for k, v in os.environ.items() if k in _BUILD_ENV_WHITELIST}
+    # Prefer an explicit runtime; fall back to the repo checkout when present
+    # (otherwise the CLI uses its bundled runtime).
+    if "MAGEC_RUNTIME_DIR" not in env and (REPO_ROOT / "runtime").is_dir():
+        env["MAGEC_RUNTIME_DIR"] = str(REPO_ROOT / "runtime")
+    env.setdefault("HOME", str(Path.home()))
+    return env
 BUILD_TIMEOUT = int(os.environ.get("MAGEC_BUILD_TIMEOUT", "900"))
 MAX_CONCURRENT = int(os.environ.get("MAGEC_MAX_CONCURRENT_BUILDS", "1"))
 APK_RELPATH = ".android-generated/app/build/outputs/apk/debug/app-debug.apk"
@@ -174,7 +193,7 @@ class JobManager:
                 stderr=subprocess.STDOUT,
                 text=True,
                 bufsize=1,
-                env=os.environ.copy(),
+                env=_build_env(),
                 start_new_session=True,
             )
 

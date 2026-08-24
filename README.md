@@ -52,9 +52,9 @@ my-app/
 | `magec build aab` | Build Android App Bundle |
 | `magec test` | Run tests |
 | `magec preview` | Paparazzi screenshots |
-| `magec dashboard` | Local dev server |
-| `magec plugin create` | Scaffold plugin |
-| `magec plugin publish` | Publish plugin |
+| `magec dashboard` | Local dev server *(planned — fails honestly for now)* |
+| `magec plugin create` | Scaffold plugin *(planned)* |
+| `magec plugin publish` | Publish plugin *(planned)* |
 
 ## Magec Studio
 
