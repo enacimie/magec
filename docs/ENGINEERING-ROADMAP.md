@@ -182,7 +182,7 @@
       `toYaml` (hoy clone+validate+dump **por tecla**), memoización por versión
       de spec; mapear `instancePath` de ajv → error inline en la tarjeta/campo
       con click-para-saltar (hoy lista plana).
-- [ ] 🟠 **S/M** Persistencia (autosave localStorage + aviso `beforeunload`
+- [x] 🟠 **S/M** Persistencia+undo ✅ — autosave debounced 300ms (storage inyectable), restauración al abrir con anuncio, Ctrl/Cmd+Z global fuera de campos de texto (setSpec/import también deshacible, stack 50), beforeunload con dirty. Restante:
       si dirty), undo/redo (snapshots baratos: ya hay `structuredClone`),
       multi-proyecto.
 - [ ] 🟡 **M** Refactor `ms-editor-screen.ts` (719 líneas): extraer

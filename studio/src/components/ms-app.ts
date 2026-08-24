@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { baseStyles, controlStyles } from "../styles";
-import { store, StoreController } from "../model/store";
+import { store, StoreController, loadDraft } from "../model/store";
 import { parseYaml, toYaml } from "../model/yaml";
 import { validateSpec } from "../model/validate";
 import { emptySpec } from "../model/defaults";
@@ -100,6 +100,39 @@ export class MsApp extends LitElement {
   @state() private panelOpen = true;
   @state() private guideOpen = false;
   @query("#file-input") private fileInput!: HTMLInputElement;
+
+  private onKeydown = (e: KeyboardEvent): void => {
+    // Only hijack Ctrl/Cmd+Z outside native text-field undo.
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+      const el = document.activeElement;
+      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable === true;
+      if (!typing) {
+        e.preventDefault();
+        if (store.undo()) this.announce("Undo applied.");
+      }
+    }
+  };
+
+  private onBeforeUnload = (e: BeforeUnloadEvent): void => {
+    if (store.isDirty()) e.preventDefault();
+  };
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    const draft = loadDraft();
+    if (draft) {
+      store.setSpec(draft, { dirty: true });
+      queueMicrotask(() => this.announce("Unsaved draft restored from your last session."));
+    }
+    document.addEventListener("keydown", this.onKeydown);
+    window.addEventListener("beforeunload", this.onBeforeUnload);
+  }
+
+  disconnectedCallback(): void {
+    document.removeEventListener("keydown", this.onKeydown);
+    window.removeEventListener("beforeunload", this.onBeforeUnload);
+    super.disconnectedCallback();
+  }
 
   private announce(message: string): void {
     this.status = message;
