@@ -30,6 +30,8 @@ class CodegenPipeline(
     private val projectDir: File,
     private val env: String = "dev",
     private val forceRegenerate: Boolean = false,
+    /** Consume the runtime from mavenLocal instead of copied sources. */
+    private val useRuntimeArtifact: Boolean = runtimeArtifactInstalled(),
 ) {
 
     private val appYamlFile = File(projectDir, "app.yaml")
@@ -81,7 +83,7 @@ class CodegenPipeline(
         val generatedFiles = mutableListOf<Path>()
 
         try {
-            generatedFiles.addAll(GradleGenerator().generate(spec, outputDir))
+            generatedFiles.addAll(GradleGenerator(useRuntimeArtifact = useRuntimeArtifact).generate(spec, outputDir))
             generatedFiles.addAll(EntityGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
             generatedFiles.addAll(ScreenGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
             generatedFiles.addAll(AppGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
@@ -103,7 +105,9 @@ class CodegenPipeline(
 
         generateManifest(spec)
         copyAssets(spec)
-        copyRuntimeSources()
+        if (!useRuntimeArtifact) {
+            copyRuntimeSources()
+        }
         copyGradleWrapper()
         SdkManager.writeLocalProperties(outputDir.toFile())
 
@@ -279,6 +283,21 @@ class CodegenPipeline(
     <foreground android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>
 """)
+    }
+
+    companion object {
+        private const val RUNTIME_GROUP = "com.magec"
+        private const val RUNTIME_ARTIFACT = "magec-runtime-android"
+        private const val RUNTIME_VERSION = "0.3.0"
+
+        /** True when publishToMavenLocal has produced the runtime AAR. */
+        fun runtimeArtifactInstalled(): Boolean {
+            val dir = File(
+                System.getProperty("user.home"),
+                ".m2/repository/" + RUNTIME_GROUP.replace('.', '/') + "/" + RUNTIME_ARTIFACT + "/" + RUNTIME_VERSION,
+            )
+            return dir.listFiles()?.any { it.name.endsWith(".aar") } == true
+        }
     }
 
     private fun copyRuntimeSources() {

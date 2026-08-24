@@ -1,5 +1,6 @@
 plugins {
     id("com.android.library")
+    id("maven-publish")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -10,7 +11,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        minSdk = 26
+        minSdk = 24
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -42,7 +43,7 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons)
+    implementation(libs.compose.material.icons.core)
     implementation(libs.compose.navigation)
 
     implementation(libs.androidx.core.ktx)
@@ -82,4 +83,15 @@ dependencies {
     implementation(libs.security.crypto)
 
     debugImplementation(libs.compose.ui.tooling)
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("release") {
+            groupId = "com.magec"
+            artifactId = "magec-runtime-android"
+            version = "0.3.0"
+            afterEvaluate { from(components["release"]) }
+        }
+    }
 }

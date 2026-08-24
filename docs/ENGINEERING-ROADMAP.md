@@ -135,14 +135,7 @@
       proguard generado. Paper EN+ES actualizado con ambas cifras.
       Pendiente: smoke-test en dispositivo de la build release.
 - [x] 🟡 **S** `indexOf(widget)` O(w²) → `withIndex()`; widgetPropertyName ahora esquiva props reservadas del UiState (colisión → sufijo `_w<índice>`).
-- [ ] 🟠 **L** Runtime como AAR/artefacto Maven: elimina copia de fuentes,
-      `include(":magec-runtime")` (`GradleGenerator.kt:162`), maquinaria
-      findWrapper/findRuntime, y compila el runtime una sola vez.
-
----
-
-## 3. Seguridad (restante tras `7ba003f`/`a3fec14`)
-
+- [x] 🟠 **L** Runtime como AAR ✅ — `com.magec:magec-runtime-android:0.3.0` vía publishToMavenLocal (opt-in dev); detección en CodegenPipeline (groupId con puntos→ruta Maven, bug cazado por micro-test); apps consumen artefacto (mavenLocal + dep) sin copiar fuentes; fallback a fuentes si no publicado; `doctor` muestra estado y comando de publicación. Runtime alineado: minSdk 24 e icons-core (evitaba arrastrar extended transitivo: 21.5→15.0 MB debug AAR). Coste AAR vs fuentes: +0.5 MB.
 - [x] 🟠 **S** `format: uri` del schema **no se verifica** por defecto
       ✅ `37a142b` — FORMAT_CHECKER en server (+`rfc3987` en requirements, fail-loud
       bajo token) y formats condicionales para defaults tipados (date/time/email/uri)

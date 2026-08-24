@@ -6,7 +6,11 @@ import com.magec.dsl.model.Backend
 import java.nio.file.Files
 import java.nio.file.Path
 
-class GradleGenerator : BaseGenerator() {
+class GradleGenerator(
+    /** Consume com.magec:magec-runtime-android from mavenLocal (AAR) in
+     *  stead of the copied-sources composite module. */
+    private val useRuntimeArtifact: Boolean = false,
+) : BaseGenerator() {
 
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
@@ -35,6 +39,9 @@ class GradleGenerator : BaseGenerator() {
             appendLine("dependencyResolutionManagement {")
             appendLine("    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)")
             appendLine("    repositories {")
+            if (useRuntimeArtifact) {
+                appendLine("        mavenLocal()")
+            }
             appendLine("        google()")
             appendLine("        mavenCentral()")
             appendLine("    }")
@@ -49,7 +56,9 @@ class GradleGenerator : BaseGenerator() {
                 .ifEmpty { "magec-app" }
             appendLine("rootProject.name = \"$safeProjectName\"")
             appendLine("include(\":app\")")
-            appendLine("include(\":magec-runtime\")")
+            if (!useRuntimeArtifact) {
+                appendLine("include(\":magec-runtime\")")
+            }
         }
         val path = outputDir.resolve("settings.gradle.kts")
         Files.createDirectories(path.parent)
@@ -175,7 +184,11 @@ class GradleGenerator : BaseGenerator() {
                 appendLine("    implementation(libs.datastore.preferences)")
                 appendLine()
             }
-            appendLine("    implementation(project(\":magec-runtime\"))")
+            if (useRuntimeArtifact) {
+                appendLine("    implementation(\"com.magec:magec-runtime-android:0.3.0\")")
+            } else {
+                appendLine("    implementation(project(\":magec-runtime\"))")
+            }
             appendLine()
             appendLine("    debugImplementation(libs.compose.ui.tooling)")
             appendLine("}")

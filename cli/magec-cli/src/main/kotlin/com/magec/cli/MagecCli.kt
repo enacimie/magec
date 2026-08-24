@@ -410,6 +410,14 @@ class DoctorCommand : CliktCommand(name = "doctor") {
             )
         }
 
+        val artifactOn = com.magec.cli.CodegenPipeline.runtimeArtifactInstalled()
+        check(
+            true,
+            "runtime AAR (mavenLocal)",
+            if (artifactOn) "com.magec:magec-runtime-android:0.3.0 — builds consume the artifact"
+            else "not published → generated apps bundle runtime sources (publish with: ANDROID_HOME=<sdk> ./gradlew :runtime:magec-runtime-android:publishToMavenLocal)",
+        )
+
         val appYaml = File("app.yaml")
         check(appYaml.exists(), "app.yaml", if (appYaml.exists()) "found" else "not found → magec init")
 
