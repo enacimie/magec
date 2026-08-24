@@ -71,7 +71,7 @@
       bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
 - [ ] 🟡 **M** Logging: `println`/`echo` dispersos; `slf4j-api` en classpath sin
       binding ni uso; añadir `--verbose/--quiet`.
-- [ ] 🟡 **S** Watch mode robusto: `take()` sin try/catch, resultado de
+- [x] 🟡 **S** Watch mode robusto ✅ — take() con try/catch (servicio cerrado/interrupt → salida limpia). Restante resultado de
       `runCycle()` ignorado (`MagecCli.kt:489-518`).
 - [ ] 🟡 **S** Test de integración resuelve fixture por CWD relativo
       (`CodegenPipelineIntegrationTest.kt:24-33`) — mismo antipatrón eliminado

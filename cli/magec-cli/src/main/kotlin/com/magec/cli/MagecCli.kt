@@ -385,6 +385,16 @@ class DoctorCommand : CliktCommand(name = "doctor") {
         }.getOrDefault(false)
         check(adbOk, "adb", if (adbOk) adbPath() else "not found in PATH or ~/.magec/android-sdk")
 
+        // Network: package downloads and Gradle need Google/Gradle endpoints.
+        val networkOk = runCatching {
+            val sock = javax.net.SocketFactory.getDefault().createSocket()
+            sock.use {
+                it.connect(java.net.InetSocketAddress("dl.google.com", 443), 2500)
+            }
+            true
+        }.getOrDefault(false)
+        check(networkOk, "network", if (networkOk) "reachable (dl.google.com:443)" else "unreachable — first builds and SDK installs will fail")
+
         if (adbOk) {
             val devices = runCatching {
                 ProcessBuilder(adbPath(), "devices").start().inputStream
@@ -535,7 +545,14 @@ class RunCommand : CliktCommand(name = "run") {
         var lastModified = File("app.yaml").lastModified()
 
         while (true) {
-            val key = watchService.take()
+            val key = try {
+                watchService.take()
+            } catch (e: java.nio.file.ClosedWatchServiceException) {
+                echo("Watch stopped.")
+                return
+            } catch (e: InterruptedException) {
+                return
+            }
             for (event in key.pollEvents()) {
                 val changed = event.context() as? java.nio.file.Path ?: continue
                 if (changed.toString() == "app.yaml") {
