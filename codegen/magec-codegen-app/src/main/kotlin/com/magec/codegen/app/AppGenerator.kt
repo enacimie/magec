@@ -309,7 +309,20 @@ class AppGenerator : BaseGenerator() {
                     for ((screenName, screen) in spec.screens) {
                         val vmClass = CodegenUtils.viewModelClassName(screenName)
                         val entity = spec.entities[screen.entity]
-                        // Only form ViewModels take relation repositories.
+                        // Constructor args mirror ScreenGenerator's per-type
+                        // ViewModels: entity-backed ones take their repository,
+                        // settings takes the DataStore, web/login/register are
+                        // parameterless.
+                        val baseArg = when (screen.type) {
+                            com.magec.dsl.model.ScreenType.SETTINGS ->
+                                "get<com.magec.runtime.data.SettingsDataStore>()"
+                            com.magec.dsl.model.ScreenType.LIST,
+                            com.magec.dsl.model.ScreenType.FORM,
+                            com.magec.dsl.model.ScreenType.DETAIL,
+                            com.magec.dsl.model.ScreenType.DASHBOARD,
+                            -> "get()"
+                            else -> ""
+                        }
                         val deps = if (screen.type != com.magec.dsl.model.ScreenType.FORM) emptyList() else entity?.fields
                             ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
                             ?.mapNotNull { (_, f) ->
@@ -318,7 +331,7 @@ class AppGenerator : BaseGenerator() {
                                 }
                             }
                             ?: emptyList()
-                        val args = listOf("get()").plus(deps).joinToString(", ")
+                        val args = (listOf(baseArg).filter { it.isNotEmpty() } + deps).joinToString(", ")
                         append("    viewModel { $screenPkg.$vmClass($args) }\n")
                     }
                     append("}")
