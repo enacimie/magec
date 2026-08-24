@@ -181,7 +181,7 @@
       está abierta (hoy el Tab escapa); IDs de TOC únicos (`slug()` puede
       duplicar); patrón ARIA tabs completo (`tabpanel` + flechas);
       atributo basura `}` en `ms-app.ts:163`.
-- [ ] 🟠 **S/M** Rendimiento edición: debounce (150-300 ms) de `validateSpec` +
+- [x] 🟠 **S** Rendimiento validación ✅ — memoización por contenido en validateSpec (3 tests); restante:
       `toYaml` (hoy clone+validate+dump **por tecla**), memoización por versión
       de spec; mapear `instancePath` de ajv → error inline en la tarjeta/campo
       con click-para-saltar (hoy lista plana).

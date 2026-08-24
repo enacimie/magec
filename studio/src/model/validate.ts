@@ -18,11 +18,20 @@ export interface ValidationError {
   message: string;
 }
 
+let cacheKey = "";
+let cacheResult: ValidationResult = { valid: true, errors: [] };
+
 export function validateSpec(spec: Spec): ValidationResult {
+  // Memoized: ajv walk + error mapping ran on every keystroke via render();
+  // identical specs now return the cached result.
+  const key = JSON.stringify(spec);
+  if (key === cacheKey) return cacheResult;
   const ok = validateFn(spec);
-  if (ok) return { valid: true, errors: [] };
-  const errors = (validateFn.errors ?? []).map(toValidationError);
-  return { valid: false, errors };
+  cacheResult = ok
+    ? { valid: true, errors: [] }
+    : { valid: false, errors: (validateFn.errors ?? []).map(toValidationError) };
+  cacheKey = key;
+  return cacheResult;
 }
 
 function toValidationError(e: ErrorObject): ValidationError {
