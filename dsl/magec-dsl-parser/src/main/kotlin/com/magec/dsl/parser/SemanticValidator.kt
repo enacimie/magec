@@ -164,20 +164,7 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 )
             }
-            // Zero-stubs policy: wizard/custom generate facades today
-            // (wizard shows step progress but collects nothing; custom is
-            // an empty scaffold). Reject them loudly until real
-            // implementations land (W3) instead of shipping lies.
-            if (screen.type == com.magec.dsl.model.ScreenType.CUSTOM) {
-                errors.add(
-                    ValidationError(
-                        message = "Screen '$name' uses type 'custom', which Magec does not implement yet",
-                        path = "app.yaml:screens.$name.type",
-                        suggestion = "Use 'form', 'list'+'detail' or 'wizard'; " +
-                            "native custom extension is on the roadmap.",
-                    )
-                )
-            }
+            // Zero-stubs policy: unimplemented surface types fail loudly.
             if (screen.type == com.magec.dsl.model.ScreenType.WIZARD &&
                 (screen.entity == null || screen.steps.isEmpty() && screen.fields.isEmpty())
             ) {

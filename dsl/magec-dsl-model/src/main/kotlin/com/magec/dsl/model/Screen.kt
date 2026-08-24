@@ -35,7 +35,6 @@ enum class ScreenType {
     @SerialName("register") REGISTER,
     @SerialName("settings") SETTINGS,
     @SerialName("dashboard") DASHBOARD,
-    @SerialName("custom") CUSTOM,
     @SerialName("web") WEB,
     @SerialName("wizard") WIZARD,
 }

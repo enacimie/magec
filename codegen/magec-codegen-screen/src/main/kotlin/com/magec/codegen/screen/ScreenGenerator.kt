@@ -737,7 +737,6 @@ class ScreenGenerator : BaseGenerator() {
             ScreenType.REGISTER -> generateRegisterScreen(spec, name, screen, funBuilder)
             ScreenType.WEB -> generateWebScreen(spec, name, screen, funBuilder)
             ScreenType.WIZARD -> generateWizardScreen(spec, name, screen, funBuilder, entityPkg)
-            ScreenType.CUSTOM -> generateCustomScreen(spec, name, screen, funBuilder)
         }
 
         fileBuilder.addFunction(funBuilder.build())
@@ -1860,34 +1859,6 @@ class ScreenGenerator : BaseGenerator() {
     }
 
 
-    private fun generateCustomScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
-        val screenKey = CodegenUtils.snakeCase(name)
-        funBuilder.addStatement("Scaffold(")
-        funBuilder.addStatement("    topBar = {")
-        funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
-        funBuilder.addStatement("            navigationIcon = {")
-        funBuilder.addStatement("                IconButton(")
-        funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
-        funBuilder.addStatement("                    modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_navigate_back) },")
-        funBuilder.addStatement("                ) {")
-        funBuilder.addStatement("                    Icon(Icons.Default.ArrowBack, contentDescription = null)")
-        funBuilder.addStatement("                }")
-        funBuilder.addStatement("            },")
-        funBuilder.addStatement("        )")
-        funBuilder.addStatement("    },")
-        funBuilder.addStatement(") { padding ->")
-        funBuilder.addStatement("    Box(")
-        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize(),")
-        funBuilder.addStatement("        contentAlignment = Alignment.Center,")
-        funBuilder.addStatement("    ) {")
-        funBuilder.addStatement("        Text(")
-        funBuilder.addStatement("            text = stringResource(R.string.screen_${screenKey}_title),")
-        funBuilder.addStatement("            style = MaterialTheme.typography.bodyLarge,")
-        funBuilder.addStatement("        )")
-        funBuilder.addStatement("    }")
-        funBuilder.addStatement("}")
-    }
 
     private fun widgetPropertyName(widget: com.magec.dsl.model.Widget, index: Int): String {
         val base = widget.label?.lowercase()?.replace(" ", "_")?.replace(Regex("[^a-z0-9_]"), "")

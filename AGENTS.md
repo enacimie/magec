@@ -61,7 +61,7 @@ fieldName:
 
 ### Screen Types
 
-`list`, `detail`, `form`, `dashboard`, `settings`, `login`, `register`, `custom`, `web`, `wizard`
+`list`, `detail`, `form`, `wizard`, `dashboard`, `settings`, `login`, `register`, `web`
 
 ### Screen Properties (by type)
 
