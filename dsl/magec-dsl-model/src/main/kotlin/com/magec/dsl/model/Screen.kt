@@ -16,6 +16,8 @@ data class Screen(
     val items: ItemsConfig? = null,
     val empty: EmptyConfig? = null,
     val fields: List<String> = emptyList(),
+    /** Wizard steps: ordered step title -> field names. Empty = plain form. */
+    val steps: Map<String, List<String>> = emptyMap(),
     val layout: FormLayout = FormLayout.VERTICAL,
     val actions: List<Action> = emptyList(),
     val onSave: List<Action>? = null,

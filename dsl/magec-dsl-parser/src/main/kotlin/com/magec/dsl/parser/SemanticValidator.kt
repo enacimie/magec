@@ -168,15 +168,24 @@ class SemanticValidator(private val spec: AppSpec) {
             // (wizard shows step progress but collects nothing; custom is
             // an empty scaffold). Reject them loudly until real
             // implementations land (W3) instead of shipping lies.
-            if (screen.type == com.magec.dsl.model.ScreenType.WIZARD ||
-                screen.type == com.magec.dsl.model.ScreenType.CUSTOM
+            if (screen.type == com.magec.dsl.model.ScreenType.CUSTOM) {
+                errors.add(
+                    ValidationError(
+                        message = "Screen '$name' uses type 'custom', which Magec does not implement yet",
+                        path = "app.yaml:screens.$name.type",
+                        suggestion = "Use 'form', 'list'+'detail' or 'wizard'; " +
+                            "native custom extension is on the roadmap.",
+                    )
+                )
+            }
+            if (screen.type == com.magec.dsl.model.ScreenType.WIZARD &&
+                (screen.entity == null || screen.steps.isEmpty() && screen.fields.isEmpty())
             ) {
                 errors.add(
                     ValidationError(
-                        message = "Screen '$name' uses type '${screen.type}', which Magec does not implement yet",
-                        path = "app.yaml:screens.$name.type",
-                        suggestion = "Use 'form' with grouped fields or 'list'+'detail' instead; " +
-                            "native wizard/custom support is on the roadmap.",
+                        message = "Wizard screen '$name' requires an entity and steps or fields",
+                        path = "app.yaml:screens.$name",
+                        suggestion = "Add entity + 'steps:' map (title -> field names).",
                     )
                 )
             }

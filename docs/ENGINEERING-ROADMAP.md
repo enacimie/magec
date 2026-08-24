@@ -118,7 +118,7 @@
 - [ ] 🟠 **S** Proguard fino: relajar `-keep com.magec.runtime.** {*;}` y
       `-keep io.ktor.** {*;}` (`GradleGenerator.kt:278,285`) a keeps mínimos
       para que R8 recorte en release.
-- [x] 🟠 **S** Web endurecido parcial ✅ este commit — navegación por encabezados h1-h6 (2.4.1 bypass-blocks dentro del contenido embebido: colector JS + prev/next con foco y scrollIntoView + liveRegion), settings de seguridad (file/content access OFF, mixed-content NEVER), Koin por-tipo corregido (bug latente: VMs sin args recibían get()). Restante: Wizard/Custom reales, heading-nav en nativo
+- [x] 🟠 **M** Wizard real ✅ commit posterior al de Web endurecido parcial ✅ este commit — navegación por encabezados h1-h6 (2.4.1 bypass-blocks dentro del contenido embebido: colector JS + prev/next con foco y scrollIntoView + liveRegion), settings de seguridad (file/content access OFF, mixed-content NEVER), Koin por-tipo corregido (bug latente: VMs sin args recibían get()). Restante: Wizard/Custom reales, heading-nav en nativo
       ausente, `javaScriptEnabled=true` sin safe-browsing/allowlist de dominios
       (`ScreenGenerator.kt:1542-1574`).
 - [x] 🟠 **S** Detail acciones no soportadas → error de validación (fail-early, sugerencia incluida)

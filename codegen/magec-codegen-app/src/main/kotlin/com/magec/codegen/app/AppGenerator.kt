@@ -318,12 +318,13 @@ class AppGenerator : BaseGenerator() {
                                 "get<com.magec.runtime.data.SettingsDataStore>()"
                             com.magec.dsl.model.ScreenType.LIST,
                             com.magec.dsl.model.ScreenType.FORM,
+                            com.magec.dsl.model.ScreenType.WIZARD,
                             com.magec.dsl.model.ScreenType.DETAIL,
                             com.magec.dsl.model.ScreenType.DASHBOARD,
                             -> "get()"
                             else -> ""
                         }
-                        val deps = if (screen.type != com.magec.dsl.model.ScreenType.FORM) emptyList() else entity?.fields
+                        val deps = if (screen.type != com.magec.dsl.model.ScreenType.FORM && screen.type != com.magec.dsl.model.ScreenType.WIZARD) emptyList() else entity?.fields
                             ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
                             ?.mapNotNull { (_, f) ->
                                 f.relationTo?.let {

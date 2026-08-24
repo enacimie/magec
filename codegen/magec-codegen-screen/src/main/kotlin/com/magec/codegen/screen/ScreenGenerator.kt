@@ -73,7 +73,7 @@ class ScreenGenerator : BaseGenerator() {
                     props.add("count" to (ClassName("kotlin", "Long") to "0L"))
                 }
             }
-            ScreenType.FORM -> {
+            ScreenType.FORM, ScreenType.WIZARD -> {
                 val entityClass = ClassName(entityPkg, screen.entity ?: "Entity")
                 val formStateType = ClassName("com.magec.runtime.form", "FormState").parameterizedBy(entityClass)
                 props.add("form" to (formStateType.copy(nullable = true) to "null"))
@@ -182,6 +182,7 @@ class ScreenGenerator : BaseGenerator() {
         when (screen.type) {
             ScreenType.LIST -> generateListViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass, hasBackend)
             ScreenType.FORM -> generateFormViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
+            ScreenType.WIZARD -> generateFormViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
             ScreenType.DETAIL -> generateDetailViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
             ScreenType.DASHBOARD -> generateDashboardViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
             ScreenType.SETTINGS -> generateSettingsViewModel(spec, classBuilder, pkg, uiStateClass)
@@ -702,6 +703,9 @@ class ScreenGenerator : BaseGenerator() {
             fileBuilder.addImport("androidx.compose.material.icons.filled", "KeyboardArrowUp")
             fileBuilder.addImport("androidx.compose.material.icons.filled", "KeyboardArrowDown")
         }
+        if (screen.type == ScreenType.WIZARD) {
+            fileBuilder.addImport("androidx.compose.material3", "LinearProgressIndicator")
+        }
 
         val composableAnnotation = AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()
         val optInAnnotation = AnnotationSpec.builder(ClassName("kotlin", "OptIn"))
@@ -729,7 +733,7 @@ class ScreenGenerator : BaseGenerator() {
             ScreenType.LOGIN -> generateLoginScreen(spec, name, screen, funBuilder)
             ScreenType.REGISTER -> generateRegisterScreen(spec, name, screen, funBuilder)
             ScreenType.WEB -> generateWebScreen(spec, name, screen, funBuilder)
-            ScreenType.WIZARD -> generateWizardScreen(spec, name, screen, funBuilder)
+            ScreenType.WIZARD -> generateWizardScreen(spec, name, screen, funBuilder, entityPkg)
             ScreenType.CUSTOM -> generateCustomScreen(spec, name, screen, funBuilder)
         }
 
@@ -1752,52 +1756,106 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("}")
     }
 
-    private fun generateWizardScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
+    private fun generateWizardScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
+        val entity = spec.entities[screen.entity ?: ""]
         val screenKey = CodegenUtils.snakeCase(name)
+
+        // Steps: declared order wins; fields not listed go to the final step.
+        val declared = screen.steps.ifEmpty { mapOf("Step 1" to screen.fields) }
+        val stepFields = LinkedHashMap<String, List<String>>()
+        for ((title, fs) in declared) stepFields[title] = fs
+        if (screen.steps.isNotEmpty()) {
+            val missing = screen.fields.filter { f -> stepFields.values.none { it.contains(f) } }
+            if (missing.isNotEmpty()) stepFields["_"] = missing
+        }
+        val totalSteps = stepFields.size.coerceAtLeast(1)
+
+        funBuilder.addStatement("LaunchedEffect(Unit) {")
+        funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
+        funBuilder.addStatement("}")
+        funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
+        funBuilder.addStatement("    if (state.saveSuccess) onNavigate(%S)", "back")
+        funBuilder.addStatement("}")
         funBuilder.addStatement("var currentStep by remember { mutableStateOf(0) }")
-        funBuilder.addStatement("val totalSteps = ${screen.fields.size.coerceAtLeast(1)}")
-        funBuilder.addStatement("")
+        funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
         funBuilder.addStatement("    },")
-        funBuilder.addStatement("    bottomBar = {")
-        funBuilder.addStatement("        Row(")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(16.dp),")
-        funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceBetween,")
-        funBuilder.addStatement("        ) {")
-        funBuilder.addStatement("            OutlinedButton(")
-        funBuilder.addStatement("                onClick = { currentStep = (currentStep - 1).coerceAtLeast(0) },")
-        funBuilder.addStatement("                enabled = currentStep > 0,")
-        funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
-        funBuilder.addStatement("            ) { Text(stringResource(R.string.common_back)) }")
-        funBuilder.addStatement("            Button(")
-        funBuilder.addStatement("                onClick = {")
-        funBuilder.addStatement("                    if (currentStep < totalSteps - 1) currentStep++")
-        funBuilder.addStatement("                    else onNavigate(%S)", "back")
-        funBuilder.addStatement("                },")
-        funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
-        funBuilder.addStatement("            ) { Text(if (currentStep < totalSteps - 1) stringResource(R.string.common_next) else stringResource(R.string.common_finish)) }")
-        funBuilder.addStatement("        }")
-        funBuilder.addStatement("    },")
         funBuilder.addStatement(") { padding ->")
+        funBuilder.addStatement("    if (form == null) {")
+        funBuilder.addStatement("        LoadingScreen()")
+        funBuilder.addStatement("        return@Scaffold")
+        funBuilder.addStatement("    }")
         funBuilder.addStatement("    Column(")
-        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp),")
+        funBuilder.addStatement("        modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),")
+        funBuilder.addStatement("        verticalArrangement = Arrangement.spacedBy(16.dp),")
         funBuilder.addStatement("    ) {")
         funBuilder.addStatement("        LinearProgressIndicator(")
-        funBuilder.addStatement("            progress = { (currentStep + 1).toFloat() / totalSteps },")
-        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_progress, currentStep + 1, totalSteps) },")
+        funBuilder.addStatement("            progress = { (currentStep + 1).toFloat() / $totalSteps },")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_progress, currentStep + 1, $totalSteps) },")
         funBuilder.addStatement("        )")
-        funBuilder.addStatement("        Spacer(modifier = Modifier.height(24.dp))")
         funBuilder.addStatement("        Text(")
-        funBuilder.addStatement("            text = stringResource(R.string.format_step_progress, currentStep + 1, totalSteps),")
+        funBuilder.addStatement("            text = stringResource(R.string.format_step_progress, currentStep + 1, $totalSteps),")
         funBuilder.addStatement("            style = MaterialTheme.typography.titleMedium,")
         funBuilder.addStatement("            modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },")
         funBuilder.addStatement("        )")
+
+        // Emit each step; only the active one is composed.
+        var index = 0
+        for ((_, fieldsInStep) in stepFields) {
+            if (index == 0) {
+                funBuilder.addStatement("        // Step 0 is always visible on entry")
+            } else {
+                funBuilder.addStatement("        if (currentStep == $index) {")
+            }
+            if (index != 0) {
+                for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
+                    generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
+                }
+                funBuilder.addStatement("        }")
+            } else {
+                for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
+                    generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
+                }
+            }
+            index++
+        }
+
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
+        funBuilder.addStatement("        Row(")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
+        funBuilder.addStatement("            horizontalArrangement = Arrangement.spacedBy(12.dp),")
+        funBuilder.addStatement("        ) {")
+        funBuilder.addStatement("            if (currentStep > 0) {")
+        funBuilder.addStatement("                OutlinedButton(")
+        funBuilder.addStatement("                    onClick = { currentStep-- },")
+        funBuilder.addStatement("                    modifier = Modifier.heightIn(min = 48.dp),")
+        funBuilder.addStatement("                ) { Text(stringResource(R.string.common_back)) }")
+        funBuilder.addStatement("            }")
+        funBuilder.addStatement("            Button(")
+        funBuilder.addStatement("                onClick = {")
+        funBuilder.addStatement("                    if (currentStep < $totalSteps - 1) currentStep++ else viewModel.save()")
+        funBuilder.addStatement("                },")
+        funBuilder.addStatement("                enabled = !state.isSaving,")
+        funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
+        funBuilder.addStatement("            ) {")
+        funBuilder.addStatement("                if (state.isSaving) {")
+        funBuilder.addStatement("                    CircularProgressIndicator(modifier = Modifier.size(20.dp).semantics { contentDescription = context.getString(R.string.a11y_saving) })")
+        funBuilder.addStatement("                } else {")
+        funBuilder.addStatement("                    Text(if (currentStep < $totalSteps - 1) stringResource(R.string.common_next) else stringResource(R.string.common_save))")
+        funBuilder.addStatement("                }")
+        funBuilder.addStatement("            }")
+        funBuilder.addStatement("        }")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
     }
+
+    private fun resolveWizardFields(entity: Entity?, names: List<String>): List<Pair<String, Field>> {
+        if (entity == null) return emptyList()
+        return names.mapNotNull { n -> entity.fields.entries.firstOrNull { it.key == n }?.let { it.key to it.value } }
+    }
+
 
     private fun generateCustomScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
         val screenKey = CodegenUtils.snakeCase(name)

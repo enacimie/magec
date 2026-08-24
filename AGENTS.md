@@ -71,6 +71,8 @@ fieldName:
 
 **form**: `entity`, `label` (SEL expression ok), `fields` ([field names]), `layout` (vertical|horizontal|grid), `onSave` ([actions]), `onDelete` ([actions])
 
+**wizard**: like form, plus `steps:` map (ordered title -> [field names]); fields not grouped land in the final step. Persists via the same save flow
+
 **dashboard**: `label`, `widgets` ([{type: stat|chart|list, ...}])
 
 **settings**: `label`, `sections` ([{title, fields}])
