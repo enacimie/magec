@@ -856,9 +856,18 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                    items(items.data, key = { it.id }) { item ->")
 
         funBuilder.addStatement("                        ListItem(")
-        val titleField = entity?.fields?.get(items?.title ?: "")
-        val titleIsString = titleField == null || titleField.type in listOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL, FieldType.ENUM, FieldType.IMAGE, FieldType.FILE, FieldType.JSON, FieldType.PASSWORD, FieldType.RELATION)
-        val titleBase = if (titleField != null && (titleField.optional == true || titleField.required == false)) "item.${items?.title} ?: \"\"" else "item.${items?.title ?: "id"}"
+        // Title resolution: explicit items.title wins; otherwise prefer a
+        // title/name/label field, then the first string-ish field — never a
+        // raw id (device smoke-test caught UUIDs as row headlines).
+        val STRING_TYPES = setOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL, FieldType.ENUM, FieldType.IMAGE, FieldType.FILE, FieldType.JSON, FieldType.PASSWORD, FieldType.RELATION)
+        val declaredTitle = items?.title?.takeIf { entity?.fields?.containsKey(it) == true }
+        val effectiveTitle = declaredTitle
+            ?: entity?.fields?.entries?.firstOrNull { it.key in setOf("title", "name", "label") }?.key
+            ?: entity?.fields?.entries?.firstOrNull { it.value.type in STRING_TYPES }?.key
+            ?: "id"
+        val titleField = entity?.fields?.get(effectiveTitle)
+        val titleIsString = titleField == null || titleField.type in STRING_TYPES
+        val titleBase = if (titleField != null && (titleField.optional == true || titleField.required == false)) "item.$effectiveTitle ?: \"\"" else "item.$effectiveTitle"
         val titleExpr = if (titleIsString) titleBase else "$titleBase.toString()"
         funBuilder.addStatement("                            headlineContent = { Text($titleExpr) },")
         if (items?.subtitle != null) {

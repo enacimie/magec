@@ -231,8 +231,7 @@
   arranque y el runtime-AAR funciona.
 - Wizard end-to-end verificado por uiautomator: Step 1/2 → título →
   Next → Step 2/2 → Save → lista "1 results" (persistencia Room ✓).
-- 🟡 Bug menor nuevo: list sin `items.title` muestra el id (fallback
-  debería ser primer campo texto del entity). Pendiente S.
+- 🟢 Bug menor RESUELTO: fallback de título = title/name/label → primer campo texto → id. Verificado en dispositivo ("Compra galletas" como headline).
 
 ## 7. Vínculo con las afirmaciones del paper
 
