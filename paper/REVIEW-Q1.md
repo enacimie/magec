@@ -50,6 +50,10 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
 - m7. Figuras: asegurar vectoriales, legibles en B/N, y caption autocontenidas.
 - m8. Idioma ES: mantener espejo sincronizado tras cada cambio EN (script de diff de estructura).
 
+## NOTA DE EJECUCIÓN (2026-08-24)
+- ✅ **Diversidad de dispositivos ya reivindicada en el paper**: ambas campañas EN/ES ahora declaran Motorola Moto G73 5G + frase explícita de que defectos y fixes no son específicos del stack a11y de un OEM (ZTE/Nubia vs Motorola, misma TalkBack 17). Ojo: misma versión Android 15/API 35 — no afirmar "versiones distintas".
+- ✅ B1 parcialmente resuelto: `evaluation/effect_size_analysis.py` ya computa ambos niveles; hallazgo clave para §Results: app-level Fisher p=0.22 NO significativo (n pequeño) pero h=1.57 grande → reformular honestamente como "screen-level inferencial, app-level direccional con efecto grande". El paper ya dice p one-tailed 0.13 vs script less=0.1259 ✓ consistente.
+
 ## PLAN DE EJECUCIÓN SUGERIDO
 1. B2+B1: protocolo de selección + re-análisis (app-level + GLMM) → reescribir §Results.
 2. B3+M1: reescritura §Experiential (proxy audit, fiabilidad, 5 líneas) + volcado técnico a TECHNICAL-REPORT.md.
