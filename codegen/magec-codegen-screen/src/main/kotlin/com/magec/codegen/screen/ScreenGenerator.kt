@@ -93,8 +93,8 @@ class ScreenGenerator : BaseGenerator() {
             }
             ScreenType.DASHBOARD -> {
                 props.add("isLoading" to (ClassName("kotlin", "Boolean") to "true"))
-                for (widget in screen.widgets) {
-                    val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
+                for ((i, widget) in screen.widgets.withIndex()) {
+                    val propName = widgetPropertyName(widget, i)
                     when (widget.type) {
                         WidgetType.STAT -> props.add(propName to (ClassName("kotlin", "Long") to "0L"))
                         WidgetType.LIST -> {
@@ -574,8 +574,8 @@ class ScreenGenerator : BaseGenerator() {
         val loadDataFun = FunSpec.builder("loadData")
         loadDataFun.addStatement("_state.update { it.copy(isLoading = true) }")
 
-        for (widget in screen.widgets) {
-            val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
+        for ((i, widget) in screen.widgets.withIndex()) {
+            val propName = widgetPropertyName(widget, i)
             val repoName = (widget.entity ?: defaultEntity).lowercase() + "Repo"
 
             loadDataFun.addStatement("viewModelScope.launch {")
@@ -1352,8 +1352,8 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        verticalArrangement = Arrangement.spacedBy(16.dp),")
         funBuilder.addStatement("    ) {")
 
-        for (widget in screen.widgets) {
-            val propName = widgetPropertyName(widget, screen.widgets.indexOf(widget))
+        for ((i, widget) in screen.widgets.withIndex()) {
+            val propName = widgetPropertyName(widget, i)
             val widgetLabel = widget.label ?: when (widget.type) {
                 WidgetType.STAT -> "Statistic"
                 WidgetType.CHART -> "Chart"
@@ -1752,8 +1752,18 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun widgetPropertyName(widget: com.magec.dsl.model.Widget, index: Int): String {
-        return widget.label?.lowercase()?.replace(" ", "_")?.replace(Regex("[^a-z0-9_]"), "")
+        val base = widget.label?.lowercase()?.replace(" ", "_")?.replace(Regex("[^a-z0-9_]"), "")
+            ?.takeIf { it.isNotEmpty() }
             ?: "widget_$index"
+        // UiState built-ins (FORM) must never be shadowed by a widget prop.
+        return if (base in WIDGET_RESERVED) "${base}_w$index" else base
+    }
+
+    private companion object {
+        val WIDGET_RESERVED = setOf(
+            "form", "isSaving", "saveSuccess", "isLoading",
+            "item", "deleted", "items", "searchQuery", "activeFilters", "count", "state",
+        )
     }
 
     private fun resolveActions(actions: List<Action>?): List<Action> {

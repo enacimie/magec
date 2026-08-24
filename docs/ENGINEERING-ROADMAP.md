@@ -137,7 +137,7 @@
       opcionales (errorprone/checkerframework/javax.annotation) al
       proguard generado. Paper EN+ES actualizado con ambas cifras.
       Pendiente: smoke-test en dispositivo de la build release.
-- [ ] 🟡 **S** `indexOf(widget)` en bucles de widgets O(w²) — trivial.
+- [x] 🟡 **S** `indexOf(widget)` O(w²) → `withIndex()`; widgetPropertyName ahora esquiva props reservadas del UiState (colisión → sufijo `_w<índice>`).
 - [ ] 🟠 **L** Runtime como AAR/artefacto Maven: elimina copia de fuentes,
       `include(":magec-runtime")` (`GradleGenerator.kt:162`), maquinaria
       findWrapper/findRuntime, y compila el runtime una sola vez.
