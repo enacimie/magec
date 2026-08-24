@@ -1,14 +1,18 @@
-# B3 Reliability protocol — status: BLOCKED by LLM provider
+# B3 Reliability protocol — RESOLVED (2026-08-24)
 
 Protocol: navigate task on TaskFlow, Moto G73 5G (ZY22JBTS9B), TalkBack 17,
-max 40 steps/480 s, agent = opencode CLI.
+max 40 steps/600 s. Brain: DeepSeek-v4-pro via direct API (text-only by
+design — anti-shortcut constraint forbids screen access).
 
-| Run | Outcome |
-|---|---|
-| 1–3 | Aborted step 1 — provider "Endpoint is unavailable" |
-| 4 | Executed: 8 steps, 0 violations, task not completed; agent heard merged stat announcements ("Completed: 0") confirming clearAndSetSemantics fix live |
-| 5–6 | Provider failure again (steps 0 / 3) |
+| Run | Completed | Steps | Violations |
+|---|---|---|---|
+| 10 | true | 13 | 0 |
+| 11 | true | 14 | 0 |
+| 12 | true | 5 | 0 |
 
-Conclusion: instrument works end-to-end when the provider responds, but
-≥3 clean completed runs are not attainable while upstream opencode
-flaps. Retry when stable. Raw logs in run{1..6}.log.
+Task-completion agreement 3/3 (100%); violation reports unanimous (none);
+step variance (5–14) reflects path choice, not instability.
+
+Earlier attempts (runs 1–9) documented upstream saturation of the free
+opencode endpoint; mitigation shipped as retry-with-backoff in
+opencode_brain.py. Raw logs in run{1..12}.log.

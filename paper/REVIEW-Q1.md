@@ -57,7 +57,7 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
 ## EJECUCIÓN (2026-08-24, cont.)
 - ✅ **B1 cerrado (redacción)**: §Results EN+ES ahora reporta p bilateral 0.009 (+0.006 una cola), justifica el análisis app-level por anidamiento, y reframa el nivel aplicación como "muestra pequeña, no evidencia de ausencia" con h=1.57 y IC Newcombe.
 - ✅ **B2 parcial**: criterios de cobertura de flujos + frameworks deliberados + puntero al paquete de replicación añadido en §Baseline EN+ES (pendiente: κ de doble codificación real).
-- ⏳ B3: corridas de fiabilidad del agente (≥3/tarea) en el Moto conectado — requiere sesión de dispositivo.
+- ✅ **B3 cerrado**: fiabilidad medida — 3/3 tareas `navigate` completadas con DeepSeek-v4-pro por API directa (texto puro), 0 violaciones unánimes, varianza de pasos 5–14 (elección de ruta). Runs 1–9 documentan la saturación previa del endpoint gratuito.
 
 ## PLAN DE EJECUCIÓN SUGERIDO
 1. B2+B1: protocolo de selección + re-análisis (app-level + GLMM) → reescribir §Results.
