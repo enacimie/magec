@@ -247,4 +247,4 @@
 | Tabla de garantías por tipo de pantalla (Web/Wizard/Custom reducidas) | §2 | Ya declarado honestamente en el paper; si W3 completa tipos, actualizar tabla |
 | "~20 MB APK" (medido en debug con icons-extended) | §2 | ✅ RESUELTO — paper actualizado: **3.2 MB release+R8** (22.8 MB debug, honesto); icon-subsetting queda como mejora de debug en W3 |
 | Contraste AAA "por construcción" en colores.xml | §2 (colors crudo) | Normalizar hex en ResourceGenerator (W2) |
-| "relation se renderiza como dropdown" (AGENTS.md) | §5 | Alinear código o doc antes de promover el contrato agent-ready |
+| "relation se renderiza como dropdown" (AGENTS.md) | §5 | ✅ RESUELTO — dropdown real implementado (RelationOption + ExposedDropdownMenu, labels por campo título); AGENTS.md verificado contra código |

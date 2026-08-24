@@ -79,6 +79,11 @@ class ScreenGenerator : BaseGenerator() {
                 props.add("form" to (formStateType.copy(nullable = true) to "null"))
                 props.add("isSaving" to (ClassName("kotlin", "Boolean") to "false"))
                 props.add("saveSuccess" to (ClassName("kotlin", "Boolean") to "false"))
+                for ((fieldName, field) in relationFields(spec.entities[screen.entity])) {
+                    val optionList = ClassName("kotlin.collections", "List")
+                        .parameterizedBy(ClassName("com.magec.runtime.form", "RelationOption"))
+                    props.add(relationPropName(fieldName) to (optionList to "emptyList()"))
+                }
             }
             ScreenType.DETAIL -> {
                 val entityClass = ClassName(entityPkg, screen.entity ?: "Entity")
@@ -335,18 +340,62 @@ class ScreenGenerator : BaseGenerator() {
         val repoClass = CodegenUtils.repositoryClassName(entityName)
         val entityClass = ClassName(entityPkg, entityName)
         val entity = spec.entities[entityName]
+        val relations = relationFields(entity)
 
-        classBuilder.primaryConstructor(
-            FunSpec.constructorBuilder()
-                .addParameter("repository", ClassName(entityPkg, repoClass))
-                .build()
-        )
+        val ctor = FunSpec.constructorBuilder()
+            .addParameter("repository", ClassName(entityPkg, repoClass))
+        for ((fieldName, field) in relations) {
+            val depEntity = field.relationTo ?: continue
+            ctor.addParameter(
+                "${CodegenUtils.snakeCase(fieldName)}Repo",
+                ClassName(entityPkg, CodegenUtils.repositoryClassName(depEntity)),
+            )
+        }
+        classBuilder.primaryConstructor(ctor.build())
+
         classBuilder.addProperty(
             PropertySpec.builder("repository", ClassName(entityPkg, repoClass))
                 .addModifiers(KModifier.PRIVATE)
                 .initializer("repository")
                 .build()
         )
+        for ((fieldName, field) in relations) {
+            val depEntity = field.relationTo ?: continue
+            val paramName = "${CodegenUtils.snakeCase(fieldName)}Repo"
+            classBuilder.addProperty(
+                PropertySpec.builder(paramName, ClassName(entityPkg, CodegenUtils.repositoryClassName(depEntity)))
+                    .addModifiers(KModifier.PRIVATE)
+                    .initializer(paramName)
+                    .build()
+            )
+        }
+
+        if (relations.isNotEmpty()) {
+            val initFun = FunSpec.builder("loadRelationOptions")
+                .addStatement("viewModelScope.launch {")
+            for ((fieldName, field) in relations) {
+                val depEntity = field.relationTo ?: continue
+                val prop = relationPropName(fieldName)
+                val dep = spec.entities[depEntity]
+                // Label resolution decided at codegen time from the target
+                // entity's fields (no runtime reflection on Android).
+                val labelField = dep?.fields?.keys
+                    ?.firstOrNull { it == "title" || it == "name" || it == "label" } ?: "id"
+                val labelAccessor =
+                    if (labelField == "id") "o.id" else "o.$labelField?.toString() ?: o.id"
+                initFun.addStatement(
+                    "    ${CodegenUtils.snakeCase(fieldName)}Repo.getAll().collect { items ->",
+                )
+                initFun.addStatement(
+                    "        _state.update { it.copy(%N = items.map { o -> %T(o.id, $labelAccessor) }) }",
+                    prop,
+                    ClassName("com.magec.runtime.form", "RelationOption"),
+                )
+                initFun.addStatement("    }")
+            }
+            initFun.addStatement("}")
+            classBuilder.addFunction(initFun.build())
+        }
 
         classBuilder.addFunction(
             FunSpec.builder("loadForEdit")
@@ -1023,6 +1072,41 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            }")
                 funBuilder.addStatement("        }")
             }
+            FieldType.RELATION -> {
+                val prop = relationPropName(fieldName)
+                funBuilder.addStatement("        var ${fieldName}Expanded by remember { mutableStateOf(false) }")
+                funBuilder.addStatement("        val ${fieldName}Options = state.$prop")
+                funBuilder.addStatement("        ExposedDropdownMenuBox(")
+                funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
+                funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
+                funBuilder.addStatement("        ) {")
+                funBuilder.addStatement("            MagecOutlinedTextField(")
+                funBuilder.addStatement("                value = ${fieldName}Options.firstOrNull { it.id == form.entity.$fieldName }?.label ?: form.entity.$fieldName ?: \"\",")
+                funBuilder.addStatement("                onValueChange = {},")
+                funBuilder.addStatement("                readOnly = true,")
+                funBuilder.addStatement("                label = { Text($labelRes) },")
+                funBuilder.addStatement("                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = ${fieldName}Expanded) },")
+                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor().semantics { contentDescription = context.getString(R.string.a11y_dropdown, %S) },", label)
+                funBuilder.addStatement("            )")
+                funBuilder.addStatement("            ExposedDropdownMenu(")
+                funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
+                funBuilder.addStatement("                onDismissRequest = { ${fieldName}Expanded = false },")
+                funBuilder.addStatement("            ) {")
+                funBuilder.addStatement("                if (${fieldName}Options.isEmpty()) {")
+                funBuilder.addStatement("                    DropdownMenuItem(text = { Text(stringResource(R.string.a11y_loading)) }, onClick = {})")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("                for (opt in ${fieldName}Options) {")
+                funBuilder.addStatement("                    DropdownMenuItem(")
+                funBuilder.addStatement("                        text = { Text(opt.label) },")
+                funBuilder.addStatement("                        onClick = {")
+                funBuilder.addStatement("                            $updateMethod(opt.id)")
+                funBuilder.addStatement("                            ${fieldName}Expanded = false")
+                funBuilder.addStatement("                        },")
+                funBuilder.addStatement("                    )")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("            }")
+                funBuilder.addStatement("        }")
+            }
             FieldType.DATE -> {
                 funBuilder.addStatement("        MagecOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
@@ -1675,5 +1759,14 @@ class ScreenGenerator : BaseGenerator() {
     private fun resolveActions(actions: List<Action>?): List<Action> {
         return actions ?: emptyList()
     }
+
+    private fun relationFields(entity: Entity?): List<Pair<String, Field>> =
+        entity?.fields
+            ?.filter { it.value.type == FieldType.RELATION && it.value.computed == null }
+            ?.map { it.key to it.value }
+            ?: emptyList()
+
+    private fun relationPropName(fieldName: String): String =
+        "relationOptions_${CodegenUtils.snakeCase(fieldName)}"
 
 }

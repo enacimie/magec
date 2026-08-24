@@ -306,9 +306,20 @@ class AppGenerator : BaseGenerator() {
             PropertySpec.builder("screenModule", ClassName("org.koin.core.module", "Module"))
                 .initializer(buildString {
                     append("module {\n")
-                    for (screenName in spec.screens.keys) {
+                    for ((screenName, screen) in spec.screens) {
                         val vmClass = CodegenUtils.viewModelClassName(screenName)
-                        append("    viewModel { $screenPkg.$vmClass(get()) }\n")
+                        val entity = spec.entities[screen.entity]
+                        // Only form ViewModels take relation repositories.
+                        val deps = if (screen.type != com.magec.dsl.model.ScreenType.FORM) emptyList() else entity?.fields
+                            ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
+                            ?.mapNotNull { (_, f) ->
+                                f.relationTo?.let {
+                                    "get<${entityPkg}.${CodegenUtils.repositoryClassName(it)}>()"
+                                }
+                            }
+                            ?: emptyList()
+                        val args = listOf("get()").plus(deps).joinToString(", ")
+                        append("    viewModel { $screenPkg.$vmClass($args) }\n")
                     }
                     append("}")
                 })
