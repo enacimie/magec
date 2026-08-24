@@ -20,7 +20,7 @@
 | F1 ✅ este commit | `rules:` genera `// SEL: …` como comentario; la expresión **nunca se evalúa** | `codegen/magec-codegen-app/.../RulesGenerator.kt:44-54` | 🔴 | Transpilar con `SelHelper.transpileCondition`; si una expresión no es transpilable → error de validación (no silencio) | ⬜ W2 |
 | F2 | `isBlocking()` devuelve `true` siempre (concepto sin semántica) | `cli/.../CodegenPipeline.kt:88-90` | 🟠 | Implementar clasificación real warning/bloqueante o eliminar el concepto | ⬜ W1 |
 | F3 ✅ |
-| F4 | Custom: pantalla-placeholder solo con título; no extensible por DSL | `ScreenGenerator.kt:1623-1650` | 🟠 | Hook de extensión real (`extensions/`) o eliminar tipo del schema/docs | ⬜ W3 |
+| F4 ✅ | Custom: RECHAZADO en validación (antes: scaffold vacío) hasta hook real | validation | 🟢 | Hook extensions/ o baja del schema en W3 | cerrado-honesto |
 | F5 | Plugins `source: git|maven…` aceptados por schema pero **inertes** (no se descargan) | `SemanticValidator` acepta; `AppGenerator.kt:73-77` solo registra id | 🟠 | Rechazar en validación hasta que exista cliente de registro | ⬜ W2 |
 | F6 | `translate` sugiere flag inexistente `--mt` | `MagecCli.kt` (texto de salida) | 🟡 | Corregir texto o implementar MT | ⬜ W1 |
 | F7 | `dashboard` simulaba servidor inexistente (sleep infinito) | `MagecCli.kt` | 🟠 | ~~Falso éxito~~ → ahora falla con código 2 hasta implementarse | ✅ `7ba003f` |
