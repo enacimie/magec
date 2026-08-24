@@ -22,7 +22,9 @@ class GradleGenerator(
         generated.add(generateProguardRules(spec, outputDir))
         generated.add(generateGradlew(spec, outputDir))
         generated.add(generateWrapperProperties(spec, outputDir))
-        generated.add(generateRuntimeBuildGradle(spec, outputDir))
+        if (!useRuntimeArtifact) {
+            generated.add(generateRuntimeBuildGradle(spec, outputDir))
+        }
         return generated
     }
 
