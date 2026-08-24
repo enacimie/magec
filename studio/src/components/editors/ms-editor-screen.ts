@@ -7,7 +7,6 @@ import { renderActionsEditor } from "./action-editor";
 import { renameScreenInSpec } from "../../model/rename";
 import type {
   Action,
-  ActionType,
   Screen,
   ScreenType,
   Widget,
