@@ -14,6 +14,20 @@ echo "Package: $PACKAGE"
 echo "Output: $OUTPUT_DIR"
 echo ""
 
+echo "[0/7] Launching target app on foreground..."
+$ADB shell input keyevent KEYCODE_WAKEUP
+$ADB shell wm dismiss-keyguard 2>/dev/null || true
+LAUNCHABLE=$($ADB shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PACKAGE" 2>/dev/null | tail -1 | tr -d '\r')
+if [ -z "$LAUNCHABLE" ] || [ "$LAUNCHABLE" = "No activity found" ]; then
+    echo "  [!] Could not resolve launcher activity for $PACKAGE" >&2
+    exit 1
+fi
+$ADB shell am force-stop "$PACKAGE"
+sleep 1
+$ADB shell am start -W -n "$LAUNCHABLE" | grep -q "Status: ok" || { echo "  [!] Launch failed" >&2; exit 1; }
+sleep 3
+echo "  [✓] $LAUNCHABLE in foreground"
+
 echo "[1/7] Checking accessibility services..."
 $ADB shell dumpsys accessibility > "$OUTPUT_DIR/accessibility_services.txt"
 TALKBACK=$($ADB shell dumpsys accessibility | grep -c "talkback" || true)
@@ -38,9 +52,7 @@ $ADB pull /sdcard/screenshot.png "$OUTPUT_DIR/screenshots/screen_home.png" 2>/de
 $ADB shell rm /sdcard/screenshot.png 2>/dev/null
 echo "  [✓] Screenshot saved"
 
-echo "[4/7] Navigating to form screen..."
-$ADB shell input tap 900 1700
-sleep 1
+echo "[4/7] Second capture (current state after step 3)..."
 $ADB shell uiautomator dump /sdcard/ui_dump.xml 2>/dev/null
 $ADB pull /sdcard/ui_dump.xml "$OUTPUT_DIR/trees/screen_form.xml" 2>/dev/null
 $ADB shell rm /sdcard/ui_dump.xml 2>/dev/null
