@@ -1,0 +1,67 @@
+{
+  "input_colors": {
+    "primary": "#2563EB",
+    "secondary": "#7C3AED",
+    "surface": "#FFFFFF"
+  },
+  "adjusted_colors": {
+    "primary": "#1D51C1",
+    "onPrimary": "#FFFFFF",
+    "secondary": "#6830C9",
+    "onSecondary": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "onSurface": "#000000",
+    "onSurfaceVariant": "#49454F",
+    "error": "#A7221C",
+    "onError": "#FFFFFF"
+  },
+  "pairs": [
+    {
+      "pair": "onPrimary on primary",
+      "description": "Button text on primary",
+      "fg": "#FFFFFF",
+      "bg": "#1D51C1",
+      "ratio": 7.0,
+      "aaa": true,
+      "aa": true
+    },
+    {
+      "pair": "onSecondary on secondary",
+      "description": "Button text on secondary",
+      "fg": "#FFFFFF",
+      "bg": "#6830C9",
+      "ratio": 7.36,
+      "aaa": true,
+      "aa": true
+    },
+    {
+      "pair": "onSurface on surface",
+      "description": "Body text on surface",
+      "fg": "#000000",
+      "bg": "#FFFFFF",
+      "ratio": 21.0,
+      "aaa": true,
+      "aa": true
+    },
+    {
+      "pair": "onSurfaceVariant on surface",
+      "description": "Secondary text / placeholder on surface",
+      "fg": "#49454F",
+      "bg": "#FFFFFF",
+      "ratio": 9.34,
+      "aaa": true,
+      "aa": true
+    },
+    {
+      "pair": "onError on error",
+      "description": "Text on error",
+      "fg": "#FFFFFF",
+      "bg": "#A7221C",
+      "ratio": 7.27,
+      "aaa": true,
+      "aa": true
+    }
+  ],
+  "wcag_aaa_conformant": true,
+  "wcag_aa_conformant": true
+}
