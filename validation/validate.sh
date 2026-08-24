@@ -6,6 +6,40 @@ PACKAGE="${2:-com.example.booking}"
 OUTPUT_DIR="${3:-./validation-results}"
 ADB="adb -s $DEVICE"
 
+# --- Identity assertions -------------------------------------------------
+# Lesson learned: an earlier version audited whatever was on foreground
+# (it once scored the phone's Alarms app). Never trust the dump without
+# proving WHO is on screen and THAT the tree speaks the app's language.
+
+assert_foreground() {
+    local fg=$($ADB shell dumpsys activity activities 2>/dev/null         | grep -m1 -E "topResumedActivity|ResumedActivity" | tr -d "\r")
+    [ -z "$fg" ] && fg=$($ADB shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d "\r")
+    case "$fg" in
+        *"$PACKAGE"*) echo "  [✓] Foreground is $PACKAGE" ;;
+        *) echo "  [✗] IDENTITY FAIL: expected $PACKAGE in foreground, got: $fg" >&2; exit 3 ;;
+    esac
+}
+
+assert_tree_identity() {
+    local tree="$1"
+    local strings_xml="${PROJECT_DIR:-.}/.android-generated/app/src/main/res/values/strings.xml"
+    [ -f "$strings_xml" ] || { echo "  [!] No generated strings.xml — identity check skipped"; return 0; }
+    python3 - "$strings_xml" "$tree" <<'PY'
+import sys, re
+sx, tree = sys.argv[1], sys.argv[2]
+s = open(sx, encoding="utf-8").read()
+cands = set(re.findall(r'<string name="(?:screen_[a-z0-9_]+_title|entity_[a-z0-9_]+_label)">([^<]{4,})</string>', s))
+if not cands:
+    print("  [!] No identity candidates in strings.xml"); sys.exit(0)
+hay = " ".join(re.findall(r'text="([^"]*)"', open(tree, encoding="utf-8").read()))
+hits = sorted(c for c in cands if c in hay)
+print(f"  [{'✓' if hits else '✗'}] Tree identity: {len(hits)}/{len(cands)} known app strings present"
+      + (f" e.g. {hits[:3]}" if hits else ""))
+sys.exit(0 if hits else 3)
+PY
+}
+
+
 mkdir -p "$OUTPUT_DIR/screenshots" "$OUTPUT_DIR/trees"
 
 echo "=== Magec Accessibility Validation ==="
@@ -27,6 +61,7 @@ sleep 1
 $ADB shell am start -W -n "$LAUNCHABLE" | grep -q "Status: ok" || { echo "  [!] Launch failed" >&2; exit 1; }
 sleep 3
 echo "  [✓] $LAUNCHABLE in foreground"
+assert_foreground
 
 echo "[1/7] Checking accessibility services..."
 $ADB shell dumpsys accessibility > "$OUTPUT_DIR/accessibility_services.txt"
@@ -43,6 +78,8 @@ fi
 echo "[2/7] Dumping UI hierarchy..."
 $ADB shell uiautomator dump /sdcard/ui_dump.xml 2>/dev/null
 $ADB pull /sdcard/ui_dump.xml "$OUTPUT_DIR/trees/screen_home.xml" 2>/dev/null
+assert_foreground
+assert_tree_identity "$OUTPUT_DIR/trees/screen_home.xml"
 $ADB shell rm /sdcard/ui_dump.xml 2>/dev/null
 echo "  [✓] Home screen tree saved"
 
@@ -55,6 +92,7 @@ echo "  [✓] Screenshot saved"
 echo "[4/7] Second capture (current state after step 3)..."
 $ADB shell uiautomator dump /sdcard/ui_dump.xml 2>/dev/null
 $ADB pull /sdcard/ui_dump.xml "$OUTPUT_DIR/trees/screen_form.xml" 2>/dev/null
+assert_tree_identity "$OUTPUT_DIR/trees/screen_form.xml"
 $ADB shell rm /sdcard/ui_dump.xml 2>/dev/null
 $ADB shell screencap -p /sdcard/screenshot.png
 $ADB pull /sdcard/screenshot.png "$OUTPUT_DIR/screenshots/screen_form.png" 2>/dev/null
