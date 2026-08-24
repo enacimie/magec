@@ -56,6 +56,7 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 - [x] Tarea `create` COMPLETA en dispositivo: Project + Task con relación, task_completed=true (64 pasos, 923 s), verificado en Room
 - [x] Fixes que afloró la Capa 4 y se resolvieron por construcción/instrumento: barra inferior oculta en rutas no-pestaña (WCAG 2.4.3, codegen), scroll programático ACTION_SCROLL_FORWARD (TalkBack 17 no reconoce el gesto de 2 dedos), fallback de proximidad en navegación, extracción del texto recorrido, receta de enlace (restricted settings, Android 13+), botón flotante de accesibilidad fuera
 - [x] Granularidad de texto (TEXT_NEXT/PREV) validada: la acción pública se ejecuta; documentada limitación de captura (Compose no puebla event.getText())
+- [x] Segunda campaña de instrumento (dispositivo Motorola) ✅ documentada en el paper: release R8 sin crashes, wizard E2E con Room, ciclo detección→fix→re-verificación de 2 violaciones WCAG (stats del dashboard), aserciones de identidad + echo-suppression en el pipeline
 - [ ] Estudio comparativo CRUD completo (generadas vs baseline): task completion, pasos y violaciones detectadas por interacción
 - [ ] Completar tareas `read`/`update`/`delete` con el Blind Auditor
 
