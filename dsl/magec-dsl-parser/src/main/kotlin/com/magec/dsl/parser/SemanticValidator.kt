@@ -164,6 +164,22 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 )
             }
+            // Zero-stubs policy: wizard/custom generate facades today
+            // (wizard shows step progress but collects nothing; custom is
+            // an empty scaffold). Reject them loudly until real
+            // implementations land (W3) instead of shipping lies.
+            if (screen.type == com.magec.dsl.model.ScreenType.WIZARD ||
+                screen.type == com.magec.dsl.model.ScreenType.CUSTOM
+            ) {
+                errors.add(
+                    ValidationError(
+                        message = "Screen '$name' uses type '${screen.type}', which Magec does not implement yet",
+                        path = "app.yaml:screens.$name.type",
+                        suggestion = "Use 'form' with grouped fields or 'list'+'detail' instead; " +
+                            "native wizard/custom support is on the roadmap.",
+                    )
+                )
+            }
             // Detail screens silently dropped unsupported action types at
             // codegen; reject them here so nothing vanishes without a trace.
             if (screen.type == com.magec.dsl.model.ScreenType.DETAIL) {
