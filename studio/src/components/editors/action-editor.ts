@@ -1,5 +1,24 @@
 import { html, nothing } from "lit";
-import type { Action } from "../../model/types";
+import { newAction } from "../../model/defaults";
+import type { Action, ActionType } from "../../model/types";
+
+const ACTION_TYPES: ActionType[] = [
+  "navigate",
+  "back",
+  "save",
+  "delete",
+  "set",
+  "call",
+  "openUrl",
+  "share",
+  "logout",
+  "refresh",
+  "showSnackbar",
+  "showDialog",
+  "requestPermission",
+  "startWorker",
+  "submitForm",
+];
 
 /**
  * Editor de la lista de acciones de una pantalla (extraído de

@@ -26,23 +26,6 @@ const SCREEN_TYPES: ScreenType[] = [
   "wizard",
 ];
 
-const ACTION_TYPES: ActionType[] = [
-  "navigate",
-  "back",
-  "save",
-  "delete",
-  "set",
-  "call",
-  "openUrl",
-  "share",
-  "logout",
-  "refresh",
-  "showSnackbar",
-  "showDialog",
-  "requestPermission",
-  "startWorker",
-  "submitForm",
-];
 
 @customElement("ms-editor-screen")
 export class MsEditorScreen extends LitElement {
