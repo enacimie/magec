@@ -15,13 +15,13 @@ export const baseStyles = css`
     --border-strong: #3d4a61;
     --text: #f3f6fb;
     --text-dim: #b9c3d6;
-    --text-faint: #8a96ad;
+    --text-faint: #b3bac8;
     --accent: #7cc4ff;
     --accent-strong: #a9d8ff;
     --on-accent: #04121f;
     --ok: #84e6ac;
     --warn: #ffd479;
-    --danger: #ff9b9b;
+    --danger: #ffa2a2;
     --radius: 10px;
     --radius-sm: 6px;
 
