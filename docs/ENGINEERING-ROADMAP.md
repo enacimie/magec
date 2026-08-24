@@ -151,8 +151,7 @@
       bajo token) y formats condicionales para defaults tipados (date/time/email/uri)
       en appspec-v1.json; copias sincronizadas. Queda la validación explícita
       URI en codegen como defensa en profundidad.
-- [ ] 🟡 **S** `os.environ.copy()` pasa TODO el entorno del server al CLI
-      (`build_jobs.py`) — filtrar a whitelist mínima (PATH/HOME/JAVA/ANDROID).
+- [x] 🟡 **S** `os.environ.copy()` → whitelist mínima ✅ `5f09e18` (+MAGEC_RUNTIME_DIR auto).
 - [ ] 🟡 **S** XSS latente en `ms-guide` vía `unsafeHTML(marked(md))`: contenido
       estático propio (`?raw`), riesgo solo si el repo se compromete —
       documentar o sanear con DOMPurify si se vuelve dinámico.
@@ -177,9 +176,8 @@
       Server: loader `SafeLoader` sin resolver de timestamps (mismo criterio;
       necesario tras añadir `format: date` — si no, falsos 422). Política de
       normalización de dump documentada en el código.
-- [ ] 🟠 **S** `npm audit fix`: js-yaml 4.3.0 (CVE consumo cuadrático, high),
-      fast-uri (high), nanoid (high); evaluar Vite 6 por esbuild (breaking).
-- [ ] 🟠 **S** Accesibilidad modal guía: focus-trap + `inert` al FONDO mientras
+- [x] 🟠 **S** `npm audit` ✅ `7421d30` — vite 6→8; 0 vulnerabilidades.
+- [x] 🟠 **S** Accesibilidad modal guía ✅ `df26d34` (trap+inert+aria-modal):
       está abierta (hoy el Tab escapa); IDs de TOC únicos (`slug()` puede
       duplicar); patrón ARIA tabs completo (`tabpanel` + flechas);
       atributo basura `}` en `ms-app.ts:163`.
