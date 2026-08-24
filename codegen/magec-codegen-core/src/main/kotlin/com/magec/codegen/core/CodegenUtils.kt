@@ -43,7 +43,7 @@ object CodegenUtils {
         addImport("androidx.compose.foundation.shape", "CircleShape", "RoundedCornerShape")
         addImport("androidx.compose.material3", "Button", "ButtonDefaults", "Card", "CircularProgressIndicator", "DropdownMenuItem", "ExposedDropdownMenuBox", "ExposedDropdownMenuDefaults", "FilterChip", "FloatingActionButton", "HorizontalDivider", "Icon", "IconButton", "ListItem", "MaterialTheme", "NavigationBar", "NavigationBarItem", "OutlinedButton", "OutlinedCard", "Scaffold", "Switch", "Text", "TopAppBar")
         addImport("androidx.compose.material.icons", "Icons")
-        addImport("androidx.compose.material.icons.filled", "Add", "ArrowBack", "DateRange", "Delete", "Edit", "Error", "Home", "Inbox", "Search", "Settings")
+        addImport("androidx.compose.material.icons.filled", "Add", "ArrowBack", "DateRange", "Delete", "Edit", "Warning", "Home", "Info", "Search", "Settings")
         addImport("androidx.compose.runtime", "Composable", "LaunchedEffect", "getValue", "mutableStateOf", "remember", "setValue")
         addImport("androidx.compose.ui", "Alignment", "Modifier")
         addImport("androidx.compose.ui.draw", "clip")
@@ -149,6 +149,43 @@ object CodegenUtils {
         "shopping" to "ShoppingCart", "done" to "Done", "arrow_back" to "ArrowBack",
         "arrow_forward" to "ArrowForward", "schedule" to "Schedule",
     )
+
+
+    /** Icons shipped in androidx.compose.material:material-icons-core. */
+    val CORE_ICONS = setOf(
+        "Add", "ArrowBack", "ArrowDropDown", "ArrowForward", "Build", "Call",
+        "Check", "CheckCircle", "Close", "Create", "DateRange", "Delete",
+        "Done", "Edit", "Email", "ExitToApp", "Face", "Favorite",
+        "FavoriteBorder", "Home", "Info", "KeyboardArrowDown", "KeyboardArrowUp",
+        "List", "LocationOn", "Lock", "Menu", "MoreVert", "Notifications",
+        "Person", "Phone", "Place", "PlayArrow", "Refresh", "Search",
+        "Send", "Settings", "Share", "ShoppingCart", "Star", "ThumbUp",
+        "Warning", "AccountCircle",
+    )
+
+    /**
+     * Every icon class a generated app may reference: user-declared
+     * (actions, empty states) plus the ones Magec itself emits (top-bar
+     * back arrows everywhere, date pickers, web heading nav).
+     */
+    fun collectUsedIcons(spec: com.magec.dsl.model.AppSpec): Set<String> {
+        val used = mutableSetOf("ArrowBack")
+        for ((_, entity) in spec.entities) {
+            if (entity.fields.any { it.value.type == com.magec.dsl.model.FieldType.DATE }) used.add("DateRange")
+        }
+        for ((_, screen) in spec.screens) {
+            for (a in screen.actions) a.icon?.let { used.add(iconClassName(it)) }
+            screen.empty?.icon?.let { used.add(iconClassName(it)) }
+            if (screen.type == com.magec.dsl.model.ScreenType.WEB) {
+                used.add("KeyboardArrowUp"); used.add("KeyboardArrowDown")
+            }
+        }
+        return used
+    }
+
+    /** True when the app only uses icons available in material-icons-core. */
+    fun canUseCoreIcons(spec: com.magec.dsl.model.AppSpec): Boolean =
+        collectUsedIcons(spec).all { it in CORE_ICONS }
 
     fun iconClassName(name: String): String =
         ICON_MAP[name.lowercase()] ?: name.replaceFirstChar { it.uppercase() }

@@ -106,10 +106,7 @@
 - [ ] 🔴 **M/L** **F1 — reglas SEL reales** (ver tabla de fakes): transpilar cada
       regla con `SelHelper` a funciones Kotlin evaluables; cobertura con tests
       golden. Alternativa mínima: rechazar `rules:` en validación hasta existir.
-- [ ] 🟠 **M** Icon subsetting: dependender de `material-icons-core` cuando el
-      conjunto usado ⊆ núcleo; validar nombres desconocidos en parse-time
-      (`CodegenUtils.iconClassName` capitaliza basura hoy, `:143-144`).
-      Ahorro estimado **~20-26 MB en debug** (dexes ×2 de icons-extended).
+- [x] 🟠 **M** Icon subsetting ✅ — CodegenUtils.collectUsedIcons/canUseCoreIcons; GradleGenerator emite material-icons-core cuando el set usado (acciones+empty+runtime+builtins) ⊆ core; runtime y defaults de EmptyScreen migrados Inbox/Error→Info/Warning (core). Verificado: app core-only 22.8→15.0 MB debug; taskflow mantiene extended.
 - [ ] 🟠 **M** Dependencias condicionales del módulo runtime generado
       (`GradleGenerator.kt:437-448`): no emitir Ktor/WorkManager/
       security-crypto/coil/datastore cuando `backend != REST` u offline

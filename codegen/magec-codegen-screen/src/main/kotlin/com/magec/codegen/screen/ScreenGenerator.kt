@@ -831,7 +831,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                onRetry = { viewModel.loadData() },")
         funBuilder.addStatement("            )")
         funBuilder.addStatement("            is AsyncValue.Empty -> EmptyScreen(")
-        val emptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "inbox")
+        val emptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "info")
         funBuilder.addStatement("                icon = { Icon($emptyIcon, contentDescription = null, modifier = Modifier.size(64.dp)) },")
         val empty = screen.empty
         funBuilder.addStatement("                title = stringResource(R.string.screen_${screenKey}_empty_title),")
@@ -1197,7 +1197,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        is AsyncValue.Loading -> LoadingScreen()")
         funBuilder.addStatement("        is AsyncValue.Error -> ErrorScreen(message = item.throwable.message ?: stringResource(R.string.common_error))")
         funBuilder.addStatement("        is AsyncValue.Empty -> EmptyScreen(")
-        val detailEmptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "inbox")
+        val detailEmptyIcon = CodegenUtils.iconRef(screen.empty?.icon ?: "info")
         funBuilder.addStatement("            icon = { Icon($detailEmptyIcon, contentDescription = null, modifier = Modifier.size(64.dp)) },")
         funBuilder.addStatement("            title = stringResource(R.string.screen_${screenKey}_empty_title),")
         funBuilder.addStatement("        )")

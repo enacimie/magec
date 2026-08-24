@@ -128,7 +128,12 @@ class GradleGenerator : BaseGenerator() {
             appendLine("    implementation(libs.compose.ui.graphics)")
             appendLine("    implementation(libs.compose.ui.tooling.preview)")
             appendLine("    implementation(libs.compose.material3)")
-            appendLine("    implementation(libs.compose.material.icons)")
+            if (com.magec.codegen.core.CodegenUtils.canUseCoreIcons(spec)) {
+                appendLine("    // All icons used are in the core set — avoids the ~20 MB extended artifact in debug builds.")
+                appendLine("    implementation(libs.compose.material.icons.core)")
+            } else {
+                appendLine("    implementation(libs.compose.material.icons)")
+            }
             appendLine("    implementation(libs.compose.navigation)")
             appendLine()
             appendLine("    implementation(libs.androidx.core.ktx)")
@@ -224,6 +229,7 @@ class GradleGenerator : BaseGenerator() {
             appendLine("compose-ui-tooling-preview = { module = \"androidx.compose.ui:ui-tooling-preview\" }")
             appendLine("compose-material3 = { module = \"androidx.compose.material3:material3\", version.ref = \"material3\" }")
             appendLine("compose-material-icons = { module = \"androidx.compose.material:material-icons-extended\" }")
+            appendLine("compose-material-icons-core = { module = \"androidx.compose.material:material-icons-core\" }")
             appendLine("compose-navigation = { module = \"androidx.navigation:navigation-compose\", version.ref = \"compose-navigation\" }")
             appendLine("androidx-core-ktx = { module = \"androidx.core:core-ktx\", version.ref = \"core-ktx\" }")
             appendLine("androidx-lifecycle-viewmodel = { module = \"androidx.lifecycle:lifecycle-viewmodel-ktx\", version.ref = \"lifecycle\" }")
@@ -442,7 +448,12 @@ class GradleGenerator : BaseGenerator() {
             appendLine("    implementation(libs.compose.ui)")
             appendLine("    implementation(libs.compose.ui.graphics)")
             appendLine("    implementation(libs.compose.material3)")
-            appendLine("    implementation(libs.compose.material.icons)")
+            if (com.magec.codegen.core.CodegenUtils.canUseCoreIcons(spec)) {
+                appendLine("    // All icons used are in the core set — avoids the ~20 MB extended artifact in debug builds.")
+                appendLine("    implementation(libs.compose.material.icons.core)")
+            } else {
+                appendLine("    implementation(libs.compose.material.icons)")
+            }
             appendLine("    implementation(libs.androidx.core.ktx)")
             appendLine("    implementation(libs.androidx.lifecycle.viewmodel)")
             appendLine("    implementation(libs.androidx.lifecycle.runtime.compose)")
