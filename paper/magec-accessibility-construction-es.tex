@@ -77,7 +77,7 @@ WCAG 3.0 introduce un modelo basado en resultados con necesidades funcionales~\c
 
 \subsection{UI Declarativa y Generación de Código}
 
-Los frameworks declarativos (Flutter, SwiftUI, Compose) separan la descripción de la implementación, pero no generan código a partir de especificaciones de más alto nivel. Las plataformas low-code (MIT App Inventor, Thunkable) generan aplicaciones, pero no garantizan la accesibilidad~\cite{ref7}. La ingeniería dirigida por modelos genera código a partir de modelos UML/DSL, pero trata la accesibilidad como un requisito no funcional que debe validarse, no construirse~\cite{ref8,ref16}. Magec difiere: genera aplicaciones Android completas con la accesibilidad como invariante en tiempo de construcción.
+La interfaz declarativa tiene un linaje largo: los enfoques basados en modelos y los lenguajes de descripción de interfaces como XIML~\cite{ref29}, UsiXML~\cite{ref32} y MARIA~\cite{ref31} generaban interfaces a partir de modelos de tarea/dominio multi-dispositivo~\cite{ref30}, sobre décadas de investigación en toolkits~\cite{ref28}. Los frameworks declarativos actuales (Flutter, SwiftUI, Compose) separan la descripción de la implementación, pero no generan código a partir de especificaciones de más alto nivel; tampoco abordan la accesibilidad como propiedad de primera clase, cuya relación con la usabilidad es empírica y no garantizada~\cite{ref34,ref33}. Las plataformas low-code (MIT App Inventor, Thunkable) generan aplicaciones, pero no garantizan la accesibilidad~\cite{ref7}. La ingeniería dirigida por modelos genera código a partir de modelos UML/DSL, pero trata la accesibilidad como un requisito no funcional que debe validarse, no construirse~\cite{ref8,ref16}. Magec difiere: genera aplicaciones Android completas con la accesibilidad como invariante en tiempo de construcción.
 
 \subsection{Corrección por Construcción}
 
@@ -483,6 +483,13 @@ El trabajo futuro incluye: un estudio comparativo experiencial completo con el B
 % Completar autores/t\'itulo/p\'aginas cuando est\'e disponible. Ver paper/ROADMAP.md (nota anti-"quema"):
 % se cita como instrumento, sin replicar all\'i su contribuci\'on completa.
 \bibitem{ref27} [Autores]. \textit{[T\'itulo del art\'iculo de Interacci\'on 2026 sobre la auditor\'ia de accesibilidad con usuario ciego simulado conducida por LLM (estudio convergente triple-fase)]}. In \textit{Proc. Interacci\'on}, 2026. (Aceptado; datos de publicaci\'on pendientes.)
+\bibitem{ref28} Myers, B., Hudson, S. E., \& Pausch, R. Past, present, and future of user interface software tools. \textit{ACM Trans. Comput.-Hum. Interact.}, 7(1), 3--28, 2000. doi:10.1145/344949.344959
+\bibitem{ref29} Puerta, A., \& Eisenstein, J. XIML: a common representation for interaction data. In \textit{Proc. IUI}, 214--215, 2002. doi:10.1145/502716.502763
+\bibitem{ref30} Patern\`o, F., \& Santoro, C. One model, many interfaces. In \textit{Computer-Aided Design of User Interfaces (CADUI)}, Springer, 2002. doi:10.1007/978-94-010-0421-3\_13
+\bibitem{ref31} Patern\`o, F., Santoro, C., \& Spano, L. D. MARIA: un lenguaje universal declarativo de múltiples niveles de abstracción para aplicaciones orientadas a servicio en entornos ubicuos. \textit{ACM Trans. Comput.-Hum. Interact.}, 16(4), 2009. doi:10.1145/1614390.1614394
+\bibitem{ref32} Vanderdonckt, J., Limbourg, Q., \& Michotte, B. UsiXML: un lenguaje de descripción de interfaces para especificar interfaces multimodales. In \textit{Proc. W4A}, 2004.
+\bibitem{ref33} Harper, S., \& Yesilada, Y. \textit{Web Accessibility: A Foundation for Research}. Springer, 2008.
+\bibitem{ref34} Petrie, H., \& Kheir, O. La relación entre accesibilidad y usabilidad de sitios web. In \textit{Proc. CHI}, 397--406, 2007. doi:10.1145/1240624.1240688
 \end{thebibliography}
 
 \section*{Declaraciones}
