@@ -165,16 +165,14 @@
 
 ## 4. Studio frontend
 
-- [ ] 🔴 **M** **Capa de modelo para renames**: mover `rename*` fuera de los
-      componentes a funciones puras testables que reescriban TODAS las
-      referencias (matriz completa en informe de auditoría §b):
-      SEL opacas (`rules`, `computed`, `visibleIf/enabledIf`, `summary`,
-      expresiones de widgets, `settings.x`), `onSave/onDelete` + anidadas
-      `onSuccess/onError` (**bug confirmado**: `renameScreen` sólo recorre
-      `actions`, `ms-editor-screen.ts:126-128`), `search[]`, `sort`,
-      `items.title/subtitle/trailing/image`, `fields[]` form/detail,
-      `filter[].field`, `detail.label`, claves de secciones de Settings.
-      Base requerida: parser mínimo de identificadores en expresiones SEL.
+- [x] 🔴 **M** **Capa de modelo para renames**: ✅ `e85c35c` — módulo puro
+      `studio/src/model/rename.ts` + editores delegando; cubre SEL
+      (`rules`, `computed`, `visibleIf/enabledIf`, `summary`, expresiones de
+      widgets), `items.*`, `fields[]`, `filter[].field`, `search[]`,
+      `sort`, navegación y `navigate` anidados en `onSuccess/onError`.
+      Reglas solo se reescriben si el campo es único global (ambigüedad →
+      lo detecta el validador). 8 tests dorados con vitest (`npm test`).
+      Restante fino: `detail.label`, claves de Settings, parser completo de SEL.
 - [x] 🟠 **S** Round-trip YAML corrompe fechas (verificado): ✅ este commit
       Frontend: `yaml.load(text, { schema: JSON_SCHEMA })` (fechas quedan strings).
       Server: loader `SafeLoader` sin resolver de timestamps (mismo criterio;
@@ -206,7 +204,7 @@
       kinds `entities/screens` nunca emitidos, estilo `removeKey` inconsistente.
 - [ ] 🟡 **S** Deduplicar schema (dsl ↔ src/schema ↔ public/schema): generar
       `public/` desde la fuente canónica en build.
-- [ ] 🟠 **M** **Tests**: cero en frontend — vitest (modelo renames/yaml/store)
+- [x] 🟠 **M** **Tests**: vitest instalado ✅ `e85c35c` (renames 8/8); restan yaml/store
       + smoke E2E reutilizando el harness CDP ya existente; pytest para server
       (auth/422/413/pruning ya verificados manualmente).
 
