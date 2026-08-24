@@ -223,6 +223,22 @@
 
 ---
 
+### Auditoría experiencial profunda (blind-auditor + TalkBack, dispositivo real)
+
+- Pipeline operativo: BlindAuditorService instalado/habilitado junto a
+  TalkBack; sesiones navegate sobre TaskFlow ejecutando pasos reales.
+- **2 violaciones WCAG detectadas por el agente ciego** en el dashboard
+  generado: stat "0" sin nombre (4.1.2) y label/valor como nodos
+  separados (1.3.1). Fix aplicado en codegen: Card de stats con
+  `semantics(mergeDescendants=true){contentDescription}`.
+- Mejora derivada: la huella incremental ahora incluye el digest del
+  propio jar CLI — cualquier cambio de generador invalida la caché
+  automáticamente (el skip había ocultado el fix anterior).
+- Verificación pendiente del merge en TalkBack real: uiautomator no
+  refleja la fusión de Compose (no es autoritativo) y el backend
+  opencode→proveedor sufrió cortes ("Endpoint unavailable") abortando
+  sesiones; re-auditar cuando el proveedor esté estable.
+
 ## 6b. Smoke-test en dispositivo (hecho)
 
 - Release R8 fino **instalada y viva** en hardware real: wiztest (AAR,

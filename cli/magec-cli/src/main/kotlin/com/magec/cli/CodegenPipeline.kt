@@ -131,7 +131,9 @@ class CodegenPipeline(
 
     private fun currentFingerprint(): String {
         val yaml = File(projectDir, "app.yaml").readText()
-        val payload = yaml + "\n" + CodegenUtils.fileHeader().trim()
+        // Include the CLI artifact itself so ANY generator change invalidates
+        // the cache automatically (bit us during the dashboard-semantics fix).
+        val payload = yaml + "\n" + CodegenUtils.fileHeader().trim() + "\n" + cliArtifactDigest()
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(payload.toByteArray())
         return digest.joinToString("") { "%02x".format(it) }
@@ -143,6 +145,16 @@ class CodegenPipeline(
         if (recorded != currentFingerprint()) return false
         // Sanity: a wiped/partial output dir must not count as up-to-date.
         return File(outputDir.toFile(), "app/build.gradle.kts").exists()
+    }
+
+    private fun cliArtifactDigest(): String {
+        val loc = runCatching {
+            CodegenPipeline::class.java.protectionDomain?.codeSource?.location
+        }.getOrNull() ?: return ""
+        val f = runCatching { File(loc.toURI()) }.getOrNull() ?: return null ?: ""
+        if (!f.isFile) return ""
+        val d = java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes())
+        return d.joinToString("") { "%02x".format(it) }
     }
 
     private fun writeFingerprint() {
