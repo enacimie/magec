@@ -13,6 +13,7 @@ de los dos cerebros de forma intercambiable.
 import json
 import logging
 import subprocess
+import time
 
 from pydantic import ValidationError
 
@@ -121,6 +122,21 @@ class OpencodeBrain:
         return "\n".join(parts)
 
     def _call_opencode(self) -> str:
+        last_err: Exception | None = None
+        for attempt in range(4):
+            try:
+                return self._call_opencode_once()
+            except OpencodeError as exc:
+                msg = str(exc).lower()
+                transient = any(k in msg for k in ("rate-limited", "unavailable", "empty response"))
+                if not transient or attempt == 3:
+                    raise
+                wait = [10, 30, 60][attempt]
+                logging.warning("opencode upstream saturado; reintento %d/3 en %ds", attempt + 1, wait)
+                time.sleep(wait)
+        raise last_err  # pragma: no cover
+
+    def _call_opencode_once(self) -> str:
         cmd = ["opencode", "run", "--format", "default"]
         if self.config.model:
             cmd += ["-m", self.config.model]
