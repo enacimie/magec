@@ -20,6 +20,18 @@ magec build         # genera código + compila APK
 magec run           # build + instala en dispositivo conectado
 ```
 
+Flags útiles de `build`:
+
+| Flag | Qué hace |
+|------|----------|
+| `--target release` | APK firmable reducido con R8 (~2 MB) |
+| `--no-gradle` | Solo valida y genera código; no compila |
+| `--no-codegen-cache` | Regenera todo aunque `app.yaml` no cambie |
+
+El codegen es incremental: si `app.yaml` no cambió, se reutiliza lo
+generado y Gradle decide qué recompilar.
+```
+
 El único archivo que editas es `app.yaml`. Todo lo demás se genera en `.android-generated/`.
 
 **Nota sobre `app.id`:** `magec init` y `magec create` generan por defecto `id: com.magec.apps.<nombre>` (el `applicationId` de Android). Para publicar en Google Play, usa tu propio dominio invertido (p. ej. `com.tuempresa.tuapp`): Play Store rechaza el prefijo `com.example.*` y conviene que la app tenga identidad propia.

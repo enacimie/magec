@@ -236,6 +236,19 @@ dependencias); las siguientes son mucho más rápidas gracias a la caché.
 
 ---
 
+## 6b. Autosave y deshacer
+
+- **Autosave**: tu spec se guarda automáticamente en el navegador cada
+  vez que editas. Al reabrir Studio se restaura el último borrador y un
+  aviso te lo indica.
+- **Deshacer**: `Ctrl+Z` / `Cmd+Z` deshace cambios estructurales
+  (fuera de los campos de texto, que tienen su propio deshacer del
+  navegador). También es deshacible importar o empezar de nuevo.
+- Si cierras con cambios sin descargar, el navegador pedirá
+  confirmación antes de salir.
+
+---
+
 ## 7. Solución de problemas
 
 | Síntoma | Qué hacer |
