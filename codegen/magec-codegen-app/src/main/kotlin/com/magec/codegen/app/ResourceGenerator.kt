@@ -207,9 +207,12 @@ class ResourceGenerator : BaseGenerator() {
         val resDir = outputDir.resolve("app/src/main/res/values")
         Files.createDirectories(resDir)
 
-        val primary = spec.theme?.primary ?: "#2563EB"
-        val secondary = spec.theme?.secondary ?: "#7C3AED"
-        val surface = spec.theme?.surface ?: "#FFFFFF"
+        // Normalize to #RRGGBB so Android XML resources and the Compose
+        // side (composeArgb) agree byte-for-byte; invalid input falls back
+        // to the default rather than producing an AAPT error.
+        val primary = normalizeHex(spec.theme?.primary) ?: "#2563EB"
+        val secondary = normalizeHex(spec.theme?.secondary) ?: "#7C3AED"
+        val surface = normalizeHex(spec.theme?.surface) ?: "#FFFFFF"
 
         val content = buildString {
             appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
@@ -273,6 +276,15 @@ class ResourceGenerator : BaseGenerator() {
             .replace(Regex("([a-z])([A-Z])"), "$1 $2")
             .replace(Regex("[_\\-]+"), " ")
             .replaceFirstChar { it.uppercase() }
+    }
+
+    /** #RGB / #RRGGBB -> "#RRGGBB" (uppercase); null when unparseable. */
+    private fun normalizeHex(raw: String?): String? {
+        var h = raw?.trim()?.removePrefix("#") ?: return null
+        if (h.length == 3) h = h.map { "$it$it" }.joinToString("")
+        if (h.length == 8) h = h.substring(2) // drop alpha channel for resources
+        if (h.length != 6 || h.any { it.lowercaseChar() !in "0123456789abcdef" }) return null
+        return "#${h.uppercase()}"
     }
 
     private fun lighten(hex: String): String {

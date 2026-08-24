@@ -478,30 +478,6 @@ class AppGenerator : BaseGenerator() {
         return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
     }
 
-    private fun ensureContrastAAA(bgHex: String, fgHex: String, targetRatio: Double = 7.0): String {
-        if (contrastRatio(bgHex, fgHex) >= targetRatio) return bgHex
-        val clean = bgHex.removePrefix("#")
-        if (clean.length != 6) return bgHex
-        var r = clean.substring(0, 2).toInt(16)
-        var g = clean.substring(2, 4).toInt(16)
-        var b = clean.substring(4, 6).toInt(16)
-        val fgLum = relativeLuminance(fgHex)
-        val darken = fgLum > 0.5
-        for (i in 1..100) {
-            if (darken) {
-                r = (r * 0.97).toInt().coerceAtLeast(0)
-                g = (g * 0.97).toInt().coerceAtLeast(0)
-                b = (b * 0.97).toInt().coerceAtLeast(0)
-            } else {
-                r = (r + (255 - r) * 0.03).toInt().coerceAtMost(255)
-                g = (g + (255 - g) * 0.03).toInt().coerceAtMost(255)
-                b = (b + (255 - b) * 0.03).toInt().coerceAtMost(255)
-            }
-            val candidate = "#%02X%02X%02X".format(r, g, b)
-            if (contrastRatio(candidate, fgHex) >= targetRatio) return candidate
-        }
-        return if (darken) "#000000" else "#FFFFFF"
-    }
 
     private fun linearize(c: Double): Double {
         return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)

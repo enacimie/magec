@@ -121,11 +121,11 @@
 - [ ] 🟠 **M** Web/Wizard/Custom completos (F3/F4) + Web endurecido: `heading()`
       ausente, `javaScriptEnabled=true` sin safe-browsing/allowlist de dominios
       (`ScreenGenerator.kt:1542-1574`).
-- [ ] 🟠 **S** `Detail` descarta acciones no-NAVIGATE/DELETE/SET/BACK en silencio
+- [x] 🟠 **S** Detail acciones no soportadas → error de validación (fail-early, sugerencia incluida)
       (`ScreenGenerator.kt:1222 else -> {}`) → error de validación.
-- [ ] 🟠 **S** Colores crudos en `colors.xml` (`ResourceGenerator.kt:216-226`)
+- [x] 🟠 **S** Colores crudos en colors.xml → normalizeHex (#RGB→#RRGGBB, alpha descartado, inválido→default; coincide byte-a-byte con Compose)
       → normalizar con la misma lógica `composeArgb` (hex inválido = fallo AAPT).
-- [ ] 🟡 **S** Eliminar solucionador de contraste muerto duplicado en codegen
+- [x] 🟡 **S** Solucionador de contraste muerto eliminado (ensureContrastAAA sin referencias)
       (`AppGenerator.kt:437-491`, cero llamadas; el real vive en
       `runtime/ui/MagecTheme.kt:33-54`) — o cablearlo a `colors.xml` si se quiere
       contraste también ahí. Decidir: borrar (limpieza) vs integrar.

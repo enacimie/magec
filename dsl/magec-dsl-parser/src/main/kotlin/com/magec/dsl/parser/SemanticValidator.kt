@@ -164,6 +164,21 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 )
             }
+            // Detail screens silently dropped unsupported action types at
+            // codegen; reject them here so nothing vanishes without a trace.
+            if (screen.type == com.magec.dsl.model.ScreenType.DETAIL) {
+                for ((i, action) in (screen.actions ?: emptyList()).withIndex()) {
+                    if (action.type !in DETAIL_SUPPORTED_ACTIONS) {
+                        errors.add(
+                            ValidationError(
+                                message = "Detail screen '$name' does not support action '${action.type}'",
+                                path = "app.yaml:screens.$name.actions[$i]",
+                                suggestion = "Supported: ${DETAIL_SUPPORTED_ACTIONS.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -278,6 +293,13 @@ class SemanticValidator(private val spec: AppSpec) {
             "annotation", "companion", "inline", "suspend", "operator",
             "infix", "const", "lateinit", "vararg", "out", "override",
             "final", "public", "private", "protected", "init",
+        )
+
+        private val DETAIL_SUPPORTED_ACTIONS = setOf(
+            com.magec.dsl.model.ActionType.NAVIGATE,
+            com.magec.dsl.model.ActionType.DELETE,
+            com.magec.dsl.model.ActionType.SET,
+            com.magec.dsl.model.ActionType.BACK,
         )
 
         private val FORM_UISTATE_RESERVED = setOf("form", "isSaving", "saveSuccess", "isLoading")
