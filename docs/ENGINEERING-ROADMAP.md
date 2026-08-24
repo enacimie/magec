@@ -40,7 +40,7 @@
 - `adb install` fallido hace fallar `run`; `doctor` comprueba JDK 17+ y adb.
 
 ### Pendiente
-- [ ] 🟠 **M** Runner de procesos único (`GradleRunner`): env obligatoria, salida
+- [ ] - [x] 🟠 **M** Runner único ✅ — sdk/GradleRunner.kt consolida los 3 ProcessBuilder (build/run/test); captura siempre para ErrorMapper + streaming filtrado en vivo (PROGRESS_FILTER: > Task / e: / FAILURE). Restante de la fila original:
       **en streaming** (hoy `readText()` bloquea: 45 s sin progreso), timeouts,
       captura para ErrorMapper, propagación de exit. Elimina duplicación
       build/run (~50 líneas) y habilita I2/I1 definitivamente.

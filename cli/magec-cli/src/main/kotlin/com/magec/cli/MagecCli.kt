@@ -485,13 +485,14 @@ class RunCommand : CliktCommand(name = "run") {
         echo("[3/5] Building APK...")
         val genDir = File(".android-generated")
         val envVars = com.magec.cli.sdk.SdkManager.gradleEnvironment()
-        val pb = ProcessBuilder("./gradlew", "assembleDebug", "--no-configuration-cache")
-            .directory(genDir)
-        pb.environment().putAll(envVars)
-        pb.redirectErrorStream(true)
-        val process = pb.start()
-        val output = process.inputStream.bufferedReader().readText()
-        val exitCode = process.waitFor()
+        val gradle = com.magec.cli.sdk.GradleRunner.run(
+            "assembleDebug",
+            projectDir = genDir,
+            env = envVars,
+            onLine = { line -> if (com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) echo("  $line") },
+        )
+        val output = gradle.output
+        val exitCode = gradle.exitCode
         if (exitCode != 0) {
             echo("Build failed with exit code $exitCode", err = true)
             val mapper = ErrorMapper(File("."), spec)
@@ -617,13 +618,14 @@ class BuildCommand : CliktCommand(name = "build") {
 
         val genDir = File(".android-generated")
         val envVars = com.magec.cli.sdk.SdkManager.gradleEnvironment()
-        val pb = ProcessBuilder("./gradlew", task, "--no-configuration-cache")
-            .directory(genDir)
-        pb.environment().putAll(envVars)
-        pb.redirectErrorStream(true)
-        val process = pb.start()
-        val output = process.inputStream.bufferedReader().readText()
-        val exitCode = process.waitFor()
+        val gradle = com.magec.cli.sdk.GradleRunner.run(
+            task,
+            projectDir = genDir,
+            env = envVars,
+            onLine = { line -> if (com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) echo("  $line") },
+        )
+        val output = gradle.output
+        val exitCode = gradle.exitCode
         if (exitCode != 0) {
             echo("Build failed with exit code $exitCode", err = true)
             val mapper = ErrorMapper(File("."), spec)
@@ -667,12 +669,12 @@ class TestCommand : CliktCommand(name = "test") {
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         if (sdkResult is com.magec.cli.sdk.SdkResult.Error) fail(sdkResult.message)
 
-        val pb = ProcessBuilder(listOf("./gradlew") + tasks)
-            .directory(File(".android-generated"))
-            .inheritIO()
-        pb.environment().putAll(com.magec.cli.sdk.SdkManager.gradleEnvironment())
-        val exitCode = pb.start().waitFor()
-        if (exitCode != 0) fail("Tests failed (exit code $exitCode).")
+        val result = com.magec.cli.sdk.GradleRunner.run(
+            *tasks.toTypedArray(),
+            projectDir = File(".android-generated"),
+            onLine = { line -> echo("  $line") },
+        )
+        if (!result.success) fail("Tests failed (exit code ${result.exitCode}).")
     }
 }
 
