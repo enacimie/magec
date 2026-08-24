@@ -16,9 +16,11 @@ La Capa 1 es **determinista** (script sobre árbol de accesibilidad): para las p
 | gemini-3-flash-preview | openrouter/google/ | |
 | gemini-3.7-flash | CLI `agy` (instalado) | ruta antigravity |
 | qwen3-vl-235b-a22b | alibaba/ via zen | peso grande, buen juez |
-| ernie-4.5-vl-424b | openrouter/baidu/ | diversidad de linaje |
+| ~~ernie-4.5-vl~~ | openrouter | RESERVA: requiere crédito OpenRouter (sin :free) |
 
-Mínimo viable: 3 jueces de linajes distintos (DeepSeek + Gemini + Qwen) → diversidad real de sesgos de entrenamiento.
+Verificación de coste (2026-08-24): solo son gratis las rutas propias de opencode (`opencode-go/`, `alibaba/`) y agy; nada con prefijo `openrouter/` tiene sufijo `:free` entre los modelos vision.
+
+Mínimo viable (coste $0): DeepSeek (zen) + Qwen3-VL (zen) + Gemini 3.7 (agy) — tres linajes distintos (DeepSeek + Gemini + Qwen) → diversidad real de sesgos de entrenamiento.
 
 ## 3. Muestra estratificada (15 pantallas)
 - 6 generadas (Booking×1, Inventory×1, Expenses×2, TaskFlow×2 — incluye dashboard con stats)
