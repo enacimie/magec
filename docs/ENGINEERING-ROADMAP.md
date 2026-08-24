@@ -136,8 +136,11 @@
       (`EntityGenerator.kt:234-256,402-413`) — cubierto por sanitizador central.
 - [ ] 🟡 **M** Migrar cuerpos string-crudos dentro de KotlinPoet a `CodeBlock`
       donde se toque (mantenibilidad; `ScreenGenerator` 1668 líneas es el foco).
-- [ ] 🟡 **S** Medir APK release con R8 (nunca verificado; el paper afirma ~20 MB
-      con debug). Vinculado a paper.
+- [x] 🟡 **S** Medir APK release con R8: ✅ este commit — **3.2 MB release**
+      (vs 22.8 MB debug); requería añadir `-dontwarn` de anotaciones
+      opcionales (errorprone/checkerframework/javax.annotation) al
+      proguard generado. Paper EN+ES actualizado con ambas cifras.
+      Pendiente: smoke-test en dispositivo de la build release.
 - [ ] 🟡 **S** `indexOf(widget)` en bucles de widgets O(w²) — trivial.
 - [ ] 🟠 **L** Runtime como AAR/artefacto Maven: elimina copia de fuentes,
       `include(":magec-runtime")` (`GradleGenerator.kt:162`), maquinaria
@@ -242,6 +245,6 @@
 |----------------------|--------|--------|
 | "rules: {nombre: SEL}" documentado en AGENTS.md/guía | F1 | W2 obligatorio antes de difundir el contrato |
 | Tabla de garantías por tipo de pantalla (Web/Wizard/Custom reducidas) | §2 | Ya declarado honestamente en el paper; si W3 completa tipos, actualizar tabla |
-| "~20 MB APK" (medido en debug con icons-extended) | §2 | Medir release+R8 tras W3; ajustar cifra/claim |
+| "~20 MB APK" (medido en debug con icons-extended) | §2 | ✅ RESUELTO — paper actualizado: **3.2 MB release+R8** (22.8 MB debug, honesto); icon-subsetting queda como mejora de debug en W3 |
 | Contraste AAA "por construcción" en colores.xml | §2 (colors crudo) | Normalizar hex en ResourceGenerator (W2) |
 | "relation se renderiza como dropdown" (AGENTS.md) | §5 | Alinear código o doc antes de promover el contrato agent-ready |

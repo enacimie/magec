@@ -313,7 +313,7 @@ TaskFlow & 3 & 9 & 20 & 2 & 1 & bottomTabs (4) \\
 
 TaskFlow ejercita el conjunto completo de características: relaciones multi-entidad (Project$\rightarrow$Task$\rightarrow$Comment), campos calculados (\texttt{remainingHours = estimatedHours - spentHours}), acciones condicionales (\texttt{visibleIf}), widgets de dashboard (gráficos de sectores/barras, estadísticas), validación de formularios y rutas de navegación parametrizadas.
 
-\textbf{Rendimiento.} La generación de TaskFlow produce 45 archivos Kotlin (3.547 LoC) en $<$2 segundos. La compilación a APK tarda $\sim$45 segundos. Tamaño del APK: 20,7 MB (incluye material-icons-extended).
+\textbf{Rendimiento.} La generación de TaskFlow produce 45 archivos Kotlin (3.547 LoC) en $<$2 segundos. La compilación a APK tarda $\sim$45 segundos. El APK release queda en 3,2~MB tras R8; el build debug sin reducir mide 22,8~MB porque empaqueta estáticamente material-icons-extended.
 
 \subsection{Línea Base: Aplicaciones de Play Store y F-Droid}
 

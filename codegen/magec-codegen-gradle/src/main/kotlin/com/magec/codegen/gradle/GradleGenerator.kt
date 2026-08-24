@@ -290,6 +290,14 @@ class GradleGenerator : BaseGenerator() {
             appendLine()
             appendLine("# Keep runtime")
             appendLine("-keep class com.magec.runtime.** { *; }")
+            appendLine()
+            // Optional compile-only annotations referenced by transitive
+            // dependencies (Tink via security-crypto). Absent from the
+            // classpath; safe to ignore during shrinking.
+            appendLine("# Optional annotations (compile-only, not on classpath)")
+            appendLine("-dontwarn com.google.errorprone.annotations.**")
+            appendLine("-dontwarn javax.annotation.**")
+            appendLine("-dontwarn org.checkerframework.**")
         }
 
         val appDir = outputDir.resolve("app")
