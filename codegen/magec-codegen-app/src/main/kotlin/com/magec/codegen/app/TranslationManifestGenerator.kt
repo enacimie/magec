@@ -1,6 +1,7 @@
 package com.magec.codegen.app
 
 import com.magec.codegen.core.BaseGenerator
+import com.magec.codegen.core.CodegenUtils
 import com.magec.dsl.model.ActionType
 import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.FieldType
@@ -66,16 +67,16 @@ class TranslationManifestGenerator : BaseGenerator() {
             for ((entityName, entity) in spec.entities) {
                 val label = entity.label ?: entityName
                 val plural = entity.pluralLabel ?: "${label}s"
-                put("entity_${snake(entityName)}_label", entry(label, "entity", "neutral", "general"))
-                put("entity_${snake(entityName)}_plural", entry(plural, "entity", "neutral", "general"))
-                put("entity_${snake(entityName)}_count", pluralEntry(label, plural, "entity"))
+                put("entity_${CodegenUtils.snakeCase(entityName)}_label", entry(label, "entity", "neutral", "general"))
+                put("entity_${CodegenUtils.snakeCase(entityName)}_plural", entry(plural, "entity", "neutral", "general"))
+                put("entity_${CodegenUtils.snakeCase(entityName)}_count", pluralEntry(label, plural, "entity"))
 
                 for ((fieldName, field) in entity.fields) {
                     val fieldLabel = field.label ?: humanize(fieldName)
-                    put("entity_${snake(entityName)}_field_${snake(fieldName)}_label", entry(fieldLabel, "entity-field", "neutral", "general"))
+                    put("entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_label", entry(fieldLabel, "entity-field", "neutral", "general"))
                     if (field.type == FieldType.ENUM && field.values != null) {
                         for (value in field.values) {
-                            put("entity_${snake(entityName)}_field_${snake(fieldName)}_${snake(value)}", entry(humanize(value), "entity-field-value", "neutral", "general"))
+                            put("entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_${CodegenUtils.snakeCase(value)}", entry(humanize(value), "entity-field-value", "neutral", "general"))
                         }
                     }
                 }
@@ -84,13 +85,13 @@ class TranslationManifestGenerator : BaseGenerator() {
             for ((screenName, screen) in spec.screens) {
                 val label = screen.label ?: screenName
                 if (!label.contains("?") && !label.contains("item.")) {
-                    put("screen_${snake(screenName)}_title", entry(label, "screen-title", "neutral", "general"))
+                    put("screen_${CodegenUtils.snakeCase(screenName)}_title", entry(label, "screen-title", "neutral", "general"))
                 }
 
                 screen.empty?.let { empty ->
-                    put("screen_${snake(screenName)}_empty_title", entry(empty.title, "screen-empty", "neutral", "general"))
+                    put("screen_${CodegenUtils.snakeCase(screenName)}_empty_title", entry(empty.title, "screen-empty", "neutral", "general"))
                     empty.message?.let { msg ->
-                        put("screen_${snake(screenName)}_empty_message", entry(msg, "screen-empty", "neutral", "general"))
+                        put("screen_${CodegenUtils.snakeCase(screenName)}_empty_message", entry(msg, "screen-empty", "neutral", "general"))
                     }
                 }
 
@@ -102,7 +103,7 @@ class TranslationManifestGenerator : BaseGenerator() {
                         ActionType.BACK -> "Back"
                         else -> "Action"
                     }
-                    val actionKey = "screen_${snake(screenName)}_action_${snake(actionLabel)}"
+                    val actionKey = "screen_${CodegenUtils.snakeCase(screenName)}_action_${CodegenUtils.snakeCase(actionLabel)}"
                     put(actionKey, entry(actionLabel, "ui-action", "imperative", "general"))
                     action.confirm?.let { confirm ->
                         put("${actionKey}_confirm", entry(confirm, "ui-action-confirm", "neutral", "general"))
@@ -115,28 +116,28 @@ class TranslationManifestGenerator : BaseGenerator() {
                         WidgetType.CHART -> "Chart"
                         WidgetType.LIST -> "List"
                     }
-                    put("screen_${snake(screenName)}_widget_${snake(widgetLabel)}", entry(widgetLabel, "widget-label", "neutral", "general"))
+                    put("screen_${CodegenUtils.snakeCase(screenName)}_widget_${CodegenUtils.snakeCase(widgetLabel)}", entry(widgetLabel, "widget-label", "neutral", "general"))
                 }
 
                 for (section in screen.sections) {
-                    put("screen_${snake(screenName)}_section_${snake(section.title)}", entry(section.title, "section-title", "neutral", "general"))
+                    put("screen_${CodegenUtils.snakeCase(screenName)}_section_${CodegenUtils.snakeCase(section.title)}", entry(section.title, "section-title", "neutral", "general"))
                 }
             }
 
             for ((settingName, setting) in spec.settings) {
                 val label = setting.label ?: humanize(settingName)
-                put("setting_${snake(settingName)}_label", entry(label, "setting", "neutral", "general"))
+                put("setting_${CodegenUtils.snakeCase(settingName)}_label", entry(label, "setting", "neutral", "general"))
                 if (setting.type == SettingType.ENUM && setting.values != null) {
                     for (value in setting.values) {
-                        put("setting_${snake(settingName)}_${snake(value)}", entry(humanize(value), "setting-value", "neutral", "general"))
+                        put("setting_${CodegenUtils.snakeCase(settingName)}_${CodegenUtils.snakeCase(value)}", entry(humanize(value), "setting-value", "neutral", "general"))
                     }
                 }
             }
 
             spec.navigation?.let { nav ->
                 for (tab in nav.tabs) {
-                    put("nav_tab_${snake(tab.label)}", entry(tab.label, "navigation", "neutral", "general"))
-                    put("a11y_nav_tab_${snake(tab.label)}", entry("${tab.label} tab", "a11y", "neutral", "general"))
+                    put("nav_tab_${CodegenUtils.snakeCase(tab.label)}", entry(tab.label, "navigation", "neutral", "general"))
+                    put("a11y_nav_tab_${CodegenUtils.snakeCase(tab.label)}", entry("${tab.label} tab", "a11y", "neutral", "general"))
                 }
             }
         }
@@ -221,13 +222,6 @@ class TranslationManifestGenerator : BaseGenerator() {
         return actions ?: emptyList()
     }
 
-    private fun snake(text: String): String {
-        return text
-            .replace(Regex("([a-z])([A-Z])"), "$1_$2")
-            .replace(Regex("[\\s\\-]+"), "_")
-            .replace(Regex("[^a-zA-Z0-9_]"), "")
-            .lowercase()
-    }
 
     private fun humanize(text: String): String {
         return text

@@ -1,6 +1,7 @@
 package com.magec.codegen.app
 
 import com.magec.codegen.core.BaseGenerator
+import com.magec.codegen.core.CodegenUtils
 import com.magec.dsl.model.ActionType
 import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.FieldType
@@ -93,19 +94,19 @@ class ResourceGenerator : BaseGenerator() {
                 val label = entity.label ?: entityName
                 val plural = entity.pluralLabel ?: "${label}s"
                 appendLine("    <!-- Entity: $entityName -->")
-                appendLine("    <string name=\"entity_${snake(entityName)}_label\">${esc(label)}</string>")
-                appendLine("    <string name=\"entity_${snake(entityName)}_plural\">${esc(plural)}</string>")
-                appendLine("    <plurals name=\"entity_${snake(entityName)}_count\">")
+                appendLine("    <string name=\"entity_${CodegenUtils.snakeCase(entityName)}_label\">${esc(label)}</string>")
+                appendLine("    <string name=\"entity_${CodegenUtils.snakeCase(entityName)}_plural\">${esc(plural)}</string>")
+                appendLine("    <plurals name=\"entity_${CodegenUtils.snakeCase(entityName)}_count\">")
                 appendLine("        <item quantity=\"one\">%1\$d ${esc(label)}</item>")
                 appendLine("        <item quantity=\"other\">%1\$d ${esc(plural)}</item>")
                 appendLine("    </plurals>")
 
                 for ((fieldName, field) in entity.fields) {
                     val fieldLabel = field.label ?: humanize(fieldName)
-                    appendLine("    <string name=\"entity_${snake(entityName)}_field_${snake(fieldName)}_label\">${esc(fieldLabel)}</string>")
+                    appendLine("    <string name=\"entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_label\">${esc(fieldLabel)}</string>")
                     if (field.type == FieldType.ENUM && field.values != null) {
                         for (value in field.values) {
-                            appendLine("    <string name=\"entity_${snake(entityName)}_field_${snake(fieldName)}_${snake(value)}\">${esc(humanize(value))}</string>")
+                            appendLine("    <string name=\"entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_${CodegenUtils.snakeCase(value)}\">${esc(humanize(value))}</string>")
                         }
                     }
                 }
@@ -117,18 +118,18 @@ class ResourceGenerator : BaseGenerator() {
                 appendLine("    <!-- Screen: $screenName (${screen.type.name.lowercase()}) -->")
 
                 if (!label.contains("?") && !label.contains("item.")) {
-                    appendLine("    <string name=\"screen_${snake(screenName)}_title\">${esc(label)}</string>")
+                    appendLine("    <string name=\"screen_${CodegenUtils.snakeCase(screenName)}_title\">${esc(label)}</string>")
                 } else {
-                    appendLine("    <string name=\"screen_${snake(screenName)}_title\">${esc(humanize(screenName))}</string>")
+                    appendLine("    <string name=\"screen_${CodegenUtils.snakeCase(screenName)}_title\">${esc(humanize(screenName))}</string>")
                 }
 
                 if (screen.empty != null) {
-                    appendLine("    <string name=\"screen_${snake(screenName)}_empty_title\">${esc(screen.empty!!.title)}</string>")
+                    appendLine("    <string name=\"screen_${CodegenUtils.snakeCase(screenName)}_empty_title\">${esc(screen.empty!!.title)}</string>")
                     screen.empty!!.message?.let { msg ->
-                        appendLine("    <string name=\"screen_${snake(screenName)}_empty_message\">${esc(msg)}</string>")
+                        appendLine("    <string name=\"screen_${CodegenUtils.snakeCase(screenName)}_empty_message\">${esc(msg)}</string>")
                     }
                 } else {
-                    appendLine("    <string name=\"screen_${snake(screenName)}_empty_title\">No items found</string>")
+                    appendLine("    <string name=\"screen_${CodegenUtils.snakeCase(screenName)}_empty_title\">No items found</string>")
                 }
 
                 val emittedKeys = mutableSetOf<String>()
@@ -140,7 +141,7 @@ class ResourceGenerator : BaseGenerator() {
                         ActionType.BACK -> "Back"
                         else -> "Action"
                     }
-                    val actionKey = "screen_${snake(screenName)}_action_${snake(actionLabel)}"
+                    val actionKey = "screen_${CodegenUtils.snakeCase(screenName)}_action_${CodegenUtils.snakeCase(actionLabel)}"
                     if (emittedKeys.add(actionKey)) {
                         appendLine("    <string name=\"$actionKey\">${esc(actionLabel)}</string>")
                     }
@@ -158,11 +159,11 @@ class ResourceGenerator : BaseGenerator() {
                         WidgetType.CHART -> "Chart"
                         WidgetType.LIST -> "List"
                     }
-                    appendLine("    <string name=\"screen_${snake(screenName)}_widget_${snake(widgetLabel)}\">${esc(widgetLabel)}</string>")
+                    appendLine("    <string name=\"screen_${CodegenUtils.snakeCase(screenName)}_widget_${CodegenUtils.snakeCase(widgetLabel)}\">${esc(widgetLabel)}</string>")
                 }
 
                 for (section in screen.sections) {
-                    appendLine("    <string name=\"screen_${snake(screenName)}_section_${snake(section.title)}\">${esc(section.title)}</string>")
+                    appendLine("    <string name=\"screen_${CodegenUtils.snakeCase(screenName)}_section_${CodegenUtils.snakeCase(section.title)}\">${esc(section.title)}</string>")
                 }
 
                 appendLine()
@@ -170,10 +171,10 @@ class ResourceGenerator : BaseGenerator() {
 
             for ((settingName, setting) in spec.settings) {
                 val label = setting.label ?: humanize(settingName)
-                appendLine("    <string name=\"setting_${snake(settingName)}_label\">${esc(label)}</string>")
+                appendLine("    <string name=\"setting_${CodegenUtils.snakeCase(settingName)}_label\">${esc(label)}</string>")
                 if (setting.type == SettingType.ENUM && setting.values != null) {
                     for (value in setting.values) {
-                        appendLine("    <string name=\"setting_${snake(settingName)}_${snake(value)}\">${esc(humanize(value))}</string>")
+                        appendLine("    <string name=\"setting_${CodegenUtils.snakeCase(settingName)}_${CodegenUtils.snakeCase(value)}\">${esc(humanize(value))}</string>")
                     }
                 }
             }
@@ -182,8 +183,8 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <!-- Navigation -->")
             spec.navigation?.let { nav ->
                 for (tab in nav.tabs) {
-                    appendLine("    <string name=\"nav_tab_${snake(tab.label)}\">${esc(tab.label)}</string>")
-                    appendLine("    <string name=\"a11y_nav_tab_${snake(tab.label)}\">${esc(tab.label)} tab</string>")
+                    appendLine("    <string name=\"nav_tab_${CodegenUtils.snakeCase(tab.label)}\">${esc(tab.label)}</string>")
+                    appendLine("    <string name=\"a11y_nav_tab_${CodegenUtils.snakeCase(tab.label)}\">${esc(tab.label)} tab</string>")
                 }
             }
             appendLine()
@@ -266,13 +267,6 @@ class ResourceGenerator : BaseGenerator() {
             .replace("'", "\\'")
     }
 
-    private fun snake(text: String): String {
-        return text
-            .replace(Regex("([a-z])([A-Z])"), "$1_$2")
-            .replace(Regex("[\\s\\-]+"), "_")
-            .replace(Regex("[^a-zA-Z0-9_]"), "")
-            .lowercase()
-    }
 
     private fun humanize(text: String): String {
         return text

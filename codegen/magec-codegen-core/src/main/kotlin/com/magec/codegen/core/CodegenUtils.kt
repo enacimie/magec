@@ -3,6 +3,16 @@ package com.magec.codegen.core
 import com.squareup.kotlinpoet.FileSpec
 
 object CodegenUtils {
+    /**
+     * Canonical snake_case conversion used for resource names, table names,
+     * translation keys, etc. Single source of truth (was duplicated 4x).
+     */
+    fun snakeCase(text: String): String = text
+        .replace(Regex("([a-z])([A-Z])"), "$1_$2")
+        .replace(Regex("[\\s\\-]+"), "_")
+        .replace(Regex("[^a-zA-Z0-9_]"), "")
+        .lowercase()
+
 
     fun fileHeader(cliVersion: String = "0.3.0", runtimeVersion: String = "0.3.0"): String {
         return """

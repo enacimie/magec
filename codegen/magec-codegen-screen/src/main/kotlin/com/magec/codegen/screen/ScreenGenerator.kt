@@ -687,7 +687,7 @@ class ScreenGenerator : BaseGenerator() {
     private fun generateListScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
         val items = screen.items
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
 
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
@@ -733,7 +733,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("            FilterChip(")
                     funBuilder.addStatement("                selected = state.activeFilters[%S] != null,", filter.field)
                     funBuilder.addStatement("                onClick = { viewModel.onFilterChanged(%S, state.activeFilters[%S] ?: %S) },", filter.field, filter.field, values.first())
-                    funBuilder.addStatement("                label = { Text(stringResource(R.string.entity_${snake(screen.entity ?: "item")}_field_${snake(filter.field)}_label)) },")
+                    funBuilder.addStatement("                label = { Text(stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(filter.field)}_label)) },")
                     funBuilder.addStatement("                modifier = Modifier.semantics { stateDescription = if (state.activeFilters[%S] != null) \"selected\" else \"not selected\" },", filter.field)
                     funBuilder.addStatement("            )")
                 }
@@ -842,7 +842,7 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun generateFormScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
 
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
@@ -917,7 +917,7 @@ class ScreenGenerator : BaseGenerator() {
     private fun generateFormField(funBuilder: FunSpec.Builder, fieldName: String, field: Field, entity: Entity?, entityName: String) {
         val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
         val updateMethod = "viewModel.update${fieldName.replaceFirstChar { it.uppercase() }}"
-        val labelRes = "stringResource(R.string.entity_${snake(entityName)}_field_${snake(fieldName)}_label)"
+        val labelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_label)"
 
         when (field.type) {
             FieldType.TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL -> {
@@ -1013,7 +1013,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            ) {")
                 for (value in values) {
                     funBuilder.addStatement("                DropdownMenuItem(")
-                    funBuilder.addStatement("                    text = { Text(stringResource(R.string.entity_${snake(entityName)}_field_${snake(fieldName)}_${snake(value)})) },")
+                    funBuilder.addStatement("                    text = { Text(stringResource(R.string.entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_${CodegenUtils.snakeCase(value)})) },")
                     funBuilder.addStatement("                    onClick = {")
                     funBuilder.addStatement("                        $updateMethod(%S)", value)
                     funBuilder.addStatement("                        ${fieldName}Expanded = false")
@@ -1078,7 +1078,7 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun generateDetailScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
 
         funBuilder.addStatement("LaunchedEffect(state.deleted) {")
         funBuilder.addStatement("    if (state.deleted) onNavigate(\"back\")")
@@ -1120,7 +1120,7 @@ class ScreenGenerator : BaseGenerator() {
 
         for ((fieldName, field) in detailFields) {
             val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
-            val labelRes = "stringResource(R.string.entity_${snake(screen.entity ?: "item")}_field_${snake(fieldName)}_label)"
+            val labelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(fieldName)}_label)"
             when (field.type) {
                 FieldType.IMAGE -> {
                     funBuilder.addStatement("                AsyncImage(")
@@ -1253,7 +1253,7 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateDashboardScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
@@ -1275,7 +1275,7 @@ class ScreenGenerator : BaseGenerator() {
                 WidgetType.CHART -> "Chart"
                 WidgetType.LIST -> "List"
             }
-            val widgetKey = snake(widgetLabel)
+            val widgetKey = CodegenUtils.snakeCase(widgetLabel)
             when (widget.type) {
                 WidgetType.STAT -> {
                     funBuilder.addStatement("        Card(")
@@ -1330,7 +1330,7 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateSettingsScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
@@ -1347,7 +1347,7 @@ class ScreenGenerator : BaseGenerator() {
         }
 
         for (section in sections) {
-            val sectionKey = snake(section.title)
+            val sectionKey = CodegenUtils.snakeCase(section.title)
             funBuilder.addStatement("        Text(")
             funBuilder.addStatement("            text = stringResource(R.string.screen_${screenKey}_section_${sectionKey}),")
             funBuilder.addStatement("            style = MaterialTheme.typography.titleSmall,")
@@ -1362,7 +1362,7 @@ class ScreenGenerator : BaseGenerator() {
                     continue
                 }
                 val label = setting.label ?: fieldName.replaceFirstChar { it.uppercase() }
-                val labelRes = "stringResource(R.string.setting_${snake(fieldName)}_label)"
+                val labelRes = "stringResource(R.string.setting_${CodegenUtils.snakeCase(fieldName)}_label)"
 
                 when (setting.type) {
                     SettingType.BOOLEAN -> {
@@ -1404,7 +1404,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("            ) {")
                         for (value in values) {
                             funBuilder.addStatement("                DropdownMenuItem(")
-                            funBuilder.addStatement("                    text = { Text(stringResource(R.string.setting_${snake(fieldName)}_${snake(value)})) },")
+                            funBuilder.addStatement("                    text = { Text(stringResource(R.string.setting_${CodegenUtils.snakeCase(fieldName)}_${CodegenUtils.snakeCase(value)})) },")
                             funBuilder.addStatement("                    onClick = {")
                             funBuilder.addStatement("                        viewModel.set${fieldName.replaceFirstChar { it.uppercase() }}(%S)", value)
                             funBuilder.addStatement("                        ${fieldName}Expanded = false")
@@ -1439,7 +1439,7 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateLoginScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
         funBuilder.addStatement("var email by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var password by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var isLoading by remember { mutableStateOf(false) }")
@@ -1489,7 +1489,7 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateRegisterScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
         funBuilder.addStatement("var name by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var email by remember { mutableStateOf(\"\") }")
         funBuilder.addStatement("var password by remember { mutableStateOf(\"\") }")
@@ -1559,7 +1559,7 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun generateWebScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
         val url = screen.actions.firstOrNull { it.url != null }?.url ?: "https://example.com"
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
         funBuilder.addStatement("var backEnabled by remember { mutableStateOf(false) }")
         funBuilder.addStatement("")
         funBuilder.addStatement("Scaffold(")
@@ -1592,7 +1592,7 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateWizardScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
         funBuilder.addStatement("var currentStep by remember { mutableStateOf(0) }")
         funBuilder.addStatement("val totalSteps = ${screen.fields.size.coerceAtLeast(1)}")
         funBuilder.addStatement("")
@@ -1639,7 +1639,7 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     private fun generateCustomScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder) {
-        val screenKey = snake(name)
+        val screenKey = CodegenUtils.snakeCase(name)
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
@@ -1676,11 +1676,4 @@ class ScreenGenerator : BaseGenerator() {
         return actions ?: emptyList()
     }
 
-    private fun snake(text: String): String {
-        return text
-            .replace(Regex("([a-z])([A-Z])"), "$1_$2")
-            .replace(Regex("[\\s\\-]+"), "_")
-            .replace(Regex("[^a-zA-Z0-9_]"), "")
-            .lowercase()
-    }
 }

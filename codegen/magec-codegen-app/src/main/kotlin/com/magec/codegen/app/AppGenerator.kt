@@ -181,7 +181,7 @@ class AppGenerator : BaseGenerator() {
             val viewModelName = CodegenUtils.viewModelClassName(screenName)
             funBuilder.addStatement("        composable(%S) {", screenName)
             funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
-            funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${snake(screenName)}_title)) }")
+            funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(screenName)}_title)) }")
             funBuilder.addStatement("            $screenPkg.$composableName(")
             funBuilder.addStatement("                viewModel = viewModel,")
             funBuilder.addStatement("                onNavigate = $navigateLambda,")
@@ -202,7 +202,7 @@ class AppGenerator : BaseGenerator() {
                         funBuilder.addStatement("            val $param = backStackEntry.arguments?.getString(%S) ?: return@composable", param)
                     }
                     funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
-                    funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${snake(route.screen)}_title)) }")
+                    funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(route.screen)}_title)) }")
                     if (screenDef?.type == ScreenType.DETAIL) {
                         funBuilder.addStatement("            LaunchedEffect(id) { viewModel.loadItem(id) }")
                     } else if (screenDef?.type == ScreenType.FORM) {
@@ -216,7 +216,7 @@ class AppGenerator : BaseGenerator() {
                 } else {
                     funBuilder.addStatement("        composable(%S) {", routeName)
                     funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
-                    funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${snake(route.screen)}_title)) }")
+                    funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(route.screen)}_title)) }")
                     funBuilder.addStatement("            $screenPkg.$composableName(")
                     funBuilder.addStatement("                viewModel = viewModel,")
                     funBuilder.addStatement("                onNavigate = $navigateLambda,")
@@ -576,13 +576,6 @@ class AppGenerator : BaseGenerator() {
         return listOf(outputPath(outputDir, pkg, "ScriptTypography.kt"))
     }
 
-    private fun snake(text: String): String {
-        return text
-            .replace(Regex("([a-z])([A-Z])"), "$1_$2")
-            .replace(Regex("[\\s\\-]+"), "_")
-            .replace(Regex("[^a-zA-Z0-9_]"), "")
-            .lowercase()
-    }
 
     /**
      * Escapes an arbitrary spec string as a safe Kotlin double-quoted literal,

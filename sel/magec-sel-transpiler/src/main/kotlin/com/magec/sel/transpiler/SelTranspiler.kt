@@ -26,6 +26,9 @@ class SelTranspiler(
 ) {
     private var queryDepth = 0
 
+    /** Root names proven non-null by an enclosing guard (`x != empty implies ...`). */
+    private var nonNullScopes: Set<String> = emptySet()
+
     data class SelContext(
         val entityName: String? = null,
         val collections: Map<String, String> = emptyMap(),
@@ -63,7 +66,13 @@ class SelTranspiler(
                     guard.right == Expr.Literal(LiteralValue.Empty)
                 ) {
                     val subject = transpile(guard.left)
-                    return "($subject == null || ${transpile(expr.right)})"
+                    val saved = nonNullScopes
+                    nonNullScopes = saved + rootNames(guard.left)
+                    try {
+                        return "($subject == null || ${transpile(expr.right)})"
+                    } finally {
+                        nonNullScopes = saved
+                    }
                 }
                 "(!${transpile(expr.left)} || ${transpile(expr.right)})"
             } else {
@@ -106,13 +115,22 @@ class SelTranspiler(
         return "($guardText != null && $inner)"
     }
 
+    /** First-segment property names of a path expression (unwrap groups). */
+    private fun rootNames(e: Expr): Set<String> {
+        var cur = e
+        while (cur is Expr.Group) cur = cur.expr
+        return if (cur is Expr.Path) {
+            setOfNotNull((cur.segments.firstOrNull() as? PathSegment.Property)?.name)
+        } else emptySet()
+    }
+
     private fun opSymbol(op: CompOp): String = when (op) {
         CompOp.EQ -> "=="; CompOp.NEQ -> "!="; CompOp.GT -> ">"
         CompOp.GTE -> ">="; CompOp.LT -> "<"; CompOp.LTE -> "<="
     }
 
     private fun Expr.hasNullableRef(): Boolean = when (this) {
-        is Expr.Path -> (segments.firstOrNull() as? PathSegment.Property)?.name in nullableFields
+        is Expr.Path -> (segments.firstOrNull() as? PathSegment.Property)?.name?.let { it in nullableFields && it !in nonNullScopes } == true
         is Expr.Group -> expr.hasNullableRef()
         is Expr.Logical -> left.hasNullableRef() || right.hasNullableRef()
         is Expr.Comparison -> left.hasNullableRef() || right.hasNullableRef()
