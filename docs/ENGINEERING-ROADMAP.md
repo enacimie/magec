@@ -112,7 +112,7 @@
       security-crypto/coil/datastore cuando `backend != REST` u offline
       (el módulo app sí condiciona, el runtime arrastra todo). `SyncWorker` jamás
       se referencia desde apps generadas.
-- [ ] 🟠 **S** Proguard fino: relajar `-keep com.magec.runtime.** {*;}` y
+- [x] 🟠 **S** Proguard fino ✅ — ktor/koin confían en consumer-rules (solo dontwarn), runtime a keepnames; release 3.2→2.15/2.33 MB. Smoke-test device pendiente:
       `-keep io.ktor.** {*;}` (`GradleGenerator.kt:278,285`) a keeps mínimos
       para que R8 recorte en release.
 - [x] 🟠 **M** Wizard real ✅ commit posterior al de Web endurecido parcial ✅ este commit — navegación por encabezados h1-h6 (2.4.1 bypass-blocks dentro del contenido embebido: colector JS + prev/next con foco y scrollIntoView + liveRegion), settings de seguridad (file/content access OFF, mixed-content NEVER), Koin por-tipo corregido (bug latente: VMs sin args recibían get()). Restante: Wizard/Custom reales, heading-nav en nativo

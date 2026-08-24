@@ -291,15 +291,15 @@ class GradleGenerator : BaseGenerator() {
             appendLine("-keepclassmembers class ${spec.app.id}.generated.** { *** Companion; }")
             appendLine("-keepclasseswithmembers class ${spec.app.id}.generated.** { kotlinx.serialization.KSerializer serializer(...); }")
             appendLine()
-            appendLine("# Keep Ktor")
-            appendLine("-keep class io.ktor.** { *; }")
+            // Ktor ships its own consumer rules; silence optional deps.
             appendLine("-dontwarn io.ktor.**")
             appendLine()
-            appendLine("# Keep Koin")
-            appendLine("-keep class org.koin.** { *; }")
+            // Koin ships consumer rules (3.5+) covering service loading.
+            appendLine("-dontwarn org.koin.**")
             appendLine()
-            appendLine("# Keep runtime")
-            appendLine("-keep class com.magec.runtime.** { *; }")
+            // Keep runtime identifiers (crash-report readability) while
+            // letting R8 shrink unused bodies.
+            appendLine("-keepnames class com.magec.runtime.** { *; }")
             appendLine()
             // Optional compile-only annotations referenced by transitive
             // dependencies (Tink via security-crypto). Absent from the

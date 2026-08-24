@@ -312,7 +312,7 @@ TaskFlow & 3 & 9 & 20 & 2 & 1 & bottomTabs (4) \\
 
 TaskFlow exercises the full feature set: multi-entity relations (Project$\rightarrow$Task$\rightarrow$Comment), computed fields (\texttt{remainingHours = estimatedHours - spentHours}), conditional actions (\texttt{visibleIf}), dashboard widgets (pie/bar charts, statistics), form validation, and parameterized navigation routes.
 
-\textbf{Performance.} TaskFlow generation produces 45 Kotlin files (3,547 LoC) in $<$2 seconds. Compilation to APK takes $\sim$45 seconds. The release APK shrinks to 3.2~MB under R8; the unshrunk debug build measures 22.8~MB because it statically bundles material-icons-extended.
+\textbf{Performance.} TaskFlow generation produces 45 Kotlin files (3,547 LoC) in $<$2 seconds. Compilation to APK takes $\sim$45 seconds. With fine-grained shrinking and conditional dependencies the release APK measures 2.3~MB under R8 (2.1~MB when only core Material icons are used); unshrunken debug builds range from 14.5~MB to 22.8~MB depending on icon coverage.
 
 \subsection{Baseline: Play Store and F-Droid Applications}
 
