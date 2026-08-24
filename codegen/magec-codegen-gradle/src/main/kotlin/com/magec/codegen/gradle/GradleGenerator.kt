@@ -157,9 +157,13 @@ class GradleGenerator : BaseGenerator() {
                 appendLine("    implementation(libs.ktor.client.auth)")
                 appendLine()
             }
-            appendLine("    implementation(libs.paging.runtime)")
-            appendLine("    implementation(libs.paging.compose)")
-            appendLine("    implementation(libs.coil.compose)")
+            // Paging is never referenced by generated/runtime sources.
+            val hasImages = spec.entities.values.any { e ->
+                e.fields.values.any { it.type == com.magec.dsl.model.FieldType.IMAGE }
+            }
+            if (hasImages) {
+                appendLine("    implementation(libs.coil.compose)")
+            }
             appendLine("    implementation(libs.coroutines.android)")
             appendLine("    implementation(libs.kotlinx.serialization.json)")
             appendLine()

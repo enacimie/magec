@@ -56,8 +56,7 @@ object CodegenUtils {
         addImport("androidx.compose.ui.res", "stringResource")
         addImport("androidx.compose.ui.platform", "LocalContext")
         addImport("androidx.lifecycle.compose", "collectAsStateWithLifecycle")
-        addImport("coil.compose", "AsyncImage")
-        addImport("org.koin.androidx.compose", "koinViewModel")
+                addImport("org.koin.androidx.compose", "koinViewModel")
         addImport("com.magec.runtime.data", "AsyncValue", "CurrencyFormatter")
         addImport("com.magec.runtime.ui", "LoadingScreen", "ErrorScreen", "EmptyScreen", "DetailRow", "MagecOutlinedTextField")
     }

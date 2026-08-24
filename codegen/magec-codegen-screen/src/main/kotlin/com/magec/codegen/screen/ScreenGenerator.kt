@@ -706,6 +706,9 @@ class ScreenGenerator : BaseGenerator() {
         if (screen.type == ScreenType.WIZARD) {
             fileBuilder.addImport("androidx.compose.material3", "LinearProgressIndicator")
         }
+        if (spec.entities.values.any { e -> e.fields.values.any { it.type == FieldType.IMAGE } }) {
+            fileBuilder.addImport("coil.compose", "AsyncImage")
+        }
 
         val composableAnnotation = AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()
         val optInAnnotation = AnnotationSpec.builder(ClassName("kotlin", "OptIn"))

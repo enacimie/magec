@@ -107,7 +107,7 @@
       regla con `SelHelper` a funciones Kotlin evaluables; cobertura con tests
       golden. Alternativa mínima: rechazar `rules:` en validación hasta existir.
 - [x] 🟠 **M** Icon subsetting ✅ — CodegenUtils.collectUsedIcons/canUseCoreIcons; GradleGenerator emite material-icons-core cuando el set usado (acciones+empty+runtime+builtins) ⊆ core; runtime y defaults de EmptyScreen migrados Inbox/Error→Info/Warning (core). Verificado: app core-only 22.8→15.0 MB debug; taskflow mantiene extended.
-- [ ] 🟠 **M** Dependencias condicionales del módulo runtime generado
+- [x] 🟠 **M** Dependencias condicionales ✅ — paging eliminado (sin referencias en generado/runtime), coil solo con campos image (import + dep), ktor/auth/datastore ya condicionales. Debug core-only: 15.0→14.5 MB
       (`GradleGenerator.kt:437-448`): no emitir Ktor/WorkManager/
       security-crypto/coil/datastore cuando `backend != REST` u offline
       (el módulo app sí condiciona, el runtime arrastra todo). `SyncWorker` jamás
