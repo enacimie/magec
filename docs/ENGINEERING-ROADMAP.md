@@ -73,12 +73,12 @@
       binding ni uso; añadir `--verbose/--quiet`.
 - [x] 🟡 **S** Watch mode robusto ✅ — take() con try/catch (servicio cerrado/interrupt → salida limpia). Restante resultado de
       `runCycle()` ignorado (`MagecCli.kt:489-518`).
-- [ ] 🟡 **S** Test de integración resuelve fixture por CWD relativo
+- [x] 🟡 **S** Test de integración: fixture resuelto desde la raíz del repo (busca settings.gradle.kts hacia arriba) — independiente del CWD
       (`CodegenPipelineIntegrationTest.kt:24-33`) — mismo antipatrón eliminado
       en el pipeline; además es la ÚNICA suite del CLI.
 - [ ] 🟡 **S** `-Xskip-metadata-version-check` global
       (`cli/magec-cli/build.gradle.kts:7-11`) enmascara incompatibilidades.
-- [ ] 🟡 **S** Prompts manuales `readlnOrNull` → `prompt()` nativo de Clikt.
+- [x] 🟡 **S** Prompts: se mantiene `prompt()` propio — ya gestiona EOF/Ctrl+D (null→default); el `option().prompt()` de Clikt exigiría reestructurar el flujo interactivo de init/create sin beneficio real. Decisión documentada.
 - [ ] 🟡 **S** Handler global de excepciones en `main()` (IOException cruda hoy).
 
 ---

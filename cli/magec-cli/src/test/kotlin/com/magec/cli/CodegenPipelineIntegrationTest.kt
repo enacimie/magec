@@ -22,14 +22,15 @@ class CodegenPipelineIntegrationTest {
     }
 
     private fun copyExpensesFixture() {
-        val candidates = listOf(
-            File("../../examples/expenses/app.yaml"),
-            File("examples/expenses/app.yaml"),
-            File(System.getProperty("user.dir"), "../../examples/expenses/app.yaml"),
-            File(System.getProperty("user.dir"), "examples/expenses/app.yaml"),
-        )
-        val fixture = candidates.firstOrNull { it.exists() }
-            ?: throw IllegalStateException("Fixture not found. Tried: ${candidates.map { it.absolutePath }}")
+        // Resolve from the repo root, independent of the test's CWD
+        // (Gradle test CWD is the module dir; IDE runs may differ).
+        val repoRoot = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+            .firstOrNull { File(it, "settings.gradle.kts").exists() }
+            ?: throw IllegalStateException("Repo root not found from ${System.getProperty("user.dir")}")
+        val fixture = File(repoRoot, "examples/expenses/app.yaml")
+        if (!fixture.exists()) {
+            throw IllegalStateException("Fixture missing at ${fixture.absolutePath}")
+        }
         fixture.copyTo(File(projectDir, "app.yaml"), overwrite = true)
     }
 
