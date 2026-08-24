@@ -40,6 +40,7 @@ function baseSpec(): Spec {
       TaskDetail: {
         type: "detail",
         entity: "Task",
+        label: "title",
         fields: ["title", "done"],
         actions: [
           {
@@ -89,6 +90,7 @@ describe("renameFieldInSpec", () => {
 
     const detail = spec.screens!.TaskDetail as any;
     expect(detail.fields).toEqual(["heading", "done"]);
+    expect(detail.label).toBe("heading");
     expect(detail.actions[0].visibleIf).toBe("done == false");
 
     // unique field -> rules rewritten

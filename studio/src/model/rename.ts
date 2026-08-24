@@ -95,6 +95,8 @@ export function renameFieldInSpec(
     const boundToEntity = s.entity === entityName;
 
     if (boundToEntity) {
+      // detail.label holds a field name used as the item title.
+      if ((s as any).label === oldName) (s as any).label = newName;
       for (const k of ["title", "subtitle", "trailing", "image"] as const) {
         if ((s.items as any)?.[k] === oldName) s.items[k] = newName;
       }

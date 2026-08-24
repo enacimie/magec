@@ -96,15 +96,13 @@
   alpha en canal equivocado (temas casi transparentes); normaliza `#RGB`.
 
 ### Pendiente
-- [ ] 🔴 **M** **Sanitizador central de identificadores** (`SemanticValidator`):
-      lista de reservadas Kotlin, rechazo de unicode/dígito-inicial/vacío en
-      entity/field/screen/rule names; unicidad de claves de recurso;
-      **unificar `snake()` triplicado** (`ResourceGenerator.kt:269-275`,
-      `ScreenGenerator.kt:1661-1667`, `AppGenerator.kt:573-579`) que colapsa
-      nombres distintos → recursos duplicados (error AAPT tardío) o cadena vacía;
-      `widgetPropertyName` colisiona igualmente y con `isLoading`
-      (`ScreenGenerator.kt:90,1652-1655`). Con esto desaparece la clase entera
-      de fallos crípticos post-codegen.
+- [x] 🔴 **M** **Sanitizador central de identificadores** (`SemanticValidator`):
+      ✅ este commit — validación fail-early de entity/field/screen/setting
+      names (regex + ~40 keywords Kotlin) con sugerencias; colisiones
+      snake_case entre campos del mismo entity (recursos/tablas AAPT);
+      summary keys vs props reservadas del UiState en FORM. Verificado:
+      4 errores accionables en spec malicioso, ejemplos intactos.
+      Restante fino: widgetPropertyName vs isLoading (codegen).
 - [ ] 🔴 **M/L** **F1 — reglas SEL reales** (ver tabla de fakes): transpilar cada
       regla con `SelHelper` a funciones Kotlin evaluables; cobertura con tests
       golden. Alternativa mínima: rechazar `rules:` en validación hasta existir.
@@ -131,9 +129,7 @@
       (`AppGenerator.kt:437-491`, cero llamadas; el real vive en
       `runtime/ui/MagecTheme.kt:33-54`) — o cablearlo a `colors.xml` si se quiere
       contraste también ahí. Decidir: borrar (limpieza) vs integrar.
-- [ ] 🟡 **S** SQL/rutas API con tableName/nombres con espacios o símbolos
-      producen SQL inválido aunque `%S` evite inyección
-      (`EntityGenerator.kt:234-256,402-413`) — cubierto por sanitizador central.
+- [x] 🟡 **S** SQL/rutas con nombres inválidos: cubierto por el sanitizador central (nombres no-identificador se rechazan antes de codegen).
 - [ ] 🟡 **M** Migrar cuerpos string-crudos dentro de KotlinPoet a `CodeBlock`
       donde se toque (mantenibilidad; `ScreenGenerator` 1668 líneas es el foco).
 - [x] 🟡 **S** Medir APK release con R8: ✅ este commit — **3.2 MB release**

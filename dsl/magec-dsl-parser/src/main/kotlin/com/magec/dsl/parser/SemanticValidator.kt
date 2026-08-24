@@ -22,8 +22,90 @@ class SemanticValidator(private val spec: AppSpec) {
         validateSecrets(errors)
         validateComputedFields(errors)
         validateAppId(errors)
+        validateIdentifiers(errors)
         return errors
     }
+
+    /**
+     * Entity/field/screen/setting names become Kotlin classes, properties,
+     * functions and DataStore-backed state. Names that cannot survive that
+     * translation (`class`, `object`, `my-field`, `2do`) must fail here
+     * with an actionable message instead of producing uncompilable Kotlin.
+     */
+    private fun validateIdentifiers(errors: MutableList<ValidationError>) {
+        val identifierRegex = Regex("^[A-Za-z][A-Za-z0-9_]*$")
+
+        fun check(kind: String, path: String, name: String) {
+            if (!identifierRegex.matches(name)) {
+                errors.add(
+                    ValidationError(
+                        message = "$kind '$name' is not a valid identifier",
+                        path = path,
+                        suggestion = "Use letters and digits only, starting with a letter " +
+                            "(underscores allowed); it becomes Kotlin source code.",
+                    )
+                )
+            } else if (name in KOTLIN_KEYWORDS) {
+                errors.add(
+                    ValidationError(
+                        message = "$kind '$name' collides with a Kotlin keyword",
+                        path = path,
+                        suggestion = "Rename it (e.g. '${name}Item' or '${name}_value').",
+                    )
+                )
+            }
+        }
+
+        for ((name, entity) in spec.entities) {
+            check("Entity", "app.yaml:entities.$name", name)
+            // Distinct field names can collapse to the same snake_case
+            // resource/table key ('myField' vs 'my_field') and break AAPT.
+            val bySnake = HashMap<String, String>()
+            for (fieldName in entity.fields.keys) {
+                check("Field", "app.yaml:entities.$name.fields.$fieldName", fieldName)
+                val key = resourceKey(fieldName)
+                val prev = bySnake[key]
+                if (prev != null) {
+                    errors.add(
+                        ValidationError(
+                            message = "Fields '$prev' and '$fieldName' collide on resource key '$key'",
+                            path = "app.yaml:entities.$name.fields.$fieldName",
+                            suggestion = "Rename one of them so generated strings/tables stay unique.",
+                        )
+                    )
+                } else {
+                    bySnake[key] = fieldName
+                }
+            }
+        }
+        for ((name, screen) in spec.screens) {
+            check("Screen", "app.yaml:screens.$name", name)
+            if (screen.type == com.magec.dsl.model.ScreenType.FORM) {
+                for (summaryKey in screen.summary.keys) {
+                    if (summaryKey in FORM_UISTATE_RESERVED) {
+                        errors.add(
+                            ValidationError(
+                                message = "Summary '$summaryKey' in form screen '$name' collides with a built-in state property",
+                                path = "app.yaml:screens.$name.summary.$summaryKey",
+                                suggestion = "Reserved names: ${FORM_UISTATE_RESERVED.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        for (settingName in spec.settings.keys) {
+            check("Setting", "app.yaml:settings.$settingName", settingName)
+        }
+    }
+
+    // Mirrors CodegenUtils.snakeCase (codegen-core); kept local because the
+    // parser module must not depend on codegen modules.
+    private fun resourceKey(text: String): String = text
+        .replace(Regex("([a-z])([A-Z])"), "$1_$2")
+        .replace(Regex("[\\s\\-]+"), "_")
+        .replace(Regex("[^a-zA-Z0-9_]"), "")
+        .lowercase()
 
     private fun validateAppId(errors: MutableList<ValidationError>) {
         val appId = spec.app.id
@@ -183,6 +265,23 @@ class SemanticValidator(private val spec: AppSpec) {
     }
 
     companion object {
+        /** Kotlin words that cannot be used as plain identifiers in the
+         *  positions Magec emits (class names, properties, functions). */
+        private val KOTLIN_KEYWORDS = setOf(
+            // hard keywords
+            "as", "break", "class", "continue", "do", "else", "false", "for",
+            "fun", "if", "in", "interface", "is", "null", "object", "package",
+            "return", "super", "this", "throw", "true", "try", "typealias",
+            "typeof", "val", "var", "when", "while",
+            // modifier keywords emitted as declaration names
+            "data", "sealed", "open", "abstract", "internal", "enum",
+            "annotation", "companion", "inline", "suspend", "operator",
+            "infix", "const", "lateinit", "vararg", "out", "override",
+            "final", "public", "private", "protected", "init",
+        )
+
+        private val FORM_UISTATE_RESERVED = setOf("form", "isSaving", "saveSuccess", "isLoading")
+
         private val KEYWORDS = setOf(
             "true", "false", "null", "empty", "and", "or", "not",
             "today", "now", "sum", "count", "avg", "min", "max",
