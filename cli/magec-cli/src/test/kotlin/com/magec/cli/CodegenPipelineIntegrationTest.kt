@@ -1,6 +1,7 @@
 package com.magec.cli
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -192,8 +193,40 @@ class CodegenPipelineIntegrationTest {
         assertTrue(result1.success)
         val count1 = result1.generatedFiles.size
 
+        // Same spec -> incremental skip (no files regenerated).
         val result2 = CodegenPipeline(projectDir).execute()
         assertTrue(result2.success)
-        assertEquals(count1, result2.generatedFiles.size)
+        assertTrue(result2.codegenSkipped)
+
+        // Forced regeneration produces the same file set again.
+        val result3 = CodegenPipeline(projectDir, forceRegenerate = true).execute()
+        assertTrue(result3.success)
+        assertEquals(count1, result3.generatedFiles.size)
+    }
+
+    @Test
+    fun `second execute skips codegen when spec unchanged`() {
+        copyExpensesFixture()
+        val first = CodegenPipeline(projectDir).execute()
+        assertTrue(first.success)
+        assertFalse(first.codegenSkipped)
+        assertTrue(first.generatedFiles.isNotEmpty())
+
+        val second = CodegenPipeline(projectDir).execute()
+        assertTrue(second.success)
+        assertTrue(second.codegenSkipped, "unchanged spec must skip generation")
+        assertTrue(second.generatedFiles.isEmpty())
+
+        // Touching app.yaml invalidates the fingerprint.
+        File(projectDir, "app.yaml").writeText(
+            File(projectDir, "app.yaml").readText() + "\n# touched\n",
+        )
+        val third = CodegenPipeline(projectDir).execute()
+        assertTrue(third.success)
+        assertFalse(third.codegenSkipped)
+
+        // Force flag bypasses the cache even without changes.
+        val forced = CodegenPipeline(projectDir, forceRegenerate = true).execute()
+        assertFalse(forced.codegenSkipped)
     }
 }

@@ -1,6 +1,7 @@
 package com.magec.cli
 
 import com.magec.cli.sdk.SdkManager
+import com.magec.codegen.core.CodegenUtils
 import com.magec.codegen.app.AppGenerator
 import com.magec.codegen.app.ResourceGenerator
 import com.magec.codegen.app.RulesGenerator
@@ -21,11 +22,14 @@ data class PipelineResult(
     val errors: List<ValidationError> = emptyList(),
     val generatedFiles: List<Path> = emptyList(),
     val outputDir: Path? = null,
+    /** True when the spec fingerprint matched and generation was skipped. */
+    val codegenSkipped: Boolean = false,
 )
 
 class CodegenPipeline(
     private val projectDir: File,
     private val env: String = "dev",
+    private val forceRegenerate: Boolean = false,
 ) {
 
     private val appYamlFile = File(projectDir, "app.yaml")
@@ -54,6 +58,20 @@ class CodegenPipeline(
                 success = false,
                 spec = spec,
                 errors = blockingErrors,
+            )
+        }
+
+        // Incremental: skip clean+regeneration when app.yaml (plus generator
+        // versions) is unchanged since the last successful run. Gradle's own
+        // up-to-date checks handle compile-level incrementality.
+        if (!forceRegenerate && isUpToDate()) {
+            return PipelineResult(
+                success = true,
+                spec = spec,
+                errors = validationErrors,
+                generatedFiles = emptyList(),
+                outputDir = outputDir,
+                codegenSkipped = true,
             )
         }
 
@@ -89,6 +107,8 @@ class CodegenPipeline(
         copyGradleWrapper()
         SdkManager.writeLocalProperties(outputDir.toFile())
 
+        writeFingerprint()
+
         return PipelineResult(
             success = true,
             spec = spec,
@@ -100,6 +120,30 @@ class CodegenPipeline(
 
     private fun isBlocking(error: ValidationError): Boolean {
         return true
+    }
+
+    private val fingerprintFile: File
+        get() = File(outputDir.toFile(), ".magec-fingerprint")
+
+    private fun currentFingerprint(): String {
+        val yaml = File(projectDir, "app.yaml").readText()
+        val payload = yaml + "\n" + CodegenUtils.fileHeader().trim()
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(payload.toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun isUpToDate(): Boolean {
+        if (!fingerprintFile.exists()) return false
+        val recorded = runCatching { fingerprintFile.readText().trim() }.getOrNull() ?: return false
+        if (recorded != currentFingerprint()) return false
+        // Sanity: a wiped/partial output dir must not count as up-to-date.
+        return File(outputDir.toFile(), "app/build.gradle.kts").exists()
+    }
+
+    private fun writeFingerprint() {
+        Files.createDirectories(outputDir)
+        fingerprintFile.writeText(currentFingerprint())
     }
 
     private fun cleanOutputDir() {

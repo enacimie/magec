@@ -576,6 +576,7 @@ class RunCommand : CliktCommand(name = "run") {
 class BuildCommand : CliktCommand(name = "build") {
     val target by option("--target", help = "Target: debug, release, aab").default("debug")
     val env by option("--env", help = "Environment").default("dev")
+    val noCodegenCache by option("--no-codegen-cache", help = "Regenerate all sources even if app.yaml is unchanged").flag()
     val noGradle by option("--no-gradle", help = "Codegen only: validate app.yaml, generate sources and exit (skips APK build)").flag()
     override fun run() {
         echo("magec build $target --env $env")
@@ -588,7 +589,7 @@ class BuildCommand : CliktCommand(name = "build") {
             is com.magec.cli.sdk.SdkResult.Error -> fail(sdkResult.message)
         }
 
-        val pipeline = CodegenPipeline(File("."), env)
+        val pipeline = CodegenPipeline(File("."), env, forceRegenerate = noCodegenCache)
         val result = pipeline.execute()
 
         if (!result.success) {
@@ -601,7 +602,11 @@ class BuildCommand : CliktCommand(name = "build") {
         }
 
         val spec = result.spec!!
-        echo("  ✓ Codegen complete (${result.generatedFiles.size} files)")
+        if (result.codegenSkipped) {
+            echo("  ✓ Codegen up-to-date (app.yaml unchanged; --no-codegen-cache to force)")
+        } else {
+            echo("  ✓ Codegen complete (${result.generatedFiles.size} files)")
+        }
 
         if (noGradle) {
             echo("  --no-gradle: skipping APK build (output in .android-generated/)")

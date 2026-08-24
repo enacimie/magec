@@ -45,7 +45,7 @@
       captura para ErrorMapper, propagación de exit. Elimina duplicación
       build/run (~50 líneas) y habilita I2/I1 definitivamente.
       `MagecCli.kt:442-467 ≈ 558-593`
-- [ ] 🟠 **M** Codegen incremental + configuration cache: fingerprint
+- [x] 🟠 **M** Codegen incremental ✅ — huella SHA-256 (yaml+versiones) en .android-generated/.magec-fingerprint; skip limpio con sanity-check, --no-codegen-cache para forzar; 2 tests de integración. Restante config-cache:
       SHA-256(app.yaml)+versión CLI+hash runtime en
       `.android-generated/.magec-fingerprint`; skip total si coincide;
       escritura skip-if-unchanged si no; retirar `--no-configuration-cache`
