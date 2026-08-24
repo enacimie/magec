@@ -9,18 +9,17 @@ La Capa 1 es **determinista** (script sobre árbol de accesibilidad): para las p
 - **Acuerdo:** matriz κ par-a-par entre jueces + % consenso mayoritario vs Capa 1
 - **Humano solo si:** algún ítem con desacuerdo total entre jueces Y fuera del alcance de Capa 1 → lote único de revisión (se estima <10% de ítems)
 
-## 2. Panel de jueces (verificado disponible hoy)
-| Juez | Ruta | Notas |
-|---|---|---|
-| deepseek-v4-flash-vision-exp | opencode-go/, openrouter/, API directa | salido esta semana |
-| gemini-3-flash-preview | openrouter/google/ | |
-| gemini-3.7-flash | CLI `agy` (instalado) | ruta antigravity |
-| qwen3-vl-235b-a22b | alibaba/ via zen | peso grande, buen juez |
-| ~~ernie-4.5-vl~~ | openrouter | RESERVA: requiere crédito OpenRouter (sin :free) |
+## 2. Panel de jueces ($0 verificado con --verbose)
+| Juez | Ruta | Coste | Imagen |
+|---|---|---|---|
+| gemini-3.7-flash | CLI `agy` (cuota universidad) | 0 | sí |
+| mimo-v2.5-free | opencode/ zen | 0 | ✅ attachment:true |
+| muse-spark-1.2-contributor-free | opencode/ zen | 0 | ✅ attachment:true |
 
-Verificación de coste (2026-08-24): solo son gratis las rutas propias de opencode (`opencode-go/`, `alibaba/`) y agy; nada con prefijo `openrouter/` tiene sufijo `:free` entre los modelos vision.
-
-Mínimo viable (coste $0): DeepSeek (zen) + Qwen3-VL (zen) + Gemini 3.7 (agy) — tres linajes distintos (DeepSeek + Gemini + Qwen) → diversidad real de sesgos de entrenamiento.
+Reservas gratis: gemma-4-31b-it:free, nemotron-3-nano-omni:free, inkling:free (OpenRouter :free, requiere cuenta sin crédito).
+Verificado con `opencode models --verbose`: coste input/output=0 y capabilities.attachment=true.
+Excluido por parentesco: x-preview-f-free/ox-alpha (misma familia que el asistente que escribió parte del código).
+Nota: deepseek-v4-flash-vision-exp y qwen3-vl NO son gratis en zen (coste por token).
 
 ## 3. Muestra estratificada (15 pantallas)
 - 6 generadas (Booking×1, Inventory×1, Expenses×2, TaskFlow×2 — incluye dashboard con stats)
