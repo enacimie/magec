@@ -1387,7 +1387,7 @@ class ScreenGenerator : BaseGenerator() {
                     // WCAG 1.3.1/4.1.2: announce label+value as ONE node
                     // (blind-auditor found them as separate "Total tasks"/"0").
                     funBuilder.addStatement("        Card(")
-                    funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = context.getString(R.string.a11y_stat_value, %S, state.$propName.toString()) },", widgetLabel)
+                    funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = context.getString(R.string.a11y_stat_value, %S, state.$propName.toString()) },", widgetLabel)
                     funBuilder.addStatement("        ) {")
                     funBuilder.addStatement("            Column(modifier = Modifier.padding(16.dp)) {")
                     funBuilder.addStatement("                Text(")

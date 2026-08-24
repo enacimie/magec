@@ -51,7 +51,7 @@ object CodegenUtils {
         addImport("androidx.compose.ui.unit", "dp")
         addImport("androidx.compose.foundation.text", "KeyboardOptions")
         addImport("androidx.compose.ui.text.input", "KeyboardType")
-        addImport("androidx.compose.ui.semantics", "contentDescription", "heading", "liveRegion", "semantics", "stateDescription")
+        addImport("androidx.compose.ui.semantics", "clearAndSetSemantics", "contentDescription", "heading", "liveRegion", "semantics", "stateDescription")
         addImport("androidx.compose.ui.semantics", "LiveRegionMode")
         addImport("androidx.compose.ui.res", "stringResource")
         addImport("androidx.compose.ui.platform", "LocalContext")

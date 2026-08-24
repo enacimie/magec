@@ -12,6 +12,7 @@ Adaptado para apps nativas CRUD (Magec):
     anuncio de estado) se captura en el siguiente paso vía _wait_for_feedback.
 """
 import asyncio
+import re
 import logging
 import time
 from pathlib import Path
@@ -150,6 +151,21 @@ class AuditSession:
                 else:
                     desc = f'[unnamed {widget_name}, {event_type}]'
 
+                # Echo suppression: raw accessibility events include
+                # TYPE_WINDOW_CONTENT_CHANGED for every inner node even when
+                # TalkBack announced a single merged utterance. Drop any event
+                # whose spoken text is already covered by the previous one,
+                # otherwise the LLM brain invents "label/value as separate
+                # nodes" false positives on correctly-merged UI.
+                last_text = ""
+                if announced:
+                    m_last = re.findall(r'"([^"]*)"', announced[-1][1])
+                    last_text = m_last[-1] if m_last else ""
+                cur_text = text.strip()
+                if announced and last_text and (
+                    cur_text in last_text or last_text in cur_text
+                ):
+                    continue
                 if announced and abs(timestamp - announced[-1][0]) < 0.3:
                     announced[-1] = (announced[-1][0], f"{announced[-1][1]} | {desc}")
                 else:

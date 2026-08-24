@@ -234,10 +234,15 @@
 - Mejora derivada: la huella incremental ahora incluye el digest del
   propio jar CLI — cualquier cambio de generador invalida la caché
   automáticamente (el skip había ocultado el fix anterior).
-- Verificación pendiente del merge en TalkBack real: uiautomator no
-  refleja la fusión de Compose (no es autoritativo) y el backend
-  opencode→proveedor sufrió cortes ("Endpoint unavailable") abortando
-  sesiones; re-auditar cuando el proveedor esté estable.
+- ✅ VERIFICADO EN TALKBACK REAL: la semántica correcta era
+  **clearAndSetSemantics** (mergeDescendants dejaba pasar los textos
+  hijos concatenados). Secuencia capturada por el servicio:
+  "Total tasks: 0" → "Overdue: 0" → "Completed: 0", un foco/una
+  locución, sin ecos. Lecciones de la cadena: addComposeImports necesitaba
+  clearAndSetSemantics (el build fallaba y el install -r "Success" del
+  APK viejo engañaba — comprobar lastUpdateTime); el detector de
+  violaciones del LLM recibe eventos crudos → echo-suppression añadida
+  en _format_temporal_sequence.
 
 ## 6b. Smoke-test en dispositivo (hecho)
 
