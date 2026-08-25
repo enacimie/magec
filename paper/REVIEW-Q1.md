@@ -61,6 +61,8 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
 
 - ✅ **M2 cerrado por escoping (decisión 2026-08-24)**: §VLM EN+ES ahora declara la capa como exploratoria/hypothesis-generating, sin anclaje humano, fuera de los resultados cuantitativos; modelo+prompt en paquete de replicación; panel multi-juez IA ($0: agy-Gemini + MiMo-free + Muse-Spark-free) documentado como trabajo futuro y respuesta preparada para reviewers. Sin remuestreo ni móvil.
 
+- ✅ **M4 cerrado (2026-08-24)**: depósito Zenodo creado con paquete de replicación limpio (1.8 MB: framework + 4 specs + instrumentos + artefactos; escaneo de secretos negativo) → **DOI reservado 10.5281/zenodo.22093901**, citado en §Experimental Setup EN+ES. Publicación pendiente de botón final del autor cuando el paper esté camera-ready.
+
 ## PLAN DE EJECUCIÓN SUGERIDO
 1. B2+B1: protocolo de selección + re-análisis (app-level + GLMM) → reescribir §Results.
 2. B3+M1: reescritura §Experiential (proxy audit, fiabilidad, 5 líneas) + volcado técnico a TECHNICAL-REPORT.md.
