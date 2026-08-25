@@ -1,0 +1,118 @@
+# Magec Studio
+
+A visual, **no-code** editor for Magec `app.yaml`. Modern, accessible, and
+agent-friendly. It lives entirely in this directory and does not touch the
+CLI-first core: the editor reads and writes the same `app.yaml` that
+`magec build` consumes.
+
+Think of it as a deliberately simpler App Inventor: there is no programming
+logic to wire up, because Magec apps are fully declarative. The only
+free-text expressions are SEL (`computed`, `rules`, `visibleIf`), edited as
+plain text with hints.
+
+> **Building an app with the interface?** Read the end-user guide first:
+> [docs/studio.md](../docs/studio.md). This README covers setup, architecture
+> and the build API (for developers/operators).
+
+## Architecture
+
+```
+studio/
+├── index.html, vite.config.ts, tsconfig.json
+├── src/                     # Frontend: Lit + Vite + TypeScript (Web Components)
+│   ├── schema/appspec-v1.json   # Copy of the DSL JSON Schema (source of truth)
+│   ├── model/               # spec types, reactive store, YAML (js-yaml), validation (ajv 2020)
+│   ├── components/          # shell, outline, inspector, right panel, preview
+│   │   └── editors/         # App, Theme, Entity, Screen, Navigation, Settings, Rules
+│   └── styles.ts            # accessible dark theme (AAA contrast, visible focus, 44px targets)
+├── public/schema/           # Schema served statically (for agents/tooling)
+└── server/                  # Backend: Python + FastAPI
+    ├── main.py              # serves the built SPA + /api build endpoints
+    ├── build_jobs.py        # async `magec build` job manager (streaming log)
+    └── requirements.txt
+```
+
+- **Single source of truth.** The editor's data model *is* the JSON Schema
+  (`dsl/magec-dsl-schema`). The form is just a view over it; validation runs
+  in-browser with `ajv` (draft 2020-12) on every change.
+- **Decoupled.** The frontend produces YAML; the backend shells out to the
+  existing `magec` CLI. Nothing in the Gradle/Kotlin core is modified.
+- **Agent-friendly.** Agents can drive the structured form, or operate on the
+  YAML/JSON directly (the schema is served at `/schema/appspec-v1.json`). The
+  contract is the same one documented in the root `AGENTS.md`.
+
+## Run it
+
+### Frontend only (edit + export YAML)
+
+```bash
+cd studio
+npm install
+npm run dev          # http://localhost:5173  (Vite proxies /api -> :8000)
+```
+
+### Backend (serve the SPA + build APKs in the browser)
+
+```bash
+cd studio
+npm run build                       # produce dist/
+cd server
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn main:app --port 8000   # http://localhost:8000
+```
+
+FastAPI serves the built SPA at `/` and the API under `/api`. Open
+http://localhost:8000, design your app, press **Build APK**, and download the
+result.
+
+## Build API
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET`  | `/api/health` | liveness |
+| `POST` | `/api/build` | `{ "yaml": "..." }` → `{ "job_id", "status" }` |
+| `GET`  | `/api/build/{id}` | status + streaming log |
+| `GET`  | `/api/build/{id}/apk` | download the built APK |
+| `GET`  | `/api/builds` | list jobs |
+
+Builds run asynchronously in a bounded thread pool (default 1 concurrent).
+The log streams while Gradle runs.
+
+### Security & retention knobs
+
+| Env | Default | Purpose |
+|-----|---------|---------|
+| `STUDIO_TOKEN` | *(unset)* | When set, all mutating/read API routes require header `X-Studio-Token`. **Set this if the server is reachable beyond localhost** — builds are expensive and logs are readable. |
+| `MAGEC_MAX_BODY` | 262144 | Max accepted `/api/build` body size in bytes (413 beyond). |
+| `MAGEC_MAX_JOBS` | 20 | In-memory job records kept (oldest finished ones are dropped). |
+| `MAGEC_RETENTION_HOURS` | 24 | Build workdirs older than this are deleted at startup and every 30 min. |
+| `MAGEC_LOG_MAX_BYTES` | 200000 | Per-job log kept in memory (tail-truncated). |
+
+The submitted YAML is validated server-side against the canonical
+`appspec-v1.json` schema before a job is queued (422 on violations), so the
+generator never sees out-of-schema input from the network.
+
+### Build workdir constraint (important)
+
+The Magec CLI resolves the runtime sources with a relative lookup
+(`../../../runtime/magec-runtime-android`). The job manager therefore creates
+workdirs at `studio/builds/<job>` — exactly three levels below the repo root —
+so that lookup resolves. Override the location with `MAGEC_STUDIO_BUILDS` only
+if you preserve that depth. Other env knobs: `MAGEC_CLI`, `MAGEC_BUILD_TIMEOUT`,
+`MAGEC_MAX_CONCURRENT_BUILDS`.
+
+## Accessibility
+
+The editor practices what Magec preaches: WCAG-oriented contrast, visible
+`:focus-visible` outlines, `>= 44px` touch targets, labelled controls
+(label-wraps-input, no dangling ids), `aria-live` status announcements,
+landmark regions, and `prefers-reduced-motion` support.
+
+## Notes / limitations (v1)
+
+- YAML round-trip normalizes formatting and drops comments (the Studio is the
+  source of truth while editing).
+- Nested action branches (`onSuccess`/`onError`) round-trip but are not yet
+  editable in the UI.
+- The phone preview is a static mock derived from the spec, not a live render.

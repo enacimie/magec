@@ -1,0 +1,194 @@
+package com.magec.sel.transpiler
+
+import com.magec.sel.parser.SelParser
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class SelTranspilerTest {
+
+    private fun transpile(input: String, entityName: String? = null, currencyFields: Set<String> = emptySet()): String {
+        val expr = SelParser(input).parse()
+        val context = SelTranspiler.SelContext(entityName = entityName)
+        return SelTranspiler(currentEntity = entityName, context = context, currencyFields = currencyFields).transpile(expr)
+    }
+
+    @Test
+    fun `transpiles simple comparison`() {
+        val result = transpile("amount > 0", "Expense")
+        assertEquals("(it.amount > 0)", result)
+    }
+
+    @Test
+    fun `transpiles equality with string`() {
+        val result = transpile("category == \"Food\"", "Expense")
+        assertEquals("(it.category == \"Food\")", result)
+    }
+
+    @Test
+    fun `transpiles logical and`() {
+        val result = transpile("amount > 0 and category != empty", "Expense")
+        assertEquals("((it.amount > 0) && (it.category != null))", result)
+    }
+
+    @Test
+    fun `transpiles arithmetic multiplication`() {
+        val result = transpile("amount * 1.21", "Expense")
+        assertEquals("(it.amount * 1.21)", result)
+    }
+
+    @Test
+    fun `transpiles currency multiplication with CurrencyMath`() {
+        val result = transpile("amount * 1.21", "Expense", currencyFields = setOf("amount"))
+        assertEquals("CurrencyMath.multiply(it.amount, 1.21)", result)
+    }
+
+    @Test
+    fun `transpiles currency division with CurrencyMath`() {
+        val result = transpile("amount / 2.0", "Expense", currencyFields = setOf("amount"))
+        assertEquals("CurrencyMath.divide(it.amount, 2.0)", result)
+    }
+
+    @Test
+    fun `transpiles non-currency multiplication normally`() {
+        val result = transpile("quantity * 2.0", "Expense", currencyFields = setOf("amount"))
+        assertEquals("(it.quantity * 2.0)", result)
+    }
+
+    @Test
+    fun `transpiles date subtraction`() {
+        val result = transpile("today - 7")
+        assertEquals("LocalDate.now().minusDays(7)", result)
+    }
+
+    @Test
+    fun `transpiles date property access`() {
+        val result = transpile("date.month", "Expense")
+        assertEquals("it.date.monthValue", result)
+    }
+
+    @Test
+    fun `transpiles today builtin`() {
+        val result = transpile("today")
+        assertEquals("LocalDate.now()", result)
+    }
+
+    @Test
+    fun `transpiles now builtin`() {
+        val result = transpile("now")
+        assertEquals("Instant.now()", result)
+    }
+
+    @Test
+    fun `transpiles ternary`() {
+        val result = transpile("item.id != null ? \"Edit\" : \"New\"", "Expense")
+        assertEquals("((it.item.id != null) ? \"Edit\" : \"New\")", result)
+    }
+
+    @Test
+    fun `transpiles null coalesce`() {
+        val result = transpile("name ?? \"Unknown\"", "Expense")
+        assertEquals("(it.name ?: \"Unknown\")", result)
+    }
+
+    @Test
+    fun `transpiles count without args`() {
+        val result = transpile("count()", "Expense")
+        assertEquals("expenses.size", result)
+    }
+
+    @Test
+    fun `transpiles sum with collection`() {
+        val result = transpile("sum(amount)", "Expense")
+        assertEquals("it.amount.sumOf { it }", result)
+    }
+
+    @Test
+    fun `transpiles query with filter`() {
+        val result = transpile("expenses where category == \"Food\"", "Expense")
+        assertEquals("it.expenses.filter { it -> (it.category == \"Food\") }", result)
+    }
+
+    @Test
+    fun `transpiles query with orderBy desc`() {
+        val result = transpile("expenses where date >= today - 7 orderBy date desc limit 5", "Expense")
+        assertEquals(
+            "it.expenses.filter { it -> (it.date >= LocalDate.now().minusDays(7)) }.sortedByDescending { it.date }.take(5)",
+            result
+        )
+    }
+
+    @Test
+    fun `transpiles implies as material implication`() {
+        val result = transpile("deadline != empty implies deadline >= today", "Project")
+        assertEquals(
+            "(it.deadline == null || (it.deadline >= LocalDate.now()))",
+            result
+        )
+    }
+
+    @Test
+    fun `date shift supports plus and minus`() {
+        assertEquals(
+            "LocalDate.now().plusDays(7)",
+            transpile("today + 7", "Expense")
+        )
+        assertEquals(
+            "LocalDate.now().minusDays(1)",
+            transpile("today - 1", "Expense")
+        )
+    }
+
+    @Test
+    fun `known collections transpile to bare identifiers`() {
+        val expr = SelParser("tasks where project == empty").parse()
+        val context = SelTranspiler.SelContext(
+            entityName = "Task",
+            knownCollections = setOf("tasks"),
+        )
+        val result = SelTranspiler(currentEntity = "Task", context = context).transpile(expr)
+        assertEquals("tasks.filter { it -> (it.project == null) }", result)
+    }
+
+    @Test
+    fun `query predicates keep it scope with custom itemVar`() {
+        val expr = SelParser("count(tasks where project == empty) == 0").parse()
+        val context = SelTranspiler.SelContext(
+            entityName = "Task",
+            knownCollections = setOf("tasks"),
+        )
+        val result = SelTranspiler(currentEntity = "Task", context = context, itemVar = "item").transpile(expr)
+        assertEquals("(tasks.filter { it -> (it.project == null) }.count() == 0)", result)
+    }
+
+    @Test
+    fun `settings placeholders replace leaves`() {
+        val expr = SelParser("settings.monthlyBudget > 0").parse()
+        val context = SelTranspiler.SelContext(entityName = "Expense", settingsPlaceholders = true)
+        val result = SelTranspiler(currentEntity = "Expense", context = context, itemVar = "item").transpile(expr)
+        assertEquals("(__SETTING_MONTHLYBUDGET__ > 0)", result)
+    }
+
+    @Test
+    fun `transpiles not expression`() {
+        val result = transpile("not isEmpty", "Expense")
+        assertEquals("!it.isEmpty", result)
+    }
+
+    @Test
+    fun `transpiles settings access`() {
+        val result = transpile("settings.monthlyBudget")
+        assertEquals("settings.monthlyBudget", result)
+    }
+
+    @Test
+    fun `transpiles safe navigation`() {
+        val result = transpile("item?.name", "Expense")
+        assertEquals("it.item?.name", result)
+    }
+
+    @Test
+    fun `transpiles grouped expression`() {
+        val result = transpile("(amount + tax) * rate", "Expense")
+        assertEquals("(((it.amount + it.tax)) * it.rate)", result)
+    }
+}

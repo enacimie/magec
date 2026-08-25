@@ -1,0 +1,14 @@
+# Frontend build output
+dist/
+
+# Backend build workdirs (regenerable; contains generated Android projects)
+builds/
+server/.builds/
+
+# Python
+server/.venv/
+server/__pycache__/
+*.pyc
+
+# Node (also ignored at repo root)
+node_modules/

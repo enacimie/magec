@@ -1,0 +1,200 @@
+schema: "1.0"
+
+app:
+  name: Expenses
+  id: com.example.expenses
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+  description: Personal expense tracker
+  category: finance
+
+theme:
+  primary: "#2563EB"
+  secondary: "#7C3AED"
+  surface: "#FFFFFF"
+  darkMode: system
+  rounding: medium
+
+use:
+  - internet
+
+entities:
+  Expense:
+    label: Expense
+    pluralLabel: Expenses
+    fields:
+      amount:
+        type: currency
+        required: true
+        min: 0
+        label: Amount
+      category:
+        type: enum
+        values: [Food, Transport, Home, Leisure, Health]
+        label: Category
+      date:
+        type: date
+        default: now
+        label: Date
+      note:
+        type: longText
+        optional: true
+        label: Note
+      photo:
+        type: image
+        optional: true
+        label: Photo
+      total:
+        type: currency
+        computed: amount * 1.21
+
+screens:
+  Home:
+    type: list
+    entity: Expense
+    label: Expenses
+    sort: date desc
+    search:
+      - note
+      - category
+    filter:
+      - field: category
+        type: chips
+      - field: date
+        type: dateRange
+    summary:
+      total:
+        label: Monthly total
+        expression: sum(expenses where date.month == today.month, amount)
+      count:
+        label: Total expenses
+        expression: count()
+    items:
+      title: note
+      subtitle: category
+      trailing: amount
+      image: photo
+    empty:
+      icon: receipt
+      title: No expenses yet
+      message: Tap the + button to add your first expense
+    actions:
+      - type: navigate
+        label: Add
+        icon: add
+        route: ExpenseForm
+
+  ExpenseForm:
+    type: form
+    entity: Expense
+    label: >
+      item.id != null ? "Edit Expense" : "New Expense"
+    fields:
+      - amount
+      - category
+      - date
+      - note
+      - photo
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+        confirm: "Delete this expense?"
+      - type: back
+
+  ExpenseDetail:
+    type: detail
+    entity: Expense
+    label: note
+    fields:
+      - amount
+      - category
+      - date
+      - note
+      - photo
+    actions:
+      - type: navigate
+        label: Edit
+        icon: edit
+        route: ExpenseForm
+      - type: delete
+        label: Delete
+        icon: delete
+        confirm: "Delete this expense?"
+        onSuccess:
+          - type: back
+
+  Summary:
+    type: dashboard
+    label: Summary
+    widgets:
+      - type: chart
+        kind: pie
+        entity: Expense
+        groupBy: category
+        value: amount
+      - type: stat
+        label: Monthly total
+        expression: sum(expenses where date.month == today.month, amount)
+      - type: list
+        label: Recent
+        entity: Expense
+        limit: 5
+        sort: date desc
+
+  Settings:
+    type: settings
+    label: Settings
+    sections:
+      - title: Preferences
+        fields:
+          - monthlyBudget
+          - currency
+      - title: Account
+        fields:
+          - email
+          - logout
+
+navigation:
+  start: Home
+  type: bottomTabs
+  tabs:
+    - label: Expenses
+      icon: receipt
+      route: Home
+    - label: Summary
+      icon: chart
+      route: Summary
+    - label: Settings
+      icon: settings
+      route: Settings
+  routes:
+    ExpenseForm:
+      screen: ExpenseForm
+    ExpenseDetail:
+      screen: ExpenseDetail
+      params:
+        id: string
+      deepLinks:
+        - "expenses/{id}"
+
+rules:
+  expenseValid: amount > 0 and category != empty and date <= today
+  overBudget: sum(expenses where date.month == today.month, amount) > settings.monthlyBudget
+  recentExpenses: expenses where date >= today - 7 orderBy date desc limit 5
+
+settings:
+  monthlyBudget:
+    type: currency
+    default: 1000
+    label: Monthly budget
+  currency:
+    type: enum
+    values: [EUR, USD, MXN, GBP]
+    default: EUR
+    label: Currency

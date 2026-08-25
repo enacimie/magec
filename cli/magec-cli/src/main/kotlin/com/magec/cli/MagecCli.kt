@@ -1,0 +1,983 @@
+package com.magec.cli
+
+import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.CliktError
+import com.github.ajalt.clikt.core.main
+import com.github.ajalt.clikt.core.subcommands
+import com.github.ajalt.clikt.parameters.arguments.argument
+import com.github.ajalt.clikt.parameters.options.default
+import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.option
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+
+/**
+ * Fails the current command with a non-zero exit code.
+ * Clikt turns CliktError into System.exit(statusCode).
+ */
+private fun fail(message: String, code: Int = 1): Nothing = throw CliktError(message, statusCode = code)
+
+/** Resolves adb from ~/.magec first, falling back to PATH. */
+private fun adbPath(): String {
+    val localAdb = File(System.getProperty("user.home"), ".magec/android-sdk/platform-tools/adb")
+    return if (localAdb.exists()) localAdb.absolutePath else "adb"
+}
+
+class MagecCli : CliktCommand(name = "magec") {
+    override fun run() = Unit
+}
+
+class InitCommand : CliktCommand(name = "init") {
+    val yes by option("-y", "--yes", help = "Skip prompts, use defaults").flag()
+
+    override fun run() {
+        val dir = File(".")
+        val appYaml = File(dir, "app.yaml")
+        if (appYaml.exists()) {
+            echo("app.yaml already exists. Skipping init.")
+            return
+        }
+
+        File(dir, "assets").mkdirs()
+        File(dir, "extensions/src/main/kotlin").mkdirs()
+        val gitignore = File(dir, ".gitignore")
+        if (!gitignore.exists()) {
+            gitignore.writeText(
+                """
+                |.android-generated/
+                |.env.local
+                |local.properties
+                |*.jks
+                |*.keystore
+                |build/
+                """.trimMargin()
+            )
+        }
+
+        val appName: String
+        val appId: String
+        val entityName: String
+        val navType: String
+
+        if (yes) {
+            val dirName = dir.canonicalFile.name
+            appName = dirName.replaceFirstChar { it.uppercase() }
+            appId = "com.magec.apps.${dirName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
+            entityName = "Item"
+            navType = "stack"
+        } else {
+            echo("Magec Project Setup")
+            echo("======================")
+            echo("")
+
+            val defaultName = dir.canonicalFile.name.replaceFirstChar { it.uppercase() }
+            appName = prompt("App name", defaultName)
+
+            val defaultId = "com.magec.apps.${appName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
+            appId = prompt("App ID (reverse domain)", defaultId)
+
+            entityName = prompt("Primary entity name", "Item")
+
+            echo("")
+            echo("Navigation type:")
+            echo("  1) stack (default)")
+            echo("  2) bottomTabs")
+            echo("  3) drawer")
+            val navChoice = prompt("Choose", "1")
+            navType = when (navChoice.trim()) {
+                "2", "bottomTabs" -> "bottomTabs"
+                "3", "drawer" -> "drawer"
+                else -> "stack"
+            }
+        }
+
+        val yaml = buildInitYaml(appName, appId, entityName, navType)
+        appYaml.writeText(yaml)
+
+        echo("")
+        echo("Initialized Magec project:")
+        echo("  app.yaml        — $appName ($appId)")
+        echo("  assets/")
+        echo("  extensions/")
+        echo("  .gitignore")
+        echo("")
+        echo("Next: magec run")
+    }
+
+    private fun prompt(label: String, default: String): String {
+        print("$label [$default]: ")
+        System.out.flush()
+        val input = readlnOrNull()?.trim()
+        return if (input.isNullOrEmpty()) default else input
+    }
+
+    private fun buildInitYaml(appName: String, appId: String, entity: String, navType: String): String {
+        val listScreen = "Home"
+        val formScreen = "${entity}Form"
+        val detailScreen = "${entity}Detail"
+
+        val tabs = if (navType == "bottomTabs") {
+            """
+            |  tabs:
+            |    - label: Home
+            |      icon: home
+            |      route: Home
+            |    - label: Settings
+            |      icon: settings
+            |      route: Settings
+            """.trimMargin()
+        } else ""
+
+        val settingsScreen = if (navType == "bottomTabs") {
+            """
+            |
+            |  Settings:
+            |    type: settings
+            |    label: Settings
+            |    sections:
+            |      - title: General
+            |        fields:
+            |          - theme
+            """.trimMargin()
+        } else ""
+
+        val settingsRoute = if (navType == "bottomTabs") {
+            """
+            |    Settings:
+            |      screen: Settings
+            """.trimMargin()
+        } else ""
+
+        return buildString {
+            appendLine("""schema: "1.0"""")
+            appendLine()
+            appendLine("app:")
+            appendLine("  name: $appName")
+            appendLine("  id: $appId")
+            appendLine("  version: 1.0.0")
+            appendLine("  versionCode: 1")
+            appendLine("  minSdk: 26")
+            appendLine("  targetSdk: latest")
+            appendLine()
+            appendLine("theme:")
+            appendLine("""  primary: "#2563EB"""")
+            appendLine("""  secondary: "#7C3AED"""")
+            appendLine("  darkMode: system")
+            appendLine("  rounding: medium")
+            appendLine()
+            appendLine("use:")
+            appendLine("  - internet")
+            appendLine()
+            appendLine("entities:")
+            appendLine("  $entity:")
+            appendLine("    label: $entity")
+            appendLine("    pluralLabel: ${entity}s")
+            appendLine("    fields:")
+            appendLine("      title:")
+            appendLine("        type: text")
+            appendLine("        required: true")
+            appendLine("        label: Title")
+            appendLine("      notes:")
+            appendLine("        type: longText")
+            appendLine("        label: Notes")
+            appendLine("      done:")
+            appendLine("        type: boolean")
+            appendLine("        default: \"false\"")
+            appendLine("        label: Completed")
+            appendLine()
+            appendLine("screens:")
+            appendLine("  $listScreen:")
+            appendLine("    type: list")
+            appendLine("    entity: $entity")
+            appendLine("    label: ${entity}s")
+            appendLine("    search:")
+            appendLine("      - title")
+            appendLine("    items:")
+            appendLine("      title: title")
+            appendLine("      subtitle: notes")
+            appendLine("      trailing: done")
+            appendLine("    empty:")
+            appendLine("      icon: inbox")
+            appendLine("      title: No ${entity.lowercase()}s yet")
+            appendLine("      message: Tap + to create one")
+            appendLine("    actions:")
+            appendLine("      - type: navigate")
+            appendLine("        label: Add")
+            appendLine("        icon: add")
+            appendLine("        route: $formScreen")
+            appendLine()
+            appendLine("  $formScreen:")
+            appendLine("    type: form")
+            appendLine("    entity: $entity")
+            appendLine("    label: New $entity")
+            appendLine("    fields:")
+            appendLine("      - title")
+            appendLine("      - notes")
+            appendLine("      - done")
+            appendLine("    layout: vertical")
+            appendLine("    onSave:")
+            appendLine("      - type: save")
+            appendLine("        validate: true")
+            appendLine("      - type: back")
+            appendLine()
+            appendLine("  $detailScreen:")
+            appendLine("    type: detail")
+            appendLine("    entity: $entity")
+            appendLine("    label: $entity")
+            appendLine("    actions:")
+            appendLine("      - type: navigate")
+            appendLine("        label: Edit")
+            appendLine("        icon: edit")
+            appendLine("        route: $formScreen")
+            appendLine("      - type: delete")
+            appendLine("        label: Delete")
+            appendLine("        icon: delete")
+            appendLine("        confirm: Delete this ${entity.lowercase()}?")
+            appendLine(settingsScreen)
+            appendLine()
+            appendLine("navigation:")
+            appendLine("  start: $listScreen")
+            appendLine("  type: $navType")
+            if (tabs.isNotEmpty()) appendLine(tabs)
+            appendLine("  routes:")
+            appendLine("    $formScreen:")
+            appendLine("      screen: $formScreen")
+            appendLine("    $detailScreen:")
+            appendLine("      screen: $detailScreen")
+            if (settingsRoute.isNotEmpty()) appendLine(settingsRoute)
+        }
+    }
+}
+
+class CreateCommand : CliktCommand(name = "create") {
+    val name by argument(help = "Project name")
+    override fun run() {
+        val dir = File(name)
+        if (dir.exists()) fail("Directory '$name' already exists.")
+        dir.mkdirs()
+        File(dir, "assets").mkdirs()
+        File(dir, "extensions/src/main/kotlin").mkdirs()
+
+        val appId = "com.magec.apps.${name.lowercase().replace("-", "").replace("_", "")}"
+        val template = """
+            |schema: "1.0"
+            |
+            |app:
+            |  name: ${name.replaceFirstChar { it.uppercase() }}
+            |  id: $appId
+            |  version: 1.0.0
+            |  versionCode: 1
+            |  minSdk: 26
+            |  targetSdk: latest
+            |
+            |theme:
+            |  primary: "#2563EB"
+            |  secondary: "#7C3AED"
+            |  darkMode: system
+            |  rounding: medium
+            |
+            |entities:
+            |  Task:
+            |    label: Task
+            |    pluralLabel: Tasks
+            |    fields:
+            |      title:
+            |        type: text
+            |        required: true
+            |        label: Title
+            |      done:
+            |        type: boolean
+            |        default: false
+            |        label: Completed
+            |
+            |screens:
+            |  Home:
+            |    type: list
+            |    entity: Task
+            |    label: Tasks
+            |    items:
+            |      title: title
+            |      trailing: done
+            |    empty:
+            |      icon: task
+            |      title: No tasks yet
+            |    actions:
+            |      - type: navigate
+            |        label: Add
+            |        icon: add
+            |        route: TaskForm
+            |
+            |  TaskForm:
+            |    type: form
+            |    entity: Task
+            |    label: New Task
+            |    fields:
+            |      - title
+            |      - done
+            |    layout: vertical
+            |    onSave:
+            |      - type: save
+            |        validate: true
+            |      - type: back
+            |
+            |navigation:
+            |  start: Home
+            |  type: stack
+            |  routes:
+            |    TaskForm:
+            |      screen: TaskForm
+        """.trimMargin()
+
+        File(dir, "app.yaml").writeText(template)
+        File(dir, ".gitignore").writeText(
+            """
+            |.android-generated/
+            |.env.local
+            |local.properties
+            |*.jks
+            |*.keystore
+            |build/
+            """.trimMargin()
+        )
+
+        echo("Created project '$name'")
+        echo("  $name/app.yaml")
+        echo("  $name/assets/")
+        echo("  $name/extensions/")
+        echo("")
+        echo("Next steps:")
+        echo("  cd $name")
+        echo("  magec run")
+    }
+}
+
+class DoctorCommand : CliktCommand(name = "doctor") {
+    val fix by option("--fix", help = "Auto-fix detected issues").flag()
+    override fun run() {
+        echo("Magec Doctor")
+        echo("===============")
+        echo("")
+
+        // AGP 8.9 requires JDK 17+; a bare java.home check is always true.
+        val javaVersion = System.getProperty("java.version") ?: "unknown"
+        val javaMajor = javaVersion.substringBefore('.').toIntOrNull() ?: 0
+        check(
+            javaMajor >= 17,
+            "JDK 17+",
+            if (javaMajor >= 17) "$javaVersion" else "$javaVersion — AGP 8.9 requires 17+",
+        )
+
+        val sdkInstalled = com.magec.cli.sdk.SdkManager.isInstalled
+        val sdkPath = com.magec.cli.sdk.SdkManager.sdkRoot.absolutePath
+        check(sdkInstalled, "Android SDK", if (sdkInstalled) sdkPath else "not installed → run with --fix")
+
+        if (sdkInstalled) {
+            val sdkDir = com.magec.cli.sdk.SdkManager.sdkRoot
+            check(File(sdkDir, "platform-tools").exists(), "platform-tools", "found")
+            val platforms = File(sdkDir, "platforms").listFiles()?.filter { it.name.startsWith("android-") }
+            check(!platforms.isNullOrEmpty(), "platforms", platforms?.lastOrNull()?.name ?: "none")
+        }
+
+        val adbFile = File(adbPath())
+        val adbOk = adbFile.exists() || runCatching {
+            ProcessBuilder(adbPath(), "version").start().waitFor() == 0
+        }.getOrDefault(false)
+        check(adbOk, "adb", if (adbOk) adbPath() else "not found in PATH or ~/.magec/android-sdk")
+
+        // Network: package downloads and Gradle need Google/Gradle endpoints.
+        val networkOk = runCatching {
+            val sock = javax.net.SocketFactory.getDefault().createSocket()
+            sock.use {
+                it.connect(java.net.InetSocketAddress("dl.google.com", 443), 2500)
+            }
+            true
+        }.getOrDefault(false)
+        check(networkOk, "network", if (networkOk) "reachable (dl.google.com:443)" else "unreachable — first builds and SDK installs will fail")
+
+        if (adbOk) {
+            val devices = runCatching {
+                ProcessBuilder(adbPath(), "devices").start().inputStream
+                    .bufferedReader().readLines()
+                    .drop(1)
+                    .filter { it.isNotBlank() && !it.startsWith("*") }
+                    .map { it.substringBefore("\t") }
+            }.getOrDefault(emptyList())
+            check(
+                devices.isNotEmpty(),
+                "device/emulator",
+                if (devices.isNotEmpty()) devices.joinToString(", ") else "none connected (needed for 'magec run')",
+            )
+        }
+
+        val artifactOn = com.magec.cli.CodegenPipeline.runtimeArtifactInstalled()
+        check(
+            true,
+            "runtime AAR (mavenLocal)",
+            if (artifactOn) "com.magec:magec-runtime-android:0.3.0 — builds consume the artifact"
+            else "not published → generated apps bundle runtime sources (publish with: ANDROID_HOME=<sdk> ./gradlew :runtime:magec-runtime-android:publishToMavenLocal)",
+        )
+
+        val appYaml = File("app.yaml")
+        check(appYaml.exists(), "app.yaml", if (appYaml.exists()) "found" else "not found → magec init")
+
+        echo("")
+        if (fix) {
+            if (!com.magec.cli.sdk.BundleInstaller.isInstalled) {
+                echo("Installing Magec runtime bundle...")
+                if (com.magec.cli.sdk.BundleInstaller.ensureInstalled()) {
+                    echo("[✓] Runtime + wrapper installed at ~/.magec/")
+                } else {
+                    echo("[!] Bundle install failed")
+                }
+            }
+            if (!sdkInstalled) {
+                echo("Installing Android SDK...")
+                val result = com.magec.cli.sdk.SdkManager.ensureSdk()
+                when (result) {
+                    is com.magec.cli.sdk.SdkResult.Success -> echo("[✓] SDK installed at ${result.sdkPath}")
+                    is com.magec.cli.sdk.SdkResult.Error -> echo("[!] ${result.message}")
+                }
+            }
+        }
+    }
+
+    private fun check(ok: Boolean, label: String, detail: String) {
+        val icon = if (ok) "[✓]" else "[!]"
+        echo("$icon $label — $detail")
+    }
+}
+
+class RunCommand : CliktCommand(name = "run") {
+    val env by option("--env", help = "Environment (dev, staging, prod)").default("dev")
+    val watch by option("-w", "--watch", help = "Watch app.yaml and rebuild on changes").flag()
+
+    override fun run() {
+        echo("magec run --env $env${if (watch) " --watch" else ""}")
+        echo("")
+
+        echo("[1/5] Ensuring runtime bundle + SDK...")
+        com.magec.cli.sdk.BundleInstaller.ensureInstalled()
+        val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
+        when (sdkResult) {
+            is com.magec.cli.sdk.SdkResult.Success -> echo("  ✓ SDK at ${sdkResult.sdkPath}")
+            is com.magec.cli.sdk.SdkResult.Error -> fail(sdkResult.message)
+        }
+
+        if (!runCycle()) fail("magec run failed.")
+
+        if (watch) {
+            echo("")
+            echo("Watching app.yaml for changes... (Ctrl+C to stop)")
+            watchAndRebuild()
+        }
+    }
+
+    private fun runCycle(): Boolean {
+        echo("[2/5] Parsing app.yaml + codegen...")
+        val pipeline = CodegenPipeline(File("."), env)
+        val result = pipeline.execute()
+
+        if (!result.success) {
+            echo("ERRORS:", err = true)
+            for (error in result.errors) {
+                echo("  ${error.path}: ${error.message}", err = true)
+                error.suggestion?.let { echo("  Suggestion: $it", err = true) }
+            }
+            return false
+        }
+
+        val spec = result.spec!!
+        echo("  ✓ ${spec.entities.size} entities, ${spec.screens.size} screens, ${result.generatedFiles.size} files")
+
+        echo("[3/5] Building APK...")
+        val genDir = File(".android-generated")
+        val envVars = com.magec.cli.sdk.SdkManager.gradleEnvironment()
+        val gradle = com.magec.cli.sdk.GradleRunner.run(
+            "assembleDebug",
+            projectDir = genDir,
+            env = envVars,
+            onLine = { line -> if (com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) echo("  $line") },
+        )
+        val output = gradle.output
+        val exitCode = gradle.exitCode
+        if (exitCode != 0) {
+            echo("Build failed with exit code $exitCode", err = true)
+            val mapper = ErrorMapper(File("."), spec)
+            val mapped = mapper.mapBuildErrors(output)
+            if (mapped.isNotEmpty()) {
+                echo("")
+                echo("Mapped to app.yaml:", err = true)
+                for (e in mapped) {
+                    echo("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
+                    e.suggestion?.let { echo("    → $it", err = true) }
+                }
+            } else {
+                echo(output.lines().filter { it.contains("e: ") || it.contains("error:") }.take(10).joinToString("\n"), err = true)
+            }
+            return false
+        }
+
+        echo("[4/5] Installing APK...")
+        val apkPath = ".android-generated/app/build/outputs/apk/debug/app-debug.apk"
+        val installExit = ProcessBuilder(adbPath(), "install", "-r", apkPath)
+            .inheritIO()
+            .start()
+            .waitFor()
+        if (installExit != 0) {
+            fail("'adb install' failed with exit code $installExit — is a device connected?", code = 3)
+        }
+
+        echo("[5/5] Launching app...")
+        val launchExit = ProcessBuilder(
+            adbPath(), "shell", "am", "start",
+            "-n", "${spec.app.id}/.generated.MainActivity"
+        ).inheritIO().start().waitFor()
+        if (launchExit != 0) {
+            echo("  ! Could not launch activity (exit $launchExit). The app is installed.", err = true)
+        }
+
+        echo("")
+        echo("App running. Use 'magec logs' to stream logcat.")
+        return true
+    }
+
+    private fun watchAndRebuild() {
+        val appYaml = File("app.yaml").toPath()
+        val dir = appYaml.parent ?: java.nio.file.Path.of(".")
+        val watchService = java.nio.file.FileSystems.getDefault().newWatchService()
+        java.nio.file.Path.of(dir.toString()).register(
+            watchService,
+            java.nio.file.StandardWatchEventKinds.ENTRY_MODIFY,
+        )
+
+        var lastModified = File("app.yaml").lastModified()
+
+        while (true) {
+            val key = try {
+                watchService.take()
+            } catch (e: java.nio.file.ClosedWatchServiceException) {
+                echo("Watch stopped.")
+                return
+            } catch (e: InterruptedException) {
+                return
+            }
+            for (event in key.pollEvents()) {
+                val changed = event.context() as? java.nio.file.Path ?: continue
+                if (changed.toString() == "app.yaml") {
+                    val currentModified = File("app.yaml").lastModified()
+                    if (currentModified != lastModified) {
+                        lastModified = currentModified
+                        Thread.sleep(300)
+                        echo("")
+                        echo("── app.yaml changed, rebuilding... ──")
+                        echo("")
+                        runCycle()
+                    }
+                }
+            }
+            key.reset()
+        }
+    }
+}
+
+class BuildCommand : CliktCommand(name = "build") {
+    val target by option("--target", help = "Target: debug, release, aab").default("debug")
+    val env by option("--env", help = "Environment").default("dev")
+    val noCodegenCache by option("--no-codegen-cache", help = "Regenerate all sources even if app.yaml is unchanged").flag()
+    val noGradle by option("--no-gradle", help = "Codegen only: validate app.yaml, generate sources and exit (skips APK build)").flag()
+    override fun run() {
+        echo("magec build $target --env $env")
+        echo("")
+
+        echo("[1/3] Ensuring SDK + codegen...")
+        val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
+        when (sdkResult) {
+            is com.magec.cli.sdk.SdkResult.Success -> echo("  ✓ SDK ready")
+            is com.magec.cli.sdk.SdkResult.Error -> fail(sdkResult.message)
+        }
+
+        val pipeline = CodegenPipeline(File("."), env, forceRegenerate = noCodegenCache)
+        val result = pipeline.execute()
+
+        if (!result.success) {
+            echo("ERRORS:", err = true)
+            for (error in result.errors) {
+                echo("  ${error.path}: ${error.message}", err = true)
+                error.suggestion?.let { echo("  Suggestion: $it", err = true) }
+            }
+            fail("app.yaml validation failed.")
+        }
+
+        val spec = result.spec!!
+        if (result.codegenSkipped) {
+            echo("  ✓ Codegen up-to-date (app.yaml unchanged; --no-codegen-cache to force)")
+        } else {
+            echo("  ✓ Codegen complete (${result.generatedFiles.size} files)")
+        }
+
+        if (noGradle) {
+            echo("  --no-gradle: skipping APK build (output in .android-generated/)")
+            return
+        }
+
+        echo("[2/3] Building $target...")
+        val task = when (target) {
+            "debug" -> "assembleDebug"
+            "release" -> "assembleRelease"
+            "aab" -> "bundleRelease"
+            else -> fail("Unknown target: $target. Use: debug, release, aab", code = 2)
+        }
+
+        val genDir = File(".android-generated")
+        val envVars = com.magec.cli.sdk.SdkManager.gradleEnvironment()
+        val gradle = com.magec.cli.sdk.GradleRunner.run(
+            task,
+            projectDir = genDir,
+            env = envVars,
+            onLine = { line -> if (com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) echo("  $line") },
+        )
+        val output = gradle.output
+        val exitCode = gradle.exitCode
+        if (exitCode != 0) {
+            echo("Build failed with exit code $exitCode", err = true)
+            val mapper = ErrorMapper(File("."), spec)
+            val mapped = mapper.mapBuildErrors(output)
+            if (mapped.isNotEmpty()) {
+                echo("")
+                echo("Mapped to app.yaml:", err = true)
+                for (e in mapped) {
+                    echo("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
+                    e.suggestion?.let { echo("    → $it", err = true) }
+                }
+            } else {
+                echo(output.lines().filter { it.contains("e: ") || it.contains("error:") }.take(10).joinToString("\n"), err = true)
+            }
+            fail("Build failed with exit code $exitCode.")
+        }
+
+        echo("[3/3] Done.")
+        val outputPath = when (target) {
+            "debug" -> ".android-generated/app/build/outputs/apk/debug/app-debug.apk"
+            "release" -> ".android-generated/app/build/outputs/apk/release/app-release.apk"
+            "aab" -> ".android-generated/app/build/outputs/bundle/release/app-release.aab"
+            else -> ""
+        }
+        echo("Output: $outputPath")
+    }
+}
+
+class TestCommand : CliktCommand(name = "test") {
+    val withInstrumented by option("--with-instrumented", help = "Include instrumented tests").flag()
+    override fun run() {
+        echo("Running tests...")
+        val tasks = mutableListOf("testDebugUnitTest")
+        if (withInstrumented) tasks.add("connectedDebugAndroidTest")
+
+        val gradlew = File(".android-generated/gradlew")
+        if (!gradlew.exists()) {
+            fail("No .android-generated/gradlew — run 'magec build debug' first.")
+        }
+
+        val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
+        if (sdkResult is com.magec.cli.sdk.SdkResult.Error) fail(sdkResult.message)
+
+        val result = com.magec.cli.sdk.GradleRunner.run(
+            *tasks.toTypedArray(),
+            projectDir = File(".android-generated"),
+            onLine = { line -> echo("  $line") },
+        )
+        if (!result.success) fail("Tests failed (exit code ${result.exitCode}).")
+    }
+}
+
+class PreviewCommand : CliktCommand(name = "preview") {
+    override fun run() {
+        echo("Generating Paparazzi screenshots...")
+        val gradlew = File(".android-generated/gradlew")
+        if (!gradlew.exists()) {
+            fail("No .android-generated/gradlew — run 'magec build debug' first.")
+        }
+
+        val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
+        if (sdkResult is com.magec.cli.sdk.SdkResult.Error) fail(sdkResult.message)
+
+        val pb = ProcessBuilder("./gradlew", "recordPaparazziDebug")
+            .directory(File(".android-generated"))
+            .inheritIO()
+        pb.environment().putAll(com.magec.cli.sdk.SdkManager.gradleEnvironment())
+        val exitCode = pb.start().waitFor()
+        if (exitCode != 0) fail("Screenshot recording failed (exit code $exitCode).")
+    }
+}
+
+class LogsCommand : CliktCommand(name = "logs") {
+    override fun run() {
+        val appYaml = File("app.yaml")
+        if (!appYaml.exists()) fail("app.yaml not found.")
+
+        val appId = com.magec.dsl.parser.AppSpecParser()
+            .parseAndValidate(appYaml.readText())
+            .getOrNull()?.first?.app?.id
+            ?: fail("Could not parse app id from app.yaml.")
+
+        // Resolve the PID explicitly: ProcessBuilder does not run a shell, so
+        // $(...) substitution would be passed through literally.
+        val pid = ProcessBuilder(adbPath(), "shell", "pidof", appId)
+            .redirectErrorStream(true)
+            .start()
+            .inputStream.bufferedReader().readText().trim()
+
+        if (pid.isEmpty()) {
+            fail("App '$appId' is not running on any connected device.", code = 3)
+        }
+
+        ProcessBuilder(adbPath(), "logcat", "--pid=$pid")
+            .inheritIO()
+            .start()
+            .waitFor()
+    }
+}
+
+class DashboardCommand : CliktCommand(name = "dashboard") {
+    override fun run() {
+        fail("dashboard is not implemented yet in this build.", code = 2)
+    }
+}
+
+class CleanCommand : CliktCommand(name = "clean") {
+    override fun run() {
+        val genDir = File(".android-generated")
+        if (genDir.exists()) {
+            genDir.deleteRecursively()
+            echo("Cleaned .android-generated/")
+        } else {
+            echo("Nothing to clean.")
+        }
+    }
+}
+
+class PluginCommand : CliktCommand(name = "plugin") {
+    override fun run() = Unit
+}
+
+class PluginCreateCommand : CliktCommand(name = "create") {
+    val name by argument(help = "Plugin name")
+    override fun run() {
+        val dir = File("plugins/$name")
+        dir.mkdirs()
+        File(dir, "plugin.yaml").writeText(
+            """
+            |plugin:
+            |  id: magec-$name
+            |  name: ${name.replaceFirstChar { it.uppercase() }}
+            |  version: 1.0.0
+            |  description: TODO
+            |  author: TODO
+            |  license: Apache-2.0
+            |
+            |trust:
+            |  level: custom
+            |  signatureVerified: false
+            |
+            |capabilities:
+            |  network: false
+            |  fileSystem: false
+            |  location: false
+            |  background: false
+            |
+            |platform:
+            |  android:
+            |    minSdk: 26
+            |    permissions: []
+            |    features: []
+            |    dependencies: []
+            |
+            |actions: {}
+            |components: {}
+            """.trimMargin()
+        )
+        echo("Created plugin scaffold at plugins/$name/")
+    }
+}
+
+class PluginPublishCommand : CliktCommand(name = "publish") {
+    override fun run() {
+        fail("plugin publish is not implemented yet — no registry client in this build.", code = 2)
+    }
+}
+
+class PluginAuditCommand : CliktCommand(name = "audit") {
+    override fun run() {
+        val lockFile = File("plugins.lock.yaml")
+        if (!lockFile.exists()) {
+            echo("No plugins.lock.yaml found. No plugins to audit.")
+            return
+        }
+        fail(
+            "plugin audit is not implemented yet — plugins.lock.yaml was NOT verified.",
+            code = 2,
+        )
+    }
+}
+
+class TranslateCommand : CliktCommand(name = "translate") {
+    val locale by argument(help = "Target locale (e.g. es, fr, de, ar, hi)")
+    val validate by option("--validate", help = "Only validate manifest completeness").flag()
+
+    override fun run() {
+        val appYaml = File("app.yaml")
+        if (!appYaml.exists()) {
+            echo("app.yaml not found.", err = true)
+            return
+        }
+
+        val manifestFile = File(".android-generated/app/src/main/res/translations/manifest.json")
+        if (!manifestFile.exists()) {
+            echo("Translation manifest not found. Run 'magec build' first to generate it.", err = true)
+            return
+        }
+
+        val manifest = kotlinx.serialization.json.Json.parseToJsonElement(manifestFile.readText())
+            .jsonObject
+        val translations = manifest["translations"]?.jsonObject
+        if (translations == null) {
+            echo("Invalid manifest: no translations section.", err = true)
+            return
+        }
+
+        val keyCount = translations.size
+        echo("Translation manifest: $keyCount keys")
+
+        if (validate) {
+            validateManifest(translations)
+            return
+        }
+
+        val targetFile = File(".android-generated/app/src/main/res/translations/$locale.json")
+        if (targetFile.exists()) {
+            val existing = kotlinx.serialization.json.Json.parseToJsonElement(targetFile.readText()).jsonObject
+            val existingTranslations = existing["translations"]?.jsonObject
+            val existingCount = existingTranslations?.size ?: 0
+            echo("Existing $locale translation: $existingCount/$keyCount keys")
+            val missing = keyCount - existingCount
+            if (missing == 0) {
+                echo("  ✓ Translation complete for locale '$locale'")
+            } else {
+                echo("  ! $missing keys missing for locale '$locale'")
+            }
+            return
+        }
+
+        echo("Generating translation scaffold for locale '$locale'...")
+        val scaffold = buildTranslationScaffold(locale, translations)
+        targetFile.parentFile.mkdirs()
+        targetFile.writeText(scaffold)
+        echo("  Created: ${targetFile.path}")
+        echo("  Keys: $keyCount")
+        echo("")
+        echo("Next steps:")
+        echo("  1. Translate values in ${targetFile.path}")
+        echo("  2. Or use AI: magec translate $locale --mt")
+        echo("  3. Copy to values-$locale/strings.xml for Android resource fallback")
+    }
+
+    private fun validateManifest(translations: kotlinx.serialization.json.JsonObject) {
+        var issues = 0
+        for ((key, value) in translations) {
+            val obj = value.jsonObject
+            val ctx = obj["context"]?.jsonPrimitive?.content
+            val tone = obj["tone"]?.jsonPrimitive?.content
+            val audience = obj["audience"]?.jsonPrimitive?.content
+            val provenance = obj["provenance"]?.jsonPrimitive?.content
+
+            if (ctx == null) { echo("  ! $key: missing context"); issues++ }
+            if (tone == null) { echo("  ! $key: missing tone"); issues++ }
+            if (audience == null) { echo("  ! $key: missing audience"); issues++ }
+            if (provenance == null) { echo("  ! $key: missing provenance"); issues++ }
+
+            val isPlural = obj["plural"]?.jsonPrimitive?.content == "true"
+            if (isPlural) {
+                val variants = obj["variants"]?.jsonObject
+                val required = listOf("zero", "one", "two", "few", "many", "other")
+                for (cat in required) {
+                    if (variants?.get(cat) == null) {
+                        echo("  ! $key: missing plural category '$cat'")
+                        issues++
+                    }
+                }
+            }
+        }
+
+        if (issues == 0) {
+            echo("  ✓ Manifest valid: ${translations.size} keys, all with context/tone/audience/provenance")
+        } else {
+            echo("  ! $issues issues found")
+        }
+    }
+
+    private fun buildTranslationScaffold(locale: String, translations: kotlinx.serialization.json.JsonObject): String {
+        val sb = StringBuilder()
+        sb.appendLine("{")
+        sb.appendLine("  \"version\": \"1.0.0\",")
+        sb.appendLine("  \"locale\": \"$locale\",")
+        sb.appendLine("  \"fallback\": \"en\",")
+        sb.appendLine("  \"metadata\": {")
+        sb.appendLine("    \"provenance\": \"pending\",")
+        sb.appendLine("    \"translator\": \"\",")
+        sb.appendLine("    \"revised\": \"\"")
+        sb.appendLine("  },")
+        sb.appendLine("  \"translations\": {")
+
+        val entries = translations.entries.toList()
+        for ((i, entry) in entries.withIndex()) {
+            val key = entry.key
+            val obj = entry.value.jsonObject
+            val isPlural = obj["plural"]?.jsonPrimitive?.content == "true"
+            val comma = if (i < entries.size - 1) "," else ""
+
+            if (isPlural) {
+                val variants = obj["variants"]?.jsonObject
+                sb.appendLine("    \"$key\": {")
+                if (variants != null) {
+                    val cats = variants.entries.toList()
+                    for ((j, cat) in cats.withIndex()) {
+                        val catComma = if (j < cats.size - 1) "," else ""
+                        sb.appendLine("      \"${cat.key}\": \"TODO: ${cat.value.jsonPrimitive.content}\"$catComma")
+                    }
+                }
+                sb.appendLine("    }$comma")
+            } else {
+                val value = obj["value"]?.jsonPrimitive?.content ?: ""
+                sb.appendLine("    \"$key\": \"TODO: $value\"$comma")
+            }
+        }
+
+        sb.appendLine("  }")
+        sb.appendLine("}")
+        return sb.toString()
+    }
+}
+
+fun main(args: Array<String>) {
+    MagecCli()
+        .subcommands(
+            InitCommand(),
+            CreateCommand(),
+            DoctorCommand(),
+            RunCommand(),
+            BuildCommand(),
+            TestCommand(),
+            PreviewCommand(),
+            LogsCommand(),
+            DashboardCommand(),
+            CleanCommand(),
+            TranslateCommand(),
+            PluginCommand().subcommands(
+                PluginCreateCommand(),
+                PluginPublishCommand(),
+                PluginAuditCommand(),
+            ),
+        )
+        .main(args)
+}

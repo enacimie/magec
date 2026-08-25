@@ -1,0 +1,232 @@
+export type FieldType =
+  | "text"
+  | "longText"
+  | "int"
+  | "decimal"
+  | "currency"
+  | "boolean"
+  | "date"
+  | "datetime"
+  | "time"
+  | "email"
+  | "phone"
+  | "url"
+  | "enum"
+  | "image"
+  | "file"
+  | "relation"
+  | "relationList"
+  | "json"
+  | "password"
+  | "location";
+
+export type ScreenType =
+  | "list"
+  | "detail"
+  | "form"
+  | "login"
+  | "register"
+  | "settings"
+  | "dashboard"
+  | "custom"
+  | "web"
+  | "wizard";
+
+export type ActionType =
+  | "navigate"
+  | "back"
+  | "save"
+  | "delete"
+  | "call"
+  | "set"
+  | "openUrl"
+  | "share"
+  | "logout"
+  | "startWorker"
+  | "submitForm"
+  | "refresh"
+  | "showSnackbar"
+  | "showDialog"
+  | "requestPermission";
+
+export type NavType = "bottomTabs" | "drawer" | "rail" | "stack";
+
+export type SettingType =
+  | "text"
+  | "int"
+  | "decimal"
+  | "currency"
+  | "boolean"
+  | "date"
+  | "time"
+  | "email"
+  | "phone"
+  | "url"
+  | "enum";
+
+export interface Field {
+  type: FieldType;
+  required?: boolean;
+  optional?: boolean;
+  label?: string;
+  default?: unknown;
+  min?: number | string;
+  max?: number | string;
+  values?: string[];
+  relationTo?: string;
+  computed?: string;
+}
+
+export interface Entity {
+  label?: string;
+  pluralLabel?: string;
+  fields: Record<string, Field>;
+}
+
+export interface Action {
+  type: ActionType;
+  label?: string;
+  icon?: string;
+  route?: string;
+  field?: string;
+  value?: string;
+  confirm?: string;
+  message?: string;
+  url?: string;
+  validate?: boolean;
+  visibleIf?: string;
+  enabledIf?: string;
+  onSuccess?: Action[];
+  onError?: Action[];
+}
+
+export interface ListFilter {
+  field: string;
+  type: "chips" | "dateRange" | "select" | "toggle";
+}
+
+export interface SummaryItem {
+  label?: string;
+  expression: string;
+}
+
+export interface ListItems {
+  title: string;
+  subtitle?: string;
+  trailing?: string;
+  image?: string;
+}
+
+export interface EmptyState {
+  icon: string;
+  title: string;
+  message?: string;
+}
+
+export interface Widget {
+  type: "chart" | "stat" | "list";
+  kind?: "pie" | "bar" | "line";
+  entity?: string;
+  groupBy?: string;
+  value?: string;
+  label?: string;
+  expression?: string;
+  limit?: number;
+  sort?: string;
+}
+
+export interface SettingsSection {
+  title: string;
+  fields: string[];
+}
+
+export interface Screen {
+  type: ScreenType;
+  entity?: string;
+  label?: string;
+  sort?: string;
+  search?: string[];
+  filter?: ListFilter[];
+  summary?: Record<string, SummaryItem>;
+  items?: ListItems;
+  empty?: EmptyState;
+  fields?: string[];
+  layout?: "vertical" | "horizontal" | "grid";
+  actions?: Action[];
+  onSave?: Action[];
+  onDelete?: Action[];
+  sections?: SettingsSection[];
+  widgets?: Widget[];
+}
+
+export interface Tab {
+  label: string;
+  icon: string;
+  route: string;
+}
+
+export interface Route {
+  screen: string;
+  params?: Record<string, string>;
+  deepLinks?: string[];
+}
+
+export interface Navigation {
+  start: string;
+  type: NavType;
+  tabs?: Tab[];
+  routes?: Record<string, Route>;
+}
+
+export interface Theme {
+  primary: string;
+  secondary: string;
+  surface?: string;
+  darkMode?: "system" | "always" | "never";
+  font?: string;
+  rounding?: "none" | "small" | "medium" | "large";
+}
+
+export interface AppInfo {
+  name: string;
+  id: string;
+  version: string;
+  versionCode: number;
+  minSdk: number;
+  targetSdk: number | "latest";
+  description?: string;
+  category?: string;
+}
+
+export interface Setting {
+  type: SettingType;
+  default?: unknown;
+  label?: string;
+  values?: string[];
+  min?: number | string;
+  max?: number | string;
+}
+
+export interface Spec {
+  schema: string;
+  app: AppInfo;
+  theme?: Theme;
+  use?: string[];
+  entities?: Record<string, Entity>;
+  screens?: Record<string, Screen>;
+  navigation?: Navigation;
+  rules?: Record<string, string>;
+  settings?: Record<string, Setting>;
+  [key: string]: unknown;
+}
+
+export type Selection =
+  | { kind: "app" }
+  | { kind: "theme" }
+  | { kind: "entities" }
+  | { kind: "entity"; name: string }
+  | { kind: "screens" }
+  | { kind: "screen"; name: string }
+  | { kind: "navigation" }
+  | { kind: "settings" }
+  | { kind: "rules" };
