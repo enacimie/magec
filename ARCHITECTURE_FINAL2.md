@@ -1,7 +1,7 @@
 # Magec — Documento de Arquitectura (v1.0)
 
 > **Estado:** Especificación congelada para implementación.
-> **Licencia:** Apache-2.0
+> **Licencia:** AGPL-3.0
 > **Principio rector:** App development Android radicalmente declarativo, CLI-first, sin Android Studio, sin editar manifiestos ni Gradle.
 
 ---
@@ -745,7 +745,7 @@ plugin:
   version: 1.0.0
   description: Escanea códigos de barras y QR usando ML Kit
   author: Magec Team
-  license: Apache-2.0
+  license: AGPL-3.0
 
 trust:
   level: official                # official | community | custom
@@ -1136,7 +1136,7 @@ MVP: calculados en memoria (`@Ignore`). Se recalculan en el repositorio antes de
 ```
 magec/
 ├── README.md
-├── LICENSE                              # Apache-2.0
+├── LICENSE                              # AGPL-3.0
 ├── build.gradle.kts
 ├── settings.gradle.kts
 ├── gradle.properties

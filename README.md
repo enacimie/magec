@@ -67,4 +67,4 @@ browser — a deliberately simpler App Inventor with no programming logic.
 
 ## License
 
-Apache-2.0. Generated code has no license restrictions — it belongs to you.
+AGPL-3.0. Generated code has no license restrictions — it belongs to you.

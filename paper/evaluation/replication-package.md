@@ -88,6 +88,6 @@ La Capa 4 requiere un dispositivo con TalkBack (ver
 
 ## 4. Metadatos y licencia
 
-- Licencia del código: Apache-2.0 (el código generado no tiene restricciones).
+- Licencia del código: AGPL-3.0 (el código generado no tiene restricciones).
 - Licencia de datos: CC-BY-4.0.
 - Metadatos Zenodo: `zenodo-metadata.json` (rellenar DOI del paper al enviar).
