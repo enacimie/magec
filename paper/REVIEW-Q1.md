@@ -59,6 +59,8 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
 - ✅ **B2 parcial**: criterios de cobertura de flujos + frameworks deliberados + puntero al paquete de replicación añadido en §Baseline EN+ES (pendiente: κ de doble codificación real).
 - ✅ **M3 cerrado**: 7 refs MBUI verificadas vía APIs académicas (app `references/` + S2 con reintentos 429) — XIML, UsiXML, MARIA, One Model Many Interfaces, Myers/Hudson/Pausch, Harper&Yesilada, Petrie&Kheir (DOIs exactos) → §Declarative UI EN+ES ahora sitúa Magec en el linaje model-based/IDL. - ✅ **B3 cerrado**: fiabilidad medida — 3/3 tareas `navigate` completadas con DeepSeek-v4-pro por API directa (texto puro), 0 violaciones unánimes, varianza de pasos 5–14 (elección de ruta). Runs 1–9 documentan la saturación previa del endpoint gratuito.
 
+- ✅ **M2 cerrado por escoping (decisión 2026-08-24)**: §VLM EN+ES ahora declara la capa como exploratoria/hypothesis-generating, sin anclaje humano, fuera de los resultados cuantitativos; modelo+prompt en paquete de replicación; panel multi-juez IA ($0: agy-Gemini + MiMo-free + Muse-Spark-free) documentado como trabajo futuro y respuesta preparada para reviewers. Sin remuestreo ni móvil.
+
 ## PLAN DE EJECUCIÓN SUGERIDO
 1. B2+B1: protocolo de selección + re-análisis (app-level + GLMM) → reescribir §Results.
 2. B3+M1: reescritura §Experiential (proxy audit, fiabilidad, 5 líneas) + volcado técnico a TECHNICAL-REPORT.md.
