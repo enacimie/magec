@@ -80,6 +80,8 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
 
+    implementation(libs.kaml)
+
     implementation(libs.security.crypto)
 
     debugImplementation(libs.compose.ui.tooling)
