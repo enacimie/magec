@@ -73,7 +73,14 @@ class AppGenerator : BaseGenerator() {
         if (spec.plugins.isNotEmpty()) {
             initPluginsFun.addStatement("val registry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
             for (plugin in spec.plugins) {
-                initPluginsFun.addStatement("registry.register(%S, %S)", plugin.id, plugin.version)
+                val pluginId = plugin.id
+                val pluginClass = pluginId.replaceFirstChar { it.uppercase() } + "Plugin"
+                initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pluginId, pluginId, pluginClass)
+                if (plugin.config.isNotEmpty()) {
+                    val configEntries = plugin.config.entries.joinToString(", ") { "${it.key} = ${kotlinLiteral(it.value)}" }
+                    initPluginsFun.addStatement("%N.setConfig(com.magec.runtime.plugins.%N.%N(%N))", pluginId, pluginId, pluginClass.replaceFirstChar { it.uppercase() } + "Config", configEntries)
+                }
+                initPluginsFun.addStatement("registry.registerPlugin(%N)", pluginId)
             }
         } else {
             initPluginsFun.addStatement("// No plugins configured")
@@ -223,6 +230,18 @@ class AppGenerator : BaseGenerator() {
                     funBuilder.addStatement("            )")
                     funBuilder.addStatement("        }")
                 }
+            }
+        }
+
+        // Registrar pantallas de plugins de fábrica
+        if (spec.plugins.isNotEmpty()) {
+            funBuilder.addStatement("        // Plugin screens")
+            for (plugin in spec.plugins) {
+                val pluginId = plugin.id
+                val pluginScreenClass = "${pluginId.replaceFirstChar { it.uppercase() }}Plugin"
+                funBuilder.addStatement("        // Screens from $pluginId plugin")
+                // Las pantallas de plugins se registran dinámicamente en runtime
+                // a través de PluginRegistry.activeScreens()
             }
         }
 

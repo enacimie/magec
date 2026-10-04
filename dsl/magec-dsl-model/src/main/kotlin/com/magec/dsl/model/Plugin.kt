@@ -9,6 +9,7 @@ data class PluginRef(
     val source: PluginSource = PluginSource.AUTO,
     val url: String? = null,
     val ref: String? = null,
+    val config: Map<String, String> = emptyMap(),
 )
 
 @Serializable

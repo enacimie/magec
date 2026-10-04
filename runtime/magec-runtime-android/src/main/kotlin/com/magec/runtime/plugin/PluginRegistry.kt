@@ -1,9 +1,19 @@
 package com.magec.runtime.plugin
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * Registro central de plugins de fábrica.
+ *
+ * Gestiona:
+ * - Plugins compilados en el APK (activables/desactivables)
+ * - Acciones, componentes, funciones, validadores, auth providers, data sources
+ * - Estado de activación de cada plugin
+ */
 class PluginRegistry {
-    private val plugins = mutableMapOf<String, String>()
+    private val plugins = mutableMapOf<String, MagecPlugin>()
     private val actions = mutableMapOf<String, ActionHandler>()
     private val components = mutableMapOf<String, PluginComponent>()
     private val functions = mutableMapOf<String, PluginFunction>()
@@ -11,9 +21,61 @@ class PluginRegistry {
     private val authProviders = mutableMapOf<String, AuthProvider>()
     private val dataSources = mutableMapOf<String, DataSource>()
 
-    fun register(pluginId: String, version: String) { plugins[pluginId] = version }
-    fun isRegistered(pluginId: String): Boolean = plugins.containsKey(pluginId)
-    fun registeredPlugins(): Map<String, String> = plugins.toMap()
+    private val _activePlugins = MutableStateFlow<Set<String>>(emptySet())
+    val activePlugins: StateFlow<Set<String>> = _activePlugins.asStateFlow()
+
+    /**
+     * Registra un plugin de fábrica.
+     * Se llama al arrancar la app.
+     */
+    fun registerPlugin(plugin: MagecPlugin) {
+        plugins[plugin.id] = plugin
+        plugin.register(this)
+        if (plugin.enabledByDefault) {
+            _activePlugins.value = _activePlugins.value + plugin.id
+        }
+    }
+
+    /**
+     * Activa un plugin en runtime.
+     */
+    fun enablePlugin(pluginId: String) {
+        if (plugins.containsKey(pluginId)) {
+            _activePlugins.value = _activePlugins.value + pluginId
+        }
+    }
+
+    /**
+     * Desactiva un plugin en runtime.
+     */
+    fun disablePlugin(pluginId: String) {
+        _activePlugins.value = _activePlugins.value - pluginId
+    }
+
+    /**
+     * Verifica si un plugin está activo.
+     */
+    fun isActive(pluginId: String): Boolean = _activePlugins.value.contains(pluginId)
+
+    /**
+     * Obtiene un plugin registrado.
+     */
+    fun getPlugin(pluginId: String): MagecPlugin? = plugins[pluginId]
+
+    /**
+     * Todos los plugins registrados.
+     */
+    fun registeredPlugins(): Map<String, MagecPlugin> = plugins.toMap()
+
+    /**
+     * Pantallas de todos los plugins activos.
+     */
+    fun activeScreens(): List<PluginScreen> {
+        return _activePlugins.value.mapNotNull { plugins[it] }
+            .flatMap { it.screens() }
+    }
+
+    // ─── Registro de extensiones ─────────────────────────────────────────────
 
     fun registerAction(id: String, handler: ActionHandler) { actions[id] = handler }
     fun registerComponent(id: String, component: PluginComponent) { components[id] = component }
@@ -21,6 +83,8 @@ class PluginRegistry {
     fun registerValidator(id: String, validator: PluginValidator) { validators[id] = validator }
     fun registerAuthProvider(id: String, provider: AuthProvider) { authProviders[id] = provider }
     fun registerDataSource(id: String, source: DataSource) { dataSources[id] = source }
+
+    // ─── Obtención de extensiones ────────────────────────────────────────────
 
     suspend fun dispatchAction(id: String, input: ActionInput): ActionResult {
         val handler = actions[id] ?: return ActionResult.Error("Action '$id' not found")

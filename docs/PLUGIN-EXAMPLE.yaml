@@ -1,0 +1,249 @@
+# Ejemplo de app.yaml con plugins de fábrica
+# Este archivo muestra cómo declarar plugins en el DSL
+
+schema: "1.0"
+app:
+  name: "MyApp"
+  id: "com.example.myapp"
+  version: "1.0.0"
+  versionCode: 1
+  minSdk: 26
+  targetSdk: "latest"
+  description: "App con plugins de fábrica"
+  category: "Productivity"
+
+theme:
+  primary: "#2563EB"
+  secondary: "#7C3AED"
+  surface: "#FFFFFF"
+  darkMode: "auto"
+  rounding: 12
+
+use:
+  - internet
+
+# ─── Plugins de fábrica ────────────────────────────────────────────────────
+# Los plugins de fábrica son módulos compilados en el APK que aportan
+# funcionalidad completa y lista para usar.
+#
+# Para añadir un plugin:
+# 1. Añadir el plugin a la lista `plugins:`
+# 2. Configurar el plugin en `config:`
+# 3. Recompilar la app
+#
+# El plugin estará disponible en:
+# - UI: pantallas registradas en NavGraph
+# - Acciones: registradas en PluginRegistry
+# - Servicios: inyectados vía Koin
+
+plugins:
+  # ─── Pagos ──────────────────────────────────────────────────────────────
+  - id: "payments"
+    version: "1.0.0"
+    source: local
+    config:
+      stripeKey: "pk_test_..."  # Clave pública de Stripe
+      currency: "USD"
+      environment: "test"  # test | production
+
+  # ─── Analítica ─────────────────────────────────────────────────────────
+  - id: "analytics"
+    version: "1.0.0"
+    source: local
+    config:
+      provider: "firebase"  # firebase | mixpanel
+      trackScreenViews: "true"
+      trackEvents: "true"
+
+  # ─── Notificaciones push ───────────────────────────────────────────────
+  - id: "push"
+    version: "1.0.0"
+    source: local
+    config:
+      provider: "fcm"  # fcm | onesignal
+      defaultChannel: "general"
+
+  # ─── Mapas ─────────────────────────────────────────────────────────────
+  - id: "maps"
+    version: "1.0.0"
+    source: local
+    config:
+      provider: "google"  # google | mapbox
+      apiKey: "secret:MAPS_API_KEY"  # Referencia a variable de entorno
+
+  # ─── Chat ──────────────────────────────────────────────────────────────
+  - id: "chat"
+    version: "1.0.0"
+    source: local
+    config:
+      websocketUrl: "wss://..."
+      reconnectInterval: "5000"
+      maxReconnectAttempts: "10"
+
+  # ─── Login social ──────────────────────────────────────────────────────
+  - id: "social-auth"
+    version: "1.0.0"
+    source: local
+    config:
+      providers: "google,apple"  # google | facebook | apple
+
+  # ─── Almacenamiento de archivos ────────────────────────────────────────
+  - id: "file-storage"
+    version: "1.0.0"
+    source: local
+    config:
+      provider: "s3"  # s3 | firebase
+      bucket: "my-bucket"
+      region: "us-east-1"
+      maxFileSize: "10485760"  # 10MB
+
+  # ─── Sincronización ────────────────────────────────────────────────────
+  - id: "sync"
+    version: "1.0.0"
+    source: local
+    config:
+      syncInterval: "300"  # segundos
+      conflictResolution: "last-write-wins"  # last-write-wins | manual
+
+  # ─── Internacionalización ──────────────────────────────────────────────
+  - id: "i18n"
+    version: "1.0.0"
+    source: local
+    config:
+      languages: "en,es,fr"
+      defaultLanguage: "en"
+
+  # ─── Temas ─────────────────────────────────────────────────────────────
+  - id: "theme"
+    version: "1.0.0"
+    source: local
+    config:
+      dynamicColor: "true"
+      defaultTheme: "system"  # light | dark | system
+
+# ─── Entidades ─────────────────────────────────────────────────────────────
+entities:
+  Task:
+    label: "Task"
+    pluralLabel: "Tasks"
+    fields:
+      title:
+        type: text
+        required: true
+        label: "Title"
+      description:
+        type: longText
+        optional: true
+        label: "Description"
+      completed:
+        type: boolean
+        default: "false"
+        label: "Completed"
+      createdAt:
+        type: datetime
+        default: "now"
+        label: "Created At"
+
+# ─── Pantallas ─────────────────────────────────────────────────────────────
+screens:
+  Home:
+    type: dashboard
+    label: "Home"
+    widgets:
+      - type: stat
+        entity: Task
+        label: "Total Tasks"
+        expression: "count(tasks)"
+      - type: stat
+        entity: Task
+        label: "Completed"
+        expression: "count(tasks where completed == true)"
+      - type: list
+        entity: Task
+        label: "Recent Tasks"
+        limit: 5
+        sort: "createdAt desc"
+
+  TaskList:
+    type: list
+    entity: Task
+    label: "Tasks"
+    items:
+      title: title
+      subtitle: description
+    actions:
+      - type: navigate
+        icon: add
+        route: TaskForm
+
+  TaskDetail:
+    type: detail
+    entity: Task
+    label: title
+    fields:
+      - title
+      - description
+      - completed
+      - createdAt
+    actions:
+      - type: navigate
+        label: Edit
+        icon: edit
+        route: TaskForm
+      - type: delete
+        label: Delete
+        icon: delete
+        confirm: "Delete this task?"
+
+  TaskForm:
+    type: form
+    entity: Task
+    label: "Task Form"
+    fields:
+      - title
+      - description
+      - completed
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+
+# ─── Navegación ────────────────────────────────────────────────────────────
+navigation:
+  start: Home
+  type: bottomTabs
+  tabs:
+    - label: "Home"
+      icon: home
+      route: Home
+    - label: "Tasks"
+      icon: checklist
+      route: TaskList
+  routes:
+    TaskDetail:
+      screen: TaskDetail
+      params:
+        id: string
+    TaskForm:
+      screen: TaskForm
+
+# ─── Reglas ────────────────────────────────────────────────────────────────
+rules:
+  taskTitleRequired: "title != empty"
+  taskDescriptionMax: "description == empty or description.length <= 500"
+
+# ─── Configuración ─────────────────────────────────────────────────────────
+settings:
+  syncEnabled:
+    type: boolean
+    default: "true"
+    label: "Enable Sync"
+  notificationsEnabled:
+    type: boolean
+    default: "true"
+    label: "Enable Notifications"
+  language:
+    type: enum
+    values: [en, es, fr]
+    default: "en"
+    label: "Language"
