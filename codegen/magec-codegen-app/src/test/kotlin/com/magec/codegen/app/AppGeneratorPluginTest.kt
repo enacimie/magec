@@ -129,4 +129,31 @@ class AppGeneratorPluginTest {
             "ThemeManager must be a Koin singleton for ThemePlugin — got:\n$out"
         )
     }
+
+    @Test
+    fun `miniapp runtime services are registered in DI`() {
+        AppGenerator().generate(spec(emptyList()), tempDir)
+        val out = tempDir.resolve("com/example/pluginapp/generated/di/AppModule.kt").toFile().readText()
+
+        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppRegistry("), "MiniAppRegistry DI missing")
+        assertTrue(out.contains("com.magec.runtime.miniapp.FileMiniAppStorage("), "FileMiniAppStorage DI missing")
+        assertTrue(out.contains("miniapps/registry.json"), "registry path missing")
+        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppInterpreter("), "MiniAppInterpreter DI missing")
+        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppDataStore("), "MiniAppDataStore DI missing")
+        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppScreenController("), "MiniAppScreenController DI missing")
+    }
+
+    @Test
+    fun `navgraph registers miniapp routes dynamically`() {
+        AppGenerator().generate(spec(emptyList()), tempDir)
+        val out = tempDir.resolve("com/example/pluginapp/generated/nav/NavGraph.kt").toFile().readText()
+
+        assertTrue(
+            out.contains("miniAppRegistry.getRoutes().forEach { route ->"),
+            "dynamic mini-app route registration missing — got:\n$out"
+        )
+        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppScreenHost("), "MiniAppScreenHost call missing")
+        assertTrue(out.contains("screenId = route.screenId,"))
+        assertTrue(out.contains("controller = miniAppController,"))
+    }
 }
