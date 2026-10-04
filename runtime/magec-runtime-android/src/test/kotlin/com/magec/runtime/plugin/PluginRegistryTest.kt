@@ -1,8 +1,12 @@
 package com.magec.runtime.plugin
 
-import org.junit.Assert.*
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Tests de integración para PluginRegistry.
@@ -17,7 +21,7 @@ class PluginRegistryTest {
 
     private lateinit var registry: PluginRegistry
 
-    @Before
+    @BeforeEach
     fun setup() {
         registry = PluginRegistry()
     }
@@ -163,14 +167,14 @@ private class TestPlugin(
     override val id: String,
     override val version: String,
     override val enabledByDefault: Boolean = true,
-    private val pluginScreens: List<PluginScreen> = emptyList()
+    private val screens: List<PluginScreen> = emptyList()
 ) : MagecPlugin {
 
     override fun register(registry: PluginRegistry) {
         // No-op para tests
     }
 
-    override fun screens(): List<PluginScreen> = pluginScreens
+    override fun screens(): List<PluginScreen> = screens
 
     override fun config(): PluginConfig? = null
 }

@@ -24,7 +24,6 @@ import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
-import com.magec.runtime.sync.SyncState
 
 /**
  * Plugin de fábrica: Sincronización.

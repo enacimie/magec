@@ -98,7 +98,7 @@ class PluginRegistry {
     fun getDataSource(id: String): DataSource? = dataSources[id]
 }
 
-interface ActionHandler {
+fun interface ActionHandler {
     suspend fun execute(input: ActionInput): ActionResult
 }
 

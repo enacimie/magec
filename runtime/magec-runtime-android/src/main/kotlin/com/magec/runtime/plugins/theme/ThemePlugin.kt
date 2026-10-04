@@ -12,8 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -57,7 +55,7 @@ class ThemePlugin(private val themeManager: ThemeManager) : MagecPlugin {
         registry.registerAction("theme.set") { input ->
             val theme = input.params["theme"] as? String
             if (theme != null) {
-                themeManager.setTheme(theme)
+                themeManager.setDarkMode(theme.toDarkModePreference())
                 com.magec.runtime.plugin.ActionResult.Success(mapOf("theme" to theme))
             } else {
                 com.magec.runtime.plugin.ActionResult.Error("Theme parameter required")
@@ -83,6 +81,29 @@ class ThemePlugin(private val themeManager: ThemeManager) : MagecPlugin {
     }
 }
 
+/**
+ * Convierte un identificador de tema ("light"/"dark"/"system") a la
+ * preferencia real del ThemeManager.
+ */
+internal fun String.toDarkModePreference(): com.magec.runtime.theme.DarkModePreference {
+    return when (this) {
+        "light" -> com.magec.runtime.theme.DarkModePreference.NEVER
+        "dark" -> com.magec.runtime.theme.DarkModePreference.ALWAYS
+        else -> com.magec.runtime.theme.DarkModePreference.SYSTEM
+    }
+}
+
+/**
+ * Convierte la preferencia real del ThemeManager a su identificador.
+ */
+internal fun com.magec.runtime.theme.DarkModePreference.toThemeId(): String {
+    return when (this) {
+        com.magec.runtime.theme.DarkModePreference.NEVER -> "light"
+        com.magec.runtime.theme.DarkModePreference.ALWAYS -> "dark"
+        com.magec.runtime.theme.DarkModePreference.SYSTEM -> "system"
+    }
+}
+
 data class ThemeConfig(
     val dynamicColor: Boolean = true,
     val defaultTheme: String = "system",
@@ -94,7 +115,8 @@ data class ThemeConfig(
 
 @Composable
 fun ThemeSettingsScreen(navController: NavController, themeManager: ThemeManager) {
-    val currentTheme by themeManager.theme.collectAsState()
+    val currentPreference = themeManager.darkModePreference
+    val currentTheme = currentPreference.toThemeId()
 
     Column(
         modifier = Modifier
@@ -123,17 +145,17 @@ fun ThemeSettingsScreen(navController: NavController, themeManager: ThemeManager
                 ThemeOption(
                     label = "Light",
                     selected = currentTheme == "light",
-                    onClick = { themeManager.setTheme("light") }
+                    onClick = { themeManager.setDarkMode("light".toDarkModePreference()) }
                 )
                 ThemeOption(
                     label = "Dark",
                     selected = currentTheme == "dark",
-                    onClick = { themeManager.setTheme("dark") }
+                    onClick = { themeManager.setDarkMode("dark".toDarkModePreference()) }
                 )
                 ThemeOption(
                     label = "System",
                     selected = currentTheme == "system",
-                    onClick = { themeManager.setTheme("system") }
+                    onClick = { themeManager.setDarkMode("system".toDarkModePreference()) }
                 )
             }
         }

@@ -83,6 +83,14 @@ dependencies {
     implementation(libs.security.crypto)
 
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit.api)
+    testRuntimeOnly(libs.junit.engine)
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }
 
 publishing {
