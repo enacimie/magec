@@ -1,0 +1,184 @@
+# Mini-apps — Índice de Documentación
+
+Este índice organiza toda la documentación de diseño para la Fase 2 (mini-apps instalables).
+
+## Documentos principales
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPPS-DESIGN.md](MINIAPPS-DESIGN.md) | Arquitectura general de mini-apps |
+| [FASE2-ROADMAP.md](FASE2-ROADMAP.md) | Roadmap de la Fase 2 |
+| [STORE-DESIGN.md](STORE-DESIGN.md) | API del store interno |
+| [STORE-SERVICE-DESIGN.md](STORE-SERVICE-DESIGN.md) | Cliente del store |
+| [MINIAPP-MANAGER-DESIGN.md](MINIAPP-MANAGER-DESIGN.md) | Descarga/verificación/instalación |
+| [MINIAPP-INTERPRETER-DESIGN.md](MINIAPP-INTERPRETER-DESIGN.md) | YAML → Compose |
+| [MINIAPP-REGISTRY-DESIGN.md](MINIAPP-REGISTRY-DESIGN.md) | Gestión de miniapps instaladas |
+
+## Interfaz de usuario
+
+| Documento | Descripción |
+|-----------|-------------|
+| [STORE-SCREEN-DESIGN.md](STORE-SCREEN-DESIGN.md) | Pantalla de catálogo |
+| [STORE-UI-DESIGN.md](STORE-UI-DESIGN.md) | Componentes del store |
+| [MINIAPP-DETAIL-DESIGN.md](MINIAPP-DETAIL-DESIGN.md) | Pantalla de detalle |
+| [MINIAPP-DETAIL-SCREEN-DESIGN.md](MINIAPP-DETAIL-SCREEN-DESIGN.md) | Detalle de entidad |
+| [SEARCH-SCREEN-DESIGN.md](SEARCH-SCREEN-DESIGN.md) | Búsqueda |
+| [PLUGIN-UI-DESIGN.md](PLUGIN-UI-DESIGN.md) | Gestión de plugins |
+| [PLUGIN-MANAGER-DESIGN.md](PLUGIN-MANAGER-DESIGN.md) | Gestor de plugins |
+
+## Pantallas (screens)
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPP-SCREEN-DESIGN.md](MINIAPP-SCREEN-DESIGN.md) | Renderizador de pantallas |
+| [MINIAPP-LIST-DESIGN.md](MINIAPP-LIST-DESIGN.md) | Pantalla de lista |
+| [MINIAPP-DETAIL-SCREEN-DESIGN.md](MINIAPP-DETAIL-SCREEN-DESIGN.md) | Pantalla de detalle |
+| [MINIAPP-FORM-DESIGN.md](MINIAPP-FORM-DESIGN.md) | Pantalla de formulario |
+| [MINIAPP-DASHBOARD-DESIGN.md](MINIAPP-DASHBOARD-DESIGN.md) | Dashboard |
+| [MINIAPP-SETTINGS-DESIGN.md](MINIAPP-SETTINGS-DESIGN.md) | Configuración |
+| [MINIAPP-LOGIN-DESIGN.md](MINIAPP-LOGIN-DESIGN.md) | Login |
+| [MINIAPP-REGISTER-DESIGN.md](MINIAPP-REGISTER-DESIGN.md) | Registro |
+| [MINIAPP-WIZARD-DESIGN.md](MINIAPP-WIZARD-DESIGN.md) | Asistente |
+| [MINIAPP-WEB-DESIGN.md](MINIAPP-WEB-DESIGN.md) | WebView |
+
+## Estados (states)
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPP-EMPTYSTATE-DESIGN.md](MINIAPP-EMPTYSTATE-DESIGN.md) | Estado vacío |
+| [MINIAPP-ERRORSTATE-DESIGN.md](MINIAPP-ERRORSTATE-DESIGN.md) | Estado de error |
+| [MINIAPP-LOADINGSTATE-DESIGN.md](MINIAPP-LOADINGSTATE-DESIGN.md) | Estado de carga |
+| [MINIAPP-OFFLINESTATE-DESIGN.md](MINIAPP-OFFLINESTATE-DESIGN.md) | Estado sin conexión |
+| [MINIAPP-NETWORKSTATE-DESIGN.md](MINIAPP-NETWORKSTATE-DESIGN.md) | Estado de red |
+| [MINIAPP-PERMISSIONSTATE-DESIGN.md](MINIAPP-PERMISSIONSTATE-DESIGN.md) | Estado de permisos |
+| [MINIAPP-UPDATESTATE-DESIGN.md](MINIAPP-UPDATESTATE-DESIGN.md) | Estado de actualización |
+| [MINIAPP-SYNCSTATE-DESIGN.md](MINIAPP-SYNCSTATE-DESIGN.md) | Estado de sincronización |
+| [MINIAPP-BACKUPSTATE-DESIGN.md](MINIAPP-BACKUPSTATE-DESIGN.md) | Estado de backup |
+| [MINIAPP-RESTORESTATE-DESIGN.md](MINIAPP-RESTORESTATE-DESIGN.md) | Estado de restauración |
+| [MINIAPP-CONFLICTSTATE-DESIGN.md](MINIAPP-CONFLICTSTATE-DESIGN.md) | Estado de conflicto |
+| [MINIAPP-RATELIMITSTATE-DESIGN.md](MINIAPP-RATELIMITSTATE-DESIGN.md) | Estado de límite de tasa |
+| [MINIAPP-MAINTENANCESTATE-DESIGN.md](MINIAPP-MAINTENANCESTATE-DESIGN.md) | Estado de mantenimiento |
+| [MINIAPP-FEATUREFLAGSTATE-DESIGN.md](MINIAPP-FEATUREFLAGSTATE-DESIGN.md) | Estado de feature flag |
+| [MINIAPP-ONBOARDINGSTATE-DESIGN.md](MINIAPP-ONBOARDINGSTATE-DESIGN.md) | Estado de onboarding |
+| [MINIAPP-TUTORIALSTATE-DESIGN.md](MINIAPP-TUTORIALSTATE-DESIGN.md) | Estado de tutorial |
+| [MINIAPP-FEEDBACKSTATE-DESIGN.md](MINIAPP-FEEDBACKSTATE-DESIGN.md) | Estado de feedback |
+| [MINIAPP-RATINGSTATE-DESIGN.md](MINIAPP-RATINGSTATE-DESIGN.md) | Estado de calificación |
+| [MINIAPP-SHARESTATE-DESIGN.md](MINIAPP-SHARESTATE-DESIGN.md) | Estado de compartir |
+| [MINIAPP-PRINTSTATE-DESIGN.md](MINIAPP-PRINTSTATE-DESIGN.md) | Estado de impresión |
+| [MINIAPP-EXPORTSTATE-DESIGN.md](MINIAPP-EXPORTSTATE-DESIGN.md) | Estado de exportación |
+| [MINIAPP-IMPORTSTATE-DESIGN.md](MINIAPP-IMPORTSTATE-DESIGN.md) | Estado de importación |
+| [MINIAPP-DELETESTATE-DESIGN.md](MINIAPP-DELETESTATE-DESIGN.md) | Estado de eliminación |
+| [MINIAPP-ARCHIVESTATE-DESIGN.md](MINIAPP-ARCHIVESTATE-DESIGN.md) | Estado de archivo |
+| [MINIAPP-RESTOREFROMARCHIVESTATE-DESIGN.md](MINIAPP-RESTOREFROMARCHIVESTATE-DESIGN.md) | Estado de restauración desde archivo |
+| [MINIAPP-DUPLICATESTATE-DESIGN.md](MINIAPP-DUPLICATESTATE-DESIGN.md) | Estado de duplicación |
+| [MINIAPP-MERGESTATE-DESIGN.md](MINIAPP-MERGESTATE-DESIGN.md) | Estado de fusión |
+| [MINIAPP-SPLITSTATE-DESIGN.md](MINIAPP-SPLITSTATE-DESIGN.md) | Estado de división |
+| [MINIAPP-BULKSTATE-DESIGN.md](MINIAPP-BULKSTATE-DESIGN.md) | Estado de operaciones en lote |
+
+## Componentes de UI
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPP-BUTTON-DESIGN.md](MINIAPP-BUTTON-DESIGN.md) | Botones |
+| [MINIAPP-CARD-DESIGN.md](MINIAPP-CARD-DESIGN.md) | Tarjetas |
+| [MINIAPP-TEXTFIELD-DESIGN.md](MINIAPP-TEXTFIELD-DESIGN.md) | Campos de texto |
+| [MINIAPP-DROPDOWN-DESIGN.md](MINIAPP-DROPDOWN-DESIGN.md) | Dropdowns |
+| [MINIAPP-DATEPICKER-DESIGN.md](MINIAPP-DATEPICKER-DESIGN.md) | Selectores de fecha |
+| [MINIAPP-TOGGLE-DESIGN.md](MINIAPP-TOGGLE-DESIGN.md) | Toggles |
+| [MINIAPP-CHECKBOX-DESIGN.md](MINIAPP-CHECKBOX-DESIGN.md) | Checkboxes |
+| [MINIAPP-RADIO-DESIGN.md](MINIAPP-RADIO-DESIGN.md) | Botones de radio |
+| [MINIAPP-SLIDER-DESIGN.md](MINIAPP-SLIDER-DESIGN.md) | Sliders |
+| [MINIAPP-IMAGE-DESIGN.md](MINIAPP-IMAGE-DESIGN.md) | Imágenes |
+| [MINIAPP-VIDEO-DESIGN.md](MINIAPP-VIDEO-DESIGN.md) | Vídeos |
+| [MINIAPP-MAP-DESIGN.md](MINIAPP-MAP-DESIGN.md) | Mapas |
+| [MINIAPP-CAMERA-DESIGN.md](MINIAPP-CAMERA-DESIGN.md) | Cámara |
+| [MINIAPP-FILEPICKER-DESIGN.md](MINIAPP-FILEPICKER-DESIGN.md) | Selector de archivos |
+| [MINIAPP-SCANNER-DESIGN.md](MINIAPP-SCANNER-DESIGN.md) | Escáner |
+| [MINIAPP-WEBVIEW-DESIGN.md](MINIAPP-WEBVIEW-DESIGN.md) | WebView |
+| [MINIAPP-AUDIO-DESIGN.md](MINIAPP-AUDIO-DESIGN.md) | Audio |
+| [MINIAPP-NOTIFICATION-DESIGN.md](MINIAPP-NOTIFICATION-DESIGN.md) | Notificaciones |
+| [MINIAPP-BADGE-DESIGN.md](MINIAPP-BADGE-DESIGN.md) | Badges |
+| [MINIAPP-CHIP-DESIGN.md](MINIAPP-CHIP-DESIGN.md) | Chips |
+| [MINIAPP-DIVIDER-DESIGN.md](MINIAPP-DIVIDER-DESIGN.md) | Divisores |
+| [MINIAPP-SPACER-DESIGN.md](MINIAPP-SPACER-DESIGN.md) | Espaciadores |
+| [MINIAPP-PROGRESS-DESIGN.md](MINIAPP-PROGRESS-DESIGN.md) | Indicadores de progreso |
+| [MINIAPP-SKELETON-DESIGN.md](MINIAPP-SKELETON-DESIGN.md) | Skeletons |
+| [MINIAPP-SHIMMER-DESIGN.md](MINIAPP-SHIMMER-DESIGN.md) | Shimmer |
+| [MINIAPP-AVATAR-DESIGN.md](MINIAPP-AVATAR-DESIGN.md) | Avatares |
+| [MINIAPP-ICON-DESIGN.md](MINIAPP-ICON-DESIGN.md) | Iconos |
+| [MINIAPP-TEXT-DESIGN.md](MINIAPP-TEXT-DESIGN.md) | Texto |
+| [MINIAPP-LINK-DESIGN.md](MINIAPP-LINK-DESIGN.md) | Enlaces |
+| [MINIAPP-CAROUSEL-DESIGN.md](MINIAPP-CAROUSEL-DESIGN.md) | Carruseles |
+| [MINIAPP-ACCORDION-DESIGN.md](MINIAPP-ACCORDION-DESIGN.md) | Acordeones |
+| [MINIAPP-TABS-DESIGN.md](MINIAPP-TABS-DESIGN.md) | Pestañas |
+| [MINIAPP-BOTTOMNAV-DESIGN.md](MINIAPP-BOTTOMNAV-DESIGN.md) | Navegación inferior |
+| [MINIAPP-DRAWER-DESIGN.md](MINIAPP-DRAWER-DESIGN.md) | Drawers |
+| [MINIAPP-FAB-DESIGN.md](MINIAPP-FAB-DESIGN.md) | FABs |
+| [MINIAPP-APPBAR-DESIGN.md](MINIAPP-APPBAR-DESIGN.md) | App bars |
+| [MINIAPP-SEARCHBAR-DESIGN.md](MINIAPP-SEARCHBAR-DESIGN.md) | Barras de búsqueda |
+| [MINIAPP-FILTERBAR-DESIGN.md](MINIAPP-FILTERBAR-DESIGN.md) | Barras de filtros |
+| [MINIAPP-SORTBAR-DESIGN.md](MINIAPP-SORTBAR-DESIGN.md) | Barras de ordenación |
+| [MINIAPP-PAGINATIONBAR-DESIGN.md](MINIAPP-PAGINATIONBAR-DESIGN.md) | Barras de paginación |
+
+## Diálogos y overlays
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPP-DIALOG-DESIGN.md](MINIAPP-DIALOG-DESIGN.md) | Diálogos |
+| [MINIAPP-SNACKBAR-DESIGN.md](MINIAPP-SNACKBAR-DESIGN.md) | Snackbars |
+| [MINIAPP-TOAST-DESIGN.md](MINIAPP-TOAST-DESIGN.md) | Toasts |
+| [MINIAPP-BOTTOMSHEET-DESIGN.md](MINIAPP-BOTTOMSHEET-DESIGN.md) | Bottom sheets |
+
+## Funcionalidades
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPP-FILTER-DESIGN.md](MINIAPP-FILTER-DESIGN.md) | Filtros |
+| [MINIAPP-SEARCH-DESIGN.md](MINIAPP-SEARCH-DESIGN.md) | Búsqueda |
+| [MINIAPP-SORT-DESIGN.md](MINIAPP-SORT-DESIGN.md) | Ordenación |
+| [MINIAPP-PAGINATION-DESIGN.md](MINIAPP-PAGINATION-DESIGN.md) | Paginación |
+| [MINIAPP-CHART-DESIGN.md](MINIAPP-CHART-DESIGN.md) | Gráficos |
+| [MINIAPP-STAT-DESIGN.md](MINIAPP-STAT-DESIGN.md) | Estadísticas |
+
+## Arquitectura y core
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPP-ENTITY-DESIGN.md](MINIAPP-ENTITY-DESIGN.md) | Entidades |
+| [MINIAPP-ACTION-DESIGN.md](MINIAPP-ACTION-DESIGN.md) | Acciones |
+| [MINIAPP-VALIDATION-DESIGN.md](MINIAPP-VALIDATION-DESIGN.md) | Validación |
+| [MINIAPP-ROUTER-DESIGN.md](MINIAPP-ROUTER-DESIGN.md) | Navegación |
+| [MINIAPP-LIFECYCLE-DESIGN.md](MINIAPP-LIFECYCLE-DESIGN.md) | Ciclo de vida |
+| [MINIAPP-STORAGE-DESIGN.md](MINIAPP-STORAGE-DESIGN.md) | Almacenamiento |
+| [MINIAPP-SECURITY-DESIGN.md](MINIAPP-SECURITY-DESIGN.md) | Seguridad |
+| [MINIAPP-PERMISSION-DESIGN.md](MINIAPP-PERMISSION-DESIGN.md) | Permisos |
+| [MINIAPP-EVENT-DESIGN.md](MINIAPP-EVENT-DESIGN.md) | Eventos |
+| [MINIAPP-ANALYTICS-DESIGN.md](MINIAPP-ANALYTICS-DESIGN.md) | Analítica |
+| [MINIAPP-UPDATE-DESIGN.md](MINIAPP-UPDATE-DESIGN.md) | Actualizaciones |
+| [MINIAPP-BACKUP-DESIGN.md](MINIAPP-BACKUP-DESIGN.md) | Backups |
+| [MINIAPP-SYNC-DESIGN.md](MINIAPP-SYNC-DESIGN.md) | Sincronización |
+
+## Tema y estilos
+
+| Documento | Descripción |
+|-----------|-------------|
+| [MINIAPP-THEME-DESIGN.md](MINIAPP-THEME-DESIGN.md) | Temas |
+| [MINIAPP-COLOR-DESIGN.md](MINIAPP-COLOR-DESIGN.md) | Colores |
+| [MINIAPP-TYPOGRAPHY-DESIGN.md](MINIAPP-TYPOGRAPHY-DESIGN.md) | Tipografía |
+| [MINIAPP-FONT-DESIGN.md](MINIAPP-FONT-DESIGN.md) | Fuentes |
+| [MINIAPP-SHAPE-DESIGN.md](MINIAPP-SHAPE-DESIGN.md) | Formas |
+| [MINIAPP-SPACING-DESIGN.md](MINIAPP-SPACING-DESIGN.md) | Espaciado |
+| [MINIAPP-ANIMATION-DESIGN.md](MINIAPP-ANIMATION-DESIGN.md) | Animaciones |
+| [MINIAPP-ACCESSIBILITY-DESIGN.md](MINIAPP-ACCESSIBILITY-DESIGN.md) | Accesibilidad |
+| [MINIAPP-LOCALIZATION-DESIGN.md](MINIAPP-LOCALIZATION-DESIGN.md) | Localización |
+
+## Resumen
+
+- **Total de documentos:** ~85
+- **Categorías:** 10
+- **Estado:** Diseño completo, pendiente de implementación
+
+Ver también:
+- [FACTORY-PLUGINS.md](FACTORY-PLUGINS.md) — Plugins de fábrica
+- [PLUGIN-ARCHITECTURE.md](PLUGIN-ARCHITECTURE.md) — Arquitectura de plugins
+- [PLUGINS-USER-GUIDE.md](PLUGINS-USER-GUIDE.md) — Guía de usuario de plugins
