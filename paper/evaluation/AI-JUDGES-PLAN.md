@@ -1,5 +1,8 @@
 # Plan B2+M2 fusionado — Validación con panel de jueces IA (zero-human-first)
 
+**Estado:** ⏸️ PAUSADO — F1 completado, F2-F5 pendientes (bloqueado por capturas).
+**Última actualización:** 2026-10-04
+
 **Principio:** todo el anclaje se hace entre IAs y el analizador determinista; humano solo como escalón final de excepción.
 
 ## 1. Rediseño del anclaje (por qué funciona sin humanos)
@@ -37,11 +40,28 @@ Nota: deepseek-v4-flash-vision-exp y qwen3-vl NO son gratis en zen (coste por to
 - Frase metodológica: *"human review reserved for unresolved disagreements (<X%)"* con el número real
 
 ## 6. Ejecución por fases
-- F1 (hoy): runner `vlm_panel.py` + prompt/rúbrica versionada en apéndice
-- F2: correr los 3 jueces núcleo sobre las 15 capturas (~45 llamadas)
-- F3: análisis κ + tabla LaTeX autogenerada
-- F4: decidir escalada humana según % desacuerdo; si <10% → lote único opcional
-- F5: reescribir §VLM EN+ES + commit
+- ✅ F1: runner `vlm_panel.py` creado + rúbrica WCAG versionada (v1.0.0)
+- ⏸️ F2: correr los 3 jueces núcleo sobre las 15 capturas (~45 llamadas) — **BLOQUEADO**: no hay capturas en el repositorio
+- ⏸️ F3: análisis κ + tabla LaTeX autogenerada
+- ⏸️ F4: decidir escalada humana según % desacuerdo; si <10% → lote único opcional
+- ⏸️ F5: reescribir §VLM EN+ES + commit
+
+## 7. Estado del paper (2026-10-04)
+
+**Completado:**
+- Estructura, metodología, resultados deterministas (Capa 1)
+- DOI real `10.5281/zenodo.22094200` en Data Availability (EN+ES)
+- Figuras, PDFs recompilados (EN 22p / ES 23p)
+- Runner `vlm_panel.py` (F1 del panel VLM)
+
+**Pendiente:**
+- F2-F5 del panel VLM (bloqueado por falta de capturas de pantalla)
+- Cita ref27: paper de Interacción 2026 (requiere datos del usuario)
+
+**Para retomar:**
+1. Generar capturas (requiere emulador/dispositivo) o obtenerlas de otra ubicación
+2. Proporcionar datos de ref27
+3. Ejecutar `python3 paper/evaluation/vlm_panel.py --screenshots <dir>`
 
 ## Riesgo conocido
 Rate-limits en rutas free → mitigación ya existente (backoff) + rotar rutas equivalentes (deepseek tiene 3 rutas).
