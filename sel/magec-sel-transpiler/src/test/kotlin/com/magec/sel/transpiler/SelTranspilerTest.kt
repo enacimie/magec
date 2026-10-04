@@ -191,4 +191,80 @@ class SelTranspilerTest {
         val result = transpile("(amount + tax) * rate", "Expense")
         assertEquals("(((it.amount + it.tax)) * it.rate)", result)
     }
+
+    // ---------------------------------------------------- nullable guards
+
+    private fun transpileNullable(input: String, nullableFields: Set<String>): String {
+        val expr = SelParser(input).parse()
+        val context = SelTranspiler.SelContext(
+            entityName = "Task",
+            knownCollections = setOf("tasks"),
+        )
+        return SelTranspiler(
+            currentEntity = "Task",
+            context = context,
+            itemVar = "item",
+            nullableFields = nullableFields,
+        ).transpile(expr)
+    }
+
+    @Test
+    fun `ordering on nullable field gets non-null guard`() {
+        assertEquals(
+            "(item.dueDate != null && (item.dueDate < LocalDate.now()))",
+            transpileNullable("dueDate < today", setOf("dueDate")),
+        )
+    }
+
+    @Test
+    fun `equality against empty is never guarded`() {
+        // Regression: `x != null && (x == null)` made count(where x == empty)
+        // rules vacuously true.
+        assertEquals(
+            "(item.project == null)",
+            transpileNullable("project == empty", setOf("project")),
+        )
+        assertEquals(
+            "(item.project != null)",
+            transpileNullable("project != empty", setOf("project")),
+        )
+    }
+
+    @Test
+    fun `bare equality on nullable field needs no guard`() {
+        assertEquals(
+            "(item.status != \"Done\")",
+            transpileNullable("status != \"Done\"", setOf("status")),
+        )
+    }
+
+    @Test
+    fun `member deref of nullable field guards equality too`() {
+        assertEquals(
+            "(item.dueDate != null && (item.dueDate.monthValue == 6))",
+            transpileNullable("dueDate.month == 6", setOf("dueDate")),
+        )
+    }
+
+    @Test
+    fun `count over query with nullable predicate is not guarded`() {
+        // Regression: guard text was extracted from the aggregate operand,
+        // emitting `filter{}.count() != null` (Int, never null).
+        assertEquals(
+            "(tasks.filter { it -> (it.project == null) }.count() == 0)",
+            transpileNullable("count(tasks where project == empty) == 0", setOf("project")),
+        )
+        assertEquals(
+            "(tasks.filter { it -> (it.dueDate != null && (it.dueDate < LocalDate.now())) }.count() > 0)",
+            transpileNullable("count(tasks where dueDate < today) > 0", setOf("dueDate")),
+        )
+    }
+
+    @Test
+    fun `arithmetic on nullable field guards ordering`() {
+        assertEquals(
+            "(item.hours != null && ((item.hours + 1) > 3))",
+            transpileNullable("hours + 1 > 3", setOf("hours")),
+        )
+    }
 }

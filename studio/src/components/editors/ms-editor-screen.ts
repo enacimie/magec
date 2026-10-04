@@ -20,7 +20,6 @@ const SCREEN_TYPES: ScreenType[] = [
   "settings",
   "login",
   "register",
-  "custom",
   "web",
   "wizard",
 ];

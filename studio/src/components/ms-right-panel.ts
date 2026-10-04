@@ -8,6 +8,17 @@ import "./ms-preview";
 
 type BuildState = "idle" | "building" | "success" | "error";
 
+/** localStorage key for the optional server token (STUDIO_TOKEN env). */
+const TOKEN_KEY = "magec.studioToken";
+
+/** Headers including X-Studio-Token when the user has stored one. */
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) headers["X-Studio-Token"] = token;
+  return headers;
+}
+
 interface BuildStatus {
   id: string;
   status: "queued" | "running" | "success" | "error";
@@ -91,16 +102,18 @@ export class MsRightPanel extends LitElement {
         white-space: pre-wrap;
         word-break: break-word;
       }
-      a.download {
+      .download {
         color: var(--on-accent);
         background: var(--ok);
         text-decoration: none;
         font-weight: 600;
         padding: 10px 16px;
+        border: none;
         border-radius: var(--radius-sm);
         min-height: 44px;
         display: inline-flex;
         align-items: center;
+        cursor: pointer;
       }
       .yaml {
         flex: 1;
@@ -179,17 +192,29 @@ export class MsRightPanel extends LitElement {
     }
   }
 
+  private postBuild = (): Promise<Response> =>
+    fetch("/api/build", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ yaml: toYaml(store.getSpec()) }),
+    });
+
   private startBuild = async (): Promise<void> => {
     this.stopPolling();
     this.buildState = "building";
     this.buildLog = "Submitting build...\n";
     this.buildError = "";
     try {
-      const res = await fetch("/api/build", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ yaml: toYaml(store.getSpec()) }),
-      });
+      let res = await this.postBuild();
+      if (res.status === 401) {
+        const token = prompt(
+          "This Studio server requires an access token (STUDIO_TOKEN). Paste it:",
+        );
+        if (token && token.trim()) {
+          localStorage.setItem(TOKEN_KEY, token.trim());
+          res = await this.postBuild();
+        }
+      }
       if (!res.ok) {
         const detail = await res.text();
         throw new Error(`HTTP ${res.status}: ${detail}`);
@@ -204,9 +229,32 @@ export class MsRightPanel extends LitElement {
     }
   };
 
+  private failPoll(message: string): void {
+    this.buildState = "error";
+    this.buildError = message;
+    this.buildLog += `\n${message}\n`;
+    this.stopPolling();
+  }
+
   private async poll(): Promise<void> {
     try {
-      const res = await fetch(`/api/build/${this.jobId}`);
+      const res = await fetch(`/api/build/${this.jobId}`, {
+        headers: authHeaders(),
+      });
+      if (res.status === 404) {
+        // Job map is in-memory: a server restart (or retention prune) drops
+        // the job. Polling forever would leave the UI stuck on "Building...".
+        this.failPoll(
+          "Build job no longer exists (server restarted?). Submit the build again.",
+        );
+        return;
+      }
+      if (res.status === 401) {
+        this.failPoll(
+          "Server rejected the access token (401). Click Build APK to enter a new one.",
+        );
+        return;
+      }
       if (!res.ok) return;
       const st = (await res.json()) as BuildStatus;
       this.buildLog = st.log || this.buildLog;
@@ -222,6 +270,29 @@ export class MsRightPanel extends LitElement {
       /* transient network error; keep polling */
     }
   }
+
+  /** Downloads via fetch so the auth header is sent (a plain <a> cannot). */
+  private downloadApk = async (): Promise<void> => {
+    try {
+      const res = await fetch(`/api/build/${this.jobId}/apk`, {
+        headers: authHeaders(),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      const disposition = res.headers.get("Content-Disposition") ?? "";
+      const match = /filename="?([^";]+)"?/.exec(disposition);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = match?.[1] ?? "app-debug.apk";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      this.buildError = `APK download failed: ${(err as Error).message}`;
+    }
+  };
 
   private renderBuild() {
     const label =
@@ -251,9 +322,9 @@ export class MsRightPanel extends LitElement {
               >`
             : nothing}
           ${this.buildState === "success"
-            ? html`<a class="download" href="/api/build/${this.jobId}/apk"
-                >Download APK</a
-              >`
+            ? html`<button class="download" @click=${this.downloadApk}>
+                Download APK
+              </button>`
             : nothing}
         </div>
         ${this.buildState !== "idle"

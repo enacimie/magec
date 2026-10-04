@@ -65,6 +65,8 @@ class StudioStore {
     this.dirty = opts.dirty ?? true;
     this.selection = { kind: "app" };
     this.emit();
+    // Imported/restored specs must survive a tab close too, not just edits.
+    this.schedulePersist();
   }
 
   /**

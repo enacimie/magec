@@ -33,6 +33,14 @@ describe("store undo + autosave", () => {
     expect(draft?.app.name).toBe("Persisted");
   });
 
+  it("setSpec persists imported specs without any further edit", async () => {
+    const imported = emptySpec();
+    imported.app.name = "ImportedViaSetSpec";
+    store.setSpec(imported);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(loadDraft()?.app.name).toBe("ImportedViaSetSpec");
+  });
+
   it("loadDraft rejects corrupt or foreign payloads", () => {
     mem.setItem("magec-studio-draft", "{not json");
     expect(loadDraft()).toBeNull();

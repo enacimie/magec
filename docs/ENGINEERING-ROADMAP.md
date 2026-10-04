@@ -17,12 +17,12 @@
 
 | # | Fake | Ubicación | Severidad | Plan | Estado |
 |---|------|-----------|-----------|------|--------|
-| F1 ✅ este commit | `rules:` genera `// SEL: …` como comentario; la expresión **nunca se evalúa** | `codegen/magec-codegen-app/.../RulesGenerator.kt:44-54` | 🔴 | Transpilar con `SelHelper.transpileCondition`; si una expresión no es transpilable → error de validación (no silencio) | ⬜ W2 |
-| F2 | `isBlocking()` devuelve `true` siempre (concepto sin semántica) | `cli/.../CodegenPipeline.kt:88-90` | 🟠 | Implementar clasificación real warning/bloqueante o eliminar el concepto | ⬜ W1 |
+| F1 ✅ CERRADO | `rules:` genera `// SEL: …` como comentario; la expresión **nunca se evalúa** | `codegen/magec-codegen-app/.../RulesGenerator.kt` | 🔴 | Transpilado real con `SelHelper.transpileStrict` + fail-loud (`2ac9392`); golden tests en `RulesGeneratorTest` (12 casos: 4 goldens + 8 errores accionables) | ✅ |
+| F2 ✅ CERRADO | `isBlocking()` devuelve `true` siempre (concepto sin semántica) | `cli/.../CodegenPipeline.kt` | 🟠 | Concepto eliminado: todo error de SemanticValidator es bloqueante de verdad (documentado en el código) | ✅ |
 | F3 ✅ CERRADO | Wizard REAL: `steps:` (título→campos) sobre FormViewModel+save; sueltos → paso final; progreso accesible; validación exige entity+steps | codegen+validation | 🟢 | — | resuelto (`4fe6e5f`) |
 | F4 ✅ CERRADO | Custom: tipo eliminado del schema/modelo/codegen (baja honesta; el hook extensions/ queda como posible futuro) | schema | 🟢 | — | resuelto |
 | F5 | Plugins `source: git|maven…` aceptados por schema pero **inertes** (no se descargan) | `SemanticValidator` acepta; `AppGenerator.kt:73-77` solo registra id | 🟠 | Rechazar en validación hasta que exista cliente de registro | ⬜ W2 |
-| F6 | `translate` sugiere flag inexistente `--mt` | `MagecCli.kt` (texto de salida) | 🟡 | Corregir texto o implementar MT | ⬜ W1 |
+| F6 ✅ CERRADO | `translate` sugiere flag inexistente `--mt` | `MagecCli.kt` (texto de salida) | 🟡 | Texto corregido (apunta a `--validate`, que sí existe); además `translate` ahora usa `fail()`: exit≠0 si falta app.yaml/manifest o si `--validate` detecta issues | ✅ |
 | F7 | `dashboard` simulaba servidor inexistente (sleep infinito) | `MagecCli.kt` | 🟠 | ~~Falso éxito~~ → ahora falla con código 2 hasta implementarse | ✅ `7ba003f` |
 | F8 | `plugin publish/audit` fingían éxito ("✓ All plugins verified" sin verificar) | `MagecCli.kt` | 🟠 | Ahora son honestos (exit 2) hasta implementación real | ✅ `7ba003f` |
 
@@ -62,24 +62,28 @@
 - [x] 🟠 **S** `acceptLicenses` verifica exit code y consume stdout (evita deadlock de buffer) — antes:
       a ciegas, `SdkManager.kt:87-95`); Zip Slip en `unzip` (sanear
       `entry.name`, líneas 137-152); revisión cmdline-tools hardcodeada (línea 53).
-- [ ] 🟡 **S** Sanitización de appId inconsistente `init` vs `create`
-      (`Regex("[^a-z0-9]")` línea 53 vs `replace("-","")…` línea 252 →
-      `"My App"` genera id inválido con espacio).
+- [x] 🟡 **S** Sanitización de appId inconsistente `init` vs `create` ✅ —
+      helper común `appIdSegment()` (minúsculas alfanuméricas, nunca vacío,
+      nunca empieza por dígito) usado por los dos comandos; `"My App"` ya
+      genera `com.magec.apps.myapp`.
 - [ ] 🟡 **S** Duplicaciones: `magecHome` (`BundleInstaller.kt:9-10` ≡
       `SdkManager.kt:11-12`); literal `.android-generated` ×5
       (`MagecCli.kt:443,569,613,629,678`) → usar `pipeline.outputDir`;
       bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
 - [ ] 🟡 **M** Logging: `println`/`echo` dispersos; `slf4j-api` en classpath sin
       binding ni uso; añadir `--verbose/--quiet`.
-- [x] 🟡 **S** Watch mode robusto ✅ — take() con try/catch (servicio cerrado/interrupt → salida limpia). Restante resultado de
-      `runCycle()` ignorado (`MagecCli.kt:489-518`).
+- [x] 🟡 **S** Watch mode robusto ✅ — take() con try/catch (servicio cerrado/interrupt → salida limpia)
+      + resultado de `runCycle()` ya no se ignora: eco explícito
+      "rebuild OK / rebuild FAILED" tras cada ciclo.
 - [x] 🟡 **S** Test de integración: fixture resuelto desde la raíz del repo (busca settings.gradle.kts hacia arriba) — independiente del CWD
       (`CodegenPipelineIntegrationTest.kt:24-33`) — mismo antipatrón eliminado
       en el pipeline; además es la ÚNICA suite del CLI.
 - [ ] 🟡 **S** `-Xskip-metadata-version-check` global
       (`cli/magec-cli/build.gradle.kts:7-11`) enmascara incompatibilidades.
 - [x] 🟡 **S** Prompts: se mantiene `prompt()` propio — ya gestiona EOF/Ctrl+D (null→default); el `option().prompt()` de Clikt exigiría reestructurar el flujo interactivo de init/create sin beneficio real. Decisión documentada.
-- [ ] 🟡 **S** Handler global de excepciones en `main()` (IOException cruda hoy).
+- [x] 🟡 **S** Handler global de excepciones en `main()` ✅ — excepciones no-Clikt
+      reportadas como "magec: unexpected error: …" con exit 1; stack trace
+      completo tras `MAGEC_DEBUG=1`.
 
 ---
 
@@ -103,9 +107,16 @@
       summary keys vs props reservadas del UiState en FORM. Verificado:
       4 errores accionables en spec malicioso, ejemplos intactos.
       Restante fino: widgetPropertyName vs isLoading (codegen).
-- [ ] 🔴 **M/L** **F1 — reglas SEL reales** (ver tabla de fakes): transpilar cada
-      regla con `SelHelper` a funciones Kotlin evaluables; cobertura con tests
-      golden. Alternativa mínima: rechazar `rules:` en validación hasta existir.
+- [x] 🔴 **M/L** **F1 — reglas SEL reales** ✅ (`2ac9392` + goldens 2026-09):
+      RulesGenerator transpila cada regla a función Kotlin tipada (item/collections/settings
+      como parámetros); golden tests en `codegen-app/src/test/.../RulesGeneratorTest.kt`.
+      **Bug real cazado por los goldens y corregido en SelTranspiler**: la guarda
+      de nullables se aplicaba a comparaciones de igualdad, generando
+      `x != null && (x == null)` para `x == empty` (reglas count-where vacuamente
+      ciertas) y guardas absurdas sobre `count()` (Int no nulo). Ahora las guardas
+      solo cubren operadores de ordenación y desreferencias de campos nullables;
+      `== empty`/`!= empty` nunca se guardan. Cubierto por 6 tests nuevos en
+      SelTranspilerTest.
 - [x] 🟠 **M** Icon subsetting ✅ — CodegenUtils.collectUsedIcons/canUseCoreIcons; GradleGenerator emite material-icons-core cuando el set usado (acciones+empty+runtime+builtins) ⊆ core; runtime y defaults de EmptyScreen migrados Inbox/Error→Info/Warning (core). Verificado: app core-only 22.8→15.0 MB debug; taskflow mantiene extended.
 - [x] 🟠 **M** Dependencias condicionales ✅ — paging eliminado (sin referencias en generado/runtime), coil solo con campos image (import + dep), ktor/auth/datastore ya condicionales. Debug core-only: 15.0→14.5 MB
       (`GradleGenerator.kt:437-448`): no emitir Ktor/WorkManager/
@@ -181,14 +192,25 @@
 - [ ] 🟡 **M** Refactor `ms-editor-screen.ts` (719 líneas): extraer
       `ms-action-card` (reutilizable en actions/onSave/onDelete — elimina
       duplicación actual), `ms-widget-list`, `ms-section-list`.
-- [ ] 🟡 **S** Backend volátil: al reiniciar, polls devuelven 404 y el front
-      **sondea eternamente en silencio** (`ms-right-panel.ts:207-224`) →
-      tratar 404 como fin con mensaje; (cola persistente sqlite: opcional).
+- [x] 🟡 **S** Backend volátil ✅ — 404/401 en el poll son ahora terminales con
+      mensaje accionable ("server restarted? Submit the build again"); el botón
+      deja de quedarse en "Building..." para siempre. (Cola persistente sqlite:
+      sigue siendo opcional.)
 - [ ] 🟡 **S** Relajar constraint BUILD_ROOT: el runtime embebido del CLI
       (`7ba003f`) elimina la dependencia de profundidad — actualizar comentario/
       código/README y añadir precheck temprano de `dist/magec` + `runtime/`.
 - [ ] 🟡 **S** Props muertas: `appName` pasado-nunca-usado (`ms-inspector.ts:37`),
       kinds `entities/screens` nunca emitidos, estilo `removeKey` inconsistente.
+- [x] 🟠 **S** Drift de schema en Studio ✅ (2026-09) — tipo `custom` eliminado de
+      `types.ts` y `SCREEN_TYPES` (el schema lo eliminó en `77ee2ad`; elegirlo
+      producía un error de validación irreparable).
+- [x] 🟠 **S** `STUDIO_TOKEN` inutilizable desde la SPA ✅ — el front ahora envía
+      `X-Studio-Token` (localStorage `magec.studioToken`); ante 401 en Build pide
+      el token una vez y reintenta; la descarga del APK va por fetch+blob (un `<a>`
+      no puede enviar headers).
+- [x] 🟡 **S** `setSpec()` no persistía ✅ — import/draft-restore ahora programan
+      el autosave (cerrar la pestaña justo tras importar ya no pierde el spec);
+      test añadido en `store.test.ts` (15/15 vitest).
 - [ ] 🟡 **S** Deduplicar schema (dsl ↔ src/schema ↔ public/schema): generar
       `public/` desde la fuente canónica en build.
 - [x] 🟠 **M** **Tests**: vitest instalado ✅ `e85c35c` (renames 8/8); restan yaml/store
@@ -205,8 +227,8 @@
       en dispositivo se observó `MagecOutlinedTextField` plano. ✅ este commit:
       doc corregida (texto plano, dropdown pendiente → §3 W3). El picker
       real queda como ítem de producto en §3/W3.
-- [ ] 🟡 **S** README raíz: tabla de comandos lista `dashboard`/`plugin publish`
-      que ahora fallan honestamente → marcar "(planned)" o retirarlos.
+- [x] 🟡 **S** README raíz ✅ — `dashboard`/`plugin publish`/`plugin create` ya
+      figuran como *(planned)* en la tabla de comandos.
 - [ ] 🟡 **S** `ARCHITECTURE_FINAL2.md:954` describe dashboard loopback+token
       (stale respecto a F7).
 

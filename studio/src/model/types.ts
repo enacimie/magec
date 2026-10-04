@@ -28,7 +28,6 @@ export type ScreenType =
   | "register"
   | "settings"
   | "dashboard"
-  | "custom"
   | "web"
   | "wizard";
 

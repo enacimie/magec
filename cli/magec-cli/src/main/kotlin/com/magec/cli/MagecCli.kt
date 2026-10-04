@@ -24,6 +24,21 @@ private fun adbPath(): String {
     return if (localAdb.exists()) localAdb.absolutePath else "adb"
 }
 
+/**
+ * Sanitizes a project/app name into a valid applicationId segment:
+ * lowercase alphanumerics only, never empty, never starting with a
+ * digit (pattern enforced later by SemanticValidator.validateAppId).
+ * Shared by `init` and `create` so both scaffold identical ids.
+ */
+private fun appIdSegment(name: String): String {
+    val cleaned = name.lowercase().replace(Regex("[^a-z0-9]"), "")
+    return when {
+        cleaned.isEmpty() -> "app"
+        cleaned[0] !in 'a'..'z' -> "app$cleaned"
+        else -> cleaned
+    }
+}
+
 class MagecCli : CliktCommand(name = "magec") {
     override fun run() = Unit
 }
@@ -63,7 +78,7 @@ class InitCommand : CliktCommand(name = "init") {
         if (yes) {
             val dirName = dir.canonicalFile.name
             appName = dirName.replaceFirstChar { it.uppercase() }
-            appId = "com.magec.apps.${dirName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
+            appId = "com.magec.apps.${appIdSegment(dirName)}"
             entityName = "Item"
             navType = "stack"
         } else {
@@ -74,7 +89,7 @@ class InitCommand : CliktCommand(name = "init") {
             val defaultName = dir.canonicalFile.name.replaceFirstChar { it.uppercase() }
             appName = prompt("App name", defaultName)
 
-            val defaultId = "com.magec.apps.${appName.lowercase().replace(Regex("[^a-z0-9]"), "")}"
+            val defaultId = "com.magec.apps.${appIdSegment(appName)}"
             appId = prompt("App ID (reverse domain)", defaultId)
 
             entityName = prompt("Primary entity name", "Item")
@@ -259,7 +274,7 @@ class CreateCommand : CliktCommand(name = "create") {
         File(dir, "assets").mkdirs()
         File(dir, "extensions/src/main/kotlin").mkdirs()
 
-        val appId = "com.magec.apps.${name.lowercase().replace("-", "").replace("_", "")}"
+        val appId = "com.magec.apps.${appIdSegment(name)}"
         val template = """
             |schema: "1.0"
             |
@@ -572,7 +587,11 @@ class RunCommand : CliktCommand(name = "run") {
                         echo("")
                         echo("── app.yaml changed, rebuilding... ──")
                         echo("")
-                        runCycle()
+                        if (runCycle()) {
+                            echo("── rebuild OK, watching for changes ──")
+                        } else {
+                            echo("── rebuild FAILED — fix app.yaml; watching for changes ──", err = true)
+                        }
                     }
                 }
             }
@@ -828,23 +847,18 @@ class TranslateCommand : CliktCommand(name = "translate") {
     override fun run() {
         val appYaml = File("app.yaml")
         if (!appYaml.exists()) {
-            echo("app.yaml not found.", err = true)
-            return
+            fail("app.yaml not found.")
         }
 
         val manifestFile = File(".android-generated/app/src/main/res/translations/manifest.json")
         if (!manifestFile.exists()) {
-            echo("Translation manifest not found. Run 'magec build' first to generate it.", err = true)
-            return
+            fail("Translation manifest not found. Run 'magec build' first to generate it.")
         }
 
         val manifest = kotlinx.serialization.json.Json.parseToJsonElement(manifestFile.readText())
             .jsonObject
         val translations = manifest["translations"]?.jsonObject
-        if (translations == null) {
-            echo("Invalid manifest: no translations section.", err = true)
-            return
-        }
+            ?: fail("Invalid manifest: no translations section.")
 
         val keyCount = translations.size
         echo("Translation manifest: $keyCount keys")
@@ -878,8 +892,8 @@ class TranslateCommand : CliktCommand(name = "translate") {
         echo("")
         echo("Next steps:")
         echo("  1. Translate values in ${targetFile.path}")
-        echo("  2. Or use AI: magec translate $locale --mt")
-        echo("  3. Copy to values-$locale/strings.xml for Android resource fallback")
+        echo("  2. Copy to values-$locale/strings.xml for Android resource fallback")
+        echo("  3. Check completeness with: magec translate $locale --validate")
     }
 
     private fun validateManifest(translations: kotlinx.serialization.json.JsonObject) {
@@ -912,7 +926,7 @@ class TranslateCommand : CliktCommand(name = "translate") {
         if (issues == 0) {
             echo("  ✓ Manifest valid: ${translations.size} keys, all with context/tone/audience/provenance")
         } else {
-            echo("  ! $issues issues found")
+            fail("$issues manifest issues found", code = 1)
         }
     }
 
@@ -960,6 +974,23 @@ class TranslateCommand : CliktCommand(name = "translate") {
 }
 
 fun main(args: Array<String>) {
+    try {
+        runCli(args)
+    } catch (e: Exception) {
+        // CliktError is already handled inside Clikt's main(); anything
+        // reaching here is an unexpected failure (IO, network, bugs) —
+        // report it cleanly instead of leaking a raw stack trace.
+        System.err.println("magec: unexpected error: ${e.message ?: e.javaClass.simpleName}")
+        if (System.getenv("MAGEC_DEBUG") != null) {
+            e.printStackTrace()
+        } else {
+            System.err.println("(set MAGEC_DEBUG=1 for the full stack trace)")
+        }
+        kotlin.system.exitProcess(1)
+    }
+}
+
+private fun runCli(args: Array<String>) {
     MagecCli()
         .subcommands(
             InitCommand(),

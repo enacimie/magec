@@ -54,12 +54,14 @@ class CodegenPipeline(
             )
         }
 
-        val blockingErrors = validationErrors.filter { isBlocking(it) }
-        if (blockingErrors.isNotEmpty()) {
+        // Every semantic check in SemanticValidator prevents correct codegen
+        // (uncompilable Kotlin, broken resources, dangling references), so
+        // all validation errors are blocking — there is no warning tier.
+        if (validationErrors.isNotEmpty()) {
             return PipelineResult(
                 success = false,
                 spec = spec,
-                errors = blockingErrors,
+                errors = validationErrors,
             )
         }
 
@@ -120,10 +122,6 @@ class CodegenPipeline(
             generatedFiles = generatedFiles,
             outputDir = outputDir,
         )
-    }
-
-    private fun isBlocking(error: ValidationError): Boolean {
-        return true
     }
 
     private val fingerprintFile: File

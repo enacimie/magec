@@ -103,17 +103,83 @@ class SelTranspiler(
     }
 
     /**
-     * `x > today` where x is nullable becomes `((x != null) && (x > today))`
-     * — same value semantics (null fails every ordering comparison) while
-     * letting Kotlin narrow x for the operator call.
+     * Non-null guards for comparisons touching nullable field references.
+     * Kotlin refuses ordering operators and member dereferences on nullable
+     * receivers, so:
+     * - ordering comparisons (`>`, `>=`, `<`, `<=`) guard every nullable-valued
+     *   operand: `x > today` -> `(x != null && (x > today))` — same value
+     *   semantics, since null fails every ordering comparison;
+     * - equality comparisons only guard member dereferences of nullable fields
+     *   (`date.month == 5` -> `(date != null && ...)`); a bare `x == "v"`
+     *   compiles and evaluates fine with nullable x;
+     * - comparisons against `empty`/`null` ARE null checks and are never
+     *   guarded: emitting `x != null && (x == null)` for `x == empty` would
+     *   contradict it into a constant false (bit us in count-where rules).
      */
     private fun guardNullableComparison(expr: Expr.Comparison): String? {
-        val leftText = if (expr.left.hasNullableRef()) transpile(expr.left) else null
-        val rightText = if (expr.right.hasNullableRef()) transpile(expr.right) else null
-        val guardText = leftText ?: rightText ?: return null
+        if (isNullLikeLiteral(expr.left) || isNullLikeLiteral(expr.right)) return null
+        val guards = if (expr.operator in ORDERING_OPS) {
+            listOfNotNull(nullableValueText(expr.left), nullableValueText(expr.right))
+        } else {
+            listOfNotNull(nullableDerefText(expr.left), nullableDerefText(expr.right))
+        }
+        if (guards.isEmpty()) return null
         val inner = "(${transpile(expr.left)} ${opSymbol(expr.operator)} ${transpile(expr.right)})"
-        return "($guardText != null && $inner)"
+        return "(${guards.joinToString(" && ") { "$it != null" }} && $inner)"
     }
+
+    private fun isNullLikeLiteral(e: Expr): Boolean =
+        e is Expr.Literal && (e.value is LiteralValue.Empty || e.value is LiteralValue.Null)
+
+    /**
+     * Transpiled text of a nullable *value* operand: bare nullable field
+     * paths, member access through them, arithmetic on them, and min/max
+     * results (minOrNull/maxOrNull). Arguments of aggregations are
+     * element-scoped inside generated lambdas and must not leak guards into
+     * the enclosing scope.
+     */
+    private fun nullableValueText(e: Expr): String? = when (e) {
+        is Expr.Path -> if (hasNullableRoot(e)) rootText(e) else null
+        is Expr.Group -> nullableValueText(e.expr)
+        is Expr.Negate -> nullableValueText(e.expr)
+        is Expr.Binary -> nullableValueText(e.left) ?: nullableValueText(e.right)
+        is Expr.Ternary -> nullableValueText(e.trueExpr) ?: nullableValueText(e.falseExpr)
+        is Expr.FuncCall -> when (e.name) {
+            "min", "max" -> transpile(e)
+            in AGGREGATIONS -> null
+            else -> e.args.firstNotNullOfOrNull { nullableValueText(it) }
+        }
+        else -> null
+    }
+
+    /**
+     * Guard text for equality operators: only member dereferences of nullable
+     * fields (property chains, calls, arithmetic) need one; bare nullable
+     * paths compared with `==`/`!=` are valid Kotlin as-is.
+     */
+    private fun nullableDerefText(e: Expr): String? = when (e) {
+        is Expr.Path -> if (e.segments.size > 1 && hasNullableRoot(e)) rootText(e) else null
+        is Expr.Group -> nullableDerefText(e.expr)
+        is Expr.Negate -> nullableDerefText(e.expr)
+        is Expr.Binary -> nullableDerefText(e.left) ?: nullableDerefText(e.right)
+        is Expr.Ternary -> nullableDerefText(e.trueExpr) ?: nullableDerefText(e.falseExpr)
+        is Expr.NullCoalesce -> nullableDerefText(e.left) ?: nullableDerefText(e.right)
+        is Expr.FuncCall -> when (e.name) {
+            "min", "max" -> null
+            in AGGREGATIONS -> null
+            else -> e.args.firstNotNullOfOrNull { nullableDerefText(it) }
+        }
+        else -> null
+    }
+
+    private fun hasNullableRoot(path: Expr.Path): Boolean {
+        val first = path.segments.firstOrNull() as? PathSegment.Property ?: return false
+        return first.name in nullableFields && first.name !in nonNullScopes
+    }
+
+    /** Transpiled text of a path's root segment (`date.month` -> `it.date`). */
+    private fun rootText(path: Expr.Path): String =
+        transpile(Expr.Path(path.segments.take(1)))
 
     /** First-segment property names of a path expression (unwrap groups). */
     private fun rootNames(e: Expr): Set<String> {
@@ -127,21 +193,6 @@ class SelTranspiler(
     private fun opSymbol(op: CompOp): String = when (op) {
         CompOp.EQ -> "=="; CompOp.NEQ -> "!="; CompOp.GT -> ">"
         CompOp.GTE -> ">="; CompOp.LT -> "<"; CompOp.LTE -> "<="
-    }
-
-    private fun Expr.hasNullableRef(): Boolean = when (this) {
-        is Expr.Path -> (segments.firstOrNull() as? PathSegment.Property)?.name?.let { it in nullableFields && it !in nonNullScopes } == true
-        is Expr.Group -> expr.hasNullableRef()
-        is Expr.Logical -> left.hasNullableRef() || right.hasNullableRef()
-        is Expr.Comparison -> left.hasNullableRef() || right.hasNullableRef()
-        is Expr.Binary -> left.hasNullableRef() || right.hasNullableRef()
-        is Expr.Ternary -> condition.hasNullableRef() || trueExpr.hasNullableRef() || falseExpr.hasNullableRef()
-        is Expr.NullCoalesce -> left.hasNullableRef() || right.hasNullableRef()
-        is Expr.Not -> expr.hasNullableRef()
-        is Expr.Negate -> expr.hasNullableRef()
-        is Expr.FuncCall -> args.any { it.hasNullableRef() }
-        is Expr.Query -> collection.hasNullableRef() || predicate?.hasNullableRef() == true
-        else -> false
     }
 
     private fun transpileBinary(expr: Expr.Binary): String {
@@ -351,5 +402,12 @@ class SelTranspiler(
         } ?: ""
         val limitPart = query.limit?.let { ".take($it)" } ?: ""
         return "$collection$filterPart$orderPart$limitPart"
+    }
+
+    private companion object {
+        val ORDERING_OPS = setOf(CompOp.GT, CompOp.GTE, CompOp.LT, CompOp.LTE)
+
+        /** Calls whose selector arguments become element-scoped lambdas. */
+        val AGGREGATIONS = setOf("sum", "avg", "count")
     }
 }
