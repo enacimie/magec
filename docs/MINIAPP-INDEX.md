@@ -158,6 +158,7 @@ Este índice organiza toda la documentación de diseño para la Fase 2 (mini-app
 | [MINIAPP-BACKUP-DESIGN.md](MINIAPP-BACKUP-DESIGN.md) | Backups |
 | [MINIAPP-SYNC-DESIGN.md](MINIAPP-SYNC-DESIGN.md) | Sincronización |
 | [MINIAPP-TESTING-DESIGN.md](MINIAPP-TESTING-DESIGN.md) | Estrategia de testing |
+| [MINIAPP-PERFORMANCE-DESIGN.md](MINIAPP-PERFORMANCE-DESIGN.md) | Presupuesto de rendimiento |
 
 ## Tema y estilos
 
