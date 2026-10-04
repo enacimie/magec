@@ -2,41 +2,41 @@
 
 ## Visión general
 
-El MiniAppImage es el componente que gestiona las imágenes de las mini-apps. Proporciona carga, caché y visualización de imágenes optimizada para mini-apps.
+El MiniAppImage es el componente que gestiona las imágenes de las mini-apps. Proporciona renderizado de imágenes con diferentes modos de ajuste y placeholder.
 
 ## Responsabilidades
 
-1. **Cargar** imágenes desde mini-apps
-2. **Cachear** imágenes para mejor rendimiento
-3. **Mostrar** imágenes en la UI
-4. **Gestionar** el caché de imágenes
+1. **Renderizar** imágenes definidas en YAML
+2. **Cargar** imágenes desde URL
+3. **Aplicar** modos de ajuste
+4. **Manejar** errores de carga
 
 ## Arquitectura
 
 ```
 MiniAppImage
+├── ImageRenderer (renderizador de imágenes)
 ├── ImageLoader (cargador de imágenes)
-├── ImageCache (caché de imágenes)
-├── ImageDisplay (visualizador de imágenes)
-└── ImageManager (gestor de imágenes)
+├── ImagePlaceholderManager (gestor de placeholder)
+└── ImageErrorHandler (manejador de errores)
 ```
 
 ## Flujo de imagen
 
 ```
-1. MiniAppImage.load(url)
-   └── ImageLoader.load(url)
-       └── Verificar caché
-       └── Si está en caché: retornar
-       └── Si no: descargar
-       └── Guardar en caché
-       └── Retornar imagen
-   
-2. MiniAppImage.display(url)
-   └── ImageDisplay.display(url)
-       └── Mostrar placeholder
+1. MiniAppImage.render(url, config)
+   └── ImageRenderer.render(url, config)
        └── Cargar imagen
-       └── Mostrar imagen
+       └── Aplicar modo de ajuste
+       └── Mostrar placeholder si está cargando
+       └── Mostrar error si falla
+       └── Retornar ImageView
+   
+2. MiniAppImage.load(url)
+   └── ImageLoader.load(url)
+       └── Descargar imagen
+       └── Cachear imagen
+       └── Retornar ImageBitmap
 ```
 
 ## Componentes
@@ -45,11 +45,19 @@ MiniAppImage
 
 ```kotlin
 class MiniAppImage(
-    private val context: Context,
+    private val renderer: ImageRenderer,
     private val loader: ImageLoader,
-    private val cache: ImageCache,
-    private val display: ImageDisplay
+    private val placeholderManager: ImagePlaceholderManager,
+    private val errorHandler: ImageErrorHandler
 ) {
+    /**
+     * Renderiza una imagen.
+     */
+    @Composable
+    fun Render(url: String, config: ImageConfig? = null) {
+        renderer.Render(url, config)
+    }
+    
     /**
      * Carga una imagen.
      */
@@ -58,141 +66,70 @@ class MiniAppImage(
     }
     
     /**
-     * Muestra una imagen.
+     * Obtiene el placeholder.
      */
-    @Composable
-    fun Display(
-        url: String,
-        contentDescription: String?,
-        modifier: Modifier = Modifier
-    ) {
-        display.Display(url, contentDescription, modifier)
+    fun getPlaceholder(): ImageVector {
+        return placeholderManager.getPlaceholder()
     }
     
     /**
-     * Limpia el caché de imágenes.
+     * Maneja un error de carga.
      */
-    fun clearCache() {
-        cache.clear()
-    }
-    
-    /**
-     * Obtiene el tamaño del caché.
-     */
-    fun getCacheSize(): Long {
-        return cache.getSize()
+    fun handleError(error: String): String {
+        return errorHandler.handle(error)
     }
 }
+
+data class ImageConfig(
+    val contentScale: ContentScale = ContentScale.Crop,
+    val modifier: Modifier = Modifier
+)
 ```
 
-### ImageLoader
+### ImageRenderer
 
 ```kotlin
-class ImageLoader(
-    private val context: Context,
-    private val cache: ImageCache
-) {
-    suspend fun load(url: String): ImageBitmap? {
-        // Verificar caché
-        cache.get(url)?.let { return it }
-        
-        // Descargar imagen
-        val bytes = httpClient.download(url)
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        
-        // Guardar en caché
-        cache.put(url, bitmap)
-        
-        return bitmap
-    }
-}
-```
-
-### ImageCache
-
-```kotlin
-class ImageCache(
-    private val context: Context,
-    private val maxSize: Long = 50 * 1024 * 1024 // 50MB
-) {
-    private val cacheDir = File(context.cacheDir, "miniapp_images")
-    
-    init {
-        cacheDir.mkdirs()
-    }
-    
-    fun get(url: String): ImageBitmap? {
-        val file = File(cacheDir, url.hashCode().toString())
-        if (!file.exists()) return null
-        
-        return try {
-            BitmapFactory.decodeFile(file.absolutePath)
-        } catch (e: Exception) {
-            null
-        }
-    }
-    
-    fun put(url: String, bitmap: ImageBitmap) {
-        val file = File(cacheDir, url.hashCode().toString())
-        file.outputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-        
-        cleanup()
-    }
-    
-    fun clear() {
-        cacheDir.listFiles()?.forEach { it.delete() }
-    }
-    
-    fun getSize(): Long {
-        return cacheDir.listFiles()?.sumOf { it.length() } ?: 0
-    }
-    
-    private fun cleanup() {
-        val files = cacheDir.listFiles() ?: return
-        val totalSize = files.sumOf { it.length() }
-        
-        if (totalSize > maxSize) {
-            files.sortedBy { it.lastModified() }
-                .takeWhile { totalSize - it.length() > maxSize }
-                .forEach { it.delete() }
-        }
-    }
-}
-```
-
-### ImageDisplay
-
-```kotlin
-class ImageDisplay {
+class ImageRenderer {
     
     @Composable
-    fun Display(
-        url: String,
-        contentDescription: String?,
-        modifier: Modifier = Modifier
-    ) {
-        var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
-        var isLoading by remember(url) { mutableStateOf(true) }
+    fun Render(url: String, config: ImageConfig?) {
+        var isLoading by remember { mutableStateOf(true) }
+        var isError by remember { mutableStateOf(false) }
+        var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
         
         LaunchedEffect(url) {
             isLoading = true
-            bitmap = loadImage(url)
-            isLoading = false
+            isError = false
+            
+            try {
+                bitmap = loadImage(url)
+            } catch (e: Exception) {
+                isError = true
+            } finally {
+                isLoading = false
+            }
         }
         
         Box(
-            modifier = modifier,
+            modifier = config?.modifier ?: Modifier,
             contentAlignment = Alignment.Center
         ) {
-            if (isLoading) {
-                CircularProgressIndicator()
-            } else {
-                bitmap?.let {
+            when {
+                isLoading -> {
+                    CircularProgressIndicator()
+                }
+                isError -> {
+                    Icon(
+                        imageVector = Icons.Default.BrokenImage,
+                        contentDescription = "Error loading image",
+                        modifier = Modifier.size(48.dp)
+                    )
+                }
+                bitmap != null -> {
                     Image(
-                        bitmap = it,
-                        contentDescription = contentDescription,
+                        bitmap = bitmap!!,
+                        contentDescription = null,
+                        contentScale = config?.contentScale ?: ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -201,8 +138,67 @@ class ImageDisplay {
     }
     
     private suspend fun loadImage(url: String): ImageBitmap? {
-        // Cargar imagen
+        // Cargar imagen desde URL
         return null
+    }
+}
+```
+
+### ImageLoader
+
+```kotlin
+class ImageLoader(
+    private val context: Context
+) {
+    private val cache = mutableMapOf<String, ImageBitmap>()
+    
+    suspend fun load(url: String): ImageBitmap? {
+        // Verificar caché
+        cache[url]?.let { return it }
+        
+        // Descargar imagen
+        val bytes = httpClient.download(url)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        
+        // Guardar en caché
+        cache[url] = bitmap.asImageBitmap()
+        
+        return cache[url]
+    }
+    
+    fun clearCache() {
+        cache.clear()
+    }
+}
+```
+
+### ImagePlaceholderManager
+
+```kotlin
+class ImagePlaceholderManager {
+    
+    fun getPlaceholder(): ImageVector {
+        return Icons.Default.Image
+    }
+    
+    fun getErrorPlaceholder(): ImageVector {
+        return Icons.Default.BrokenImage
+    }
+}
+```
+
+### ImageErrorHandler
+
+```kotlin
+class ImageErrorHandler {
+    
+    fun handle(error: String): String {
+        return when {
+            error.contains("network") -> "Network error. Please check your connection."
+            error.contains("not_found") -> "Image not found."
+            error.contains("timeout") -> "Request timed out. Please try again."
+            else -> "An error occurred. Please try again."
+        }
     }
 }
 ```
@@ -214,18 +210,13 @@ class ImageDisplay {
 fun ImageScreen(
     viewModel: ImageViewModel = koinViewModel()
 ) {
-    val cacheSize by viewModel.cacheSize.collectAsState()
+    val images by viewModel.images.collectAsState()
     
-    Column {
-        Text(
-            text = "Caché de imágenes: ${formatSize(cacheSize)}",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        
-        Button(
-            onClick = { viewModel.clearCache() }
-        ) {
-            Text("Limpiar caché de imágenes")
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 150.dp)
+    ) {
+        items(images) { image ->
+            MiniAppImage.Render(image.url)
         }
     }
 }
@@ -237,7 +228,7 @@ fun ImageScreen(
 sealed class ImageException(message: String) : Exception(message) {
     class LoadFailed(message: String) : ImageException(message)
     class CacheFailed(message: String) : ImageException(message)
-    class InvalidImage(message: String) : ImageException(message)
+    class InvalidUrl(message: String) : ImageException(message)
 }
 ```
 
@@ -245,26 +236,27 @@ sealed class ImageException(message: String) : Exception(message) {
 
 ### Objetivos
 
+- **Renderizado:** < 16ms
 - **Carga:** < 100ms (con caché)
-- **Visualización:** < 16ms
 - **Caché:** < 50MB
 
 ### Optimizaciones
 
-1. **Caché LRU** — imágenes frecuentes en memoria
-2. **Compresión** — PNG para calidad
-3. **Lazy loading** — cargar solo cuando se necesita
+1. **Caché de imágenes** — imágenes en memoria
+2. **Lazy loading** — cargar solo imágenes visibles
+3. **Compresión** — imágenes comprimidas
 
 ## Seguridad
 
-1. **Validación de URL** — solo URLs válidas
+1. **Validación de URL** — URL válida
 2. **Límite de tamaño** — imágenes < 5MB
-3. **Sandbox** — las mini-apps no pueden acceder a imágenes de otras mini-apps
+3. **HTTPS** — solo conexiones seguras
 
 ## Próximos pasos
 
 1. Implementar `MiniAppImage`
-2. Implementar `ImageLoader`
-3. Implementar `ImageCache`
-4. Implementar `ImageDisplay`
-5. Tests unitarios
+2. Implementar `ImageRenderer`
+3. Implementar `ImageLoader`
+4. Implementar `ImagePlaceholderManager`
+5. Implementar `ImageErrorHandler`
+6. Tests unitarios
