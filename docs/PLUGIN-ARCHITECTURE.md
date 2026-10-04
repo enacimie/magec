@@ -109,11 +109,49 @@ interface PluginConfig {
    └── NavHost(...) {
        └── // App screens
        └── composable("home") { ... }
-       └── // Plugin screens
+       └── // Plugin screens (registered dynamically)
        └── pluginScreens.forEach { screen ->
-           └── composable(screen.route) { screen.composable(navController) }
+           └── composable(screen.route) { navController ->
+               └── screen.composable(navController)
+           └── }
        └── }
    └── }
+```
+
+**Código generado en NavGraph.kt:**
+```kotlin
+@Composable
+fun MagecNavGraph() {
+    val navController = rememberNavController()
+    val a11yView = LocalView.current
+    val a11yContext = LocalContext.current
+    
+    val navigateLambda = "{ route -> if (route == \"back\") navController.popBackStack() else navController.navigate(route) }"
+    
+    // Plugin screens (registered dynamically)
+    val pluginRegistry = KoinJavaComponent.getKoin().get<PluginRegistry>()
+    val pluginScreens = pluginRegistry.activeScreens()
+    pluginScreens.forEach { screen ->
+        composable(screen.route) { navController ->
+            screen.composable(navController)
+        }
+    }
+    
+    NavHost(
+        navController = navController,
+        startDestination = "home",
+    ) {
+        // App screens
+        composable("home") { HomeScreen(...) }
+        
+        // Plugin screens
+        pluginScreens.forEach { screen ->
+            composable(screen.route) { navController ->
+                screen.composable(navController)
+            }
+        }
+    }
+}
 ```
 
 ## Flujo de acciones

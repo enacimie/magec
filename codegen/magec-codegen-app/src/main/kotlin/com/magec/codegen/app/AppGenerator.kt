@@ -233,16 +233,16 @@ class AppGenerator : BaseGenerator() {
             }
         }
 
-        // Registrar pantallas de plugins de fábrica
+        // Registrar pantallas de plugins de fábrica dinámicamente
         if (spec.plugins.isNotEmpty()) {
-            funBuilder.addStatement("        // Plugin screens")
-            for (plugin in spec.plugins) {
-                val pluginId = plugin.id
-                val pluginScreenClass = "${pluginId.replaceFirstChar { it.uppercase() }}Plugin"
-                funBuilder.addStatement("        // Screens from $pluginId plugin")
-                // Las pantallas de plugins se registran dinámicamente en runtime
-                // a través de PluginRegistry.activeScreens()
-            }
+            funBuilder.addStatement("        // Plugin screens (registered dynamically)")
+            funBuilder.addStatement("        val pluginRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
+            funBuilder.addStatement("        val pluginScreens = pluginRegistry.activeScreens()")
+            funBuilder.addStatement("        pluginScreens.forEach { screen ->")
+            funBuilder.addStatement("            composable(screen.route) { navController ->")
+            funBuilder.addStatement("                screen.composable(navController)")
+            funBuilder.addStatement("            }")
+            funBuilder.addStatement("        }")
         }
 
         if (nav != null && nav.type == NavigationType.BOTTOM_TABS) {
@@ -256,6 +256,10 @@ class AppGenerator : BaseGenerator() {
             addNavImports()
             addImport("androidx.compose.runtime", "LaunchedEffect")
             addImport(spec.app.id, "R")
+            if (spec.plugins.isNotEmpty()) {
+                addImport("org.koin.java", "KoinJavaComponent")
+                addImport("com.magec.runtime.plugin", "PluginRegistry")
+            }
             nav?.tabs?.forEach { tab ->
                 addImport("androidx.compose.material.icons.filled", CodegenUtils.iconClassName(tab.icon))
             }
