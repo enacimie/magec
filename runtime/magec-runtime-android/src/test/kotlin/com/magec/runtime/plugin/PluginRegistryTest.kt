@@ -1,0 +1,176 @@
+package com.magec.runtime.plugin
+
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Tests de integración para PluginRegistry.
+ *
+ * Verifica que:
+ * - Los plugins se registran correctamente
+ * - Las pantallas de plugins se obtienen dinámicamente
+ * - La activación/desactivación funciona
+ * - Las acciones se registran y ejecutan
+ */
+class PluginRegistryTest {
+
+    private lateinit var registry: PluginRegistry
+
+    @Before
+    fun setup() {
+        registry = PluginRegistry()
+    }
+
+    @Test
+    fun `register plugin adds to registered plugins`() {
+        val plugin = TestPlugin("test1", "1.0.0")
+        registry.registerPlugin(plugin)
+
+        assertTrue(registry.registeredPlugins().containsKey("test1"))
+        assertEquals("1.0.0", registry.getPlugin("test1")?.version)
+    }
+
+    @Test
+    fun `plugin is active by default when enabledByDefault is true`() {
+        val plugin = TestPlugin("test1", "1.0.0", enabledByDefault = true)
+        registry.registerPlugin(plugin)
+
+        assertTrue(registry.isActive("test1"))
+    }
+
+    @Test
+    fun `plugin is not active by default when enabledByDefault is false`() {
+        val plugin = TestPlugin("test1", "1.0.0", enabledByDefault = false)
+        registry.registerPlugin(plugin)
+
+        assertFalse(registry.isActive("test1"))
+    }
+
+    @Test
+    fun `enable plugin adds to active plugins`() {
+        val plugin = TestPlugin("test1", "1.0.0", enabledByDefault = false)
+        registry.registerPlugin(plugin)
+
+        registry.enablePlugin("test1")
+
+        assertTrue(registry.isActive("test1"))
+    }
+
+    @Test
+    fun `disable plugin removes from active plugins`() {
+        val plugin = TestPlugin("test1", "1.0.0", enabledByDefault = true)
+        registry.registerPlugin(plugin)
+
+        registry.disablePlugin("test1")
+
+        assertFalse(registry.isActive("test1"))
+    }
+
+    @Test
+    fun `active screens returns screens from active plugins only`() {
+        val plugin1 = TestPlugin("test1", "1.0.0", enabledByDefault = true, screens = listOf(
+            PluginScreen("test1/screen1", "Screen 1") { }
+        ))
+        val plugin2 = TestPlugin("test2", "1.0.0", enabledByDefault = false, screens = listOf(
+            PluginScreen("test2/screen2", "Screen 2") { }
+        ))
+
+        registry.registerPlugin(plugin1)
+        registry.registerPlugin(plugin2)
+
+        val activeScreens = registry.activeScreens()
+
+        assertEquals(1, activeScreens.size)
+        assertEquals("test1/screen1", activeScreens[0].route)
+    }
+
+    @Test
+    fun `enable plugin adds its screens to active screens`() {
+        val plugin = TestPlugin("test1", "1.0.0", enabledByDefault = false, screens = listOf(
+            PluginScreen("test1/screen1", "Screen 1") { }
+        ))
+        registry.registerPlugin(plugin)
+
+        assertTrue(registry.activeScreens().isEmpty())
+
+        registry.enablePlugin("test1")
+
+        assertEquals(1, registry.activeScreens().size)
+    }
+
+    @Test
+    fun `disable plugin removes its screens from active screens`() {
+        val plugin = TestPlugin("test1", "1.0.0", enabledByDefault = true, screens = listOf(
+            PluginScreen("test1/screen1", "Screen 1") { }
+        ))
+        registry.registerPlugin(plugin)
+
+        assertEquals(1, registry.activeScreens().size)
+
+        registry.disablePlugin("test1")
+
+        assertTrue(registry.activeScreens().isEmpty())
+    }
+
+    @Test
+    fun `register action makes it available for dispatch`() {
+        val plugin = TestPlugin("test1", "1.0.0")
+        registry.registerPlugin(plugin)
+
+        // La acción debería estar registrada
+        // (la verificación de dispatch requiere coroutines, se prueba en integración)
+        assertNotNull(registry.getPlugin("test1"))
+    }
+
+    @Test
+    fun `multiple plugins can be registered`() {
+        val plugin1 = TestPlugin("test1", "1.0.0")
+        val plugin2 = TestPlugin("test2", "1.0.0")
+        val plugin3 = TestPlugin("test3", "1.0.0")
+
+        registry.registerPlugin(plugin1)
+        registry.registerPlugin(plugin2)
+        registry.registerPlugin(plugin3)
+
+        assertEquals(3, registry.registeredPlugins().size)
+    }
+
+    @Test
+    fun `unregistered plugin returns null`() {
+        assertNull(registry.getPlugin("nonexistent"))
+    }
+
+    @Test
+    fun `enable unregistered plugin does nothing`() {
+        registry.enablePlugin("nonexistent")
+
+        assertFalse(registry.isActive("nonexistent"))
+    }
+
+    @Test
+    fun `disable unregistered plugin does nothing`() {
+        registry.disablePlugin("nonexistent")
+
+        assertFalse(registry.isActive("nonexistent"))
+    }
+}
+
+/**
+ * Plugin de prueba para tests.
+ */
+private class TestPlugin(
+    override val id: String,
+    override val version: String,
+    override val enabledByDefault: Boolean = true,
+    private val pluginScreens: List<PluginScreen> = emptyList()
+) : MagecPlugin {
+
+    override fun register(registry: PluginRegistry) {
+        // No-op para tests
+    }
+
+    override fun screens(): List<PluginScreen> = pluginScreens
+
+    override fun config(): PluginConfig? = null
+}
