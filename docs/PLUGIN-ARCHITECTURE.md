@@ -90,7 +90,7 @@ interface PluginConfig {
        └── val registry = KoinJavaComponent.getKoin().get<PluginRegistry>()
        └── for each plugin in spec.plugins:
            └── val plugin = Plugin()
-           └── plugin.setConfig(...)
+           └── plugin.configure(mapOf("clave" to "valor", ...))
            └── registry.registerPlugin(plugin)
                └── plugins[plugin.id] = plugin
                └── plugin.register(this)
@@ -193,13 +193,13 @@ class MagecApp : Application() {
         val registry = KoinJavaComponent.getKoin().get<PluginRegistry>()
         
         // Plugin: payments
-        val paymentsPlugin = PaymentsPlugin()
-        paymentsPlugin.setConfig(PaymentsConfig(stripeKey = "pk_test_...", currency = "USD"))
-        registry.registerPlugin(paymentsPlugin)
+        val payments = PaymentsPlugin()
+        payments.configure(mapOf("currency" to "USD", "environment" to "test"))
+        registry.registerPlugin(payments)
         
         // Plugin: analytics
-        val analyticsPlugin = AnalyticsPlugin()
-        registry.registerPlugin(analyticsPlugin)
+        val analytics = AnalyticsPlugin()
+        registry.registerPlugin(analytics)
     }
 }
 ```
