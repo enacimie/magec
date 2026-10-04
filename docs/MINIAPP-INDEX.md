@@ -157,6 +157,7 @@ Este índice organiza toda la documentación de diseño para la Fase 2 (mini-app
 | [MINIAPP-UPDATE-DESIGN.md](MINIAPP-UPDATE-DESIGN.md) | Actualizaciones |
 | [MINIAPP-BACKUP-DESIGN.md](MINIAPP-BACKUP-DESIGN.md) | Backups |
 | [MINIAPP-SYNC-DESIGN.md](MINIAPP-SYNC-DESIGN.md) | Sincronización |
+| [MINIAPP-TESTING-DESIGN.md](MINIAPP-TESTING-DESIGN.md) | Estrategia de testing |
 
 ## Tema y estilos
 
