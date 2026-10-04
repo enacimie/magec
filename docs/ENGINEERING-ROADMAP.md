@@ -300,7 +300,7 @@
 | Fase | Contenido | Estado |
 |------|-----------|--------|
 | **P1 — Plugins de fábrica** | `MagecPlugin` + `PluginRegistry` + 10 plugins esenciales (payments, analytics, push, maps, chat, social-auth, file-storage, sync, i18n, theme) + integración AppGenerator/NavGraph + tests | ✅ **verificado E2E** (`c0af845`): app real con 4 plugins compila y produce APK; 13 tests de runtime + 5 goldens de codegen; criterio de aceptación P1 cumplido |
-| **P2 — Mini-apps** | Diseño completo (~90 docs): Manager, Interpreter, Registry, Store, Security, Testing, Performance... | ✅ diseño / ⬜ implementación |
+| **P2 — Mini-apps** | Diseño completo (~90 docs): Manager, Interpreter, Registry, Store, Security, Testing, Performance... | 🔨 **implementación iniciada** — runtime base real y testeado: `MiniAppRegistry` (11), `MiniAppVerifier` (10), `MiniAppManager` (14), `MiniAppInterpreter` (12), `StoreService` (10), `MiniAppDataStore` (10) — 80 tests verdes; pendiente: renderizado Compose de pantallas + integración en AppGenerator |
 | **P3 — Store interno** | API REST + SPA de catálogo + publicación | ⬜ |
 | **P4 — Ecosistema** | SDK de autoría + validación + firma de paquetes | ⬜ |
 
