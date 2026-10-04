@@ -2,42 +2,44 @@
 
 ## Visión general
 
-El MiniAppNotification es el componente que gestiona las notificaciones de las mini-apps. Permite que las mini-apps envíen notificaciones al usuario y gestiona su visualización.
+El MiniAppNotification es el componente que gestiona las notificaciones de las mini-apps. Proporciona notificaciones push con acciones y deep links.
 
 ## Responsabilidades
 
-1. **Enviar** notificaciones desde mini-apps
-2. **Mostrar** notificaciones al usuario
-3. **Gestionar** el historial de notificaciones
-4. **Configurar** preferencias de notificación
+1. **Mostrar** notificaciones definidas en YAML
+2. **Gestionar** acciones de notificación
+3. **Manejar** deep links
+4. **Notificar** cambios de notificación
 
 ## Arquitectura
 
 ```
 MiniAppNotification
-├── NotificationSender (enviador de notificaciones)
-├── NotificationDisplay (visualizador de notificaciones)
-├── NotificationHistory (historial de notificaciones)
-└── NotificationSettings (configuración de notificaciones)
+├── NotificationRenderer (renderizador de notificaciones)
+├── NotificationActionManager (gestor de acciones)
+├── DeepLinkManager (gestor de deep links)
+└── NotificationErrorHandler (manejador de errores)
 ```
 
 ## Flujo de notificación
 
 ```
-1. MiniAppNotification.send(notification)
-   └── NotificationSender.send(notification)
-       └── Guardar en historial
-       └── Mostrar al usuario
-       └── Notificar a observadores
+1. MiniAppNotification.show(notification)
+   └── NotificationRenderer.show(notification)
+       └── Mostrar notificación
+       └── Configurar acciones
+       └── Retornar NotificationView
    
-2. MiniAppNotification.display(notification)
-   └── NotificationDisplay.display(notification)
-       └── Mostrar en UI
-       └── Manejar interacción
+2. MiniAppNotification.executeAction(action)
+   └── NotificationActionManager.execute(action)
+       └── Navegar
+       └── Abrir URL
+       └── Personalizado
    
-3. MiniAppNotification.clear(miniAppId)
-   └── Eliminar notificaciones de una mini-app
-   └── Actualizar historial
+3. MiniAppNotification.handleDeepLink(url)
+   └── DeepLinkManager.handle(url)
+       └── Parsear URL
+       └── Navegar a destino
 ```
 
 ## Componentes
@@ -46,195 +48,182 @@ MiniAppNotification
 
 ```kotlin
 class MiniAppNotification(
-    private val context: Context,
-    private val sender: NotificationSender,
-    private val display: NotificationDisplay,
-    private val history: NotificationHistory,
-    private val settings: NotificationSettings
+    private val renderer: NotificationRenderer,
+    private val actionManager: NotificationActionManager,
+    private val deepLinkManager: DeepLinkManager,
+    private val errorHandler: NotificationErrorHandler
 ) {
-    private val _notifications = MutableStateFlow<List<MiniAppNotificationData>>(emptyList())
-    val notifications: StateFlow<List<MiniAppNotificationData>> = _notifications.asStateFlow()
-    
     /**
-     * Envía una notificación.
+     * Muestra una notificación.
      */
-    fun send(notification: MiniAppNotificationData) {
-        // Guardar en historial
-        history.add(notification)
-        
-        // Actualizar estado
-        _notifications.value = history.getAll()
-        
-        // Mostrar al usuario
-        display.show(notification)
-        
-        // Notificar a observadores
-        sender.send(notification)
+    @Composable
+    fun Show(notification: MiniAppNotificationData) {
+        renderer.Show(notification)
     }
     
     /**
-     * Obtiene las notificaciones de una mini-app.
+     * Ejecuta una acción de notificación.
      */
-    fun getNotifications(miniAppId: String): List<MiniAppNotificationData> {
-        return history.getByMiniApp(miniAppId)
+    fun executeAction(action: NotificationAction) {
+        actionManager.execute(action)
     }
     
     /**
-     * Limpia las notificaciones de una mini-app.
+     * Maneja un deep link.
      */
-    fun clear(miniAppId: String) {
-        history.clear(miniAppId)
-        _notifications.value = history.getAll()
+    fun handleDeepLink(url: String) {
+        deepLinkManager.handle(url)
     }
     
     /**
-     * Obtiene todas las notificaciones.
+     * Verifica si hay una notificación visible.
      */
-    fun getAll(): List<MiniAppNotificationData> {
-        return history.getAll()
+    fun isVisible(): Boolean {
+        return renderer.isVisible()
     }
     
     /**
-     * Marca una notificación como leída.
+     * Maneja un error de notificación.
      */
-    fun markAsRead(notificationId: String) {
-        history.markAsRead(notificationId)
-        _notifications.value = history.getAll()
-    }
-    
-    /**
-     * Elimina una notificación.
-     */
-    fun delete(notificationId: String) {
-        history.delete(notificationId)
-        _notifications.value = history.getAll()
+    fun handleError(error: String): String {
+        return errorHandler.handle(error)
     }
 }
-```
 
-### NotificationSender
-
-```kotlin
-class NotificationSender(
-    private val context: Context
-) {
-    fun send(notification: MiniAppNotificationData) {
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        
-        val builder = NotificationCompat.Builder(context, notification.channelId)
-            .setSmallIcon(notification.iconRes)
-            .setContentTitle(notification.title)
-            .setContentText(notification.message)
-            .setPriority(notification.priority)
-            .setAutoCancel(true)
-        
-        notificationManager.notify(notification.id.hashCode(), builder.build())
-    }
-}
-```
-
-### NotificationDisplay
-
-```kotlin
-class NotificationDisplay {
-    fun show(notification: MiniAppNotificationData) {
-        // Mostrar notificación en UI
-        // (snackbar, banner, etc.)
-    }
-}
-```
-
-### NotificationHistory
-
-```kotlin
-class NotificationHistory(
-    private val context: Context
-) {
-    private val prefs = context.getSharedPreferences("miniapp_notifications", Context.MODE_PRIVATE)
-    
-    fun add(notification: MiniAppNotificationData) {
-        val notifications = getAll().toMutableList()
-        notifications.add(0, notification)
-        save(notifications)
-    }
-    
-    fun getAll(): List<MiniAppNotificationData> {
-        val json = prefs.getString("notifications", "[]") ?: "[]"
-        return gson.fromJson(json, Array<MiniAppNotificationData>::class.java).toList()
-    }
-    
-    fun getByMiniApp(miniAppId: String): List<MiniAppNotificationData> {
-        return getAll().filter { it.miniAppId == miniAppId }
-    }
-    
-    fun markAsRead(notificationId: String) {
-        val notifications = getAll().map { notification ->
-            if (notification.id == notificationId) {
-                notification.copy(isRead = true)
-            } else {
-                notification
-            }
-        }
-        save(notifications)
-    }
-    
-    fun delete(notificationId: String) {
-        val notifications = getAll().filter { it.id != notificationId }
-        save(notifications)
-    }
-    
-    fun clear(miniAppId: String) {
-        val notifications = getAll().filter { it.miniAppId != miniAppId }
-        save(notifications)
-    }
-    
-    private fun save(notifications: List<MiniAppNotificationData>) {
-        val json = gson.toJson(notifications)
-        prefs.edit().putString("notifications", json).apply()
-    }
-}
-```
-
-### NotificationSettings
-
-```kotlin
-class NotificationSettings(
-    private val context: Context
-) {
-    private val prefs = context.getSharedPreferences("miniapp_notification_settings", Context.MODE_PRIVATE)
-    
-    fun isEnabled(miniAppId: String): Boolean {
-        return prefs.getBoolean("enabled_$miniAppId", true)
-    }
-    
-    fun setEnabled(miniAppId: String, enabled: Boolean) {
-        prefs.edit().putBoolean("enabled_$miniAppId", enabled).apply()
-    }
-    
-    fun getChannelId(miniAppId: String): String {
-        return prefs.getString("channel_$miniAppId", "default") ?: "default"
-    }
-    
-    fun setChannelId(miniAppId: String, channelId: String) {
-        prefs.edit().putString("channel_$miniAppId", channelId).apply()
-    }
-}
-```
-
-### MiniAppNotificationData
-
-```kotlin
 data class MiniAppNotificationData(
-    val id: String,
-    val miniAppId: String,
     val title: String,
     val message: String,
-    val iconRes: Int,
-    val channelId: String = "default",
-    val priority: Int = NotificationCompat.PRIORITY_DEFAULT,
-    val isRead: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val icon: String? = null,
+    val actions: List<NotificationAction> = emptyList(),
+    val deepLink: String? = null
 )
+
+data class NotificationAction(
+    val label: String,
+    val type: NotificationActionType,
+    val value: String? = null
+)
+
+enum class NotificationActionType {
+    NAVIGATE,
+    OPEN_URL,
+    DISMISS,
+    CUSTOM
+}
+```
+
+### NotificationRenderer
+
+```kotlin
+class NotificationRenderer {
+    private var isVisible = false
+    
+    @Composable
+    fun Show(notification: MiniAppNotificationData) {
+        isVisible = true
+        
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                // Título
+                Text(
+                    text = notification.title,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                
+                // Mensaje
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = notification.message,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                
+                // Acciones
+                if (notification.actions.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row {
+                        notification.actions.forEach { action ->
+                            TextButton(
+                                onClick = { /* Ejecutar acción */ }
+                            ) {
+                                Text(action.label)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fun isVisible(): Boolean {
+        return isVisible
+    }
+}
+```
+
+### NotificationActionManager
+
+```kotlin
+class NotificationActionManager(
+    private val navController: NavController
+) {
+    fun execute(action: NotificationAction) {
+        when (action.type) {
+            NotificationActionType.NAVIGATE -> navController.navigate(action.value ?: "")
+            NotificationActionType.OPEN_URL -> { /* Abrir URL */ }
+            NotificationActionType.DISMISS -> { /* Descartar */ }
+            NotificationActionType.CUSTOM -> { /* Acción personalizada */ }
+        }
+    }
+}
+```
+
+### DeepLinkManager
+
+```kotlin
+class DeepLinkManager(
+    private val navController: NavController
+) {
+    fun handle(url: String) {
+        val uri = Uri.parse(url)
+        val path = uri.path ?: return
+        
+        when {
+            path.startsWith("/product/") -> {
+                val productId = path.substringAfter("/product/")
+                navController.navigate("product/$productId")
+            }
+            path.startsWith("/category/") -> {
+                val categoryId = path.substringAfter("/category/")
+                navController.navigate("category/$categoryId")
+            }
+            else -> {
+                navController.navigate(path)
+            }
+        }
+    }
+}
+```
+
+### NotificationErrorHandler
+
+```kotlin
+class NotificationErrorHandler {
+    
+    fun handle(error: String): String {
+        return when {
+            error.contains("network") -> "Network error. Please check your connection."
+            error.contains("invalid") -> "Invalid notification."
+            error.contains("expired") -> "Notification expired."
+            else -> "An error occurred. Please try again."
+        }
+    }
+}
 ```
 
 ## Integración con UI
@@ -244,16 +233,10 @@ data class MiniAppNotificationData(
 fun NotificationScreen(
     viewModel: NotificationViewModel = koinViewModel()
 ) {
-    val notifications by viewModel.notifications.collectAsState()
+    val notification by viewModel.notification.collectAsState()
     
-    LazyColumn {
-        items(notifications, key = { it.id }) { notification ->
-            NotificationCard(
-                notification = notification,
-                onClick = { viewModel.markAsRead(notification.id) },
-                onDelete = { viewModel.delete(notification.id) }
-            )
-        }
+    notification?.let {
+        MiniAppNotification.Show(it)
     }
 }
 ```
@@ -262,9 +245,9 @@ fun NotificationScreen(
 
 ```kotlin
 sealed class NotificationException(message: String) : Exception(message) {
-    class SendFailed(message: String) : NotificationException(message)
-    class DisplayFailed(message: String) : NotificationException(message)
-    class StorageFailed(message: String) : NotificationException(message)
+    class InvalidNotification(message: String) : NotificationException(message)
+    class ActionFailed(message: String) : NotificationException(message)
+    class DeepLinkFailed(message: String) : NotificationException(message)
 }
 ```
 
@@ -272,27 +255,27 @@ sealed class NotificationException(message: String) : Exception(message) {
 
 ### Objetivos
 
-- **Envío:** < 50ms
-- **Visualización:** < 10ms
-- **Persistencia:** < 20ms
+- **Mostrado:** < 16ms
+- **Acción:** < 10ms
+- **Deep link:** < 100ms
 
 ### Optimizaciones
 
-1. **Caché en memoria** — notificaciones recientes
-2. **Persistencia asíncrona** — no bloquear UI
-3. **Límite de historial** — máximo 100 notificaciones
+1. **Caché de notificación** — notificación en memoria
+2. **Renderizado condicional** — solo renderizar si está visible
+3. **Deep link eficiente** — deep link optimizado
 
 ## Seguridad
 
-1. **Validación de datos** — notificaciones válidas
-2. **Límite de tamaño** — mensajes < 1KB
-3. **Permisos** — solo mini-apps activas pueden enviar
+1. **Validación de notificación** — notificación válida
+2. **Validación de deep link** — deep link válido
+3. **Escape de HTML** — evitar XSS en mensajes
 
 ## Próximos pasos
 
 1. Implementar `MiniAppNotification`
-2. Implementar `NotificationSender`
-3. Implementar `NotificationDisplay`
-4. Implementar `NotificationHistory`
-5. Implementar `NotificationSettings`
+2. Implementar `NotificationRenderer`
+3. Implementar `NotificationActionManager`
+4. Implementar `DeepLinkManager`
+5. Implementar `NotificationErrorHandler`
 6. Tests unitarios
