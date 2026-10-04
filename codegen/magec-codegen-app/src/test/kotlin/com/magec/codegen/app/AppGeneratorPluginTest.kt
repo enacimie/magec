@@ -1,0 +1,132 @@
+package com.magec.codegen.app
+
+import com.magec.dsl.model.AppInfo
+import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.PluginRef
+import com.magec.dsl.model.PluginSource
+import com.magec.dsl.model.Screen
+import com.magec.dsl.model.ScreenType
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * Golden tests for factory plugin registration in MagecApp.kt.
+ *
+ * Covers the identifier-normalization fix: plugin ids with hyphens
+ * ("social-auth") or mixed case must generate valid Kotlin package
+ * segments, class names and config types.
+ */
+class AppGeneratorPluginTest {
+
+    @TempDir
+    lateinit var tempDir: Path
+
+    private fun spec(plugins: List<PluginRef>) = AppSpec(
+        app = AppInfo(
+            name = "Plugin App",
+            id = "com.example.pluginapp",
+            version = "1.0.0",
+            versionCode = 1,
+        ),
+        screens = mapOf(
+            "Home" to Screen(type = ScreenType.LIST, entity = null)
+        ),
+        plugins = plugins,
+    )
+
+    private fun generateMagecApp(spec: AppSpec): String {
+        AppGenerator().generate(spec, tempDir)
+        val appFile = tempDir.resolve("com/example/pluginapp/generated/MagecApp.kt")
+        assertTrue(appFile.toFile().exists(), "MagecApp.kt should be generated")
+        return appFile.toFile().readText()
+    }
+
+    @Test
+    fun `hyphenated plugin id generates valid package and class`() {
+        val out = generateMagecApp(
+            spec(
+                listOf(
+                    PluginRef(id = "social-auth", version = "1.0.0", source = PluginSource.LOCAL)
+                )
+            )
+        )
+
+        assertTrue(
+            out.contains("com.magec.runtime.plugins.social_auth.SocialAuthPlugin()"),
+            "social-auth must normalize to social_auth.SocialAuthPlugin — got:\n$out"
+        )
+        assertTrue(out.contains("registry.registerPlugin(social_auth)"), "plugin must be registered")
+        assertFalse(out.contains("social-auth.Social"), "raw hyphenated id must not leak into code")
+    }
+
+    @Test
+    fun `simple plugin id with config generates config call`() {
+        val out = generateMagecApp(
+            spec(
+                listOf(
+                    PluginRef(
+                        id = "payments",
+                        version = "1.0.0",
+                        source = PluginSource.LOCAL,
+                        config = mapOf("currency" to "USD", "environment" to "test"),
+                    )
+                )
+            )
+        )
+
+        assertTrue(out.contains("com.magec.runtime.plugins.payments.PaymentsPlugin()"))
+        assertTrue(
+            out.contains("payments.setConfig(com.magec.runtime.plugins.payments.PaymentsConfig("),
+            "config must be passed via setConfig — got:\n$out"
+        )
+        assertTrue(out.contains("\"USD\""))
+        assertTrue(out.contains("\"test\""))
+    }
+
+    @Test
+    fun `multiple plugins all registered`() {
+        val out = generateMagecApp(
+            spec(
+                listOf(
+                    PluginRef(id = "payments", version = "1.0.0", source = PluginSource.LOCAL),
+                    PluginRef(id = "file-storage", version = "1.0.0", source = PluginSource.LOCAL),
+                    PluginRef(id = "i18n", version = "1.0.0", source = PluginSource.LOCAL),
+                    PluginRef(id = "theme", version = "1.0.0", source = PluginSource.LOCAL),
+                )
+            )
+        )
+
+        assertTrue(out.contains("com.magec.runtime.plugins.payments.PaymentsPlugin()"))
+        assertTrue(out.contains("com.magec.runtime.plugins.file_storage.FileStoragePlugin()"))
+        assertTrue(out.contains("com.magec.runtime.plugins.i18n.I18nPlugin()"))
+        assertTrue(out.contains("com.magec.runtime.plugins.theme.ThemePlugin()"))
+        assertTrue(out.contains("registry.registerPlugin(payments)"))
+        assertTrue(out.contains("registry.registerPlugin(file_storage)"))
+        assertTrue(out.contains("registry.registerPlugin(i18n)"))
+        assertTrue(out.contains("registry.registerPlugin(theme)"))
+    }
+
+    @Test
+    fun `no plugins means no plugin code`() {
+        val out = generateMagecApp(spec(emptyList()))
+
+        assertTrue(out.contains("// No plugins configured"))
+        assertFalse(out.contains("registerPlugin("))
+    }
+
+    @Test
+    fun `theme manager is registered in runtime module`() {
+        AppGenerator().generate(spec(emptyList()), tempDir)
+        val moduleFile = tempDir.resolve("com/example/pluginapp/generated/di/AppModule.kt")
+        assertTrue(moduleFile.toFile().exists(), "AppModule.kt should be generated")
+        val out = moduleFile.toFile().readText()
+
+        assertTrue(
+            out.contains("com.magec.runtime.theme.ThemeManager()"),
+            "ThemeManager must be a Koin singleton for ThemePlugin — got:\n$out"
+        )
+    }
+}

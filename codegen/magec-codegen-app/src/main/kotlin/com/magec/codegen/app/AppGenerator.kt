@@ -74,13 +74,20 @@ class AppGenerator : BaseGenerator() {
             initPluginsFun.addStatement("val registry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
             for (plugin in spec.plugins) {
                 val pluginId = plugin.id
-                val pluginClass = pluginId.replaceFirstChar { it.uppercase() } + "Plugin"
-                initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pluginId, pluginId, pluginClass)
+                // Plugin ids may contain hyphens ("social-auth"): normalize to
+                // valid Kotlin package segment and class/file name.
+                val pkgSegment = pluginId.lowercase().replace(Regex("[^a-z0-9_]"), "_")
+                val classBase = pluginId
+                    .split("-", "_", " ")
+                    .filter { it.isNotBlank() }
+                    .joinToString("") { it.replaceFirstChar { c -> c.uppercase() } }
+                val pluginClass = classBase + "Plugin"
+                initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pkgSegment, pkgSegment, pluginClass)
                 if (plugin.config.isNotEmpty()) {
                     val configEntries = plugin.config.entries.joinToString(", ") { "${it.key} = ${kotlinLiteral(it.value)}" }
-                    initPluginsFun.addStatement("%N.setConfig(com.magec.runtime.plugins.%N.%N(%N))", pluginId, pluginId, pluginClass.replaceFirstChar { it.uppercase() } + "Config", configEntries)
+                    initPluginsFun.addStatement("%N.setConfig(com.magec.runtime.plugins.%N.%N(%N))", pkgSegment, pkgSegment, classBase + "Config", configEntries)
                 }
-                initPluginsFun.addStatement("registry.registerPlugin(%N)", pluginId)
+                initPluginsFun.addStatement("registry.registerPlugin(%N)", pkgSegment)
             }
         } else {
             initPluginsFun.addStatement("// No plugins configured")
@@ -369,6 +376,7 @@ class AppGenerator : BaseGenerator() {
                     append("module {\n")
                     append("    single { com.magec.runtime.plugin.PluginRegistry() }\n")
                     append("    single { com.magec.runtime.error.ErrorMapper() }\n")
+                    append("    single { com.magec.runtime.theme.ThemeManager() }\n")
                     append("}")
                 })
                 .build()

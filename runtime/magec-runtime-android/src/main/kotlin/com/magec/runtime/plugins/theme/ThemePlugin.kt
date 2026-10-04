@@ -43,10 +43,17 @@ import com.magec.runtime.theme.ThemeManager
  *       defaultTheme: "system"
  * ```
  */
-class ThemePlugin(private val themeManager: ThemeManager) : MagecPlugin {
+class ThemePlugin : MagecPlugin {
     override val id = "theme"
     override val version = "1.0.0"
     override val enabledByDefault = true
+
+    /**
+     * Dependencia resuelta vía Koin: los plugins de fábrica siempre se
+     * construyen sin argumentos (el generador emite `ThemePlugin()`).
+     */
+    private val themeManager: ThemeManager
+        get() = org.koin.java.KoinJavaComponent.getKoin().get()
 
     private var config: ThemeConfig? = null
 
