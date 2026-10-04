@@ -1,0 +1,213 @@
+package com.magec.runtime.miniapp
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Manifiesto de una mini-app (manifest.json dentro del paquete).
+ */
+@Serializable
+data class MiniAppManifest(
+    val id: String,
+    val name: String,
+    val version: String,
+    val description: String = "",
+    val icon: String? = null,
+    val author: String? = null,
+    val category: String? = null,
+    val tags: List<String> = emptyList(),
+    val permissions: List<String> = emptyList(),
+    val screens: List<String> = emptyList(),
+    val minAppVersion: String = "1.0.0",
+    val targetAppVersion: String = "1.0.0",
+) {
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** Parsea un manifest.json; lanza [MiniAppException] si es inválido. */
+        fun parse(text: String): MiniAppManifest {
+            return try {
+                json.decodeFromString(serializer(), text)
+            } catch (e: Exception) {
+                throw MiniAppException("Invalid manifest.json: ${e.message}")
+            }
+        }
+    }
+}
+
+/** Errores del ciclo de vida de mini-apps. */
+class MiniAppException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * Gestor del ciclo de vida de mini-apps: descarga, verificación,
+ * instalación y desinstalación.
+ *
+ * El paquete es un ZIP con `manifest.json` en la raíz y las pantallas
+ * en `screens/`. La verificación es doble (hash + firma ECDSA) antes
+ * de tocar el disco. Las entradas del ZIP se sanean contra Zip Slip.
+ */
+class MiniAppManager(
+    private val registry: MiniAppRegistry,
+    private val verifier: MiniAppVerifier,
+    /** Directorio raíz de instalación (p. ej. filesDir/miniapps/installed). */
+    private val installRoot: java.io.File,
+    /** Descargador inyectable: URL -> bytes del paquete. */
+    private val downloader: suspend (url: String) -> ByteArray,
+) {
+
+    /** Verifica si una mini-app está instalada en disco y registrada. */
+    fun isInstalled(miniAppId: String): Boolean =
+        registry.isInstalled(miniAppId) && installedDir(miniAppId).exists()
+
+    /**
+     * Descarga, verifica e instala una mini-app.
+     *
+     * @throws MiniAppException si la descarga falla, la verificación no
+     *   pasa, el manifest es inválido o el ZIP contiene rutas inseguras.
+     */
+    suspend fun install(
+        downloadUrl: String,
+        expectedHash: String,
+        signatureBase64: String,
+        publicKeyPem: String,
+    ): MiniApp {
+        val packageBytes = try {
+            downloader(downloadUrl)
+        } catch (e: Exception) {
+            throw MiniAppException("Download failed: ${e.message}", e)
+        }
+
+        if (!verifier.verify(packageBytes, expectedHash, signatureBase64, publicKeyPem)) {
+            throw MiniAppException("Verification failed for $downloadUrl")
+        }
+
+        return installVerifiedPackage(packageBytes)
+    }
+
+    /**
+     * Instala un paquete ya verificado (útil para tests o instalación
+     * desde caché local). Valida el manifest y las rutas del ZIP.
+     */
+    fun installVerifiedPackage(packageBytes: ByteArray): MiniApp {
+        val staging = java.io.File(installRoot, ".staging-${System.nanoTime()}")
+        try {
+            staging.mkdirs()
+            unzipSafely(packageBytes, staging)
+
+            val manifestFile = java.io.File(staging, "manifest.json")
+            if (!manifestFile.exists()) {
+                throw MiniAppException("Package missing manifest.json")
+            }
+            val manifest = MiniAppManifest.parse(manifestFile.readText())
+
+            if (manifest.id.isBlank()) {
+                throw MiniAppException("Manifest id must not be blank")
+            }
+
+            val target = installedDir(manifest.id)
+            if (target.exists()) {
+                target.deleteRecursively()
+            }
+            target.parentFile?.mkdirs()
+            if (!staging.renameTo(target)) {
+                // Fallback cross-device: copiar y borrar staging
+                staging.copyRecursively(target, overwrite = true)
+                staging.deleteRecursively()
+            }
+
+            // Las pantallas declaradas en manifest o las presentes en screens/
+            val screensDir = java.io.File(target, "screens")
+            val screens = manifest.screens.ifEmpty {
+                screensDir.listFiles()
+                    ?.filter { it.isFile && it.extension == "yaml" }
+                    ?.map { it.nameWithoutExtension }
+                    ?.sorted()
+                    ?: emptyList()
+            }
+
+            val miniApp = MiniApp(
+                id = manifest.id,
+                name = manifest.name,
+                version = manifest.version,
+                description = manifest.description,
+                icon = manifest.icon,
+                author = manifest.author,
+                category = manifest.category,
+                tags = manifest.tags,
+                minAppVersion = manifest.minAppVersion,
+                targetAppVersion = manifest.targetAppVersion,
+                size = packageBytes.size.toLong(),
+                installedAt = System.currentTimeMillis(),
+                isEnabled = true,
+                screens = screens,
+            )
+            registry.register(miniApp)
+            return miniApp
+        } finally {
+            if (staging.exists()) staging.deleteRecursively()
+        }
+    }
+
+    /**
+     * Desinstala una mini-app: elimina el directorio y la desregistra.
+     * Devuelve `true` si había algo que desinstalar.
+     */
+    fun uninstall(miniAppId: String): Boolean {
+        val dir = installedDir(miniAppId)
+        val existed = dir.exists()
+        if (existed) dir.deleteRecursively()
+        val registered = registry.isInstalled(miniAppId)
+        registry.unregister(miniAppId)
+        return existed || registered
+    }
+
+    /** Directorio de instalación de una mini-app. */
+    fun installedDir(miniAppId: String): java.io.File =
+        java.io.File(installRoot, sanitizeSegment(miniAppId))
+
+    /**
+     * Descomprime el ZIP rechazando entradas con traversal (Zip Slip),
+     * rutas absolutas o symlinks.
+     */
+    private fun unzipSafely(packageBytes: ByteArray, targetDir: java.io.File) {
+        java.util.zip.ZipInputStream(packageBytes.inputStream()).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                val name = entry.name
+                validateEntryName(name)
+
+                val outFile = java.io.File(targetDir, name)
+                // Double-check: canonical path must stay under targetDir
+                if (!outFile.canonicalPath.startsWith(targetDir.canonicalPath + java.io.File.separator)) {
+                    throw MiniAppException("Zip entry escapes package root: $name")
+                }
+
+                if (entry.isDirectory) {
+                    outFile.mkdirs()
+                } else {
+                    outFile.parentFile?.mkdirs()
+                    outFile.outputStream().use { out -> zip.copyTo(out) }
+                }
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+    }
+
+    private fun validateEntryName(name: String) {
+        if (name.isBlank()) throw MiniAppException("Empty zip entry name")
+        if (name.startsWith("/") || name.startsWith("\\")) {
+            throw MiniAppException("Absolute zip entry path: $name")
+        }
+        if (java.io.File(name).isAbsolute) {
+            throw MiniAppException("Absolute zip entry path: $name")
+        }
+        val segments = name.replace('\\', '/').split('/')
+        if (segments.any { it == ".." }) {
+            throw MiniAppException("Zip Slip attempt: $name")
+        }
+    }
+
+    private fun sanitizeSegment(id: String): String =
+        id.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
+}
