@@ -285,3 +285,36 @@
 | "~20 MB APK" (medido en debug con icons-extended) | §2 | ✅ RESUELTO — paper actualizado: **3.2 MB release+R8** (22.8 MB debug, honesto); icon-subsetting queda como mejora de debug en W3 |
 | Contraste AAA "por construcción" en colores.xml | §2 (colors crudo) | Normalizar hex en ResourceGenerator (W2) |
 | "relation se renderiza como dropdown" (AGENTS.md) | §5 | ✅ RESUELTO — dropdown real implementado (RelationOption + ExposedDropdownMenu, labels por campo título); AGENTS.md verificado contra código |
+
+---
+
+## 8. Plataforma: Plugins de fábrica + Mini-apps (W5+)
+
+> Origen: 2026-10 — análisis de megaApp/tentodo. Objetivo: Magec pasa de
+> "generador de apps" a "plataforma modular e infinita". Dos niveles:
+> plugins compilados (de fábrica) y mini-apps instalables (store interno).
+> Documentación completa en `docs/MINIAPP-INDEX.md` (~90 docs de diseño).
+
+### Estado
+
+| Fase | Contenido | Estado |
+|------|-----------|--------|
+| **P1 — Plugins de fábrica** | `MagecPlugin` + `PluginRegistry` + 10 plugins esenciales (payments, analytics, push, maps, chat, social-auth, file-storage, sync, i18n, theme) + integración AppGenerator/NavGraph + tests | ✅ en `feature/factory-plugins` (código); compilación pendiente de disco |
+| **P2 — Mini-apps** | Diseño completo (~90 docs): Manager, Interpreter, Registry, Store, Security, Testing, Performance... | ✅ diseño / ⬜ implementación |
+| **P3 — Store interno** | API REST + SPA de catálogo + publicación | ⬜ |
+| **P4 — Ecosistema** | SDK de autoría + validación + firma de paquetes | ⬜ |
+
+### Criterios de aceptación
+
+- P1: `plugins: [payments]` en app.yaml → app compila, plugin registrado y pantallas en NavGraph.
+- P2: descarga+verifica+instala una mini-app desde URL; pantalla YAML renderiza con Compose; desinstalación limpia.
+- P3: catálogo con búsqueda/categorías; instalación desde UI.
+- P4: terceros pueden publicar mini-apps firmadas.
+
+### Riesgos
+
+| Riesgo | Mitigación |
+|--------|------------|
+| Google Play y código dinámico | Mini-apps son datos (YAML), nunca código |
+| Rendimiento de pantallas interpretadas | Budget documentado (`MINIAPP-PERFORMANCE-DESIGN.md`) |
+| Superficie de seguridad | Verificación doble (hash+firma), permisos declarativos, sandbox |
