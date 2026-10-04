@@ -83,8 +83,14 @@ class ThemePlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: ThemeConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = ThemeConfig(
+            dynamicColor = config["dynamicColor"]?.toBooleanStrictOrNull() ?: true,
+            defaultTheme = config["defaultTheme"] ?: "system",
+        )
+        // Apply the configured default theme immediately so the setting
+        // takes effect even before the user opens Theme Settings.
+        this.config?.defaultTheme?.let { themeManager.setDarkMode(it.toDarkModePreference()) }
     }
 }
 

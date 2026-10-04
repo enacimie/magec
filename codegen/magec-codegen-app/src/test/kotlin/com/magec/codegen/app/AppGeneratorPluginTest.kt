@@ -79,11 +79,11 @@ class AppGeneratorPluginTest {
 
         assertTrue(out.contains("com.magec.runtime.plugins.payments.PaymentsPlugin()"))
         assertTrue(
-            out.contains("payments.setConfig(com.magec.runtime.plugins.payments.PaymentsConfig("),
-            "config must be passed via setConfig — got:\n$out"
+            out.contains("payments.configure(mapOf("),
+            "config must be applied via configure(mapOf(...)) — got:\n$out"
         )
-        assertTrue(out.contains("\"USD\""))
-        assertTrue(out.contains("\"test\""))
+        assertTrue(out.contains("\"currency\" to \"USD\""))
+        assertTrue(out.contains("\"environment\" to \"test\""))
     }
 
     @Test

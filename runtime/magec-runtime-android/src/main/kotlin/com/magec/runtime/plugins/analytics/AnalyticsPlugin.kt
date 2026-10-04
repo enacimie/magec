@@ -73,8 +73,12 @@ class AnalyticsPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: AnalyticsConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = AnalyticsConfig(
+            provider = config["provider"] ?: "firebase",
+            trackScreenViews = config["trackScreenViews"]?.toBooleanStrictOrNull() ?: true,
+            trackEvents = config["trackEvents"]?.toBooleanStrictOrNull() ?: true,
+        )
     }
 }
 

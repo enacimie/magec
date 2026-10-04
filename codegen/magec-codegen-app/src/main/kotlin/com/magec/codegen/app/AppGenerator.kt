@@ -84,8 +84,10 @@ class AppGenerator : BaseGenerator() {
                 val pluginClass = classBase + "Plugin"
                 initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pkgSegment, pkgSegment, pluginClass)
                 if (plugin.config.isNotEmpty()) {
-                    val configEntries = plugin.config.entries.joinToString(", ") { "${it.key} = ${kotlinLiteral(it.value)}" }
-                    initPluginsFun.addStatement("%N.setConfig(com.magec.runtime.plugins.%N.%N(%N))", pkgSegment, pkgSegment, classBase + "Config", configEntries)
+                    val configEntries = plugin.config.entries.joinToString(", ") {
+                        "${kotlinLiteral(it.key)} to ${kotlinLiteral(it.value)}"
+                    }
+                    initPluginsFun.addStatement("%N.configure(mapOf(%L))", pkgSegment, configEntries)
                 }
                 initPluginsFun.addStatement("registry.registerPlugin(%N)", pkgSegment)
             }
@@ -246,7 +248,9 @@ class AppGenerator : BaseGenerator() {
             funBuilder.addStatement("        val pluginRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
             funBuilder.addStatement("        val pluginScreens = pluginRegistry.activeScreens()")
             funBuilder.addStatement("        pluginScreens.forEach { screen ->")
-            funBuilder.addStatement("            composable(screen.route) { navController ->")
+            // NOTE: the composable lambda parameter is a NavBackStackEntry;
+            // capture the outer NavController instead (no shadowing).
+            funBuilder.addStatement("            composable(screen.route) {")
             funBuilder.addStatement("                screen.composable(navController)")
             funBuilder.addStatement("            }")
             funBuilder.addStatement("        }")

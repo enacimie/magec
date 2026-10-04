@@ -41,6 +41,16 @@ interface MagecPlugin {
     fun config(): PluginConfig?
 
     /**
+     * Aplica la configuración declarativa de app.yaml.
+     *
+     * El generador emite `plugin.configure(mapOf("clave" to "valor", ...))`
+     * con las claves tal cual se escriben en app.yaml; cada plugin
+     * interpreta las que conoce y aplica valores por defecto al resto.
+     * La implementación por defecto ignora la configuración.
+     */
+    fun configure(config: Map<String, String>) {}
+
+    /**
      * Si el plugin está activo por defecto.
      * Se puede cambiar en runtime.
      */

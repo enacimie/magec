@@ -83,17 +83,23 @@ class PaymentsPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: PaymentsConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = PaymentsConfig(
+            stripeKey = config["stripeKey"] ?: "",
+            currency = config["currency"] ?: "USD",
+            environment = config["environment"] ?: "test",
+        )
     }
 }
 
 data class PaymentsConfig(
-    val stripeKey: String,
+    val stripeKey: String = "",
     val currency: String = "USD",
+    val environment: String = "test",
     val values: Map<String, String> = mapOf(
         "stripeKey" to stripeKey,
-        "currency" to currency
+        "currency" to currency,
+        "environment" to environment,
     )
 )
 

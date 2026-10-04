@@ -77,8 +77,11 @@ class MapsPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: MapsConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = MapsConfig(
+            provider = config["provider"] ?: "google",
+            apiKey = config["apiKey"] ?: "",
+        )
     }
 }
 

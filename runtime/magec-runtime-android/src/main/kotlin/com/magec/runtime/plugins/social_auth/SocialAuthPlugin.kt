@@ -70,8 +70,14 @@ class SocialAuthPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: SocialAuthConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = SocialAuthConfig(
+            providers = config["providers"]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?: listOf("google", "apple"),
+        )
     }
 }
 

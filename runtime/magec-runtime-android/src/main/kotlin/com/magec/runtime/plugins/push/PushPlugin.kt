@@ -70,8 +70,11 @@ class PushPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: PushConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = PushConfig(
+            provider = config["provider"] ?: "fcm",
+            defaultChannel = config["defaultChannel"] ?: "general",
+        )
     }
 }
 

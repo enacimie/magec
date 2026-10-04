@@ -82,8 +82,12 @@ class ChatPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: ChatConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = ChatConfig(
+            websocketUrl = config["websocketUrl"] ?: "",
+            reconnectInterval = config["reconnectInterval"]?.toIntOrNull() ?: 5000,
+            maxReconnectAttempts = config["maxReconnectAttempts"]?.toIntOrNull() ?: 10,
+        )
     }
 }
 

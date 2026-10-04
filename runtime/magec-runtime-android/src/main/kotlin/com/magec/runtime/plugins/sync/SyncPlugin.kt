@@ -78,8 +78,11 @@ class SyncPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: SyncConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = SyncConfig(
+            syncInterval = config["syncInterval"]?.toIntOrNull() ?: 300,
+            conflictResolution = config["conflictResolution"] ?: "last-write-wins",
+        )
     }
 }
 

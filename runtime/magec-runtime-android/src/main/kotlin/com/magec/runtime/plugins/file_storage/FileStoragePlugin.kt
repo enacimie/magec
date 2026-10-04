@@ -79,8 +79,13 @@ class FileStoragePlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: FileStorageConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = FileStorageConfig(
+            provider = config["provider"] ?: "s3",
+            bucket = config["bucket"] ?: "",
+            region = config["region"] ?: "us-east-1",
+            maxFileSize = config["maxFileSize"]?.toLongOrNull() ?: 10 * 1024 * 1024,
+        )
     }
 }
 

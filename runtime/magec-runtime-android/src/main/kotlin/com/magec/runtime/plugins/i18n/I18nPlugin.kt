@@ -68,8 +68,15 @@ class I18nPlugin : MagecPlugin {
         return config?.let { PluginConfigImpl(it.values) }
     }
 
-    fun setConfig(config: I18nConfig) {
-        this.config = config
+    override fun configure(config: Map<String, String>) {
+        this.config = I18nConfig(
+            languages = config["languages"]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?: listOf("en", "es"),
+            defaultLanguage = config["defaultLanguage"] ?: "en",
+        )
     }
 }
 
