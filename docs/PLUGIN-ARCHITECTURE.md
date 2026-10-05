@@ -2,7 +2,7 @@
 
 ## Visión general
 
-Los plugins de fábrica son módulos compilados en el APK que aportan funcionalidad completa y lista para usar. Este documento describe la arquitectura técnica del sistema.
+Los plugins de fábrica son módulos compilados en el APK que aportan funcionalidad completa y lista para usar. Cada plugin vive en su propio módulo Gradle publicable (`runtime/plugins/magec-plugin-*`) y **solo se compila si la app lo declara en `app.yaml`** — ver "Compilación por necesidad (gating)". Este documento describe la arquitectura técnica del sistema.
 
 ## Componentes principales
 
@@ -168,6 +168,58 @@ fun MagecNavGraph() {
        └── }
 ```
 
+## Compilación por necesidad (gating)
+
+Todo módulo de plataforma (plugins de fábrica y runtime de mini-apps) es un
+AAR independiente que **solo se compila si la app lo declara** en `app.yaml`.
+
+```
+runtime/
+├── magec-runtime-android/          # core: SPI, registry, theme, data, ui
+├── magec-miniapp-android/          # capacidad `miniapps`
+└── plugins/
+    ├── magec-plugin-payments/      # id: payments
+    ├── magec-plugin-analytics/     # id: analytics
+    └── ... (10 plugins)
+```
+
+`PluginCatalog` (`dsl/magec-dsl-model`) es la única fuente de verdad:
+id → artefacto Maven + módulo + paquete + clase. El pipeline resuelve:
+
+1. **Validación** (`SemanticValidator`): un id fuera del catálogo, duplicado o
+   con `source` no soportado es error bloqueante (no warning).
+2. **Modo artefacto** (mavenLocal con los AAR publicados): el proyecto generado
+   declara `implementation("com.magec:<artifactId>:0.3.0")` solo por cada
+   plugin declarado.
+3. **Modo fuentes** (sin AARs): se copian al proyecto generado únicamente las
+   fuentes del core y de los módulos declarados. Nada más se compila.
+4. **AppGenerator**: registra en `initializePlugins()` solo las clases del
+   catálogo declaradas; `miniapps` no tiene clase — activa la DI de mini-apps
+   y las rutas dinámicas del NavGraph.
+
+Consecuencia verificada: una app sin `plugins:` no contiene ninguna clase de
+plugin ni del runtime de mini-apps en su APK.
+
+### Declarar un plugin en app.yaml
+
+```yaml
+plugins:
+  - id: payments            # id del catálogo
+    version: "1.0.0"
+    config:
+      currency: "EUR"
+  - id: miniapps            # capacidad: runtime de mini-apps instalables
+    version: "1.0.0"
+```
+
+### Añadir un plugin de fábrica nuevo
+
+1. Crear `runtime/plugins/magec-plugin-<id>` con `id("magec.android-feature")`
+   y su namespace.
+2. Implementar `<Id>Plugin : MagecPlugin` en `com.magec.runtime.plugins.<pkg>`.
+3. Añadir la entrada en `PluginCatalog`.
+4. Declararlo en el `app.yaml` que lo use — nada más se compila.
+
 ## Generación de código
 
 ### MagecApp.kt
@@ -192,14 +244,10 @@ class MagecApp : Application() {
     private fun initializePlugins() {
         val registry = KoinJavaComponent.getKoin().get<PluginRegistry>()
         
-        // Plugin: payments
+        // Solo plugins declarados en app.yaml (gating de compilación)
         val payments = PaymentsPlugin()
         payments.configure(mapOf("currency" to "USD", "environment" to "test"))
         registry.registerPlugin(payments)
-        
-        // Plugin: analytics
-        val analytics = AnalyticsPlugin()
-        registry.registerPlugin(analytics)
     }
 }
 ```

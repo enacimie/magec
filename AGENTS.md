@@ -37,6 +37,27 @@ screens: {ScreenName: {type, entity, ...}}
 navigation: {start, type, tabs, routes}
 rules: {ruleName: "SEL expression"}
 settings: {settingName: {type, default, label, values}}
+plugins: [{id, version, source: local, config: {k: v}}]
+```
+
+### Plugins (compilación por necesidad)
+
+Cada entrada de `plugins:` compila en el APK **solo ese módulo** (gating en
+tiempo de compilación vía `PluginCatalog`). Un id fuera del catálogo es error
+bloqueante. Ids disponibles:
+
+| id | Aporta |
+|----|--------|
+| `payments`, `analytics`, `push`, `maps`, `chat`, `social-auth`, `file-storage`, `sync`, `i18n`, `theme` | Plugin de fábrica con acciones y pantallas (`enabledByDefault`) |
+| `miniapps` | Capacidad: runtime de mini-apps instalables (store, interpreter, rutas dinámicas) |
+
+```yaml
+plugins:
+  - id: payments
+    version: "1.0.0"
+    config: {currency: "EUR"}
+  - id: miniapps
+    version: "1.0.0"
 ```
 
 ### Field Types
