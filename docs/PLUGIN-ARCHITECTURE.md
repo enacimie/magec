@@ -250,6 +250,7 @@ plugin está declarado.
 | `tts` | `speak` | `speak`, `stop` |
 | `sensors` | `live` | `start`, `stop`, `read` |
 | `canvas` | `draw` | `clear`, `undo`, `setColor`, `toBase64` |
+| `http` | — | `get`, `post` (con `jsonpath`) |
 | `payments` | `checkout`, `history` | `checkout`, `refund` |
 | `analytics` | `dashboard` | `track`, `screenView` |
 | … | … | … (ver `PluginCatalog` para la lista completa) |

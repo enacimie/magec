@@ -90,6 +90,9 @@ object PluginCatalog {
         Entry("canvas", "magec-plugin-canvas", "plugins/magec-plugin-canvas", "canvas", "CanvasPlugin", Kind.CODE_PLUGIN,
             actions = listOf("clear", "undo", "setColor", "toBase64"),
             screens = listOf("draw")),
+        Entry("http", "magec-plugin-http", "plugins/magec-plugin-http", "http", "HttpPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("get", "post"),
+            permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
 
         Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )

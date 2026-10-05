@@ -52,5 +52,6 @@ include(":runtime:plugins:magec-plugin-keyvalue")
 include(":runtime:plugins:magec-plugin-tts")
 include(":runtime:plugins:magec-plugin-sensors")
 include(":runtime:plugins:magec-plugin-canvas")
+include(":runtime:plugins:magec-plugin-http")
 
 include(":cli:magec-cli")
