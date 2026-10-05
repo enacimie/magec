@@ -4,6 +4,8 @@ import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.DataConfig
 import com.magec.dsl.model.Field
 import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.PluginCatalog
+import com.magec.dsl.model.PluginSource
 
 data class ValidationError(
     val message: String,
@@ -23,7 +25,49 @@ class SemanticValidator(private val spec: AppSpec) {
         validateComputedFields(errors)
         validateAppId(errors)
         validateIdentifiers(errors)
+        validatePlugins(errors)
         return errors
+    }
+
+    /**
+     * Solo se pueden declarar plugins del catálogo de la plataforma: cada
+     * entrada del catálogo garantiza que existen las fuentes/AAR que el
+     * codegen va a referenciar. Un id desconocido produciría una app que
+     * no compila — se bloquea aquí con la lista de ids válidos.
+     */
+    private fun validatePlugins(errors: MutableList<ValidationError>) {
+        val seen = HashSet<String>()
+        for (plugin in spec.plugins) {
+            val path = "app.yaml:plugins.${plugin.id}"
+            if (!seen.add(plugin.id)) {
+                errors.add(
+                    ValidationError(
+                        message = "Plugin '${plugin.id}' is declared more than once",
+                        path = path,
+                        suggestion = "Remove the duplicate entry.",
+                    )
+                )
+            }
+            if (PluginCatalog.find(plugin.id) == null) {
+                errors.add(
+                    ValidationError(
+                        message = "Unknown plugin '${plugin.id}'",
+                        path = path,
+                        suggestion = "Known plugins: ${PluginCatalog.ids.joinToString(", ")}. " +
+                            "Plugins are compiled into the app only when declared here.",
+                    )
+                )
+            }
+            if (plugin.source != PluginSource.AUTO && plugin.source != PluginSource.LOCAL) {
+                errors.add(
+                    ValidationError(
+                        message = "Plugin source '${plugin.source.name.lowercase()}' is not supported yet for '${plugin.id}'",
+                        path = "$path.source",
+                        suggestion = "Use source: local (default) — the plugin ships with the Magec platform.",
+                    )
+                )
+            }
+        }
     }
 
     /**

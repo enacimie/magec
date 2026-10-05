@@ -9,29 +9,46 @@ object BundleInstaller {
     private val magecHome: File
         get() = File(System.getProperty("user.home"), ".magec")
 
-    val runtimeDir: File
-        get() = File(magecHome, "runtime/src/main/kotlin")
+    /**
+     * Raíz del árbol de módulos del runtime instalado:
+     * `~/.magec/runtime/<modulePath>/src/main/kotlin` — mismo layout que el
+     * monorepo (`magec-runtime-android`, `plugins/magec-plugin-*`,
+     * `magec-miniapp-android`).
+     */
+    val runtimeRoot: File
+        get() = File(magecHome, "runtime")
 
     val wrapperJar: File
         get() = File(magecHome, "gradle-wrapper.jar")
 
     val isInstalled: Boolean
-        get() = runtimeDir.exists() && wrapperJar.exists()
+        get() = File(runtimeRoot, "magec-runtime-android/src/main/kotlin").isDirectory && wrapperJar.exists()
 
     /** True when the running artifact embeds runtime sources under bundle/runtime. */
     fun hasBundledRuntime(): Boolean =
         javaClass.classLoader.getResource("bundle/runtime") != null
 
     /**
-     * Extracts the runtime sources bundled inside the CLI artifact into
-     * [targetDir]. Returns false when no bundle is present.
+     * Extracts the full runtime bundle (all modules) into [targetRoot].
+     * Returns false when no bundle is present.
      *
      * This is the preferred source: it is version-matched to the running CLI
      * and does not depend on the working directory layout.
      */
-    fun extractBundledRuntime(targetDir: File): Boolean {
+    fun extractBundledRuntime(targetRoot: File): Boolean {
         if (!hasBundledRuntime()) return false
-        extractResourceDir("bundle/runtime", targetDir)
+        extractResourceDir("bundle/runtime", targetRoot)
+        return true
+    }
+
+    /**
+     * Extracts only the sources of [modulePath] (`<module>/src/main/kotlin`)
+     * from the embedded bundle directly into [targetDir] (merged). Returns
+     * false when no bundle is present.
+     */
+    fun extractBundledModule(modulePath: String, targetDir: File): Boolean {
+        if (!hasBundledRuntime()) return false
+        extractResourceDir("bundle/runtime/$modulePath/src/main/kotlin", targetDir)
         return true
     }
 
@@ -48,9 +65,14 @@ object BundleInstaller {
     }
 
     private fun installRuntime() {
-        val targetDir = runtimeDir
-        targetDir.mkdirs()
-        extractResourceDir("bundle/runtime", targetDir)
+        // El bundle trae todos los módulos; se instala el árbol completo.
+        // Un layout legado (solo core en la raíz) se purga para no mezclar.
+        val legacy = File(runtimeRoot, "src/main/kotlin")
+        if (legacy.exists()) {
+            legacy.deleteRecursively()
+        }
+        runtimeRoot.mkdirs()
+        extractResourceDir("bundle/runtime", runtimeRoot)
     }
 
     private fun installWrapper() {

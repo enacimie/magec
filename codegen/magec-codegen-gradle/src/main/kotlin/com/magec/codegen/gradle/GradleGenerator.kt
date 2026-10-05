@@ -187,7 +187,14 @@ class GradleGenerator(
                 appendLine()
             }
             if (useRuntimeArtifact) {
-                appendLine("    implementation(\"com.magec:magec-runtime-android:0.3.0\")")
+                appendLine("    implementation(\"com.magec:magec-runtime-android:${com.magec.codegen.core.CodegenUtils.PLATFORM_VERSION}\")")
+                // Compilación por necesidad: solo los plugins declarados en
+                // app.yaml entran al APK. Sin declaración, su código ni se
+                // descarga ni se compila.
+                for (plugin in spec.plugins) {
+                    val entry = com.magec.dsl.model.PluginCatalog.find(plugin.id) ?: continue
+                    appendLine("    implementation(\"com.magec:${entry.artifactId}:${com.magec.codegen.core.CodegenUtils.PLATFORM_VERSION}\")")
+                }
             } else {
                 appendLine("    implementation(project(\":magec-runtime\"))")
             }
@@ -233,6 +240,7 @@ class GradleGenerator(
             appendLine("workmanager = \"2.10.0\"")
             appendLine("coroutines = \"1.9.0\"")
             appendLine("serialization = \"1.7.3\"")
+            appendLine("kaml = \"0.104.0\"")
             appendLine("security-crypto = \"1.1.0-alpha06\"")
             appendLine("core-ktx = \"1.15.0\"")
             appendLine("lifecycle = \"2.8.7\"")
@@ -274,6 +282,7 @@ class GradleGenerator(
             appendLine("coroutines-core = { module = \"org.jetbrains.kotlinx:kotlinx-coroutines-core\", version.ref = \"coroutines\" }")
             appendLine("coroutines-android = { module = \"org.jetbrains.kotlinx:kotlinx-coroutines-android\", version.ref = \"coroutines\" }")
             appendLine("kotlinx-serialization-json = { module = \"org.jetbrains.kotlinx:kotlinx-serialization-json\", version.ref = \"serialization\" }")
+            appendLine("kaml = { module = \"com.charleskorn.kaml:kaml\", version.ref = \"kaml\" }")
             appendLine("security-crypto = { module = \"androidx.security:security-crypto\", version.ref = \"security-crypto\" }")
             appendLine()
             appendLine("[plugins]")
@@ -436,6 +445,7 @@ class GradleGenerator(
             appendLine("    id(\"com.android.library\")")
             appendLine("    id(\"org.jetbrains.kotlin.android\")")
             appendLine("    id(\"org.jetbrains.kotlin.plugin.compose\")")
+            appendLine("    id(\"org.jetbrains.kotlin.plugin.serialization\")")
             appendLine("}")
             appendLine()
             appendLine("android {")
@@ -485,6 +495,8 @@ class GradleGenerator(
             appendLine("    implementation(libs.ktor.serialization.json)")
             appendLine("    implementation(libs.ktor.client.logging)")
             appendLine("    implementation(libs.datastore.preferences)")
+            appendLine("    implementation(libs.kaml)")
+            appendLine("    implementation(libs.compose.navigation)")
             appendLine("    implementation(libs.workmanager)")
             appendLine("    implementation(libs.coroutines.core)")
             appendLine("    implementation(libs.coroutines.android)")

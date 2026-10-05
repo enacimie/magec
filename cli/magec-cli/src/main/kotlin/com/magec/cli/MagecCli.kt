@@ -429,7 +429,7 @@ class DoctorCommand : CliktCommand(name = "doctor") {
         check(
             true,
             "runtime AAR (mavenLocal)",
-            if (artifactOn) "com.magec:magec-runtime-android:0.3.0 — builds consume the artifact"
+            if (artifactOn) "com.magec:magec-runtime-android:${com.magec.codegen.core.CodegenUtils.PLATFORM_VERSION} — builds consume the artifact"
             else "not published → generated apps bundle runtime sources (publish with: ANDROID_HOME=<sdk> ./gradlew :runtime:magec-runtime-android:publishToMavenLocal)",
         )
 

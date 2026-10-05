@@ -131,8 +131,11 @@ class AppGeneratorPluginTest {
     }
 
     @Test
-    fun `miniapp runtime services are registered in DI`() {
-        AppGenerator().generate(spec(emptyList()), tempDir)
+    fun `miniapp runtime services are registered in DI when miniapps capability is declared`() {
+        AppGenerator().generate(
+            spec(listOf(PluginRef(id = "miniapps", version = "1.0.0", source = PluginSource.LOCAL))),
+            tempDir,
+        )
         val out = tempDir.resolve("com/example/pluginapp/generated/di/AppModule.kt").toFile().readText()
 
         assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppRegistry("), "MiniAppRegistry DI missing")
@@ -144,8 +147,21 @@ class AppGeneratorPluginTest {
     }
 
     @Test
-    fun `navgraph registers miniapp routes dynamically`() {
+    fun `miniapp runtime is absent when capability is not declared`() {
         AppGenerator().generate(spec(emptyList()), tempDir)
+        val di = tempDir.resolve("com/example/pluginapp/generated/di/AppModule.kt").toFile().readText()
+        val nav = tempDir.resolve("com/example/pluginapp/generated/nav/NavGraph.kt").toFile().readText()
+
+        assertFalse(di.contains("miniapp"), "miniapp DI must not leak without the capability — got:\n$di")
+        assertFalse(nav.contains("miniapp"), "miniapp routes must not leak without the capability — got:\n$nav")
+    }
+
+    @Test
+    fun `navgraph registers miniapp routes dynamically when capability is declared`() {
+        AppGenerator().generate(
+            spec(listOf(PluginRef(id = "miniapps", version = "1.0.0", source = PluginSource.LOCAL))),
+            tempDir,
+        )
         val out = tempDir.resolve("com/example/pluginapp/generated/nav/NavGraph.kt").toFile().readText()
 
         assertTrue(
@@ -155,5 +171,15 @@ class AppGeneratorPluginTest {
         assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppScreenHost("), "MiniAppScreenHost call missing")
         assertTrue(out.contains("screenId = route.screenId,"))
         assertTrue(out.contains("controller = miniAppController,"))
+    }
+
+    @Test
+    fun `capability-only app does not register plugin classes`() {
+        val out = generateMagecApp(
+            spec(listOf(PluginRef(id = "miniapps", version = "1.0.0", source = PluginSource.LOCAL)))
+        )
+
+        assertTrue(out.contains("// No plugins configured"))
+        assertFalse(out.contains("registerPlugin("))
     }
 }

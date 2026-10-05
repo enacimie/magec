@@ -7,6 +7,7 @@ import com.magec.codegen.core.CodegenUtils.addNavImports
 import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.Backend
 import com.magec.dsl.model.NavigationType
+import com.magec.dsl.model.PluginCatalog
 import com.magec.dsl.model.ScreenType
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
@@ -22,6 +23,18 @@ import com.squareup.kotlinpoet.UNIT
 import java.nio.file.Path
 
 class AppGenerator : BaseGenerator() {
+
+    /** Plugins con clase `MagecPlugin` declarados en el spec. */
+    private val AppSpec.codePlugins: List<Pair<com.magec.dsl.model.PluginRef, PluginCatalog.Entry>>
+        get() = plugins.mapNotNull { ref ->
+            PluginCatalog.find(ref.id)
+                ?.takeIf { it.kind == PluginCatalog.Kind.CODE_PLUGIN && it.className != null }
+                ?.let { ref to it }
+        }
+
+    /** True cuando la app declara la capacidad de mini-apps (`plugins: miniapps`). */
+    private val AppSpec.hasMiniApps: Boolean
+        get() = plugins.any { PluginCatalog.find(it.id)?.kind == PluginCatalog.Kind.CAPABILITY }
 
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
@@ -70,19 +83,12 @@ class AppGenerator : BaseGenerator() {
 
         val initPluginsFun = FunSpec.builder("initializePlugins")
             .addModifiers(KModifier.PRIVATE)
-        if (spec.plugins.isNotEmpty()) {
+        val codePlugins = spec.codePlugins
+        if (codePlugins.isNotEmpty()) {
             initPluginsFun.addStatement("val registry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
-            for (plugin in spec.plugins) {
-                val pluginId = plugin.id
-                // Plugin ids may contain hyphens ("social-auth"): normalize to
-                // valid Kotlin package segment and class/file name.
-                val pkgSegment = pluginId.lowercase().replace(Regex("[^a-z0-9_]"), "_")
-                val classBase = pluginId
-                    .split("-", "_", " ")
-                    .filter { it.isNotBlank() }
-                    .joinToString("") { it.replaceFirstChar { c -> c.uppercase() } }
-                val pluginClass = classBase + "Plugin"
-                initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pkgSegment, pkgSegment, pluginClass)
+            for ((plugin, entry) in codePlugins) {
+                val pkgSegment = entry.packageSegment
+                initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pkgSegment, pkgSegment, entry.className!!)
                 if (plugin.config.isNotEmpty()) {
                     val configEntries = plugin.config.entries.joinToString(", ") {
                         "${kotlinLiteral(it.key)} to ${kotlinLiteral(it.value)}"
@@ -243,7 +249,7 @@ class AppGenerator : BaseGenerator() {
         }
 
         // Registrar pantallas de plugins de fábrica dinámicamente
-        if (spec.plugins.isNotEmpty()) {
+        if (spec.codePlugins.isNotEmpty()) {
             funBuilder.addStatement("        // Plugin screens (registered dynamically)")
             funBuilder.addStatement("        val pluginRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
             funBuilder.addStatement("        val pluginScreens = pluginRegistry.activeScreens()")
@@ -257,21 +263,23 @@ class AppGenerator : BaseGenerator() {
         }
 
         // Registrar pantallas de mini-apps instaladas (Fase 2) dinámicamente.
-        // Las rutas proceden del registro en runtime; el host Compose
-        // interpreta el YAML de cada pantalla.
-        funBuilder.addStatement("        // Mini-app screens (installed at runtime)")
-        funBuilder.addStatement("        val miniAppRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppRegistry>()")
-        funBuilder.addStatement("        val miniAppController = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppScreenController>()")
-        funBuilder.addStatement("        miniAppRegistry.getRoutes().forEach { route ->")
-        funBuilder.addStatement("            composable(route.route) {")
-        funBuilder.addStatement("                com.magec.runtime.miniapp.MiniAppScreenHost(")
-        funBuilder.addStatement("                    miniAppId = route.miniAppId,")
-        funBuilder.addStatement("                    screenId = route.screenId,")
-        funBuilder.addStatement("                    controller = miniAppController,")
-        funBuilder.addStatement("                    onNavigate = $navigateLambda,")
-        funBuilder.addStatement("                )")
-        funBuilder.addStatement("            }")
-        funBuilder.addStatement("        }")
+        // Solo cuando la app declara la capacidad `miniapps` en app.yaml:
+        // el runtime de mini-apps es un módulo aparte y no se compila si no se usa.
+        if (spec.hasMiniApps) {
+            funBuilder.addStatement("        // Mini-app screens (installed at runtime)")
+            funBuilder.addStatement("        val miniAppRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppRegistry>()")
+            funBuilder.addStatement("        val miniAppController = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppScreenController>()")
+            funBuilder.addStatement("        miniAppRegistry.getRoutes().forEach { route ->")
+            funBuilder.addStatement("            composable(route.route) {")
+            funBuilder.addStatement("                com.magec.runtime.miniapp.MiniAppScreenHost(")
+            funBuilder.addStatement("                    miniAppId = route.miniAppId,")
+            funBuilder.addStatement("                    screenId = route.screenId,")
+            funBuilder.addStatement("                    controller = miniAppController,")
+            funBuilder.addStatement("                    onNavigate = $navigateLambda,")
+            funBuilder.addStatement("                )")
+            funBuilder.addStatement("            }")
+            funBuilder.addStatement("        }")
+        }
 
         if (nav != null && nav.type == NavigationType.BOTTOM_TABS) {
             funBuilder.addStatement("    }")
@@ -284,7 +292,7 @@ class AppGenerator : BaseGenerator() {
             addNavImports()
             addImport("androidx.compose.runtime", "LaunchedEffect")
             addImport(spec.app.id, "R")
-            if (spec.plugins.isNotEmpty()) {
+            if (spec.codePlugins.isNotEmpty()) {
                 addImport("org.koin.java", "KoinJavaComponent")
                 addImport("com.magec.runtime.plugin", "PluginRegistry")
             }
@@ -398,26 +406,29 @@ class AppGenerator : BaseGenerator() {
                     append("    single { com.magec.runtime.plugin.PluginRegistry() }\n")
                     append("    single { com.magec.runtime.error.ErrorMapper() }\n")
                     append("    single { com.magec.runtime.theme.ThemeManager() }\n")
-                    append("    // Mini-apps (Fase 2): datos, no código — instalables desde el store\n")
-                    append("    single { com.magec.runtime.miniapp.MiniAppVerifier() }\n")
-                    append("    single {\n")
-                    append("        com.magec.runtime.miniapp.MiniAppRegistry(\n")
-                    append("            com.magec.runtime.miniapp.FileMiniAppStorage(\n")
-                    append("                java.io.File(androidContext().filesDir, \"miniapps/registry.json\")\n")
-                    append("            )\n")
-                    append("        )\n")
-                    append("    }\n")
-                    append("    single {\n")
-                    append("        com.magec.runtime.miniapp.MiniAppInterpreter(\n")
-                    append("            java.io.File(androidContext().filesDir, \"miniapps/installed\")\n")
-                    append("        )\n")
-                    append("    }\n")
-                    append("    single {\n")
-                    append("        com.magec.runtime.miniapp.MiniAppDataStore(\n")
-                    append("            java.io.File(androidContext().filesDir, \"miniapps/installed\")\n")
-                    append("        )\n")
-                    append("    }\n")
-                    append("    single { com.magec.runtime.miniapp.MiniAppScreenController(get(), get()) }\n")
+                    if (spec.hasMiniApps) {
+                        append("    // Mini-apps (Fase 2): datos, no código — instalables desde el store.\n")
+                        append("    // Solo presentes si app.yaml declara `plugins: [miniapps]`.\n")
+                        append("    single { com.magec.runtime.miniapp.MiniAppVerifier() }\n")
+                        append("    single {\n")
+                        append("        com.magec.runtime.miniapp.MiniAppRegistry(\n")
+                        append("            com.magec.runtime.miniapp.FileMiniAppStorage(\n")
+                        append("                java.io.File(androidContext().filesDir, \"miniapps/registry.json\")\n")
+                        append("            )\n")
+                        append("        )\n")
+                        append("    }\n")
+                        append("    single {\n")
+                        append("        com.magec.runtime.miniapp.MiniAppInterpreter(\n")
+                        append("            java.io.File(androidContext().filesDir, \"miniapps/installed\")\n")
+                        append("        )\n")
+                        append("    }\n")
+                        append("    single {\n")
+                        append("        com.magec.runtime.miniapp.MiniAppDataStore(\n")
+                        append("            java.io.File(androidContext().filesDir, \"miniapps/installed\")\n")
+                        append("        )\n")
+                        append("    }\n")
+                        append("    single { com.magec.runtime.miniapp.MiniAppScreenController(get(), get()) }\n")
+                    }
                     append("}")
                 })
                 .build()

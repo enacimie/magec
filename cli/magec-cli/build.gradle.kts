@@ -27,7 +27,12 @@ dependencies {
 }
 
 val bundleRuntime by tasks.registering(Copy::class) {
-    from(rootProject.file("runtime/magec-runtime-android/src/main/kotlin"))
+    // Todo el árbol runtime/ (core + plugins/ + miniapp) con su estructura
+    // de módulos; el pipeline copia en cada build solo lo declarado en app.yaml.
+    from(rootProject.file("runtime")) {
+        include("**/src/main/kotlin/**")
+        exclude("**/build/**")
+    }
     into(layout.buildDirectory.dir("resources/main/bundle/runtime"))
 }
 

@@ -108,7 +108,7 @@ class CodegenPipeline(
         generateManifest(spec)
         copyAssets(spec)
         if (!useRuntimeArtifact) {
-            copyRuntimeSources()
+            copyRuntimeSources(spec)
         }
         copyGradleWrapper()
         SdkManager.writeLocalProperties(outputDir.toFile())
@@ -131,7 +131,9 @@ class CodegenPipeline(
         val yaml = File(projectDir, "app.yaml").readText()
         // Include the CLI artifact itself so ANY generator change invalidates
         // the cache automatically (bit us during the dashboard-semantics fix).
-        val payload = yaml + "\n" + CodegenUtils.fileHeader().trim() + "\n" + cliArtifactDigest()
+        // The build mode (artifact vs copied sources) changes generated files,
+        // so it must participate in the fingerprint too.
+        val payload = yaml + "\n" + useRuntimeArtifact + "\n" + CodegenUtils.fileHeader().trim() + "\n" + cliArtifactDigest()
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(payload.toByteArray())
         return digest.joinToString("") { "%02x".format(it) }
@@ -298,7 +300,7 @@ class CodegenPipeline(
     companion object {
         private const val RUNTIME_GROUP = "com.magec"
         private const val RUNTIME_ARTIFACT = "magec-runtime-android"
-        private const val RUNTIME_VERSION = "0.3.0"
+        private const val RUNTIME_VERSION = CodegenUtils.PLATFORM_VERSION
 
         /** True when publishToMavenLocal has produced the runtime AAR. */
         fun runtimeArtifactInstalled(): Boolean {
@@ -310,18 +312,32 @@ class CodegenPipeline(
         }
     }
 
-    private fun copyRuntimeSources() {
+    /**
+     * Modo fuentes: copia al proyecto generado SOLO el runtime core y los
+     * módulos declarados en `app.yaml` (plugins de fábrica y capacidades).
+     * Nada que no esté declarado llega al código compilado.
+     */
+    private fun copyRuntimeSources(spec: AppSpec) {
         val targetDir = outputDir.resolve("magec-runtime/src/main/kotlin")
-        val externalSource = findExternalRuntimeSource()
-        if (externalSource != null) {
+        val modules = buildList {
+            add(com.magec.dsl.model.PluginCatalog.CORE_MODULE)
+            for (plugin in spec.plugins) {
+                com.magec.dsl.model.PluginCatalog.find(plugin.id)?.let { add(it.modulePath) }
+            }
+        }.distinct()
+
+        for (module in modules) {
             Files.createDirectories(targetDir)
-            externalSource.copyRecursively(targetDir.toFile(), overwrite = true)
-        } else if (!com.magec.cli.sdk.BundleInstaller.extractBundledRuntime(targetDir.toFile())) {
-            throw IllegalStateException(
-                "Magec runtime sources not found. " +
-                    "Set MAGEC_RUNTIME_DIR to a runtime/magec-runtime-android checkout, " +
-                    "or reinstall the CLI so its bundled runtime is available."
-            )
+            val externalSource = findModuleSourceRoot(module)
+            if (externalSource != null) {
+                externalSource.copyRecursively(targetDir.toFile(), overwrite = true)
+            } else if (!com.magec.cli.sdk.BundleInstaller.extractBundledModule(module, targetDir.toFile())) {
+                throw IllegalStateException(
+                    "Magec runtime module '$module' sources not found. " +
+                        "Set MAGEC_RUNTIME_DIR to a runtime/ checkout, publish the AARs to mavenLocal, " +
+                        "or reinstall the CLI so its bundled runtime is available."
+                )
+            }
         }
 
         val manifestTarget = outputDir.resolve("magec-runtime/src/main")
@@ -333,24 +349,31 @@ class CodegenPipeline(
     }
 
     /**
-     * Explicit external runtime sources only: env override, monorepo-relative
-     * checkouts (dev mode), or a previously installed ~/.magec bundle.
-     * When none apply, copyRuntimeSources() falls back to the runtime bundled
-     * inside this CLI jar — version-matched and independent of cwd depth.
+     * Raíces candidatas del árbol `runtime/` (layout por módulos):
+     * monorepo, override por env y bundle instalado en ~/.magec.
      */
-    private fun findExternalRuntimeSource(): File? {
-        val envDir = System.getenv("MAGEC_RUNTIME_DIR")?.let { env ->
-            listOf(File(env), File(env, "src/main/kotlin")).firstOrNull { it.isDirectory }
+    private fun runtimeRootCandidates(): List<File> {
+        val candidates = mutableListOf<File>()
+        System.getenv("MAGEC_RUNTIME_DIR")?.let { envPath ->
+            val env = File(envPath)
+            // Acepta tanto la raíz runtime/ como el directorio del módulo core.
+            if (env.name == com.magec.dsl.model.PluginCatalog.CORE_MODULE) {
+                env.parentFile?.let { candidates.add(it) }
+            }
+            candidates.add(env)
         }
-        val candidates = listOfNotNull(
-            envDir,
-            File(projectDir, "../runtime/magec-runtime-android/src/main/kotlin"),
-            File(projectDir, "../../runtime/magec-runtime-android/src/main/kotlin"),
-            File(projectDir, "../../../runtime/magec-runtime-android/src/main/kotlin"),
-            com.magec.cli.sdk.BundleInstaller.runtimeDir.takeIf { it.isDirectory },
-        )
-        return candidates.firstOrNull { it.isDirectory }
+        candidates.add(File(projectDir, "../runtime"))
+        candidates.add(File(projectDir, "../../runtime"))
+        candidates.add(File(projectDir, "../../../runtime"))
+        candidates.add(com.magec.cli.sdk.BundleInstaller.runtimeRoot)
+        return candidates
     }
+
+    /** Directorio de fuentes Kotlin del módulo, o null si no está en disco. */
+    private fun findModuleSourceRoot(modulePath: String): File? =
+        runtimeRootCandidates()
+            .map { File(it, "$modulePath/src/main/kotlin") }
+            .firstOrNull { it.isDirectory }
 
     /** Escapes a spec string for safe inclusion in XML attributes. */
     private fun xmlEscape(value: String): String = value

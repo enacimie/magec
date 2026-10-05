@@ -22,6 +22,7 @@ class SemanticValidatorTest {
         screens: Map<String, Screen> = emptyMap(),
         secrets: List<String> = emptyList(),
         data: DataConfig? = null,
+        plugins: List<com.magec.dsl.model.PluginRef> = emptyList(),
     ) = AppSpec(
         app = AppInfo(
             name = "Test",
@@ -33,6 +34,7 @@ class SemanticValidatorTest {
         screens = screens,
         secrets = secrets,
         data = data,
+        plugins = plugins,
     )
 
     @Test
@@ -132,5 +134,53 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("cycle") || it.message.contains("itself") })
+    }
+
+    @Test
+    fun `known plugin id passes validation`() {
+        val spec = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "payments", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.none { it.path.contains("plugins") }, "Expected no plugin errors but got: $errors")
+    }
+
+    @Test
+    fun `unknown plugin id is blocking and lists known ids`() {
+        val spec = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "stripe-ultimate", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        val pluginError = errors.firstOrNull { it.path.contains("plugins") }
+        assertTrue(pluginError != null, "Unknown plugin id must be a blocking error")
+        assertTrue(pluginError!!.message.contains("stripe-ultimate"))
+        assertTrue(pluginError.suggestion!!.contains("payments"), "Suggestion must list known ids")
+    }
+
+    @Test
+    fun `duplicate plugin declaration fails`() {
+        val spec = baseSpec(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(id = "maps", version = "1.0.0"),
+                com.magec.dsl.model.PluginRef(id = "maps", version = "1.0.0"),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("more than once") })
+    }
+
+    @Test
+    fun `unsupported plugin source fails honestly`() {
+        val spec = baseSpec(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(
+                    id = "maps",
+                    version = "1.0.0",
+                    source = com.magec.dsl.model.PluginSource.GIT,
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported yet") })
     }
 }
