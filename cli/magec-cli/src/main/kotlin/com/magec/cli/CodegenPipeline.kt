@@ -205,7 +205,13 @@ class CodegenPipeline(
             if (spec.use.contains("alarms")) {
                 add("android.permission.SCHEDULE_EXACT_ALARM")
             }
-        }
+            // Permisos que aportan los plugins declarados (p. ej. el podómetro
+            // de sensors necesita ACTIVITY_RECOGNITION). Solo se declaran si
+            // el plugin está en app.yaml.
+            for (plugin in spec.plugins) {
+                com.magec.dsl.model.PluginCatalog.find(plugin.id)?.permissions.orEmpty().forEach { add(it) }
+            }
+        }.distinct()
 
         val pkg = spec.app.id
         val manifest = buildString {

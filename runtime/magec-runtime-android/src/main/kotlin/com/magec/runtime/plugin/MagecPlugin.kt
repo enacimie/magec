@@ -59,11 +59,21 @@ interface MagecPlugin {
 
 /**
  * Pantalla que aporta un plugin.
+ *
+ * `route` es la ruta completa canónica (p. ej. "sensors/live"); las apps la
+ * referencian por nombre de pantalla con `type: plugin` + `screen: live`.
+ * [composableWithParams] permite recibir los `params:` declarados en app.yaml;
+ * si una app pasa params a una pantalla que no los soporta, la navegación
+ * muestra un error honesto (no se ignoran en silencio).
+ *
+ * El orden de parámetros mantiene `composable` al final para que el uso con
+ * trailing lambda siga siendo natural: `PluginScreen("ruta", "Label") { nav -> }`.
  */
 data class PluginScreen(
     val route: String,
     val label: String,
-    val composable: @Composable (navController: NavController) -> Unit
+    val composableWithParams: (@Composable (navController: NavController, params: Map<String, String>) -> Unit)? = null,
+    val composable: @Composable (navController: NavController) -> Unit,
 )
 
 /**

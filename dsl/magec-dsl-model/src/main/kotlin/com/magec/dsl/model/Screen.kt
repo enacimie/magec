@@ -24,6 +24,13 @@ data class Screen(
     val onDelete: List<Action>? = null,
     val sections: List<SettingsSection> = emptyList(),
     val widgets: List<Widget> = emptyList(),
+    // ─── type: plugin (F7) ───────────────────────────────────────────────
+    /** Id del plugin que aporta la pantalla (p. ej. "sensors"). */
+    val plugin: String? = null,
+    /** Id de la pantalla dentro del plugin (p. ej. "live"). */
+    val screen: String? = null,
+    /** Parámetros estáticos que recibe la pantalla del plugin. */
+    val params: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -37,6 +44,8 @@ enum class ScreenType {
     @SerialName("dashboard") DASHBOARD,
     @SerialName("web") WEB,
     @SerialName("wizard") WIZARD,
+    /** Pantalla aportada por un plugin de fábrica (F7). */
+    @SerialName("plugin") PLUGIN,
 }
 
 @Serializable

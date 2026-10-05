@@ -212,6 +212,48 @@ plugins:
     version: "1.0.0"
 ```
 
+### Pantallas de plugin (`type: plugin`)
+
+Un plugin puede aportar pantallas completas. La app las declara y el NavGraph
+las renderiza vía `PluginScreenRoute` (sin ViewModel generado):
+
+```yaml
+plugins:
+  - id: sensors
+    version: "1.0.0"
+    config: {rate: game, smoothing: "5"}
+
+screens:
+  Sensores:
+    type: plugin
+    plugin: sensors
+    screen: live
+    # params: {modo: "completo"}   # opcional; la pantalla debe soportarlos
+
+navigation:
+  type: bottomTabs
+  tabs:
+    - {label: Sensores, icon: place, route: Sensores}
+```
+
+Validación bloqueante: el plugin debe estar declarado, la pantalla debe existir
+en su catálogo, y los `params` de ruta no se admiten en pantallas de plugin
+(se usa `params:` de la pantalla). Los permisos Android que necesita un plugin
+(p. ej. `ACTIVITY_RECOGNITION` de `sensors`) se añaden al manifest solo si el
+plugin está declarado.
+
+### Plugins con pantallas y acciones
+
+| id | Pantallas | Acciones |
+|----|-----------|----------|
+| `keyvalue` | `store` | `get`, `set`, `remove`, `clearAll` |
+| `tts` | `speak` | `speak`, `stop` |
+| `sensors` | `live` | `start`, `stop`, `read` |
+| `canvas` | `draw` | `clear`, `undo`, `setColor`, `toBase64` |
+| `payments` | `checkout`, `history` | `checkout`, `refund` |
+| `analytics` | `dashboard` | `track`, `screenView` |
+| … | … | … (ver `PluginCatalog` para la lista completa) |
+
 ### Añadir un plugin de fábrica nuevo
 
 1. Crear `runtime/plugins/magec-plugin-<id>` con `id("magec.android-feature")`

@@ -37,6 +37,10 @@ class ScreenGenerator : BaseGenerator() {
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
         for ((name, screen) in spec.screens) {
+            // Las pantallas de plugin (type: plugin) las renderiza el plugin
+            // vía PluginScreenRoute en el NavGraph: no tienen UiState/ViewModel
+            // ni composable generados.
+            if (screen.type == ScreenType.PLUGIN) continue
             generated.addAll(generateUiState(spec, name, screen, outputDir))
             generated.addAll(generateViewModel(spec, name, screen, outputDir))
             generated.addAll(generateScreenComposable(spec, name, screen, outputDir))
@@ -186,6 +190,7 @@ class ScreenGenerator : BaseGenerator() {
             ScreenType.DETAIL -> generateDetailViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
             ScreenType.DASHBOARD -> generateDashboardViewModel(spec, screen, classBuilder, entityPkg, pkg, uiStateClass)
             ScreenType.SETTINGS -> generateSettingsViewModel(spec, classBuilder, pkg, uiStateClass)
+            ScreenType.PLUGIN -> error("PLUGIN screens have no generated ViewModel: see PluginScreenRoute")
             else -> {
                 classBuilder.primaryConstructor(FunSpec.constructorBuilder().build())
             }
@@ -737,6 +742,7 @@ class ScreenGenerator : BaseGenerator() {
             ScreenType.REGISTER -> generateRegisterScreen(spec, name, screen, funBuilder)
             ScreenType.WEB -> generateWebScreen(spec, name, screen, funBuilder)
             ScreenType.WIZARD -> generateWizardScreen(spec, name, screen, funBuilder, entityPkg)
+            ScreenType.PLUGIN -> error("PLUGIN screens are rendered by PluginScreenRoute in the NavGraph")
         }
 
         fileBuilder.addFunction(funBuilder.build())

@@ -49,6 +49,10 @@ bloqueante. Ids disponibles:
 | id | Aporta |
 |----|--------|
 | `payments`, `analytics`, `push`, `maps`, `chat`, `social-auth`, `file-storage`, `sync`, `i18n`, `theme` | Plugin de fábrica con acciones y pantallas (`enabledByDefault`) |
+| `keyvalue` | Almacén clave→valor persistente (acciones `get/set/remove/clearAll`, pantalla `store`) |
+| `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`) |
+| `sensors` | Acelerómetro/giro/magnético/luz/podómetro (acciones `start/stop/read`, pantalla `live`) |
+| `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
 | `miniapps` | Capacidad: runtime de mini-apps instalables (store, interpreter, rutas dinámicas) |
 
 ```yaml
@@ -82,7 +86,7 @@ fieldName:
 
 ### Screen Types
 
-`list`, `detail`, `form`, `wizard`, `dashboard`, `settings`, `login`, `register`, `web`
+`list`, `detail`, `form`, `wizard`, `dashboard`, `settings`, `login`, `register`, `web`, `plugin`
 
 ### Screen Properties (by type)
 
@@ -97,6 +101,16 @@ fieldName:
 **dashboard**: `label`, `widgets` ([{type: stat|chart|list, ...}])
 
 **settings**: `label`, `sections` ([{title, fields}])
+
+**plugin**: `plugin` (id del catálogo), `screen` (id de pantalla del plugin), `params` (map opcional). Renderiza una pantalla del plugin vía `PluginScreenRoute`; el plugin debe estar declarado en `plugins:`. Ej:
+
+```yaml
+screens:
+  Sensores:
+    type: plugin
+    plugin: sensors
+    screen: live
+```
 
 ### Widget Properties (dashboard)
 

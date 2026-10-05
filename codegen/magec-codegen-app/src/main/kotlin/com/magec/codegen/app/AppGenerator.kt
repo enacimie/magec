@@ -199,15 +199,8 @@ class AppGenerator : BaseGenerator() {
 
         for ((screenName, screen) in spec.screens) {
             if (screenName in parameterizedScreens) continue
-            val composableName = CodegenUtils.screenClassName(screenName)
-            val viewModelName = CodegenUtils.viewModelClassName(screenName)
             funBuilder.addStatement("        composable(%S) {", screenName)
-            funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
-            funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(screenName)}_title)) }")
-            funBuilder.addStatement("            $screenPkg.$composableName(")
-            funBuilder.addStatement("                viewModel = viewModel,")
-            funBuilder.addStatement("                onNavigate = $navigateLambda,")
-            funBuilder.addStatement("            )")
+            funBuilder.emitScreenBody(screenName, screen, screenPkg, navigateLambda)
             funBuilder.addStatement("        }")
         }
 
@@ -237,12 +230,7 @@ class AppGenerator : BaseGenerator() {
                     funBuilder.addStatement("        }")
                 } else {
                     funBuilder.addStatement("        composable(%S) {", routeName)
-                    funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
-                    funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(route.screen)}_title)) }")
-                    funBuilder.addStatement("            $screenPkg.$composableName(")
-                    funBuilder.addStatement("                viewModel = viewModel,")
-                    funBuilder.addStatement("                onNavigate = $navigateLambda,")
-                    funBuilder.addStatement("            )")
+                    funBuilder.emitScreenBody(route.screen, screenDef, screenPkg, navigateLambda)
                     funBuilder.addStatement("        }")
                 }
             }
@@ -303,6 +291,41 @@ class AppGenerator : BaseGenerator() {
         }
         file.writeTo(outputDir)
         return listOf(outputPath(outputDir, pkg, "NavGraph.kt"))
+    }
+
+    /**
+     * Cuerpo de un destino del NavGraph para una pantalla. Las pantallas
+     * `type: plugin` delegan en [com.magec.runtime.plugin.PluginScreenRoute];
+     * el resto usa el composable generado + ViewModel.
+     */
+    private fun FunSpec.Builder.emitScreenBody(
+        screenName: String,
+        screenDef: com.magec.dsl.model.Screen?,
+        screenPkg: String,
+        navigateLambda: String,
+    ) {
+        if (screenDef?.type == ScreenType.PLUGIN) {
+            addStatement("            com.magec.runtime.plugin.PluginScreenRoute(")
+            addStatement("                pluginId = %S,", screenDef.plugin ?: "")
+            addStatement("                screenId = %S,", screenDef.screen ?: screenName)
+            addStatement("                navController = navController,")
+            if (screenDef.params.isNotEmpty()) {
+                val entries = screenDef.params.entries.joinToString(", ") {
+                    "${kotlinLiteral(it.key)} to ${kotlinLiteral(it.value)}"
+                }
+                addStatement("                params = mapOf($entries),")
+            }
+            addStatement("            )")
+            return
+        }
+        val composableName = CodegenUtils.screenClassName(screenName)
+        val viewModelName = CodegenUtils.viewModelClassName(screenName)
+        addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
+        addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(screenName)}_title)) }")
+        addStatement("            $screenPkg.$composableName(")
+        addStatement("                viewModel = viewModel,")
+        addStatement("                onNavigate = $navigateLambda,")
+        addStatement("            )")
     }
 
     private fun generateDiModules(spec: AppSpec, outputDir: Path): List<Path> {
@@ -366,6 +389,9 @@ class AppGenerator : BaseGenerator() {
                 .initializer(buildString {
                     append("module {\n")
                     for ((screenName, screen) in spec.screens) {
+                        // Las pantallas de plugin no tienen ViewModel: su render
+                        // vive en el plugin (PluginScreenRoute).
+                        if (screen.type == com.magec.dsl.model.ScreenType.PLUGIN) continue
                         val vmClass = CodegenUtils.viewModelClassName(screenName)
                         val entity = spec.entities[screen.entity]
                         // Constructor args mirror ScreenGenerator's per-type

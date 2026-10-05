@@ -11,6 +11,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
@@ -68,7 +69,19 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             "implementation"(libs.findLibrary("compose-ui").get())
             "implementation"(libs.findLibrary("compose-ui-graphics").get())
             "implementation"(libs.findLibrary("compose-material3").get())
+            "implementation"(libs.findLibrary("compose-material-icons-core").get())
             "implementation"(libs.findLibrary("compose-navigation").get())
+            // Los plugins que resuelven Context/estado vía Koin (keyvalue,
+            // tts, sensors, theme…) lo necesitan en su classpath.
+            "implementation"(libs.findLibrary("koin-android").get())
+
+            "testImplementation"(libs.findLibrary("junit-api").get())
+            "testRuntimeOnly"(libs.findLibrary("junit-engine").get())
+            "testRuntimeOnly"(libs.findLibrary("junit-launcher").get())
+        }
+
+        tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+            useJUnitPlatform()
         }
 
         extensions.configure<PublishingExtension> {

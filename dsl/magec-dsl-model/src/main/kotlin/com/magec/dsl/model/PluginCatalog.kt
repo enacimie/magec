@@ -7,6 +7,7 @@ package com.magec.dsl.model
  * código compilable. El codegen lo usa para:
  *
  * - Validar que el id declarado existe (un id desconocido es error, no warning).
+ * - Validar pantallas `type: plugin` (plugin declarado + pantalla existente).
  * - Emitir la dependencia Maven del módulo correcto (modo artefacto).
  * - Copiar solo las fuentes del módulo usado (modo fuentes).
  * - Generar el registro del plugin con su paquete y clase reales.
@@ -35,19 +36,61 @@ object PluginCatalog {
         val packageSegment: String,
         val className: String?,
         val kind: Kind,
+        /** Acciones que expone (nombre corto, sin prefijo `plugin.`). */
+        val actions: List<String> = emptyList(),
+        /** Ids de pantalla que expone (`type: plugin` + `screen: <id>`). */
+        val screens: List<String> = emptyList(),
+        /** Permisos Android que la app debe declarar si usa este plugin. */
+        val permissions: List<String> = emptyList(),
     )
 
     val entries: List<Entry> = listOf(
-        Entry("analytics", "magec-plugin-analytics", "plugins/magec-plugin-analytics", "analytics", "AnalyticsPlugin", Kind.CODE_PLUGIN),
-        Entry("chat", "magec-plugin-chat", "plugins/magec-plugin-chat", "chat", "ChatPlugin", Kind.CODE_PLUGIN),
-        Entry("file-storage", "magec-plugin-file-storage", "plugins/magec-plugin-file-storage", "file_storage", "FileStoragePlugin", Kind.CODE_PLUGIN),
-        Entry("i18n", "magec-plugin-i18n", "plugins/magec-plugin-i18n", "i18n", "I18nPlugin", Kind.CODE_PLUGIN),
-        Entry("maps", "magec-plugin-maps", "plugins/magec-plugin-maps", "maps", "MapsPlugin", Kind.CODE_PLUGIN),
-        Entry("payments", "magec-plugin-payments", "plugins/magec-plugin-payments", "payments", "PaymentsPlugin", Kind.CODE_PLUGIN),
-        Entry("push", "magec-plugin-push", "plugins/magec-plugin-push", "push", "PushPlugin", Kind.CODE_PLUGIN),
-        Entry("social-auth", "magec-plugin-social-auth", "plugins/magec-plugin-social-auth", "social_auth", "SocialAuthPlugin", Kind.CODE_PLUGIN),
-        Entry("sync", "magec-plugin-sync", "plugins/magec-plugin-sync", "sync", "SyncPlugin", Kind.CODE_PLUGIN),
-        Entry("theme", "magec-plugin-theme", "plugins/magec-plugin-theme", "theme", "ThemePlugin", Kind.CODE_PLUGIN),
+        Entry("analytics", "magec-plugin-analytics", "plugins/magec-plugin-analytics", "analytics", "AnalyticsPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("track", "screenView"),
+            screens = listOf("dashboard")),
+        Entry("chat", "magec-plugin-chat", "plugins/magec-plugin-chat", "chat", "ChatPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("send", "join", "leave"),
+            screens = listOf("list", "room")),
+        Entry("file-storage", "magec-plugin-file-storage", "plugins/magec-plugin-file-storage", "file_storage", "FileStoragePlugin", Kind.CODE_PLUGIN,
+            actions = listOf("upload", "download", "delete"),
+            screens = listOf("picker")),
+        Entry("i18n", "magec-plugin-i18n", "plugins/magec-plugin-i18n", "i18n", "I18nPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("setLanguage"),
+            screens = listOf("settings")),
+        Entry("maps", "magec-plugin-maps", "plugins/magec-plugin-maps", "maps", "MapsPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("search", "directions"),
+            screens = listOf("map", "places")),
+        Entry("payments", "magec-plugin-payments", "plugins/magec-plugin-payments", "payments", "PaymentsPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("checkout", "refund"),
+            screens = listOf("checkout", "history")),
+        Entry("push", "magec-plugin-push", "plugins/magec-plugin-push", "push", "PushPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("subscribe", "unsubscribe"),
+            screens = listOf("settings")),
+        Entry("social-auth", "magec-plugin-social-auth", "plugins/magec-plugin-social-auth", "social_auth", "SocialAuthPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("login", "logout"),
+            screens = listOf("login")),
+        Entry("sync", "magec-plugin-sync", "plugins/magec-plugin-sync", "sync", "SyncPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("now", "push", "pull"),
+            screens = listOf("status")),
+        Entry("theme", "magec-plugin-theme", "plugins/magec-plugin-theme", "theme", "ThemePlugin", Kind.CODE_PLUGIN,
+            actions = listOf("set"),
+            screens = listOf("settings")),
+
+        // ─── Port de Puntal (Fase A/C) ───────────────────────────────────────
+        Entry("keyvalue", "magec-plugin-keyvalue", "plugins/magec-plugin-keyvalue", "keyvalue", "KeyValuePlugin", Kind.CODE_PLUGIN,
+            actions = listOf("get", "set", "remove", "clearAll"),
+            screens = listOf("store")),
+        Entry("tts", "magec-plugin-tts", "plugins/magec-plugin-tts", "tts", "TtsPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("speak", "stop"),
+            screens = listOf("speak")),
+        Entry("sensors", "magec-plugin-sensors", "plugins/magec-plugin-sensors", "sensors", "SensorsPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("start", "stop", "read"),
+            screens = listOf("live"),
+            permissions = listOf("android.permission.ACTIVITY_RECOGNITION")),
+        Entry("canvas", "magec-plugin-canvas", "plugins/magec-plugin-canvas", "canvas", "CanvasPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("clear", "undo", "setColor", "toBase64"),
+            screens = listOf("draw")),
+
         Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )
 

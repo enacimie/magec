@@ -1,0 +1,151 @@
+package com.magec.runtime.plugins.sensors
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.roundToInt
+
+/**
+ * Hub de sensores con estado observable: acelerómetro, giroscopio, campo
+ * magnético, luz y podómetro (si están disponibles en el dispositivo).
+ *
+ * El suavizado (media móvil) se aplica a las señales de 3 ejes para que la UI
+ * no vibre; el podómetro requiere permiso ACTIVITY_RECOGNITION en API 29+.
+ */
+class SensorHub(context: Context, private val config: SensorConfig) {
+
+    private val appContext = context.applicationContext
+    private val manager: SensorManager? =
+        appContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+
+    private val _snapshot = MutableStateFlow(SensorSnapshot())
+    val snapshot: StateFlow<SensorSnapshot> = _snapshot.asStateFlow()
+
+    private val _running = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = _running.asStateFlow()
+
+    private val accelFilter = MotionFilter(config.smoothingWindow)
+    private val gyroFilter = MotionFilter(config.smoothingWindow)
+    private val magFilter = MotionFilter(config.smoothingWindow)
+
+    /** Últimas muestras crudas, para el cálculo de orientación. */
+    private var lastAccel: FloatArray? = null
+    private var lastMag: FloatArray? = null
+
+    private val listener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            when (event.sensor.type) {
+                Sensor.TYPE_ACCELEROMETER -> {
+                    lastAccel = event.values.copyOf()
+                    val smoothed = accelFilter.smooth(event.values.toList())
+                    _snapshot.value = _snapshot.value.copy(
+                        accelerometer = smoothed,
+                        orientation = orientationOf(),
+                    )
+                }
+                Sensor.TYPE_GYROSCOPE -> {
+                    _snapshot.value = _snapshot.value.copy(gyroscope = gyroFilter.smooth(event.values.toList()))
+                }
+                Sensor.TYPE_MAGNETIC_FIELD -> {
+                    lastMag = event.values.copyOf()
+                    val smoothed = magFilter.smooth(event.values.toList())
+                    _snapshot.value = _snapshot.value.copy(
+                        magneticField = smoothed,
+                        orientation = orientationOf(),
+                    )
+                }
+                Sensor.TYPE_LIGHT -> {
+                    _snapshot.value = _snapshot.value.copy(light = event.values.firstOrNull())
+                }
+                Sensor.TYPE_STEP_COUNTER -> {
+                    _snapshot.value = _snapshot.value.copy(steps = event.values.firstOrNull()?.roundToInt())
+                }
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    val hasStepSensor: Boolean get() = manager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
+
+    /** API 29+ exige permiso runtime para el podómetro. */
+    val stepsPermissionNeeded: Boolean
+        get() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+            if (!hasStepSensor) return false
+            return ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACTIVITY_RECOGNITION) !=
+                PackageManager.PERMISSION_GRANTED
+        }
+
+    val stepsPermissionGranted: Boolean
+        get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACTIVITY_RECOGNITION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Registra los listeners de los sensores disponibles.
+     * Devuelve avisos legibles de los sensores no disponibles (no es un error
+     * fatal: los demás siguen funcionando).
+     */
+    fun start(): List<String> {
+        val sm = manager ?: return listOf("Este dispositivo no expone SensorManager")
+        val warnings = mutableListOf<String>()
+
+        fun register(type: Int, name: String) {
+            val sensor = sm.getDefaultSensor(type)
+            if (sensor == null) {
+                warnings.add("Sensor no disponible: $name")
+            } else {
+                sm.registerListener(listener, sensor, config.delayMicros)
+            }
+        }
+
+        register(Sensor.TYPE_ACCELEROMETER, "acelerómetro")
+        register(Sensor.TYPE_GYROSCOPE, "giroscopio")
+        register(Sensor.TYPE_MAGNETIC_FIELD, "campo magnético")
+        register(Sensor.TYPE_LIGHT, "luz")
+
+        if (hasStepSensor && stepsPermissionGranted) {
+            sm.registerListener(listener, sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER), config.delayMicros)
+        } else if (hasStepSensor && stepsPermissionNeeded) {
+            warnings.add("Podómetro sin permiso ACTIVITY_RECOGNITION")
+        }
+
+        _running.value = true
+        return warnings
+    }
+
+    fun stop() {
+        manager?.unregisterListener(listener)
+        accelFilter.reset()
+        gyroFilter.reset()
+        magFilter.reset()
+        _running.value = false
+    }
+
+    fun shutdown() {
+        stop()
+    }
+
+    /** Orientación (azimuth, pitch, roll) en grados, si hay datos suficientes. */
+    private fun orientationOf(): List<Float>? {
+        val sm = manager ?: return null
+        val accel = lastAccel ?: return null
+        val mag = lastMag ?: return null
+        val rotationMatrix = FloatArray(9)
+        val orientation = FloatArray(3)
+        val ok = SensorManager.getRotationMatrix(rotationMatrix, null, accel, mag)
+        if (!ok) return null
+        SensorManager.getOrientation(rotationMatrix, orientation)
+        return orientation.map { Math.toDegrees(it.toDouble()).toFloat() }
+    }
+}

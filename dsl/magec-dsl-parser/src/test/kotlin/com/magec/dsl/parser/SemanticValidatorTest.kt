@@ -183,4 +183,92 @@ class SemanticValidatorTest {
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("not supported yet") })
     }
+
+    // ─── Pantallas type: plugin (F7) ─────────────────────────────────────
+
+    @Test
+    fun `plugin screen is valid when plugin is declared and screen exists`() {
+        val spec = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "sensors", version = "1.0.0")),
+            screens = mapOf(
+                "Sensores" to Screen(type = ScreenType.PLUGIN, plugin = "sensors", screen = "live"),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.none { it.path.contains("screens.Sensores") }, "Expected no errors but got: $errors")
+    }
+
+    @Test
+    fun `plugin screen requires plugin declared in plugins list`() {
+        val spec = baseSpec(
+            screens = mapOf(
+                "Sensores" to Screen(type = ScreenType.PLUGIN, plugin = "sensors", screen = "live"),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not declared in plugins") }, "got: $errors")
+    }
+
+    @Test
+    fun `plugin screen rejects unknown screen id and lists available`() {
+        val spec = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "sensors", version = "1.0.0")),
+            screens = mapOf(
+                "Sensores" to Screen(type = ScreenType.PLUGIN, plugin = "sensors", screen = "nope"),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        val error = errors.firstOrNull { it.message.contains("has no screen") }
+        assertTrue(error != null, "got: $errors")
+        assertTrue(error!!.suggestion!!.contains("live"), "must list available screens")
+    }
+
+    @Test
+    fun `plugin screen requires screen id`() {
+        val spec = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "sensors", version = "1.0.0")),
+            screens = mapOf(
+                "Sensores" to Screen(type = ScreenType.PLUGIN, plugin = "sensors"),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires 'plugin' and 'screen'") })
+    }
+
+    @Test
+    fun `plugin fields on non-plugin screen are rejected`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))),
+            ),
+            screens = mapOf(
+                "Home" to Screen(type = ScreenType.LIST, entity = "Task", plugin = "sensors"),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("type is not 'plugin'") })
+    }
+
+    @Test
+    fun `route params on plugin screen are rejected`() {
+        val spec = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "sensors", version = "1.0.0")),
+            screens = mapOf(
+                "Sensores" to Screen(type = ScreenType.PLUGIN, plugin = "sensors", screen = "live"),
+            ),
+        ).copy(
+            navigation = com.magec.dsl.model.Navigation(
+                start = "Sensores",
+                type = com.magec.dsl.model.NavigationType.STACK,
+                routes = mapOf(
+                    "SensorRoute" to com.magec.dsl.model.RouteConfig(
+                        screen = "Sensores",
+                        params = mapOf("id" to "string"),
+                    ),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("params for plugin screen") }, "got: $errors")
+    }
 }

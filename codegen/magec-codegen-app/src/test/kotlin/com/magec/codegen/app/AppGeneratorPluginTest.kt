@@ -182,4 +182,62 @@ class AppGeneratorPluginTest {
         assertTrue(out.contains("// No plugins configured"))
         assertFalse(out.contains("registerPlugin("))
     }
+
+    // ─── Pantallas type: plugin (F7) ─────────────────────────────────────
+
+    @Test
+    fun `plugin screen destination renders via PluginScreenRoute`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "Plugin App", id = "com.example.pluginapp", version = "1.0.0", versionCode = 1),
+            plugins = listOf(PluginRef(id = "sensors", version = "1.0.0", source = PluginSource.LOCAL)),
+            screens = mapOf(
+                "Sensores" to Screen(
+                    type = ScreenType.PLUGIN,
+                    plugin = "sensors",
+                    screen = "live",
+                    params = mapOf("mode" to "full"),
+                ),
+            ),
+            navigation = com.magec.dsl.model.Navigation(
+                start = "Sensores",
+                type = com.magec.dsl.model.NavigationType.STACK,
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val nav = tempDir.resolve("com/example/pluginapp/generated/nav/NavGraph.kt").toFile().readText()
+
+        assertTrue(nav.contains("com.magec.runtime.plugin.PluginScreenRoute("), "PluginScreenRoute missing — got:\n$nav")
+        assertTrue(nav.contains("pluginId = \"sensors\""))
+        assertTrue(nav.contains("screenId = \"live\""))
+        assertTrue(nav.contains("params = mapOf(\"mode\" to \"full\")"))
+        assertFalse(nav.contains("SensoresViewModel"), "plugin screens have no generated ViewModel")
+        assertFalse(nav.contains("SensoresScreen("), "plugin screens have no generated composable")
+    }
+
+    @Test
+    fun `plugin screen works as a bottom tab destination`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "Plugin App", id = "com.example.pluginapp", version = "1.0.0", versionCode = 1),
+            plugins = listOf(PluginRef(id = "canvas", version = "1.0.0", source = PluginSource.LOCAL)),
+            screens = mapOf(
+                "Home" to Screen(type = ScreenType.LIST, entity = null),
+                "Dibujo" to Screen(type = ScreenType.PLUGIN, plugin = "canvas", screen = "draw"),
+            ),
+            navigation = com.magec.dsl.model.Navigation(
+                start = "Home",
+                type = com.magec.dsl.model.NavigationType.BOTTOM_TABS,
+                tabs = listOf(
+                    com.magec.dsl.model.TabConfig(label = "Inicio", icon = "home", route = "Home"),
+                    com.magec.dsl.model.TabConfig(label = "Dibujo", icon = "edit", route = "Dibujo"),
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val nav = tempDir.resolve("com/example/pluginapp/generated/nav/NavGraph.kt").toFile().readText()
+
+        assertTrue(nav.contains("composable(\"Dibujo\")"))
+        assertTrue(nav.contains("pluginId = \"canvas\""))
+        assertTrue(nav.contains("screenId = \"draw\""))
+        assertFalse(nav.contains("DibujoViewModel"))
+    }
 }

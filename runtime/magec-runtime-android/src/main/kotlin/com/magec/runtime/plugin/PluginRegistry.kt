@@ -75,6 +75,18 @@ class PluginRegistry {
             .flatMap { it.screens() }
     }
 
+    /**
+     * Pantalla concreta de un plugin activo, por id de pantalla (el último
+     * segmento de la ruta o la ruta completa). Null si el plugin no está
+     * activo o la pantalla no existe — el llamador decide cómo informar.
+     */
+    fun activeScreen(pluginId: String, screenId: String): PluginScreen? {
+        if (!_activePlugins.value.contains(pluginId)) return null
+        return plugins[pluginId]?.screens()?.firstOrNull {
+            it.route == screenId || it.route.substringAfterLast('/') == screenId
+        }
+    }
+
     // ─── Registro de extensiones ─────────────────────────────────────────────
 
     fun registerAction(id: String, handler: ActionHandler) { actions[id] = handler }

@@ -26,7 +26,94 @@ class SemanticValidator(private val spec: AppSpec) {
         validateAppId(errors)
         validateIdentifiers(errors)
         validatePlugins(errors)
+        validatePluginScreens(errors)
         return errors
+    }
+
+    /**
+     * Pantallas `type: plugin` (F7): el plugin debe estar declarado en
+     * `plugins:` y la pantalla debe existir en su catálogo. Sin esto, el
+     * codegen emitiría una ruta que en runtime muestra un error.
+     */
+    private fun validatePluginScreens(errors: MutableList<ValidationError>) {
+        val declared = spec.plugins.map { it.id }.toSet()
+        for ((name, screen) in spec.screens) {
+            val path = "app.yaml:screens.$name"
+            if (screen.type != com.magec.dsl.model.ScreenType.PLUGIN) {
+                if (screen.plugin != null || screen.screen != null) {
+                    errors.add(
+                        ValidationError(
+                            message = "Screen '$name' sets 'plugin'/'screen' but its type is not 'plugin'",
+                            path = path,
+                            suggestion = "Use type: plugin or remove those fields.",
+                        )
+                    )
+                }
+                continue
+            }
+
+            val pluginId = screen.plugin
+            val screenId = screen.screen
+            if (pluginId.isNullOrBlank() || screenId.isNullOrBlank()) {
+                errors.add(
+                    ValidationError(
+                        message = "Plugin screen '$name' requires 'plugin' and 'screen'",
+                        path = path,
+                        suggestion = "Example: type: plugin, plugin: sensors, screen: live",
+                    )
+                )
+                continue
+            }
+
+            val entry = PluginCatalog.find(pluginId)
+            when {
+                entry == null -> errors.add(
+                    ValidationError(
+                        message = "Plugin screen '$name' references unknown plugin '$pluginId'",
+                        path = path,
+                        suggestion = "Known plugins: ${PluginCatalog.ids.joinToString(", ")}.",
+                    )
+                )
+                entry.kind != PluginCatalog.Kind.CODE_PLUGIN -> errors.add(
+                    ValidationError(
+                        message = "Plugin '$pluginId' does not provide screens",
+                        path = path,
+                        suggestion = "Available plugin ids with screens: " +
+                            PluginCatalog.entries.filter { it.screens.isNotEmpty() }.joinToString(", ") { it.id } + ".",
+                    )
+                )
+                pluginId !in declared -> errors.add(
+                    ValidationError(
+                        message = "Plugin screen '$name' uses plugin '$pluginId' which is not declared in plugins:",
+                        path = path,
+                        suggestion = "Add '- id: $pluginId' to plugins: — plugins are compiled in only when declared.",
+                    )
+                )
+                screenId !in entry.screens -> errors.add(
+                    ValidationError(
+                        message = "Plugin '$pluginId' has no screen '$screenId'",
+                        path = path,
+                        suggestion = "Available screens of '$pluginId': ${entry.screens.joinToString(", ")}.",
+                    )
+                )
+            }
+        }
+
+        // Las rutas con params son para detail/form; una pantalla de plugin
+        // recibe sus parámetros vía `params:` de la propia pantalla.
+        for ((routeName, route) in spec.navigation?.routes.orEmpty()) {
+            if (route.params.isEmpty()) continue
+            val target = spec.screens[route.screen] ?: continue
+            if (target.type == com.magec.dsl.model.ScreenType.PLUGIN) {
+                errors.add(
+                    ValidationError(
+                        message = "Route '$routeName' declares params for plugin screen '${route.screen}'",
+                        path = "app.yaml:navigation.routes.$routeName.params",
+                        suggestion = "Declare params on the screen itself (screens.${route.screen}.params).",
+                    )
+                )
+            }
+        }
     }
 
     /**
