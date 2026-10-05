@@ -435,6 +435,27 @@ class ScreenGenerator : BaseGenerator() {
             }
         }
 
+        if (entity != null && screenHasCallActions(screen)) {
+            val setFun = FunSpec.builder("setFromResult")
+                .addParameter("field", String::class)
+                .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
+                .addStatement("val form = _state.value.form ?: return")
+                .addStatement("val text = value?.toString() ?: \"\"")
+                .addStatement("val updated = when (field) {")
+            for ((fieldName, field) in entity.fields) {
+                if (field.computed != null) continue
+                setFun.addStatement(
+                    "    %S -> form.entity.copy($fieldName = %L)",
+                    fieldName,
+                    fieldFromStringExpr(fieldName, field, "form.entity.$fieldName"),
+                )
+            }
+            setFun.addStatement("    else -> form.entity")
+            setFun.addStatement("}")
+            setFun.addStatement("_state.update { it.copy(form = form.copy(entity = updated, isDirty = true)) }")
+            classBuilder.addFunction(setFun.build())
+        }
+
         classBuilder.addFunction(
             FunSpec.builder("save")
                 .addStatement("viewModelScope.launch {")
@@ -527,19 +548,18 @@ class ScreenGenerator : BaseGenerator() {
         )
 
         val setActions = screen.actions.filter { it.type == ActionType.SET }
-        if (setActions.isNotEmpty()) {
+        if (setActions.isNotEmpty() || screenHasCallActions(screen)) {
             val setFun = FunSpec.builder("setField")
                 .addParameter("field", String::class)
-                .addParameter("value", String::class)
+                .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
                 .addStatement("viewModelScope.launch {")
                 .addStatement("    val item = (_state.value.item as? %T.Success)?.data ?: return@launch", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("    val text = value?.toString() ?: \"\"")
                 .addStatement("    val updated = when (field) {")
             val entity = spec.entities[entityName]
-            val stringFields = entity?.fields?.filter {
-                it.value.type in listOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.ENUM, FieldType.EMAIL, FieldType.PHONE, FieldType.URL)
-            }?.keys ?: emptySet()
-            for (fname in stringFields) {
-                setFun.addStatement("        %S -> item.copy($fname = value)", fname)
+            for ((fname, field) in entity?.fields.orEmpty()) {
+                if (field.computed != null) continue
+                setFun.addStatement("        %S -> item.copy($fname = %L)", fname, fieldFromStringExpr(fname, field, "item.$fname"))
             }
             setFun.addStatement("        else -> item")
             setFun.addStatement("    }")
@@ -710,6 +730,11 @@ class ScreenGenerator : BaseGenerator() {
         }
         if (screen.type == ScreenType.WIZARD) {
             fileBuilder.addImport("androidx.compose.material3", "LinearProgressIndicator")
+        }
+        if (screenHasCallActions(screen)) {
+            fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
+            fileBuilder.addImport("androidx.compose.runtime", "rememberCoroutineScope")
+            fileBuilder.addImport("kotlinx.coroutines", "launch")
         }
         if (spec.entities.values.any { e -> e.fields.values.any { it.type == FieldType.IMAGE } }) {
             fileBuilder.addImport("coil.compose", "AsyncImage")
@@ -920,6 +945,9 @@ class ScreenGenerator : BaseGenerator() {
     private fun generateFormScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
         val screenKey = CodegenUtils.snakeCase(name)
+        val currencyFields = entity?.fields
+            ?.filter { it.value.type == FieldType.CURRENCY }
+            ?.keys ?: emptySet()
 
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
@@ -927,6 +955,10 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
         funBuilder.addStatement("    if (state.saveSuccess) onNavigate(\"back\")")
         funBuilder.addStatement("}")
+        if (screenHasCallActions(screen)) {
+            funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
+            funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+        }
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
@@ -942,6 +974,9 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
+        if (screenHasCallActions(screen)) {
+            funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
+        }
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    if (form == null) {")
         funBuilder.addStatement("        LoadingScreen()")
@@ -985,6 +1020,24 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("        ) {")
             funBuilder.addStatement("            Text(stringResource(R.string.common_delete))")
             funBuilder.addStatement("        }")
+        }
+
+        // Acciones de plugin (type: call) del formulario
+        for (callAction in screen.actions.filter { it.type == ActionType.CALL }) {
+            emitCallButton(
+                funBuilder = funBuilder,
+                site = "form screen '$name' action '${callAction.label ?: callAction.action}'",
+                action = callAction,
+                ctx = CallCtx(
+                    entityName = screen.entity,
+                    currencyFields = currencyFields,
+                    itemVar = "state.form?.entity?",
+                ),
+                setStatement = { field, value ->
+                    "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                },
+                indent = "        ",
+            )
         }
 
         funBuilder.addStatement("    }")
@@ -1195,6 +1248,10 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.deleted) {")
         funBuilder.addStatement("    if (state.deleted) onNavigate(\"back\")")
         funBuilder.addStatement("}")
+        if (screenHasCallActions(screen)) {
+            funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
+            funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+        }
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
@@ -1209,6 +1266,9 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
+        if (screenHasCallActions(screen)) {
+            funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
+        }
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    when (val item = state.item) {")
         funBuilder.addStatement("        is AsyncValue.Loading -> LoadingScreen()")
@@ -1348,6 +1408,30 @@ class ScreenGenerator : BaseGenerator() {
                     val labelStr = action.label ?: "Back"
                     funBuilder.addStatement("                        Text(%S)", labelStr)
                     funBuilder.addStatement("                    }")
+                }
+                ActionType.CALL -> {
+                    val enabledIfExpr = action.enabledIf?.let {
+                        SelHelper.transpileConditionStrict(
+                            it,
+                            site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
+                            entityName, currencyFields, "item.data",
+                        )
+                    }
+                    emitCallButton(
+                        funBuilder = funBuilder,
+                        site = "detail screen '$name' action '${action.label ?: action.action}'",
+                        action = action,
+                        ctx = CallCtx(
+                            entityName = entityName,
+                            currencyFields = currencyFields,
+                            itemVar = "item.data",
+                        ),
+                        setStatement = { field, value ->
+                            "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
+                        },
+                        indent = "                    ",
+                        enabledExpr = enabledIfExpr,
+                    )
                 }
                 else -> {}
             }
@@ -1904,5 +1988,229 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun relationPropName(fieldName: String): String =
         "relationOptions_${CodegenUtils.snakeCase(fieldName)}"
+
+    // ─── Acciones type: call (F2) ────────────────────────────────────────
+
+    private data class CallCtx(
+        val entityName: String?,
+        val currencyFields: Set<String>,
+        /** Prefijo Kotlin para acceder a los campos (p. ej. "item.data"). */
+        val itemVar: String,
+        /** Variable `pluginResultN` en cuyo ámbito se resuelven `${result.x}`. */
+        val resultVar: String? = null,
+    )
+
+    private fun screenHasCallActions(screen: Screen): Boolean =
+        screen.actions.any { it.type == ActionType.CALL }
+
+    /** Cadena Kotlin segura para un literal (backslash, comillas, $, saltos). */
+    private fun kotlinStringLiteral(value: String): String {
+        val escaped = value
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("$", "\\$")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+        return "\"$escaped\""
+    }
+
+    /** Expresión Kotlin `Any?` a partir de un valor de acción. */
+    private fun resolveActionValue(raw: String, ctx: CallCtx, site: String): String {
+        if (raw.startsWith("=")) {
+            val expression = raw.removePrefix("=")
+            val transpiled = SelHelper.transpileStrict(
+                expression,
+                site = site,
+                entityName = ctx.entityName,
+                currencyFields = ctx.currencyFields,
+                itemVar = ctx.itemVar,
+            )
+            return "($transpiled)"
+        }
+        return expandResultTemplates(raw, ctx.resultVar)
+    }
+
+    /** Expresión Kotlin `String` (con `?.toString()` defensivo) a partir de un valor. */
+    private fun resolveActionString(raw: String, ctx: CallCtx, site: String): String =
+        "(${resolveActionValue(raw, ctx, site)})?.toString() ?: \"\""
+
+    /** Sustituye `${result.<key>}` por acceso al mapa de resultado. */
+    private fun expandResultTemplates(raw: String, resultVar: String?): String {
+        if (!raw.contains("\${")) return kotlinStringLiteral(raw)
+        val regex = Regex("\\$\\{result\\.([A-Za-z0-9_]+)}")
+        val pieces = mutableListOf<String>()
+        var cursor = 0
+        for (match in regex.findAll(raw)) {
+            if (match.range.first > cursor) {
+                pieces.add(kotlinStringLiteral(raw.substring(cursor, match.range.first)))
+            }
+            val key = match.groupValues[1]
+            val variable = resultVar ?: "pluginResult"
+            pieces.add("($variable.data[${
+                kotlinStringLiteral(key)
+            }]?.toString() ?: \"\")")
+            cursor = match.range.last + 1
+        }
+        if (cursor < raw.length) {
+            pieces.add(kotlinStringLiteral(raw.substring(cursor)))
+        }
+        return "(" + pieces.joinToString(" + ") + ")"
+    }
+
+    /**
+     * Emite un botón de acción `call`: despacha la acción del plugin y ejecuta
+     * onSuccess/onError (con `${result.x}` disponible). Requiere que la pantalla
+     * haya declarado `actionScope` / `snackbarHostState` / `context`.
+     */
+    private fun emitCallButton(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        action: Action,
+        ctx: CallCtx,
+        setStatement: (field: String, valueExpr: String) -> String,
+        indent: String,
+        enabledExpr: String? = null,
+    ) {
+        funBuilder.addStatement("${indent}Button(")
+        funBuilder.addStatement("${indent}    onClick = {")
+        funBuilder.addStatement("${indent}        actionScope.launch {")
+        emitPluginCall(funBuilder, site, action, ctx, "$indent            ", setStatement, depth = 0)
+        funBuilder.addStatement("${indent}        }")
+        funBuilder.addStatement("${indent}    },")
+        funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        if (enabledExpr != null) {
+            funBuilder.addStatement("${indent}    enabled = $enabledExpr,")
+        }
+        funBuilder.addStatement("${indent}) {")
+        val icon = action.icon
+        if (icon != null) {
+            funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+            funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
+        }
+        val label = action.label ?: action.action?.replaceFirstChar { it.uppercase() } ?: "Ejecutar"
+        funBuilder.addStatement("${indent}    Text(%S)", label)
+        funBuilder.addStatement("${indent}}")
+    }
+
+    /** Cuerpo del despacho de una acción de plugin con sus cadenas. */
+    private fun emitPluginCall(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        action: Action,
+        ctx: CallCtx,
+        indent: String,
+        setStatement: (field: String, valueExpr: String) -> String,
+        depth: Int,
+    ) {
+        val pluginId = action.plugin ?: return
+        val actionId = action.action ?: return
+        val params = action.params.orEmpty().entries.joinToString(", ") { (key, value) ->
+            "${kotlinStringLiteral(key)} to ${resolveActionValue(value, ctx, "$site params.$key")}"
+        }
+        val resultVar = "pluginResult$depth"
+        funBuilder.addStatement(
+            "${indent}val $resultVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()"
+        )
+        funBuilder.addStatement(
+            "${indent}    .dispatchAction(${kotlinStringLiteral("$pluginId.$actionId")}, com.magec.runtime.plugin.ActionInput(mapOf($params)))"
+        )
+        funBuilder.addStatement("${indent}when ($resultVar) {")
+        funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Success -> {")
+        val chainCtx = ctx.copy(resultVar = resultVar)
+        for (chainAction in action.onSuccess.orEmpty()) {
+            emitChainAction(funBuilder, "$site.onSuccess", chainAction, chainCtx, "$indent        ", setStatement, depth + 1)
+        }
+        funBuilder.addStatement("${indent}    }")
+        funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Error -> {")
+        val errorChain = action.onError.orEmpty()
+        if (errorChain.isEmpty()) {
+            funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar($resultVar.message)")
+        } else {
+            for (chainAction in errorChain) {
+                emitChainAction(funBuilder, "$site.onError", chainAction, chainCtx, "$indent        ", setStatement, depth + 1)
+            }
+        }
+        funBuilder.addStatement("${indent}    }")
+        funBuilder.addStatement("${indent}}")
+    }
+
+    /** Acción dentro de onSuccess/onError (un nivel; validado en SemanticValidator). */
+    private fun emitChainAction(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        action: Action,
+        ctx: CallCtx,
+        indent: String,
+        setStatement: (field: String, valueExpr: String) -> String,
+        depth: Int,
+    ) {
+        when (action.type) {
+            ActionType.CALL -> emitPluginCall(funBuilder, site, action, ctx, indent, setStatement, depth)
+            ActionType.SET -> {
+                val field = action.field ?: return
+                val value = action.value ?: ""
+                funBuilder.addStatement("$indent${setStatement(field, resolveActionValue(value, ctx, "$site.value"))}")
+            }
+            ActionType.NAVIGATE -> {
+                funBuilder.addStatement("${indent}onNavigate(${kotlinStringLiteral(action.route ?: "")})")
+            }
+            ActionType.BACK -> funBuilder.addStatement("${indent}onNavigate(\"back\")")
+            ActionType.OPEN_URL -> {
+                val url = resolveActionString(action.url ?: "", ctx, "$site.url")
+                funBuilder.addStatement(
+                    "${indent}context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse($url)))"
+                )
+            }
+            ActionType.SHARE -> {
+                val data = resolveActionString(action.data ?: "", ctx, "$site.data")
+                funBuilder.addStatement("${indent}run {")
+                funBuilder.addStatement("${indent}    val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {")
+                funBuilder.addStatement("${indent}        type = \"text/plain\"")
+                funBuilder.addStatement("${indent}        putExtra(android.content.Intent.EXTRA_TEXT, $data)")
+                funBuilder.addStatement("${indent}    }")
+                funBuilder.addStatement("${indent}    context.startActivity(android.content.Intent.createChooser(sendIntent, null))")
+                funBuilder.addStatement("${indent}}")
+            }
+            ActionType.SHOW_SNACKBAR -> {
+                val message = resolveActionString(action.message ?: "", ctx, "$site.message")
+                funBuilder.addStatement("${indent}snackbarHostState.showSnackbar($message)")
+            }
+            else -> Unit
+        }
+    }
+
+    /**
+     * Conversión de `text: String` al tipo del campo, con fallback al valor
+     * actual ([fallbackExpr]) cuando el parseo falla (campos no nullable).
+     */
+    private fun fieldFromStringExpr(fieldName: String, field: Field, fallbackExpr: String): String {
+        val nullable = field.optional == true || field.required == false
+        fun withFallback(parse: String, nullableValue: Boolean = nullable): String =
+            if (nullableValue) parse else "$parse ?: $fallbackExpr"
+        return when (field.type) {
+            FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL, FieldType.PHONE,
+            FieldType.URL, FieldType.ENUM, FieldType.IMAGE, FieldType.FILE,
+            FieldType.JSON, FieldType.PASSWORD, FieldType.RELATION ->
+                if (nullable) "text.ifBlank { null }" else "text"
+            FieldType.INT -> withFallback("text.toIntOrNull()")
+            FieldType.DECIMAL -> withFallback("text.toDoubleOrNull()")
+            FieldType.CURRENCY -> withFallback("text.toLongOrNull()")
+            FieldType.BOOLEAN -> withFallback(
+                "when (text.trim().lowercase()) { \"true\" -> true; \"false\" -> false; else -> null }"
+            )
+            FieldType.DATE -> withFallback("runCatching { java.time.LocalDate.parse(text) }.getOrNull()")
+            FieldType.DATETIME -> withFallback("runCatching { java.time.Instant.parse(text) }.getOrNull()")
+            FieldType.TIME -> withFallback("runCatching { java.time.LocalTime.parse(text) }.getOrNull()")
+            FieldType.RELATION_LIST -> "text.split(\",\").map { it.trim() }.filter { it.isNotEmpty() }"
+            FieldType.LOCATION ->
+                if (nullable) {
+                    "(text.split(\",\").let { p -> p.getOrNull(0)?.trim()?.toDoubleOrNull()?.let { lat -> " +
+                        "p.getOrNull(1)?.trim()?.toDoubleOrNull()?.let { lng -> com.magec.runtime.model.Location(lat, lng) } } })"
+                } else {
+                    "(text.split(\",\").let { p -> p.getOrNull(0)?.trim()?.toDoubleOrNull()?.let { lat -> " +
+                        "p.getOrNull(1)?.trim()?.toDoubleOrNull()?.let { lng -> com.magec.runtime.model.Location(lat, lng) } } }) ?: $fallbackExpr"
+                }
+        }
+    }
 
 }

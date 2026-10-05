@@ -219,8 +219,6 @@ screens:
         label: Delete project
         icon: delete
         confirm: "Delete this project and all its tasks?"
-        onSuccess:
-          - type: back
 
   ProjectForm:
     type: form
@@ -316,8 +314,6 @@ screens:
         label: Delete task
         icon: delete
         confirm: "Delete this task?"
-        onSuccess:
-          - type: back
 
   TaskForm:
     type: form

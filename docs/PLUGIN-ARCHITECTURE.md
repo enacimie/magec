@@ -254,6 +254,32 @@ plugin está declarado.
 | `analytics` | `dashboard` | `track`, `screenView` |
 | … | … | … (ver `PluginCatalog` para la lista completa) |
 
+### Invocar acciones desde app.yaml (`type: call`)
+
+Los botones de detail/form/wizard pueden llamar acciones de plugins, con
+resultados enlazables:
+
+```yaml
+actions:
+  - type: call
+    label: "Leer en voz alta"
+    plugin: tts
+    action: speak
+    params: {text: "=title"}          # SEL sobre el estado de la pantalla
+    onSuccess:
+      - {type: set, field: spoken, value: "${result.text}"}
+    onError:
+      - {type: back}
+```
+
+- **Params**: literal, `=expresión SEL`, o `${result.<clave>}` (solo cadenas).
+- **Cadenas**: `call` (anidado), `set` (tipado; detail `setField`, form
+  `setFromResult`), `navigate`, `back`, `openUrl`, `share`, `showSnackbar`.
+- **Sin `onError`**: el error del plugin se muestra en un snackbar.
+- **Validación bloqueante**: plugin declarado, acción existente en el catálogo,
+  campo destino existente, plantillas solo dentro de cadenas, `call` solo en
+  detail/form/wizard (list/dashboard/settings llegarán después).
+
 ### Añadir un plugin de fábrica nuevo
 
 1. Crear `runtime/plugins/magec-plugin-<id>` con `id("magec.android-feature")`

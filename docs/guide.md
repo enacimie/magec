@@ -397,7 +397,28 @@ Propiedades comunes:
 - `confirm`: mensaje de confirmación antes de ejecutar
 - `visibleIf`: condición SEL para mostrar/ocultar
 - `enabledIf`: condición SEL para habilitar/deshabilitar
-- `onSuccess` / `onError`: acciones encadenadas
+
+Acciones de plugin (`type: call`, en detail/form/wizard):
+
+```yaml
+actions:
+  - type: call
+    label: Pronunciar
+    plugin: tts          # id del catálogo (declarado en plugins:)
+    action: speak
+    params:
+      text: "=title"     # "=expr" evalúa SEL en la pantalla (aquí: campo title)
+      rate: "1.2"        # valor literal
+    onSuccess:           # cadena con ${result.<clave>} del ActionResult
+      - {type: set, field: spoken, value: "${result.text}"}
+    onError:             # si se omite, el error se muestra en un snackbar
+      - {type: back}
+```
+
+- `onSuccess` / `onError`: solo en acciones `call` (por ahora); las cadenas
+  admiten `call`, `set`, `navigate`, `back`, `openUrl`, `share` y `showSnackbar`.
+- En `params` y en los valores de la cadena: literal, `=expresión SEL`, o
+  `${result.<clave>}` (solo dentro de onSuccess/onError).
 
 ---
 

@@ -126,8 +126,6 @@ screens:
         label: Delete
         icon: delete
         confirm: "Delete this expense?"
-        onSuccess:
-          - type: back
 
   Summary:
     type: dashboard

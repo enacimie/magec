@@ -271,4 +271,166 @@ class SemanticValidatorTest {
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("params for plugin screen") }, "got: $errors")
     }
+
+    // ─── Acciones type: call (F2) ────────────────────────────────────────
+
+    private fun detailWithCall(
+        action: com.magec.dsl.model.Action,
+        plugins: List<com.magec.dsl.model.PluginRef> = listOf(
+            com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0"),
+        ),
+        screenType: ScreenType = ScreenType.DETAIL,
+    ): AppSpec = baseSpec(
+        plugins = plugins,
+        entities = mapOf(
+            "Task" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "response" to Field(type = FieldType.TEXT, optional = true),
+                )
+            )
+        ),
+        screens = mapOf(
+            "TaskDetail" to Screen(type = screenType, entity = "Task", actions = listOf(action)),
+        ),
+    )
+
+    @Test
+    fun `call action on detail is valid`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "Hola"),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "Expected no errors but got: $errors")
+    }
+
+    @Test
+    fun `call action with undeclared plugin fails`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "Hola"),
+            ),
+            plugins = emptyList(),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not declared in plugins") }, "got: $errors")
+    }
+
+    @Test
+    fun `call action with unknown action fails and lists available`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "sing",
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        val error = errors.firstOrNull { it.message.contains("has no action") }
+        assertTrue(error != null, "got: $errors")
+        assertTrue(error!!.suggestion!!.contains("speak"))
+    }
+
+    @Test
+    fun `call action on list screen is rejected`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "Hola"),
+            ),
+            screenType = ScreenType.LIST,
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported on 'list' screens") }, "got: $errors")
+    }
+
+    @Test
+    fun `result template outside a chain is rejected`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "\${result.text}"),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("only be used inside onSuccess/onError") }, "got: $errors")
+    }
+
+    @Test
+    fun `chained set with result template is valid`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "Hola"),
+                onSuccess = listOf(
+                    com.magec.dsl.model.Action(
+                        type = com.magec.dsl.model.ActionType.SET,
+                        field = "response",
+                        value = "\${result.text}",
+                    )
+                ),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "Expected no errors but got: $errors")
+    }
+
+    @Test
+    fun `chained set with unknown field fails`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "Hola"),
+                onSuccess = listOf(
+                    com.magec.dsl.model.Action(
+                        type = com.magec.dsl.model.ActionType.SET,
+                        field = "nope",
+                        value = "x",
+                    )
+                ),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("unknown field 'nope'") }, "got: $errors")
+    }
+
+    @Test
+    fun `nested callback chains are rejected`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "Hola"),
+                onSuccess = listOf(
+                    com.magec.dsl.model.Action(
+                        type = com.magec.dsl.model.ActionType.SET,
+                        field = "response",
+                        value = "x",
+                        onError = listOf(
+                            com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                        ),
+                    )
+                ),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Chained callbacks on nested actions") }, "got: $errors")
+    }
 }

@@ -27,7 +27,264 @@ class SemanticValidator(private val spec: AppSpec) {
         validateIdentifiers(errors)
         validatePlugins(errors)
         validatePluginScreens(errors)
+        validateCallActions(errors)
         return errors
+    }
+
+    // ─── Acciones type: call (F2) ────────────────────────────────────────
+
+    private val resultTemplateRegex = Regex("\\$\\{result\\.[A-Za-z0-9_]+}")
+
+    /** Tipos permitidos dentro de onSuccess/onError de un call. */
+    private val chainActionTypes = setOf(
+        com.magec.dsl.model.ActionType.CALL,
+        com.magec.dsl.model.ActionType.SET,
+        com.magec.dsl.model.ActionType.NAVIGATE,
+        com.magec.dsl.model.ActionType.BACK,
+        com.magec.dsl.model.ActionType.OPEN_URL,
+        com.magec.dsl.model.ActionType.SHARE,
+        com.magec.dsl.model.ActionType.SHOW_SNACKBAR,
+    )
+
+    private val callCapableScreenTypes = setOf(
+        com.magec.dsl.model.ScreenType.DETAIL,
+        com.magec.dsl.model.ScreenType.FORM,
+        com.magec.dsl.model.ScreenType.WIZARD,
+    )
+
+    private fun validateCallActions(errors: MutableList<ValidationError>) {
+        for ((screenName, screen) in spec.screens) {
+            val basePath = "app.yaml:screens.$screenName"
+            val entity = screen.entity?.let { spec.entities[it] }
+            val declared = spec.plugins.map { it.id }.toSet()
+
+            screen.actions.forEachIndexed { index, action ->
+                val path = "$basePath.actions[$index]"
+                if (action.type == com.magec.dsl.model.ActionType.CALL) {
+                    if (screen.type !in callCapableScreenTypes) {
+                        errors.add(
+                            ValidationError(
+                                message = "Actions of type 'call' are not supported on '${screen.type.name.lowercase()}' screens yet",
+                                path = path,
+                                suggestion = "Use them on detail, form or wizard screens (list/dashboard/settings coming later).",
+                            )
+                        )
+                    }
+                    if (screen.type == com.magec.dsl.model.ScreenType.FORM ||
+                        screen.type == com.magec.dsl.model.ScreenType.WIZARD
+                    ) {
+                        if (action.visibleIf != null || action.enabledIf != null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'visibleIf'/'enabledIf' on call actions are not supported on form/wizard screens yet",
+                                    path = path,
+                                    suggestion = "Remove the condition or use a detail screen action.",
+                                )
+                            )
+                        }
+                    }
+                    validateCallRef(action, path, declared, errors)
+                    validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors)
+                    validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
+                } else {
+                    if (action.plugin != null || action.action != null) {
+                        errors.add(
+                            ValidationError(
+                                message = "'plugin'/'action' are only valid on actions of type 'call'",
+                                path = path,
+                                suggestion = "Add type: call or remove those fields.",
+                            )
+                        )
+                    }
+                    if (action.onSuccess != null || action.onError != null) {
+                        errors.add(
+                            ValidationError(
+                                message = "'onSuccess'/'onError' are only valid on actions of type 'call' (yet)",
+                                path = path,
+                                suggestion = "Add type: call to the action or move the chained actions elsewhere.",
+                            )
+                        )
+                    }
+                }
+                checkNoResultTemplates(action, path, allowed = false, errors)
+            }
+
+            // onSave/onDelete aún no ejecutan acciones en codegen: fallamos
+            // honestamente si se usan call/templates ahí.
+            for ((listName, list) in listOf("onSave" to screen.onSave, "onDelete" to screen.onDelete)) {
+                list.orEmpty().forEachIndexed { index, action ->
+                    val path = "$basePath.$listName[$index]"
+                    if (action.type == com.magec.dsl.model.ActionType.CALL ||
+                        action.onSuccess != null || action.onError != null
+                    ) {
+                        errors.add(
+                            ValidationError(
+                                message = "'call' actions in $listName are not supported yet",
+                                path = path,
+                                suggestion = "Use screen.actions (buttons) for call actions.",
+                            )
+                        )
+                    }
+                    checkNoResultTemplates(action, path, allowed = false, errors)
+                }
+            }
+        }
+    }
+
+    private fun validateCallRef(
+        action: com.magec.dsl.model.Action,
+        path: String,
+        declared: Set<String>,
+        errors: MutableList<ValidationError>,
+    ) {
+        val pluginId = action.plugin
+        val actionId = action.action
+        if (pluginId.isNullOrBlank() || actionId.isNullOrBlank()) {
+            errors.add(
+                ValidationError(
+                    message = "Action of type 'call' requires 'plugin' and 'action'",
+                    path = path,
+                    suggestion = "Example: {type: call, plugin: tts, action: speak, params: {text: \"Hola\"}}",
+                )
+            )
+            return
+        }
+        val entry = PluginCatalog.find(pluginId)
+        when {
+            entry == null -> errors.add(
+                ValidationError(
+                    message = "Action references unknown plugin '$pluginId'",
+                    path = path,
+                    suggestion = "Known plugins: ${PluginCatalog.ids.joinToString(", ")}.",
+                )
+            )
+            pluginId !in declared -> errors.add(
+                ValidationError(
+                    message = "Action uses plugin '$pluginId' which is not declared in plugins:",
+                    path = path,
+                    suggestion = "Add '- id: $pluginId' to plugins: — plugins are compiled in only when declared.",
+                )
+            )
+            actionId !in entry.actions -> errors.add(
+                ValidationError(
+                    message = "Plugin '$pluginId' has no action '$actionId'",
+                    path = path,
+                    suggestion = "Available actions of '$pluginId': ${entry.actions.joinToString(", ")}.",
+                )
+            )
+        }
+    }
+
+    private fun validateChain(
+        actions: List<com.magec.dsl.model.Action>?,
+        path: String,
+        screen: com.magec.dsl.model.Screen,
+        entity: com.magec.dsl.model.Entity?,
+        declared: Set<String>,
+        errors: MutableList<ValidationError>,
+    ) {
+        actions.orEmpty().forEachIndexed { index, action ->
+            val actionPath = "$path[$index]"
+            if (action.type !in chainActionTypes) {
+                errors.add(
+                    ValidationError(
+                        message = "Action type '${action.type?.name?.lowercase() ?: "null"}' is not supported inside onSuccess/onError yet",
+                        path = actionPath,
+                        suggestion = "Allowed: ${chainActionTypes.joinToString(", ") { it.name.lowercase() }}.",
+                    )
+                )
+            }
+            if (action.onSuccess != null || action.onError != null) {
+                errors.add(
+                    ValidationError(
+                        message = "Chained callbacks on nested actions are not supported yet",
+                        path = actionPath,
+                        suggestion = "Keep chains one level deep (call → acciones).",
+                    )
+                )
+            }
+            when (action.type) {
+                com.magec.dsl.model.ActionType.CALL -> {
+                    validateCallRef(action, actionPath, declared, errors)
+                    checkNoResultTemplates(action, actionPath, allowed = true, errors)
+                }
+                com.magec.dsl.model.ActionType.SET -> {
+                    val field = action.field
+                    if (field.isNullOrBlank()) {
+                        errors.add(
+                            ValidationError(
+                                message = "Chained 'set' requires 'field'",
+                                path = actionPath,
+                                suggestion = "Example: {type: set, field: response, value: \"\${result.text}\"}",
+                            )
+                        )
+                    } else if (entity == null || entity.fields[field] == null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Chained 'set' targets unknown field '$field'",
+                                path = actionPath,
+                                suggestion = if (entity == null) {
+                                    "The screen has no entity; 'set' cannot store values here."
+                                } else {
+                                    "Fields of '${screen.entity}': ${entity.fields.keys.joinToString(", ")}."
+                                },
+                            )
+                        )
+                    } else if (entity.fields[field]?.computed != null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Chained 'set' cannot write computed field '$field'",
+                                path = actionPath,
+                                suggestion = "Computed fields are read-only getters.",
+                            )
+                        )
+                    }
+                    checkNoResultTemplates(action, actionPath, allowed = true, errors)
+                }
+                else -> checkNoResultTemplates(action, actionPath, allowed = true, errors)
+            }
+        }
+    }
+
+    /**
+     * `${result.<key>}` solo tiene sentido dentro de onSuccess/onError.
+     * Cualquier otro `${...}` es un error (no hay motor de plantillas).
+     */
+    private fun checkNoResultTemplates(
+        action: com.magec.dsl.model.Action,
+        path: String,
+        allowed: Boolean,
+        errors: MutableList<ValidationError>,
+    ) {
+        val values = buildList {
+            action.value?.let { add(it) }
+            action.message?.let { add(it) }
+            action.params.orEmpty().values.forEach { add(it) }
+            action.url?.let { add(it) }
+            action.data?.let { add(it) }
+        }
+        for (value in values) {
+            val placeholders = Regex("\\$\\{[^}]*}").findAll(value).map { it.value }.toList()
+            for (placeholder in placeholders) {
+                if (!resultTemplateRegex.matches(placeholder)) {
+                    errors.add(
+                        ValidationError(
+                            message = "Unsupported placeholder '$placeholder'",
+                            path = path,
+                            suggestion = "Only \${result.<key>} is supported (and only inside onSuccess/onError).",
+                        )
+                    )
+                } else if (!allowed) {
+                    errors.add(
+                        ValidationError(
+                            message = "'$placeholder' can only be used inside onSuccess/onError of a call",
+                            path = path,
+                            suggestion = "Move the value to a chained action of the call.",
+                        )
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -443,6 +700,7 @@ class SemanticValidator(private val spec: AppSpec) {
             com.magec.dsl.model.ActionType.DELETE,
             com.magec.dsl.model.ActionType.SET,
             com.magec.dsl.model.ActionType.BACK,
+            com.magec.dsl.model.ActionType.CALL,
         )
 
         private val FORM_UISTATE_RESERVED = setOf("form", "isSaving", "saveSuccess", "isLoading")

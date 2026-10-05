@@ -1,0 +1,202 @@
+package com.magec.codegen.screen
+
+import com.magec.dsl.model.Action
+import com.magec.dsl.model.ActionType
+import com.magec.dsl.model.AppInfo
+import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.Entity
+import com.magec.dsl.model.Field
+import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.PluginRef
+import com.magec.dsl.model.Screen
+import com.magec.dsl.model.ScreenType
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * Acciones `type: call` (F2): despacho al PluginRegistry con params,
+ * binding de resultado (`${result.x}`) y cadenas onSuccess/onError.
+ */
+class ScreenGeneratorCallActionTest {
+
+    @TempDir
+    lateinit var tempDir: Path
+
+    private fun spec(screens: Map<String, Screen>) = AppSpec(
+        app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+        plugins = listOf(PluginRef(id = "tts", version = "1.0.0")),
+        entities = mapOf(
+            "Task" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "count" to Field(type = FieldType.INT, optional = true),
+                    "response" to Field(type = FieldType.TEXT, optional = true),
+                )
+            )
+        ),
+        screens = screens,
+    )
+
+    private fun screenFile(name: String) =
+        tempDir.resolve("com/example/app/generated/screen/$name").toFile().readText()
+
+    @Test
+    fun `detail call emits dispatch with params, snackbar and chain`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            label = "Leer",
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "=title"),
+                            onSuccess = listOf(
+                                Action(
+                                    type = ActionType.SET,
+                                    field = "response",
+                                    value = "\${result.text}",
+                                )
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+        val viewModel = screenFile("TaskDetailViewModel.kt")
+
+        assertTrue(screen.contains("actionScope.launch"), "call must run in a coroutine scope — got:\n$screen")
+        assertTrue(screen.contains("dispatchAction(\"tts.speak\""), "must dispatch tts.speak")
+        assertTrue(screen.contains("\"text\" to (item.data.title)"), "param must transpile =title to item.data.title")
+        assertTrue(screen.contains("snackbarHostState.showSnackbar"), "errors must surface via snackbar")
+        assertTrue(screen.contains("viewModel.setField(\"response\""), "onSuccess set must call setField")
+        assertTrue(screen.contains("pluginResult0.data[\"text\"]"), "result template must read pluginResult0 data")
+        assertTrue(screen.contains("snackbarHost = { SnackbarHost(snackbarHostState) }"), "snackbar host required")
+        assertTrue(viewModel.contains("fun setField(`field`: String, `value`: Any?)"), "setField must accept plugin results — got:\n$viewModel")
+        assertTrue(
+            viewModel.contains("\"count\" -> item.copy(count = text.toIntOrNull())"),
+            "typed conversion for numeric fields — got:\n$viewModel"
+        )
+    }
+
+    @Test
+    fun `detail call without onError still reports via snackbar`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            label = "Guardar",
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "Hola"),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(screen.contains("is com.magec.runtime.plugin.ActionResult.Error -> {"))
+        assertTrue(screen.contains("snackbarHostState.showSnackbar(pluginResult0.message)"))
+    }
+
+    @Test
+    fun `form call reads fields from form state and chains into setFromResult`() {
+        val spec = spec(
+            mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            label = "Pronunciar",
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "=title"),
+                            onSuccess = listOf(
+                                Action(
+                                    type = ActionType.SET,
+                                    field = "response",
+                                    value = "\${result.text}",
+                                )
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskFormScreen.kt")
+        val viewModel = screenFile("TaskFormViewModel.kt")
+
+        assertTrue(screen.contains("actionScope.launch"), "actionScope missing — got:\n$screen")
+        assertTrue(screen.contains("dispatchAction(\"tts.speak\""), "dispatch missing — got:\n$screen")
+        assertTrue(
+            screen.contains("\"text\" to (state.form?.entity?.title)"),
+            "form param must read from state.form?.entity — got:\n$screen"
+        )
+        assertTrue(screen.contains("viewModel.setFromResult(\"response\""), "chain must use setFromResult")
+        assertTrue(viewModel.contains("fun setFromResult(`field`: String, `value`: Any?)"), "setFromResult missing — got:\n$viewModel")
+        assertTrue(viewModel.contains("\"response\" -> form.entity.copy(response = text.ifBlank { null })"), "response copy missing — got:\n$viewModel")
+    }
+
+    @Test
+    fun `literal params are emitted verbatim`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "Hola \"mundo\"", "rate" to "1.2"),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(screen.contains("dispatchAction(\"tts.speak\""))
+        assertTrue(screen.contains("\"Hola \\\"mundo\\\"\""), "quotes must be escaped — got:\n$screen")
+        assertTrue(screen.contains("\"rate\" to \"1.2\""))
+    }
+
+    @Test
+    fun `feature-less screens do not gain snackbar machinery`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(type = ActionType.BACK, label = "Volver"),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertFalse(screen.contains("snackbarHostState"), "no snackbar without call actions")
+        assertFalse(screen.contains("actionScope"), "no coroutine scope without call actions")
+    }
+}

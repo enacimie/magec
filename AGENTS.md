@@ -151,9 +151,35 @@ screens:
   visibleIf: "SEL expr"   # condition to show button
   enabledIf: "SEL expr"   # condition to enable button
   message: "text"         # for showSnackbar
-  onSuccess: [actions]
-  onError: [actions]
 ```
+
+### Plugin calls (`type: call`)
+
+Llama a una acción de un plugin declarado. Soportado en botones de pantallas
+**detail, form y wizard**:
+
+```yaml
+- type: call
+  label: "Pronunciar"
+  icon: play
+  plugin: tts              # id del catálogo + declarado en plugins:
+  action: speak
+  params:
+    text: "=title"         # "=expr" → SEL de la pantalla (campos/form state)
+    rate: "1.2"            # literal
+  onSuccess:               # ${result.<clave>} del ActionResult.Success
+    - {type: set, field: spoken, value: "${result.text}"}
+  onError:                 # si se omite → snackbar con el mensaje de error
+    - {type: back}
+```
+
+- En `params` y valores de cadena: literal, `=expresión SEL`, o
+  `${result.<clave>}` (esto último solo dentro de `onSuccess`/`onError`).
+- Cadena (`onSuccess`/`onError`) admite: `call` (anidado), `set`, `navigate`,
+  `back`, `openUrl`, `share`, `showSnackbar`. Cadenas de cadenas: no (un nivel).
+- En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
+  form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
+- `onSuccess`/`onError` en acciones que no son `call` es error de validación.
 
 ### Navigation
 
