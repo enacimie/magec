@@ -400,6 +400,23 @@ class DoctorCommand : CliktCommand(name = "doctor") {
         }.getOrDefault(false)
         check(adbOk, "adb", if (adbOk) adbPath() else "not found in PATH or ~/.magec/android-sdk")
 
+        // Bundle de runtime: el modo copia compila estas fuentes. Si están
+        // desincronizadas con el CLI, la app generada compila contra código
+        // viejo (p. ej. sin PluginScreenRoute), así que se informa aquí.
+        val bundle = com.magec.cli.sdk.BundleInstaller
+        check(
+            bundle.isUpToDate,
+            "runtime bundle",
+            when {
+                bundle.isUpToDate -> "${bundle.runtimeVersion} en ${bundle.runtimeRoot.absolutePath}"
+                bundle.installedRuntimeVersion != null ->
+                    "obsoleto (${bundle.installedRuntimeVersion} ≠ ${bundle.runtimeVersion}) → magec doctor --fix"
+                bundle.isInstalled ->
+                    "instalación antigua sin marcador de versión → magec doctor --fix"
+                else -> "no instalado → magec doctor --fix"
+            },
+        )
+
         // Network: package downloads and Gradle need Google/Gradle endpoints.
         val networkOk = runCatching {
             val sock = javax.net.SocketFactory.getDefault().createSocket()
@@ -438,7 +455,7 @@ class DoctorCommand : CliktCommand(name = "doctor") {
 
         echo("")
         if (fix) {
-            if (!com.magec.cli.sdk.BundleInstaller.isInstalled) {
+            if (!com.magec.cli.sdk.BundleInstaller.isUpToDate) {
                 echo("Installing Magec runtime bundle...")
                 if (com.magec.cli.sdk.BundleInstaller.ensureInstalled()) {
                     echo("[✓] Runtime + wrapper installed at ~/.magec/")

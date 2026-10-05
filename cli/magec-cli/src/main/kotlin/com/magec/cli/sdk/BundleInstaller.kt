@@ -6,8 +6,13 @@ import java.nio.file.StandardCopyOption
 
 object BundleInstaller {
 
+    /**
+     * Directorio base gestionado por el CLI. Se puede sobrescribir con la
+     * propiedad de sistema `magec.home` (tests y entornos aislados).
+     */
     private val magecHome: File
-        get() = File(System.getProperty("user.home"), ".magec")
+        get() = System.getProperty("magec.home")?.let { File(it) }
+            ?: File(System.getProperty("user.home"), ".magec")
 
     /**
      * Raíz del árbol de módulos del runtime instalado:
@@ -24,6 +29,28 @@ object BundleInstaller {
     val isInstalled: Boolean
         get() = File(runtimeRoot, "magec-runtime-android/src/main/kotlin").isDirectory && wrapperJar.exists()
 
+    /** Versión del runtime embebido en este CLI (el bundle viaja con él). */
+    val runtimeVersion: String
+        get() = com.magec.codegen.core.CodegenUtils.PLATFORM_VERSION
+
+    private val versionMarker: File
+        get() = File(runtimeRoot, ".runtime-version")
+
+    /** Versión del runtime instalado en disco, o null si no hay marcador. */
+    val installedRuntimeVersion: String?
+        get() = versionMarker.takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * La instalación en disco corresponde al runtime de este CLI.
+     *
+     * Sin esta comprobación un `~/.magec/runtime` antiguo sobrevivía para
+     * siempre (el modo copia prefería el disco al bundle) y las apps generadas
+     * compilaban contra fuentes desincronizadas — p. ej. sin
+     * `PluginScreenRoute` ni los plugins nuevos.
+     */
+    val isUpToDate: Boolean
+        get() = isInstalled && installedRuntimeVersion == runtimeVersion
+
     /** True when the running artifact embeds runtime sources under bundle/runtime. */
     fun hasBundledRuntime(): Boolean =
         javaClass.classLoader.getResource("bundle/runtime") != null
@@ -37,8 +64,7 @@ object BundleInstaller {
      */
     fun extractBundledRuntime(targetRoot: File): Boolean {
         if (!hasBundledRuntime()) return false
-        extractResourceDir("bundle/runtime", targetRoot)
-        return true
+        return extractResourceDir("bundle/runtime", targetRoot) > 0
     }
 
     /**
@@ -48,12 +74,13 @@ object BundleInstaller {
      */
     fun extractBundledModule(modulePath: String, targetDir: File): Boolean {
         if (!hasBundledRuntime()) return false
-        extractResourceDir("bundle/runtime/$modulePath/src/main/kotlin", targetDir)
-        return true
+        // Devuelve false si el módulo no existe en el bundle: así el llamador
+        // puede probar otra fuente en vez de copiar cero ficheros en silencio.
+        return extractResourceDir("bundle/runtime/$modulePath/src/main/kotlin", targetDir) > 0
     }
 
     fun ensureInstalled(): Boolean {
-        if (isInstalled) return true
+        if (isUpToDate) return true
         return try {
             installRuntime()
             installWrapper()
@@ -66,13 +93,15 @@ object BundleInstaller {
 
     private fun installRuntime() {
         // El bundle trae todos los módulos; se instala el árbol completo.
-        // Un layout legado (solo core en la raíz) se purga para no mezclar.
-        val legacy = File(runtimeRoot, "src/main/kotlin")
-        if (legacy.exists()) {
-            legacy.deleteRecursively()
+        // Se purga el directorio gestionado antes de extraer: es una caché del
+        // CLI y dejar restos de versiones o layouts anteriores mezclaba
+        // fuentes (p. ej. plugins ya eliminados o core desincronizado).
+        if (runtimeRoot.exists()) {
+            runtimeRoot.deleteRecursively()
         }
         runtimeRoot.mkdirs()
         extractResourceDir("bundle/runtime", runtimeRoot)
+        versionMarker.writeText(runtimeVersion)
     }
 
     private fun installWrapper() {
@@ -84,10 +113,12 @@ object BundleInstaller {
         }
     }
 
-    private fun extractResourceDir(resourcePath: String, targetDir: File) {
+    /** Extrae un directorio de recursos y devuelve cuántos ficheros escribió. */
+    private fun extractResourceDir(resourcePath: String, targetDir: File): Int {
         val classLoader = javaClass.classLoader
         val indexStream = classLoader.getResourceAsStream("$resourcePath/index.txt")
         if (indexStream != null) {
+            var written = 0
             indexStream.bufferedReader().useLines { lines ->
                 for (line in lines) {
                     val trimmed = line.trim()
@@ -98,15 +129,17 @@ object BundleInstaller {
                     fileStream.use { input ->
                         Files.copy(input, targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
                     }
+                    written++
                 }
             }
-        } else {
-            extractResourceDirWalk(resourcePath, targetDir, classLoader)
+            return written
         }
+        return extractResourceDirWalk(resourcePath, targetDir, classLoader)
     }
 
-    private fun extractResourceDirWalk(resourcePath: String, targetDir: File, classLoader: ClassLoader) {
-        val uri = classLoader.getResource(resourcePath) ?: return
+    private fun extractResourceDirWalk(resourcePath: String, targetDir: File, classLoader: ClassLoader): Int {
+        var written = 0
+        val uri = classLoader.getResource(resourcePath) ?: return 0
         when (uri.protocol) {
             "file" -> {
                 val dir = File(uri.toURI())
@@ -116,6 +149,7 @@ object BundleInstaller {
                         val target = File(targetDir, relative)
                         target.parentFile.mkdirs()
                         file.copyTo(target, overwrite = true)
+                        written++
                     }
                 }
             }
@@ -132,9 +166,11 @@ object BundleInstaller {
                             jar.getInputStream(entry).use { input ->
                                 Files.copy(input, target.toPath(), StandardCopyOption.REPLACE_EXISTING)
                             }
+                            written++
                         }
                 }
             }
         }
+        return written
     }
 }

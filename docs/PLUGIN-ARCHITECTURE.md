@@ -192,7 +192,12 @@ id → artefacto Maven + módulo + paquete + clase. El pipeline resuelve:
    declara `implementation("com.magec:<artifactId>:0.3.0")` solo por cada
    plugin declarado.
 3. **Modo fuentes** (sin AARs): se copian al proyecto generado únicamente las
-   fuentes del core y de los módulos declarados. Nada más se compila.
+   fuentes del core y de los módulos declarados. Nada más se compila. Las
+   fuentes se buscan por orden de confianza: checkout de desarrollo
+   (`MAGEC_RUNTIME_DIR` o un `runtime/` hermano) → **bundle embebido en el
+   CLI** (versionado con él) → caché instalada en `~/.magec/runtime`. La caché
+   lleva un marcador `.runtime-version`; `magec doctor` la delata cuando está
+   desincronizada y `--fix` la purga y reinstala.
 4. **AppGenerator**: registra en `initializePlugins()` solo las clases del
    catálogo declaradas; `miniapps` no tiene clase — activa la DI de mini-apps
    y las rutas dinámicas del NavGraph.

@@ -350,16 +350,7 @@ class CodegenPipeline(
 
         for (module in modules) {
             Files.createDirectories(targetDir)
-            val externalSource = findModuleSourceRoot(module)
-            if (externalSource != null) {
-                externalSource.copyRecursively(targetDir.toFile(), overwrite = true)
-            } else if (!com.magec.cli.sdk.BundleInstaller.extractBundledModule(module, targetDir.toFile())) {
-                throw IllegalStateException(
-                    "Magec runtime module '$module' sources not found. " +
-                        "Set MAGEC_RUNTIME_DIR to a runtime/ checkout, publish the AARs to mavenLocal, " +
-                        "or reinstall the CLI so its bundled runtime is available."
-                )
-            }
+            copyModuleSources(module, targetDir)
         }
 
         val manifestTarget = outputDir.resolve("magec-runtime/src/main")
@@ -371,10 +362,39 @@ class CodegenPipeline(
     }
 
     /**
-     * Raíces candidatas del árbol `runtime/` (layout por módulos):
-     * monorepo, override por env y bundle instalado en ~/.magec.
+     * Fuentes de un módulo en modo copia, por orden de confianza:
+     * 1. checkout de desarrollo (`MAGEC_RUNTIME_DIR` o un `runtime/` hermano);
+     * 2. el bundle embebido en este CLI, que va versionado con él;
+     * 3. la caché instalada en `~/.magec/runtime` (último recurso).
+     *
+     * El bundle va antes que la caché: una caché antigua no puede ganar al
+     * runtime del CLI que está generando el código.
      */
-    private fun runtimeRootCandidates(): List<File> {
+    private fun copyModuleSources(module: String, targetDir: Path) {
+        val devSource = findModuleSourceRoot(module, devRuntimeRoots())
+        if (devSource != null) {
+            devSource.copyRecursively(targetDir.toFile(), overwrite = true)
+            return
+        }
+        if (com.magec.cli.sdk.BundleInstaller.extractBundledModule(module, targetDir.toFile())) return
+
+        val installed = findModuleSourceRoot(module, listOf(com.magec.cli.sdk.BundleInstaller.runtimeRoot))
+        if (installed != null) {
+            installed.copyRecursively(targetDir.toFile(), overwrite = true)
+            return
+        }
+        throw IllegalStateException(
+            "Magec runtime module '$module' sources not found. " +
+                "Set MAGEC_RUNTIME_DIR to a runtime/ checkout, publish the AARs to mavenLocal, " +
+                "or reinstall the CLI so its bundled runtime is available."
+        )
+    }
+
+    /**
+     * Raíces de desarrollo del árbol `runtime/` (layout por módulos):
+     * monorepo y override por env. La caché instalada se trata aparte.
+     */
+    private fun devRuntimeRoots(): List<File> {
         val candidates = mutableListOf<File>()
         System.getenv("MAGEC_RUNTIME_DIR")?.let { envPath ->
             val env = File(envPath)
@@ -387,13 +407,12 @@ class CodegenPipeline(
         candidates.add(File(projectDir, "../runtime"))
         candidates.add(File(projectDir, "../../runtime"))
         candidates.add(File(projectDir, "../../../runtime"))
-        candidates.add(com.magec.cli.sdk.BundleInstaller.runtimeRoot)
         return candidates
     }
 
-    /** Directorio de fuentes Kotlin del módulo, o null si no está en disco. */
-    private fun findModuleSourceRoot(modulePath: String): File? =
-        runtimeRootCandidates()
+    /** Directorio de fuentes Kotlin del módulo en [roots], o null si no está. */
+    private fun findModuleSourceRoot(modulePath: String, roots: List<File>): File? =
+        roots
             .map { File(it, "$modulePath/src/main/kotlin") }
             .firstOrNull { it.isDirectory }
 
