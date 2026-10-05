@@ -23,5 +23,9 @@ gradlePlugin {
             id = "magec.android-library"
             implementationClass = "com.magec.convention.AndroidLibraryConventionPlugin"
         }
+        register("magecAndroidFeature") {
+            id = "magec.android-feature"
+            implementationClass = "com.magec.convention.AndroidFeatureConventionPlugin"
+        }
     }
 }

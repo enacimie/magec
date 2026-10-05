@@ -73,14 +73,10 @@ dependencies {
 
     implementation(libs.datastore.preferences)
 
-    implementation(libs.workmanager)
-
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
 
     implementation(libs.kotlinx.serialization.json)
-
-    implementation(libs.kaml)
 
     implementation(libs.security.crypto)
 

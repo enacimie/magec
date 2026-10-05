@@ -34,5 +34,17 @@ include(":codegen:magec-codegen-gradle")
 include(":gradle-plugin:magec-gradle-plugin")
 
 include(":runtime:magec-runtime-android")
+include(":runtime:magec-miniapp-android")
+
+include(":runtime:plugins:magec-plugin-analytics")
+include(":runtime:plugins:magec-plugin-chat")
+include(":runtime:plugins:magec-plugin-file-storage")
+include(":runtime:plugins:magec-plugin-i18n")
+include(":runtime:plugins:magec-plugin-maps")
+include(":runtime:plugins:magec-plugin-payments")
+include(":runtime:plugins:magec-plugin-push")
+include(":runtime:plugins:magec-plugin-social-auth")
+include(":runtime:plugins:magec-plugin-sync")
+include(":runtime:plugins:magec-plugin-theme")
 
 include(":cli:magec-cli")
