@@ -54,5 +54,8 @@ include(":runtime:plugins:magec-plugin-sensors")
 include(":runtime:plugins:magec-plugin-canvas")
 include(":runtime:plugins:magec-plugin-http")
 include(":runtime:plugins:magec-plugin-openai")
+include(":runtime:plugins:magec-plugin-speech")
+include(":runtime:plugins:magec-plugin-sound")
+include(":runtime:plugins:magec-plugin-camera")
 
 include(":cli:magec-cli")

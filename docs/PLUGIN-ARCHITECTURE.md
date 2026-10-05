@@ -252,6 +252,9 @@ plugin está declarado.
 | `canvas` | `draw` | `clear`, `undo`, `setColor`, `toBase64` |
 | `http` | — | `get`, `post` (con `jsonpath`) |
 | `openai` | `chat` | `converse`, `reset`, `transcribe`, `speak`, `generateImage` |
+| `speech` | `listen` | `listen`, `isAvailable` |
+| `sound` | `pad` | `tone`, `play`, `stop`, `vibrate` |
+| `camera` | `capture` | `toBase64`, `info` |
 | `payments` | `checkout`, `history` | `checkout`, `refund` |
 | `analytics` | `dashboard` | `track`, `screenView` |
 | … | … | … (ver `PluginCatalog` para la lista completa) |

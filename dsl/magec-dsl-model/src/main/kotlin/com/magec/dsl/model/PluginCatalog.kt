@@ -97,6 +97,17 @@ object PluginCatalog {
             actions = listOf("converse", "reset", "transcribe", "speak", "generateImage"),
             screens = listOf("chat"),
             permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
+        Entry("speech", "magec-plugin-speech", "plugins/magec-plugin-speech", "speech", "SpeechPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("listen", "isAvailable"),
+            screens = listOf("listen"),
+            permissions = listOf("android.permission.RECORD_AUDIO")),
+        Entry("sound", "magec-plugin-sound", "plugins/magec-plugin-sound", "sound", "SoundPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("tone", "play", "stop", "vibrate"),
+            screens = listOf("pad"),
+            permissions = listOf("android.permission.VIBRATE")),
+        Entry("camera", "magec-plugin-camera", "plugins/magec-plugin-camera", "camera", "CameraPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("toBase64", "info"),
+            screens = listOf("capture")),
 
         Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )

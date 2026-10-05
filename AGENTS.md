@@ -55,6 +55,9 @@ bloqueante. Ids disponibles:
 | `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla) |
 | `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (multimodal), `transcribe`, `speak`, `generateImage`, `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
+| `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
+| `sound` | Tonos sintetizados + ficheros/URL + vibración (acciones `tone/play/stop/vibrate`, pantalla `pad`) |
+| `camera` | Foto con la cámara del sistema y conversión a base64 (acciones `toBase64/info`, pantalla `capture`) |
 | `miniapps` | Capacidad: runtime de mini-apps instalables (store, interpreter, rutas dinámicas) |
 
 ```yaml
@@ -178,7 +181,9 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
 - En `params` y valores de cadena: literal, `=expresión SEL`, o
   `${result.<clave>}` (esto último solo dentro de `onSuccess`/`onError`).
 - Cadena (`onSuccess`/`onError`) admite: `call` (anidado), `set`, `navigate`,
-  `back`, `openUrl`, `share`, `showSnackbar`. Cadenas de cadenas: no (un nivel).
+  `back`, `openUrl`, `share`, `showSnackbar`. Cadenas anidadas: hasta 4 niveles
+  (`call` → `call` → `set`); los callbacks solo se permiten en acciones `call`
+  (son las únicas asíncronas con `${result.x}`).
 - En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
   form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
 - `onSuccess`/`onError` en acciones que no son `call` es error de validación.
@@ -311,6 +316,52 @@ entities:
       title: {type: text, required: true}
       project: {type: relation, relationTo: Project, required: true}
       done: {type: boolean, default: "false"}
+```
+
+### Foto → análisis con IA (cadena anidada)
+
+```yaml
+plugins: [{id: camera, version: "1.0.0"}, {id: openai, version: "1.0.0", config: {apiKey: "secret.OPENAI_API_KEY"}}]
+entities:
+  Nota:
+    fields:
+      title: {type: text, required: true}
+      foto: {type: image, optional: true}
+      respuesta: {type: longText, optional: true}
+
+screens:
+  NotaForm:
+    type: form
+    entity: Nota
+    fields: [title, foto, respuesta]
+    actions:
+      - type: call
+        label: Analizar foto con IA
+        plugin: camera
+        action: toBase64
+        params: {source: "=foto", maxSize: "768"}
+        onSuccess:
+          - type: call                 # segundo nivel: usa ${result.base64} del nivel anterior
+            plugin: openai
+            action: converse
+            params: {message: "Describe esta foto en una frase.", imageBase64: "${result.base64}"}
+            onSuccess:
+              - {type: set, field: respuesta, value: "${result.reply}"}   # ${result} = el más interno
+```
+
+Dictado → campo, y voz sintetizada:
+
+```yaml
+      - type: call
+        label: Dictar título
+        plugin: speech
+        action: listen
+        onSuccess: [{type: set, field: title, value: "${result.text}"}]
+      - type: call
+        label: Tocar nota
+        plugin: sound
+        action: tone
+        params: {note: "A4", durationMs: "400", waveform: "triangle"}
 ```
 
 ### Dashboard with charts

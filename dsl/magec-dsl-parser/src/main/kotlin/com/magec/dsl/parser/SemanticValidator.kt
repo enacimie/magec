@@ -182,6 +182,7 @@ class SemanticValidator(private val spec: AppSpec) {
         entity: com.magec.dsl.model.Entity?,
         declared: Set<String>,
         errors: MutableList<ValidationError>,
+        depth: Int = 1,
     ) {
         actions.orEmpty().forEachIndexed { index, action ->
             val actionPath = "$path[$index]"
@@ -194,14 +195,32 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 )
             }
+            // Las cadenas anidadas son reales (el codegen emite un ámbito por
+            // nivel: pluginResult0 → pluginResult1 → …). Solo `call` es
+            // asíncrono y produce `${result.x}`, así que solo ahí tienen
+            // sentido los callbacks; y se limitan en profundidad para que un
+            // YAML recursivo no genere código ilegible.
             if (action.onSuccess != null || action.onError != null) {
-                errors.add(
-                    ValidationError(
-                        message = "Chained callbacks on nested actions are not supported yet",
-                        path = actionPath,
-                        suggestion = "Keep chains one level deep (call → acciones).",
+                when {
+                    action.type != com.magec.dsl.model.ActionType.CALL -> errors.add(
+                        ValidationError(
+                            message = "onSuccess/onError are only supported on 'call' actions",
+                            path = actionPath,
+                            suggestion = "Remove the callbacks: '${action.type?.name?.lowercase()}' has no result and no failure path.",
+                        )
                     )
-                )
+                    depth >= MAX_CHAIN_DEPTH -> errors.add(
+                        ValidationError(
+                            message = "Chain nested deeper than $MAX_CHAIN_DEPTH levels",
+                            path = actionPath,
+                            suggestion = "Flatten the chain: each onSuccess/onError level adds a scope to the generated code.",
+                        )
+                    )
+                    else -> {
+                        validateChain(action.onSuccess, "$actionPath.onSuccess", screen, entity, declared, errors, depth + 1)
+                        validateChain(action.onError, "$actionPath.onError", screen, entity, declared, errors, depth + 1)
+                    }
+                }
             }
             when (action.type) {
                 com.magec.dsl.model.ActionType.CALL -> {
@@ -724,6 +743,13 @@ class SemanticValidator(private val spec: AppSpec) {
     }
 
     companion object {
+        /**
+         * Profundidad máxima de las cadenas `onSuccess`/`onError` anidadas.
+         * Cuatro niveles cubren los flujos reales (p. ej. foto → base64 →
+         * IA → guardar) sin generar código imposible de leer.
+         */
+        const val MAX_CHAIN_DEPTH = 4
+
         /** Kotlin words that cannot be used as plain identifiers in the
          *  positions Magec emits (class names, properties, functions). */
         private val KOTLIN_KEYWORDS = setOf(

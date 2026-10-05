@@ -211,6 +211,50 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `nested call chains get their own result scope`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "=title"),
+                            onSuccess = listOf(
+                                Action(
+                                    type = ActionType.CALL,
+                                    plugin = "tts",
+                                    action = "stop",
+                                    onSuccess = listOf(
+                                        Action(
+                                            type = ActionType.SET,
+                                            field = "response",
+                                            value = "\${result.text}",
+                                        )
+                                    ),
+                                )
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(screen.contains("pluginResult0"), "outer call needs its own result — got:\n$screen")
+        assertTrue(screen.contains("pluginResult1"), "nested call needs a distinct result — got:\n$screen")
+        assertTrue(
+            screen.contains("pluginResult1.data[\"text\"]"),
+            "templates inside the nested chain must bind to the inner result — got:\n$screen"
+        )
+        assertFalse(screen.contains("pluginResult2"), "no scope beyond the declared nesting")
+    }
+
+    @Test
     fun `feature-less screens do not gain snackbar machinery`() {
         val spec = spec(
             mapOf(

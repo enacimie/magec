@@ -411,7 +411,14 @@ class SemanticValidatorTest {
     }
 
     @Test
-    fun `nested callback chains are rejected`() {
+    fun `nested call chains are accepted up to the depth limit`() {
+        val spec = detailWithCall(nestedCalls(levels = 3))
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "Expected no errors but got: $errors")
+    }
+
+    @Test
+    fun `callbacks on non-call actions are rejected`() {
         val spec = detailWithCall(
             com.magec.dsl.model.Action(
                 type = com.magec.dsl.model.ActionType.CALL,
@@ -431,7 +438,36 @@ class SemanticValidatorTest {
             )
         )
         val errors = SemanticValidator(spec).validate()
-        assertTrue(errors.any { it.message.contains("Chained callbacks on nested actions") }, "got: $errors")
+        assertTrue(
+            errors.any { it.message.contains("only supported on 'call' actions") },
+            "got: $errors"
+        )
+    }
+
+    @Test
+    fun `chains nested deeper than the limit are rejected`() {
+        val spec = detailWithCall(nestedCalls(levels = SemanticValidator.MAX_CHAIN_DEPTH + 2))
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.any { it.message.contains("nested deeper than ${SemanticValidator.MAX_CHAIN_DEPTH}") },
+            "got: $errors"
+        )
+    }
+
+    /** Cadena de `levels` llamadas anidadas (la última termina en `back`). */
+    private fun nestedCalls(levels: Int): com.magec.dsl.model.Action {
+        fun build(level: Int): com.magec.dsl.model.Action = com.magec.dsl.model.Action(
+            type = com.magec.dsl.model.ActionType.CALL,
+            plugin = "tts",
+            action = "speak",
+            params = mapOf("text" to "nivel $level"),
+            onSuccess = if (level < levels) {
+                listOf(build(level + 1))
+            } else {
+                listOf(com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK))
+            },
+        )
+        return build(1)
     }
 
     // ─── F6: secretos ────────────────────────────────────────────────────
