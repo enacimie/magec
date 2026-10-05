@@ -619,15 +619,66 @@ class SemanticValidator(private val spec: AppSpec) {
         }
     }
 
+    /**
+     * F6: toda referencia `secret.NAME` (config de plugins, params/valores de
+     * acciones, `data.apiKey`) debe estar declarada en `secrets:`. La
+     * existencia del valor se comprueba en build (.env.local/entorno).
+     */
     private fun validateSecrets(errors: MutableList<ValidationError>) {
-        val secretRefs = extractSecretRefs(spec.data)
-        for (ref in secretRefs) {
-            if (ref !in spec.secrets) {
-                errors.add(
+        val refs = mutableListOf<Pair<String, String>>()
+
+        fun collect(value: String?, path: String) {
+            if (value == null || !value.startsWith("secret.")) return
+            refs.add(value.removePrefix("secret.") to path)
+        }
+
+        spec.data?.apiKey?.let { raw ->
+            val name = when {
+                raw.startsWith("secret:") -> raw.removePrefix("secret:")
+                raw.startsWith("secret.") -> raw.removePrefix("secret.")
+                else -> null
+            }
+            if (name != null) refs.add(name to "app.yaml:data.apiKey")
+        }
+
+        for ((index, plugin) in spec.plugins.withIndex()) {
+            for ((key, value) in plugin.config) {
+                collect(value, "app.yaml:plugins[$index].config.$key")
+            }
+        }
+
+        fun walkActions(actions: List<com.magec.dsl.model.Action>?, base: String) {
+            actions.orEmpty().forEachIndexed { index, action ->
+                val path = "$base[$index]"
+                collect(action.value, "$path.value")
+                collect(action.message, "$path.message")
+                collect(action.url, "$path.url")
+                collect(action.data, "$path.data")
+                action.params?.forEach { (key, value) -> collect(value, "$path.params.$key") }
+                walkActions(action.onSuccess, "$path.onSuccess")
+                walkActions(action.onError, "$path.onError")
+            }
+        }
+        for ((screenName, screen) in spec.screens) {
+            walkActions(screen.actions, "app.yaml:screens.$screenName.actions")
+            walkActions(screen.onSave, "app.yaml:screens.$screenName.onSave")
+            walkActions(screen.onDelete, "app.yaml:screens.$screenName.onDelete")
+        }
+
+        for ((name, path) in refs) {
+            when {
+                !name.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) -> errors.add(
                     ValidationError(
-                        message = "Secret '$ref' is referenced but not declared in secrets:",
-                        path = "app.yaml:data.apiKey",
-                        suggestion = "Add '$ref' to the secrets: array",
+                        message = "Invalid secret reference 'secret.$name'",
+                        path = path,
+                        suggestion = "Secret names are identifiers: letters, digits and '_'.",
+                    )
+                )
+                name !in spec.secrets -> errors.add(
+                    ValidationError(
+                        message = "Secret '$name' is referenced but not declared in secrets:",
+                        path = path,
+                        suggestion = "Add '$name' to the secrets: array.",
                     )
                 )
             }
@@ -661,13 +712,6 @@ class SemanticValidator(private val spec: AppSpec) {
                 }
             }
         }
-    }
-
-    private fun extractSecretRefs(data: DataConfig?): List<String> {
-        val apiKey = data?.apiKey ?: return emptyList()
-        val regex = Regex("^secret:([A-Z_][A-Z0-9_]*)$")
-        val match = regex.find(apiKey) ?: return emptyList()
-        return listOf(match.groupValues[1])
     }
 
     private fun extractFieldRefs(expression: String): List<String> {

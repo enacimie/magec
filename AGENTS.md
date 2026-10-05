@@ -54,6 +54,7 @@ bloqueante. Ids disponibles:
 | `sensors` | Acelerómetro/giro/magnético/luz/podómetro (acciones `start/stop/read`, pantalla `live`) |
 | `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla) |
+| `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (multimodal), `transcribe`, `speak`, `generateImage`, `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
 | `miniapps` | Capacidad: runtime de mini-apps instalables (store, interpreter, rutas dinámicas) |
 
 ```yaml

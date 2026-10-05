@@ -25,9 +25,10 @@ class ScreenGeneratorCallActionTest {
     @TempDir
     lateinit var tempDir: Path
 
-    private fun spec(screens: Map<String, Screen>) = AppSpec(
+    private fun spec(screens: Map<String, Screen>, secrets: List<String> = emptyList()) = AppSpec(
         app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
         plugins = listOf(PluginRef(id = "tts", version = "1.0.0")),
+        secrets = secrets,
         entities = mapOf(
             "Task" to Entity(
                 fields = mapOf(
@@ -178,6 +179,35 @@ class ScreenGeneratorCallActionTest {
         assertTrue(screen.contains("dispatchAction(\"tts.speak\""))
         assertTrue(screen.contains("\"Hola \\\"mundo\\\"\""), "quotes must be escaped — got:\n$screen")
         assertTrue(screen.contains("\"rate\" to \"1.2\""))
+    }
+
+    @Test
+    fun `secret references in params become generated constants`() {
+        val spec = spec(
+            screens = mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "secret.MY_KEY"),
+                        )
+                    ),
+                )
+            ),
+            secrets = listOf("MY_KEY"),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("com.example.app.generated.Secrets.MY_KEY"),
+            "secret param must reference the generated constant — got:\n$screen"
+        )
+        assertFalse(screen.contains("\"MY_KEY\""), "secret name must not leak as a literal value")
     }
 
     @Test

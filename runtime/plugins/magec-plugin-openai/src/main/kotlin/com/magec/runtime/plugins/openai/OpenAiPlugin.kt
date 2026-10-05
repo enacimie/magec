@@ -1,0 +1,348 @@
+package com.magec.runtime.plugins.openai
+
+import android.util.Base64
+import androidx.navigation.NavController
+import com.magec.runtime.plugin.ActionResult
+import com.magec.runtime.plugin.MagecPlugin
+import com.magec.runtime.plugin.PluginConfig
+import com.magec.runtime.plugin.PluginConfigImpl
+import com.magec.runtime.plugin.PluginRegistry
+import com.magec.runtime.plugin.PluginScreen
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Plugin de fábrica: IA compatible con la API OpenAI.
+ *
+ * Funciona con OpenAI y con cualquier proveedor compatible (OpenRouter, Groq,
+ * Together, Ollama, vLLM, LM Studio…) cambiando `baseUrl`/`model` — el mismo
+ * esquema de chat, audio e imágenes.
+ *
+ * Configuración en app.yaml (la key SIEMPRE vía `secret.NAME`, nunca literal):
+ * ```yaml
+ * secrets: [OPENAI_API_KEY]
+ * plugins:
+ *   - id: openai
+ *     version: "1.0.0"
+ *     config:
+ *       apiKey: "secret.OPENAI_API_KEY"
+ *       baseUrl: "https://openrouter.ai/api/v1"
+ *       model: "openai/gpt-4o-mini"
+ *       system: "Eres un asistente breve."
+ * ```
+ *
+ * Acciones:
+ * - `openai.converse` (`message`, `imageBase64?`, `imageUrl?`, `model?`) → `{reply, model, finishReason}`
+ * - `openai.reset` → `{cleared: true}`
+ * - `openai.transcribe` (`audioBase64`, `language?`, `prompt?`, `model?`) → `{text}`
+ * - `openai.speak` (`text`, `voice?`, `format?`, `model?`) → `{audioBase64, mimeType}`
+ * - `openai.generateImage` (`prompt`, `size?`, `count?`, `model?`) → `{imageBase64, revisedPrompt}`
+ *
+ * Pantalla: `type: plugin`, `plugin: openai`, `screen: chat`.
+ */
+class OpenAiPlugin : MagecPlugin {
+    override val id = "openai"
+    override val version = "1.0.0"
+    override val enabledByDefault = true
+
+    private var pluginConfig: PluginConfig? = null
+    private var config = OpenAiConfig()
+
+    /** Historial de conversación (pares user/assistant; el system va aparte). */
+    private val history = mutableListOf<JsonObject>()
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    private val client: HttpClient by lazy {
+        HttpClient(OkHttp) {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 120_000
+                connectTimeoutMillis = 15_000
+                socketTimeoutMillis = 120_000
+            }
+        }
+    }
+
+    override fun configure(config: Map<String, String>) {
+        this.config = OpenAiConfig.from(config)
+        this.pluginConfig = PluginConfigImpl(config)
+    }
+
+    override fun register(registry: PluginRegistry) {
+        registry.registerAction("openai.converse") { input ->
+            val message = input.params["message"] as? String
+            if (message.isNullOrBlank() && input.params["imageBase64"] == null && input.params["imageUrl"] == null) {
+                ActionResult.Error("openai.converse requires a 'message' (or an image)")
+            } else {
+                converse(
+                    text = message,
+                    imageBase64 = input.params["imageBase64"] as? String,
+                    imageUrl = input.params["imageUrl"] as? String,
+                    modelOverride = input.params["model"] as? String,
+                ).fold(
+                    onSuccess = { reply ->
+                        ActionResult.Success(
+                            mapOf(
+                                "reply" to reply.text,
+                                "model" to (reply.model ?: ""),
+                                "finishReason" to (reply.finishReason ?: ""),
+                            )
+                        )
+                    },
+                    onFailure = { ActionResult.Error(it.message ?: "OpenAI request failed") },
+                )
+            }
+        }
+
+        registry.registerAction("openai.reset") {
+            history.clear()
+            ActionResult.Success(mapOf("cleared" to true))
+        }
+
+        registry.registerAction("openai.transcribe") { input ->
+            val audioBase64 = input.params["audioBase64"] as? String
+            if (audioBase64.isNullOrBlank()) {
+                ActionResult.Error("openai.transcribe requires 'audioBase64'")
+            } else {
+                transcribe(
+                    audioBase64 = audioBase64,
+                    language = input.params["language"] as? String,
+                    prompt = input.params["prompt"] as? String,
+                    modelOverride = input.params["model"] as? String,
+                ).fold(
+                    onSuccess = { text -> ActionResult.Success(mapOf("text" to text)) },
+                    onFailure = { ActionResult.Error(it.message ?: "Transcription failed") },
+                )
+            }
+        }
+
+        registry.registerAction("openai.speak") { input ->
+            val text = input.params["text"] as? String
+            if (text.isNullOrBlank()) {
+                ActionResult.Error("openai.speak requires 'text'")
+            } else {
+                speak(
+                    text = text,
+                    voice = input.params["voice"] as? String,
+                    format = input.params["format"] as? String,
+                    modelOverride = input.params["model"] as? String,
+                ).fold(
+                    onSuccess = { (base64, format) ->
+                        ActionResult.Success(
+                            mapOf(
+                                "audioBase64" to base64,
+                                "mimeType" to mimeFor(format),
+                                "format" to format,
+                            )
+                        )
+                    },
+                    onFailure = { ActionResult.Error(it.message ?: "Speech synthesis failed") },
+                )
+            }
+        }
+
+        registry.registerAction("openai.generateImage") { input ->
+            val prompt = input.params["prompt"] as? String
+            if (prompt.isNullOrBlank()) {
+                ActionResult.Error("openai.generateImage requires 'prompt'")
+            } else {
+                generateImage(
+                    prompt = prompt,
+                    size = input.params["size"] as? String,
+                    count = (input.params["count"] as? String)?.toIntOrNull() ?: 1,
+                    modelOverride = input.params["model"] as? String,
+                ).fold(
+                    onSuccess = { result ->
+                        ActionResult.Success(
+                            mapOf(
+                                "imageBase64" to (result.base64 ?: ""),
+                                "revisedPrompt" to (result.revisedPrompt ?: ""),
+                            )
+                        )
+                    },
+                    onFailure = { ActionResult.Error(it.message ?: "Image generation failed") },
+                )
+            }
+        }
+    }
+
+    override fun screens(): List<PluginScreen> = listOf(
+        PluginScreen(
+            route = "openai/chat",
+            label = "Chat IA",
+        ) { navController: NavController -> OpenAiChatScreen(navController, this) },
+    )
+
+    override fun config(): PluginConfig? = pluginConfig
+
+    // ─── Lógica compartida por acciones y pantalla ───────────────────────
+
+    suspend fun converse(
+        text: String?,
+        imageBase64: String? = null,
+        imageUrl: String? = null,
+        modelOverride: String? = null,
+    ): Result<OpenAiPayloads.ChatReply> = runCatching {
+        checkApiKey()
+        val userMessage = if (!imageBase64.isNullOrBlank() || !imageUrl.isNullOrBlank()) {
+            OpenAiPayloads.userMultimodalMessage(text, imageBase64, imageUrl)
+        } else {
+            OpenAiPayloads.userTextMessage(text.orEmpty())
+        }
+        val messages = buildList {
+            if (config.system.isNotBlank()) add(OpenAiPayloads.systemMessage(config.system))
+            addAll(history)
+            add(userMessage)
+        }
+        val body = json.encodeToString(JsonObject.serializer(), OpenAiPayloads.chatRequest(config, messages, modelOverride))
+        val response = client.post(config.chatEndpoint) {
+            contentType(ContentType.Application.Json)
+            header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
+            setBody(body)
+        }
+        val text = response.bodyAsText()
+        if (response.status.value >= 400) {
+            throw IllegalStateException(httpError(response.status.value, text))
+        }
+        val reply = OpenAiPayloads.parseReply(Json.parseToJsonElement(text))
+            ?: throw IllegalStateException("OpenAI: unexpected response shape")
+        history += userMessage
+        history += OpenAiPayloads.assistantMessage(reply.text)
+        OpenAiPayloads.trimHistory(history, config.maxHistory)
+        reply
+    }
+
+    suspend fun transcribe(
+        audioBase64: String,
+        language: String? = null,
+        prompt: String? = null,
+        modelOverride: String? = null,
+    ): Result<String> = runCatching {
+        checkApiKey()
+        val bytes = Base64.decode(audioBase64, Base64.DEFAULT)
+        val response = client.post(config.transcriptionsEndpoint) {
+            header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
+            setBody(
+                MultiPartFormDataContent(
+                    formData {
+                        append(
+                            "file", bytes,
+                            Headers.build {
+                                append(HttpHeaders.ContentType, "audio/m4a")
+                                append(HttpHeaders.ContentDisposition, "filename=\"audio.m4a\"")
+                            }
+                        )
+                        append("model", modelOverride?.takeIf { it.isNotBlank() } ?: config.transcribeModel)
+                        language?.takeIf { it.isNotBlank() }?.let { append("language", it) }
+                        prompt?.takeIf { it.isNotBlank() }?.let { append("prompt", it) }
+                    }
+                )
+            )
+        }
+        val text = response.bodyAsText()
+        if (response.status.value >= 400) {
+            throw IllegalStateException(httpError(response.status.value, text))
+        }
+        OpenAiPayloads.parseTranscription(Json.parseToJsonElement(text))
+            ?: throw IllegalStateException("OpenAI: transcription response without text")
+    }
+
+    suspend fun speak(
+        text: String,
+        voice: String? = null,
+        format: String? = null,
+        modelOverride: String? = null,
+    ): Result<Pair<String, String>> = runCatching {
+        checkApiKey()
+        val requestedFormat = format?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: "mp3"
+        val body = json.encodeToString(
+            JsonObject.serializer(),
+            OpenAiPayloads.speechRequest(
+                text = text,
+                model = modelOverride?.takeIf { it.isNotBlank() } ?: config.ttsModel,
+                voice = voice?.takeIf { it.isNotBlank() } ?: config.ttsVoice,
+                format = requestedFormat,
+            )
+        )
+        val response = client.post(config.speechEndpoint) {
+            contentType(ContentType.Application.Json)
+            header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
+            setBody(body)
+        }
+        if (response.status.value >= 400) {
+            throw IllegalStateException(httpError(response.status.value, response.bodyAsText()))
+        }
+        val audio = response.body<ByteArray>()
+        Base64.encodeToString(audio, Base64.NO_WRAP) to requestedFormat
+    }
+
+    suspend fun generateImage(
+        prompt: String,
+        size: String? = null,
+        count: Int = 1,
+        modelOverride: String? = null,
+    ): Result<OpenAiPayloads.ImageResult> = runCatching {
+        checkApiKey()
+        val body = json.encodeToString(
+            JsonObject.serializer(),
+            OpenAiPayloads.imageRequest(
+                prompt = prompt,
+                model = modelOverride?.takeIf { it.isNotBlank() } ?: config.imageModel,
+                size = size,
+                count = count.coerceIn(1, 4),
+            )
+        )
+        val response = client.post(config.imagesEndpoint) {
+            contentType(ContentType.Application.Json)
+            header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
+            setBody(body)
+        }
+        val text = response.bodyAsText()
+        if (response.status.value >= 400) {
+            throw IllegalStateException(httpError(response.status.value, text))
+        }
+        val result = OpenAiPayloads.parseImage(Json.parseToJsonElement(text))
+        check(!result.base64.isNullOrBlank()) {
+            "OpenAI: image response without b64_json (revisa 'response_format' del proveedor)"
+        }
+        result
+    }
+
+    private fun checkApiKey() {
+        check(config.apiKey.isNotBlank()) {
+            "OpenAI: falta config.apiKey (usa secret.NOMBRE y declara 'secrets:' en app.yaml)"
+        }
+    }
+
+    private fun httpError(status: Int, body: String): String {
+        val providerMessage = OpenAiPayloads.parseError(body)
+        return if (providerMessage != null) {
+            "OpenAI HTTP $status: $providerMessage"
+        } else {
+            "OpenAI HTTP $status: ${body.take(200)}"
+        }
+    }
+
+    private fun mimeFor(format: String): String = when (format) {
+        "aac" -> "audio/aac"
+        "opus" -> "audio/opus"
+        "flac" -> "audio/flac"
+        "wav" -> "audio/wav"
+        "pcm" -> "audio/L16"
+        else -> "audio/mpeg"
+    }
+}

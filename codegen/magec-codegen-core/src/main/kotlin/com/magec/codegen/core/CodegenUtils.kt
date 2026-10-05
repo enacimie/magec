@@ -182,6 +182,11 @@ object CodegenUtils {
                 used.add("KeyboardArrowUp"); used.add("KeyboardArrowDown")
             }
         }
+        // Iconos de la barra de navegación (tabs), que antes se quedaban fuera
+        // del cálculo y rompían la compilación con icons-core (p. ej. Comment).
+        for (tab in spec.navigation?.tabs.orEmpty()) {
+            used.add(iconClassName(tab.icon))
+        }
         return used
     }
 

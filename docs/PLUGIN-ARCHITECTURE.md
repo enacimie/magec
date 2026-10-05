@@ -251,6 +251,7 @@ plugin está declarado.
 | `sensors` | `live` | `start`, `stop`, `read` |
 | `canvas` | `draw` | `clear`, `undo`, `setColor`, `toBase64` |
 | `http` | — | `get`, `post` (con `jsonpath`) |
+| `openai` | `chat` | `converse`, `reset`, `transcribe`, `speak`, `generateImage` |
 | `payments` | `checkout`, `history` | `checkout`, `refund` |
 | `analytics` | `dashboard` | `track`, `screenView` |
 | … | … | … (ver `PluginCatalog` para la lista completa) |

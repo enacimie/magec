@@ -65,6 +65,22 @@ class CodegenPipeline(
             )
         }
 
+        // F6: los secretos se resuelven en build (.env.local o entorno);
+        // un secreto declarado y no resuelto bloquea con la lista completa.
+        val secretValues = com.magec.cli.sdk.EnvFile.resolve(projectDir, spec.secrets)
+            .getOrElse { e ->
+                return PipelineResult(
+                    success = false,
+                    spec = spec,
+                    errors = listOf(
+                        ValidationError(
+                            e.message ?: "Secret resolution failed",
+                            "app.yaml:secrets",
+                        )
+                    ),
+                )
+            }
+
         // Incremental: skip clean+regeneration when app.yaml (plus generator
         // versions) is unchanged since the last successful run. Gradle's own
         // up-to-date checks handle compile-level incrementality.
@@ -88,7 +104,7 @@ class CodegenPipeline(
             generatedFiles.addAll(GradleGenerator(useRuntimeArtifact = useRuntimeArtifact).generate(spec, outputDir))
             generatedFiles.addAll(EntityGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
             generatedFiles.addAll(ScreenGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
-            generatedFiles.addAll(AppGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
+            generatedFiles.addAll(AppGenerator(secrets = secretValues).generate(spec, outputDir.resolve("app/src/main/java")))
             generatedFiles.addAll(RulesGenerator().generate(spec, outputDir.resolve("app/src/main/java")))
             generatedFiles.addAll(ResourceGenerator().generate(spec, outputDir))
             generatedFiles.addAll(TranslationManifestGenerator().generate(spec, outputDir))

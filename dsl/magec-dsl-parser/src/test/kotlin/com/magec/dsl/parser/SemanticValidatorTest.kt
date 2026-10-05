@@ -433,4 +433,92 @@ class SemanticValidatorTest {
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("Chained callbacks on nested actions") }, "got: $errors")
     }
+
+    // ─── F6: secretos ────────────────────────────────────────────────────
+
+    @Test
+    fun `secret reference in plugin config must be declared`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT))),
+            ),
+            screens = mapOf("Home" to Screen(type = ScreenType.LIST, entity = "Task")),
+        ).copy(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(
+                    id = "tts",
+                    version = "1.0.0",
+                    config = mapOf("apiKey" to "secret.OPENAI_API_KEY"),
+                )
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Secret 'OPENAI_API_KEY' is referenced") }, "got: $errors")
+    }
+
+    @Test
+    fun `declared secret reference passes`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT))),
+            ),
+            screens = mapOf("Home" to Screen(type = ScreenType.LIST, entity = "Task")),
+            secrets = listOf("OPENAI_API_KEY"),
+        ).copy(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(
+                    id = "tts",
+                    version = "1.0.0",
+                    config = mapOf("apiKey" to "secret.OPENAI_API_KEY"),
+                )
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "Expected no errors but got: $errors")
+    }
+
+    @Test
+    fun `secret reference in call params must be declared`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "secret.MY_TOKEN"),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Secret 'MY_TOKEN' is referenced") }, "got: $errors")
+    }
+
+    @Test
+    fun `invalid secret name is rejected`() {
+        val spec = baseSpec(
+            secrets = listOf("BAD"),
+        ).copy(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(
+                    id = "tts",
+                    version = "1.0.0",
+                    config = mapOf("apiKey" to "secret.2BAD"),
+                )
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Invalid secret reference") }, "got: $errors")
+    }
+
+    @Test
+    fun `data apiKey secret-colon syntax is validated too`() {
+        val spec = baseSpec(
+            data = DataConfig(
+                backend = com.magec.dsl.model.Backend.REST,
+                auth = AuthType.API_KEY,
+                apiKey = "secret:MY_API_KEY",
+                apiKeyName = "X-API-Key",
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Secret 'MY_API_KEY' is referenced") }, "got: $errors")
+    }
 }

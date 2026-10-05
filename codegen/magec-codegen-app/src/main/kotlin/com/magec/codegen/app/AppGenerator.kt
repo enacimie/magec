@@ -22,7 +22,13 @@ import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.UNIT
 import java.nio.file.Path
 
-class AppGenerator : BaseGenerator() {
+class AppGenerator(
+    /**
+     * F6: valores de los secretos declarados en app.yaml, resueltos en build
+     * desde `.env.local`/entorno. Se inyectan como constantes en `Secrets.kt`.
+     */
+    private val secrets: Map<String, String> = emptyMap(),
+) : BaseGenerator() {
 
     /** Plugins con clase `MagecPlugin` declarados en el spec. */
     private val AppSpec.codePlugins: List<Pair<com.magec.dsl.model.PluginRef, PluginCatalog.Entry>>
@@ -38,6 +44,7 @@ class AppGenerator : BaseGenerator() {
 
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
+        generated.addAll(generateSecrets(spec, outputDir))
         generated.addAll(generateAppClass(spec, outputDir))
         generated.addAll(generateMainActivity(spec, outputDir))
         generated.addAll(generateNavGraph(spec, outputDir))
@@ -45,6 +52,27 @@ class AppGenerator : BaseGenerator() {
         generated.addAll(generateTheme(spec, outputDir))
         generated.addAll(generateScriptTypography(spec, outputDir))
         return generated
+    }
+
+    /**
+     * `Secrets.kt` con las constantes inyectadas en build (F6). Solo se genera
+     * cuando app.yaml declara secretos; ningún valor viaja en el YAML.
+     */
+    private fun generateSecrets(spec: AppSpec, outputDir: Path): List<Path> {
+        if (secrets.isEmpty()) return emptyList()
+        val classBuilder = TypeSpec.objectBuilder("Secrets")
+        for ((name, value) in secrets) {
+            classBuilder.addProperty(
+                PropertySpec.builder(name, String::class, KModifier.CONST)
+                    .initializer("%S", value)
+                    .build()
+            )
+        }
+        val file = CodegenUtils.buildFileSpec(packageName(spec), "Secrets") {
+            addType(classBuilder.build())
+        }
+        file.writeTo(outputDir)
+        return listOf(outputPath(outputDir, packageName(spec), "Secrets.kt"))
     }
 
     private fun generateAppClass(spec: AppSpec, outputDir: Path): List<Path> {
@@ -91,7 +119,7 @@ class AppGenerator : BaseGenerator() {
                 initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pkgSegment, pkgSegment, entry.className!!)
                 if (plugin.config.isNotEmpty()) {
                     val configEntries = plugin.config.entries.joinToString(", ") {
-                        "${kotlinLiteral(it.key)} to ${kotlinLiteral(it.value)}"
+                        "${kotlinLiteral(it.key)} to ${configValueExpr(spec, it.value)}"
                     }
                     initPluginsFun.addStatement("%N.configure(mapOf(%L))", pkgSegment, configEntries)
                 }
@@ -477,11 +505,20 @@ class AppGenerator : BaseGenerator() {
                             append("            authManager = getOrNull(),\n")
                         }
                         if (dataConfig?.auth == com.magec.dsl.model.AuthType.API_KEY && dataConfig.apiKeyName != null) {
-                            // "secret:NAME" is a reference to env var NAME; env names cannot contain ':'.
-                            val apiKeyEnvName = dataConfig.apiKey?.removePrefix("secret:")?.takeIf { it.isNotBlank() }
-                                ?: dataConfig.apiKeyName ?: ""
+                            // `secret.NAME` / `secret:NAME` → constante inyectada en build (F6).
+                            val raw = dataConfig.apiKey.orEmpty()
+                            val secretName = when {
+                                raw.startsWith("secret:") -> raw.removePrefix("secret:")
+                                raw.startsWith("secret.") -> raw.removePrefix("secret.")
+                                else -> null
+                            }
+                            val valueExpr = if (secretName != null && secretName.isNotBlank()) {
+                                "${packageName(spec)}.Secrets.$secretName"
+                            } else {
+                                kotlinLiteral(raw)
+                            }
                             append("            apiKeyName = ${kotlinLiteral(dataConfig.apiKeyName ?: "")},\n")
-                            append("            apiKeyValue = System.getenv(${kotlinLiteral(apiKeyEnvName)}) ?: \"\",\n")
+                            append("            apiKeyValue = $valueExpr,\n")
                             append("            apiKeyIn = ${kotlinLiteral(dataConfig.apiKeyIn.name.lowercase())},\n")
                         }
                         append("            debug = BuildConfig.DEBUG,\n")
@@ -688,16 +725,32 @@ class AppGenerator : BaseGenerator() {
 
 
     /**
-     * Escapes an arbitrary spec string as a safe Kotlin double-quoted literal,
-     * preventing quote/dollar/newline injection into generated code.
+     * Expresión Kotlin para un valor de configuración de plugin: `secret.NAME`
+     * se convierte en la constante generada (F6); el resto es un literal.
      */
-    private fun kotlinLiteral(value: Any?): String = "\"" + value.toString()
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("$", "\\$")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t") + "\""
+    private fun configValueExpr(spec: AppSpec, value: String): String {
+        if (value.startsWith("secret.")) {
+            val name = value.removePrefix("secret.")
+            return "${packageName(spec)}.Secrets.$name"
+        }
+        return kotlinLiteral(value)
+    }
+
+    private fun kotlinLiteral(value: Any?): String = buildString {
+        append('"')
+        for (ch in value.toString()) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '$' -> append("\\$")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
+        }
+        append('"')
+    }
 
     /**
      * Normalizes #RGB / #RRGGBB into a Compose ARGB literal (alpha first).

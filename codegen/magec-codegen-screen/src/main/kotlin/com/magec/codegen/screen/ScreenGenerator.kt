@@ -1032,6 +1032,7 @@ class ScreenGenerator : BaseGenerator() {
                     entityName = screen.entity,
                     currencyFields = currencyFields,
                     itemVar = "state.form?.entity?",
+                    secretsFqn = "${packageName(spec)}.Secrets",
                 ),
                 setStatement = { field, value ->
                     "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -1425,6 +1426,7 @@ class ScreenGenerator : BaseGenerator() {
                             entityName = entityName,
                             currencyFields = currencyFields,
                             itemVar = "item.data",
+                            secretsFqn = "${packageName(spec)}.Secrets",
                         ),
                         setStatement = { field, value ->
                             "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
@@ -1996,6 +1998,8 @@ class ScreenGenerator : BaseGenerator() {
         val currencyFields: Set<String>,
         /** Prefijo Kotlin para acceder a los campos (p. ej. "item.data"). */
         val itemVar: String,
+        /** FQN del objeto generado con los secretos de build (F6). */
+        val secretsFqn: String,
         /** Variable `pluginResultN` en cuyo ámbito se resuelven `${result.x}`. */
         val resultVar: String? = null,
     )
@@ -2016,6 +2020,10 @@ class ScreenGenerator : BaseGenerator() {
 
     /** Expresión Kotlin `Any?` a partir de un valor de acción. */
     private fun resolveActionValue(raw: String, ctx: CallCtx, site: String): String {
+        // F6: `secret.NAME` → constante generada en build (nunca en el YAML).
+        if (raw.startsWith("secret.")) {
+            return "${ctx.secretsFqn}.${raw.removePrefix("secret.")}"
+        }
         if (raw.startsWith("=")) {
             val expression = raw.removePrefix("=")
             val transpiled = SelHelper.transpileStrict(

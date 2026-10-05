@@ -93,6 +93,10 @@ object PluginCatalog {
         Entry("http", "magec-plugin-http", "plugins/magec-plugin-http", "http", "HttpPlugin", Kind.CODE_PLUGIN,
             actions = listOf("get", "post"),
             permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
+        Entry("openai", "magec-plugin-openai", "plugins/magec-plugin-openai", "openai", "OpenAiPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("converse", "reset", "transcribe", "speak", "generateImage"),
+            screens = listOf("chat"),
+            permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
 
         Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )

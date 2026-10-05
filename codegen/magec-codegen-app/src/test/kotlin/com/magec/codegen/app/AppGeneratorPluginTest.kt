@@ -77,7 +77,7 @@ class AppGeneratorPluginTest {
             )
         )
 
-        assertTrue(out.contains("com.magec.runtime.plugins.payments.PaymentsPlugin()"))
+        assertTrue(out.contains("com.magec.runtime.plugins.payments.PaymentsPlugin()"), "plugin class missing — got:\n$out")
         assertTrue(
             out.contains("payments.configure(mapOf("),
             "config must be applied via configure(mapOf(...)) — got:\n$out"
@@ -239,5 +239,50 @@ class AppGeneratorPluginTest {
         assertTrue(nav.contains("pluginId = \"canvas\""))
         assertTrue(nav.contains("screenId = \"draw\""))
         assertFalse(nav.contains("DibujoViewModel"))
+    }
+
+    // ─── F6: secretos ────────────────────────────────────────────────────
+
+    @Test
+    fun `secrets are injected as generated constants and referenced in config`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "Plugin App", id = "com.example.pluginapp", version = "1.0.0", versionCode = 1),
+            secrets = listOf("OPENAI_API_KEY"),
+            plugins = listOf(
+                PluginRef(
+                    id = "tts",
+                    version = "1.0.0",
+                    source = PluginSource.LOCAL,
+                    config = mapOf("apiKey" to "secret.OPENAI_API_KEY", "language" to "es-ES"),
+                )
+            ),
+            screens = mapOf("Home" to Screen(type = ScreenType.LIST, entity = null)),
+        )
+        AppGenerator(secrets = mapOf("OPENAI_API_KEY" to "sk-test-123")).generate(spec, tempDir)
+
+        val secretsFile = tempDir.resolve("com/example/pluginapp/generated/Secrets.kt").toFile()
+        assertTrue(secretsFile.exists(), "Secrets.kt should be generated")
+        val secretsText = secretsFile.readText()
+        assertTrue(
+            secretsText.contains("const val OPENAI_API_KEY: String = \"sk-test-123\""),
+            "secret constant missing — got:\n$secretsText"
+        )
+
+        val app = tempDir.resolve("com/example/pluginapp/generated/MagecApp.kt").toFile().readText()
+        assertTrue(
+            app.contains("com.example.pluginapp.generated.Secrets.OPENAI_API_KEY"),
+            "config must reference the generated secret — got:\n$app"
+        )
+        assertTrue(app.contains("\"language\" to \"es-ES\""), "plain config values stay literals")
+        assertFalse(app.contains("sk-test-123"), "secret value must not appear in MagecApp.kt")
+    }
+
+    @Test
+    fun `no secrets file when nothing is declared`() {
+        AppGenerator().generate(spec(emptyList()), tempDir)
+        assertFalse(
+            tempDir.resolve("com/example/pluginapp/generated/Secrets.kt").toFile().exists(),
+            "Secrets.kt must not exist without declared secrets"
+        )
     }
 }

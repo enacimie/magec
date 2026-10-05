@@ -422,6 +422,35 @@ actions:
 
 ---
 
+## Secrets (F6)
+
+Las claves nunca van en `app.yaml`: se declaran y se resuelven en build.
+
+```yaml
+secrets: [OPENAI_API_KEY]      # nombres que la app necesita
+
+plugins:
+  - id: openai
+    version: "1.0.0"
+    config:
+      apiKey: "secret.OPENAI_API_KEY"   # referencia, no valor
+```
+
+El valor se toma de `.env.local` junto a `app.yaml` (queda fuera de git) o de
+una variable de entorno del build:
+
+```bash
+# .env.local
+OPENAI_API_KEY=sk-...
+```
+
+- Si falta algún secreto declarado, `magec build` falla listando **todos** los
+  que faltan.
+- El codegen genera `Secrets.kt` con constantes; `secret.NAME` se puede usar en
+  `config:` de plugins y en `params:`/valores de acciones `call`.
+- Aviso: en una app cliente la key embebida es extraíble del APK (como en
+  cualquier app); para secretos de servidor usa un backend.
+
 ## Rules (SEL)
 
 ```yaml
