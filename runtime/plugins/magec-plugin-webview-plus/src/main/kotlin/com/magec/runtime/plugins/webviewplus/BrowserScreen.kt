@@ -130,6 +130,7 @@ fun BrowserScreen(
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf(if (initialUrl.isBlank()) "Falta la URL" else "Cargando…") }
     var fullscreenView by remember { mutableStateOf<View?>(null) }
+    var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
     var pendingWebPermission by remember { mutableStateOf<PermissionRequest?>(null) }
     var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
 
@@ -161,17 +162,37 @@ fun BrowserScreen(
         pendingFileCallback = null
     }
 
+    // Salir de pantalla completa avisando a la página: sin
+    // callback.onCustomViewHidden() el player web cree que sigue en
+    // fullscreen y no deja salir del vídeo.
+    fun exitFullscreen() {
+        fullscreenView?.let { view -> (view.parent as? ViewGroup)?.removeView(view) }
+        fullscreenView = null
+        fullscreenCallback?.onCustomViewHidden()
+        fullscreenCallback = null
+    }
+
     DisposableEffect(Unit) {
         plugin.attachSession(session)
         onDispose {
             plugin.detachSession(session)
-            session.webView?.destroy()
+            exitFullscreen()
+            session.webView?.let { webView ->
+                // destroy() con el WebView aún attachado provoca el crash
+                // conocido de Chromium: desattach + parar antes.
+                (webView.parent as? ViewGroup)?.removeView(webView)
+                webView.stopLoading()
+                webView.removeAllViews()
+                webView.destroy()
+            }
             session.webView = null
         }
     }
 
     BackHandler {
-        if (!session.goBack()) {
+        if (fullscreenView != null) {
+            exitFullscreen()
+        } else if (!session.goBack()) {
             navController.popBackStack()
         }
     }
@@ -383,10 +404,11 @@ fun BrowserScreen(
                                 override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                                     (view.parent as? ViewGroup)?.removeView(view)
                                     fullscreenView = view
+                                    fullscreenCallback = callback
                                 }
 
                                 override fun onHideCustomView() {
-                                    fullscreenView = null
+                                    exitFullscreen()
                                 }
                             }
 

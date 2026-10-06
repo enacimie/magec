@@ -101,11 +101,20 @@ fun CameraCaptureScreen(
     var base64Text by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
+    // Al cancelar, la fila creada en MediaStore queda vacía (0 bytes) en la
+    // galería del usuario: se borra explícitamente.
+    fun discardPendingRow() {
+        pendingUri?.let { uri ->
+            runCatching { context.contentResolver.delete(uri, null, null) }
+        }
+        pendingUri = null
+    }
+
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != Activity.RESULT_OK) {
-            pendingUri = null
+            discardPendingRow()
             infoText = "Captura cancelada"
             return@rememberLauncherForActivityResult
         }
@@ -150,6 +159,7 @@ fun CameraCaptureScreen(
                 source = null
                 bitmap = null
                 busy = false
+                discardPendingRow()
                 infoText = "La cámara no devolvió ninguna imagen"
                 scope.launch { snackbarHostState.showSnackbar("La cámara no devolvió ninguna imagen") }
             }

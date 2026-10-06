@@ -76,15 +76,26 @@ class AlarmsPlugin : MagecPlugin {
                             title = title,
                             body = (input.params["body"] ?: input.params["text"])?.toString().orEmpty(),
                         )
-                        val outcome = scheduler().schedule(record)
-                        store().add(record)
-                        ActionResult.Success(
-                            mapOf(
-                                "id" to record.id,
-                                "triggerAt" to record.triggerAt.toString(),
-                                "when" to AlarmSupport.formatWhen(record.triggerAt, System.currentTimeMillis()),
-                                "exact" to outcome.exact,
-                            )
+                        // setExactAndAllowWhileIdle puede lanzar (permiso
+                        // exacto revocado, OEM agresivo): la acción debe
+                        // devolver Error, no dejar escapar la excepción.
+                        runCatching { scheduler().schedule(record) }.fold(
+                            onSuccess = { outcome ->
+                                store().add(record)
+                                ActionResult.Success(
+                                    mapOf(
+                                        "id" to record.id,
+                                        "triggerAt" to record.triggerAt.toString(),
+                                        "when" to AlarmSupport.formatWhen(record.triggerAt, System.currentTimeMillis()),
+                                        "exact" to outcome.exact,
+                                    )
+                                )
+                            },
+                            onFailure = { error ->
+                                ActionResult.Error(
+                                    "No se pudo programar el recordatorio: ${error.message ?: error.javaClass.simpleName}"
+                                )
+                            },
                         )
                     },
                     onFailure = { error -> ActionResult.Error(error.message ?: "Programación no válida") },
