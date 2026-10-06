@@ -19,7 +19,12 @@ data class MiniAppScreen(
     val sort: String? = null,
     val search: List<String> = emptyList(),
     val items: MiniAppItems? = null,
-    val fields: List<String> = emptyList(),
+    /**
+     * Campos del formulario/detalle, en orden. Cada entrada es un nombre de
+     * campo (`- title`) o un componente embebido (F4):
+     * `- component: {plugin: palette, component: swatches, props: {...}}`.
+     */
+    val fields: List<MiniAppField> = emptyList(),
     /** Wizard steps: ordered step title -> field names. */
     val steps: Map<String, List<String>> = emptyMap(),
     val layout: MiniAppFormLayout = MiniAppFormLayout.VERTICAL,

@@ -147,8 +147,43 @@ class MiniAppInterpreterTest {
         val screen = interpreter.load(miniAppId, "form")
 
         assertEquals(MiniAppScreenType.FORM, screen.type)
-        assertEquals(listOf("title", "body"), screen.fields)
+        assertEquals(
+            listOf(MiniAppField.Field("title"), MiniAppField.Field("body")),
+            screen.fields,
+        )
+        assertEquals(listOf("title", "body"), screen.fieldNames)
         assertEquals(MiniAppFormLayout.GRID, screen.layout)
+    }
+
+    @Test
+    fun `load parses mixed fields with an embedded component`() {
+        writeScreen(
+            "form",
+            """
+            type: form
+            entity: Note
+            fields:
+              - title
+              - component: {plugin: palette, component: swatches, props: {field: color, columns: "2"}}
+            """.trimIndent()
+        )
+
+        val screen = interpreter.load(miniAppId, "form")
+
+        assertEquals(
+            listOf(MiniAppField.Field("title")),
+            screen.fields.filterIsInstance<MiniAppField.Field>(),
+        )
+        assertEquals(listOf("title"), screen.fieldNames)
+        val components = screen.fieldComponents
+        assertEquals(1, components.size)
+        assertEquals("palette", components[0].plugin)
+        assertEquals("swatches", components[0].component)
+        assertEquals(
+            mapOf("field" to "color", "columns" to "2"),
+            components[0].props,
+        )
+        assertEquals("palette/swatches", components[0].fullId())
     }
 
     @Test

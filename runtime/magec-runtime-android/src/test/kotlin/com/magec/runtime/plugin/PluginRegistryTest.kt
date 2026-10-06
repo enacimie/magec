@@ -1,5 +1,6 @@
 package com.magec.runtime.plugin
 
+import androidx.compose.runtime.Composable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -178,6 +179,29 @@ class PluginRegistryTest {
         registry.disablePlugin("nonexistent")
 
         assertFalse(registry.isActive("nonexistent"))
+    }
+
+    @Test
+    fun `register component makes it available with its props`() {
+        val component = object : PluginComponent {
+            override val id = "palette/swatches"
+            override val propKeys = listOf("field", "colors")
+            @Composable
+            override fun render(props: Map<String, String>, onEvent: (String, String) -> Unit) = Unit
+        }
+        registry.registerComponent("palette/swatches", component)
+
+        assertEquals(setOf("palette/swatches"), registry.registeredComponents())
+        assertEquals(
+            mapOf("palette/swatches" to listOf("field", "colors")),
+            registry.registeredComponentProps(),
+        )
+    }
+
+    @Test
+    fun `unknown component returns null`() {
+        assertNull(registry.getComponent("nope/nada"))
+        assertTrue(registry.registeredComponents().isEmpty())
     }
 }
 

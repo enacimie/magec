@@ -21,6 +21,12 @@ object MiniAppCapabilities {
         MiniAppScreenType.WIZARD,
     )
 
+    /** Tipos de pantalla que renderizan componentes embebidos. */
+    val componentCapableTypes = setOf(
+        MiniAppScreenType.DETAIL,
+        MiniAppScreenType.FORM,
+    )
+
     /** Rango de `throttleMs` (0 = cada evento). */
     val throttleRange = 0L..60_000L
 
@@ -33,7 +39,10 @@ object MiniAppCapabilities {
             val fromScreen = listOfNotNull(screen.plugin?.trim()?.takeIf(String::isNotEmpty))
             val fromActions = screen.actions.flatMap(::actionPlugins)
             val fromEvents = screen.events.mapNotNull { it.plugin?.trim()?.takeIf(String::isNotEmpty) }
-            fromScreen + fromActions + fromEvents
+            val fromComponents = screen.fieldComponents.mapNotNull {
+                it.plugin?.trim()?.takeIf(String::isNotEmpty)
+            }
+            fromScreen + fromActions + fromEvents + fromComponents
         }.toSet()
 
     private fun actionPlugins(action: MiniAppAction): List<String> {
@@ -127,6 +136,56 @@ object MiniAppCapabilities {
             Result.success(Unit)
         } else {
             Result.failure(IllegalArgumentException("Eventos no válidos: " + problems.joinToString("; ")))
+        }
+    }
+
+    /**
+     * Valida los componentes embebidos `fields:` en la instalación.
+     *
+     * Comprueba pantalla capaz, referencia válida contra los componentes
+     * reales del anfitrión (id → props), prop `field` obligatoria y props
+     * conocidas. Devuelve un error con **todos** los problemas.
+     */
+    fun verifyComponents(
+        screens: Map<String, MiniAppScreen>,
+        availableComponents: Map<String, List<String>>,
+    ): Result<Unit> {
+        val problems = mutableListOf<String>()
+        screens.forEach { (screenId, screen) ->
+            val components = screen.fieldComponents
+            if (components.isEmpty()) return@forEach
+            if (screen.type !in componentCapableTypes) {
+                problems += "pantalla '$screenId': los componentes solo se soportan en detail/form"
+                return@forEach
+            }
+            components.forEach { ref ->
+                val plugin = ref.plugin?.trim().orEmpty()
+                val component = ref.component?.trim().orEmpty()
+                if (plugin.isEmpty() || component.isEmpty()) {
+                    problems += "pantalla '$screenId': el componente necesita 'plugin' y 'component'"
+                    return@forEach
+                }
+                val fullId = "$plugin/$component"
+                val allowed = availableComponents[fullId]
+                if (allowed == null) {
+                    problems += "pantalla '$screenId': componente desconocido '$fullId'"
+                    return@forEach
+                }
+                val field = ref.props["field"]?.trim().orEmpty()
+                if (field.isEmpty()) {
+                    problems += "pantalla '$screenId': el componente '$fullId' necesita la prop 'field'"
+                }
+                val unknown = ref.props.keys - allowed.toSet() - "field"
+                if (unknown.isNotEmpty()) {
+                    problems += "pantalla '$screenId': el componente '$fullId' no entiende las props: ${unknown.sorted().joinToString(", ")}"
+                }
+            }
+        }
+
+        return if (problems.isEmpty()) {
+            Result.success(Unit)
+        } else {
+            Result.failure(IllegalArgumentException("Componentes no válidos: " + problems.joinToString("; ")))
         }
     }
 }

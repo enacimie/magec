@@ -183,15 +183,12 @@ events:
 - **Archivos:** `dsl/magec-dsl-model` (nuevo `EventSpec`), `dsl/magec-dsl-parser`, `codegen/magec-codegen-screen`, `runtime/.../plugin/`.
 - **Aceptación:** un flujo STT→chat→TTS encadenado sin código de usuario.
 
-### F4 — Componentes de plugin embebibles
+### F4 — Componentes de plugin embebibles ✅ (P1.13)
 
-- **Objetivo:** `fields` y layouts puedan incluir componentes plugin (canvas, reproductor, paleta…).
-- **Diseño:**
-  - `Screen.fields: List<String>` → admitir objetos `{component: {id, props}}` (compatible hacia atrás).
-  - `PluginComponent` deja de ser interfaz vacía: `@Composable render(props, onEvent)` + props tipadas.
-  - Validación: componente declarado en `plugin.yaml` y plugin resuelto.
-- **Archivos:** `dsl/magec-dsl-model`, `codegen`, `runtime/.../plugin/PluginRegistry.kt`.
-- **Aceptación:** un plugin `palette` renderiza un selector funcional dentro de un form.
+- **Implementado:** `Screen.fields: List<FieldRef>` admite strings o `{component: {plugin, component, props}}` (compatible hacia atrás).
+- **Implementado:** `PluginComponent` con `@Composable render(props, onEvent)` + props declaradas; registro `registerComponent/getComponent/registeredComponents`.
+- **Validación:** componente existente en catálogo, plugin declarado, prop `field` obligatoria con campo real no computed, props conocidas, solo form/detail.
+- **Aceptación cumplida:** el plugin `palette` renderiza un selector funcional dentro de un form (escribe en el campo, `selected` vivo).
 
 ### F5 — Permisos runtime reales
 
@@ -436,7 +433,7 @@ actions:
 - [x] F1 resolución plugins locales (gating por compilación, P1.5)
 - [x] F2 `call` en codegen + binding (cadenas anidadas hasta 4 niveles)
 - [x] F3 modelo de eventos (P1.12): bus `registerEvent/getEvent` en `PluginRegistry`, DSL `events:` con `throttleMs`/`onEvent`/`${event.x}` en detail/form (+ mini-apps), eventos reales `tts.done`/`sensors.motion`/`media.completed`, validación bloqueante
-- [~] F4 componentes plugin: pantallas `type: plugin` reales; componentes incrustados pendientes
+- [x] F4 componentes embebidos (P1.13): `fields:` admite `{component: {plugin, component, props}}`, contrato `render(props, onEvent)`, plugin `palette` real, validación bloqueante
 - [x] F5 permisos runtime (catálogo → manifiesto + petición en pantallas de plugin)
 - [x] F6 secretos (.env.local → Secrets.kt, bloqueante)
 - [x] F7 pantalla plugin con parámetros (`composableWithParams` + `params:`)

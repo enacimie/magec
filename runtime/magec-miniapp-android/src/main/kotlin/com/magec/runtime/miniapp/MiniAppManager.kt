@@ -67,6 +67,12 @@ class MiniAppManager(
      * se validan contra este conjunto en la instalación.
      */
     private val availableEvents: () -> Set<String> = { emptySet() },
+    /**
+     * Componentes embebibles del anfitrión (id → props), p. ej.
+     * `{ pluginRegistry.registeredComponentProps() }`. Los `fields:` con
+     * `component:` se validan contra este mapa en la instalación.
+     */
+    private val availableComponents: () -> Map<String, List<String>> = { emptyMap() },
 ) {
 
     /** Verifica si una mini-app está instalada en disco y registrada. */
@@ -153,6 +159,11 @@ class MiniAppManager(
             if (eventsVerdict.isFailure) {
                 target.deleteRecursively()
                 throw MiniAppException(eventsVerdict.exceptionOrNull()?.message ?: "Eventos no válidos")
+            }
+            val componentsVerdict = MiniAppCapabilities.verifyComponents(parsedScreens, availableComponents())
+            if (componentsVerdict.isFailure) {
+                target.deleteRecursively()
+                throw MiniAppException(componentsVerdict.exceptionOrNull()?.message ?: "Componentes no válidos")
             }
 
             val miniApp = MiniApp(

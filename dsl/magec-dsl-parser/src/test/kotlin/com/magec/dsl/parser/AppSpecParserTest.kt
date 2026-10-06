@@ -1,6 +1,7 @@
 package com.magec.dsl.parser
 
 import com.magec.dsl.model.Backend
+import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.ScreenType
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -94,5 +95,63 @@ class AppSpecParserTest {
         val yaml = File(fixturesDir, "invalid-wrong-type.yaml").readText()
         val result = parser.parse(yaml)
         assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `parses mixed fields with plain names and components`() {
+        val yaml = """
+            schema: "1.0"
+            app: {name: T, id: com.example.t, version: "1.0.0", versionCode: 1}
+            entities:
+              Nota:
+                fields:
+                  title: {type: text}
+                  color: {type: text, optional: true}
+            screens:
+              NotaForm:
+                type: form
+                entity: Nota
+                fields:
+                  - title
+                  - component: {plugin: palette, component: swatches, props: {field: color, columns: "2"}}
+            navigation: {start: NotaForm, type: stack}
+        """.trimIndent()
+        val result = parser.parse(yaml)
+        assertTrue(result.isSuccess, "parse failed: ${result.exceptionOrNull()?.message}")
+
+        val fields = result.getOrThrow().screens.getValue("NotaForm").fields
+        assertEquals(2, fields.size)
+        assertEquals(FieldRef.Field("title"), fields[0])
+        val component = fields[1] as FieldRef.Component
+        assertEquals("palette", component.component.plugin)
+        assertEquals("swatches", component.component.component)
+        assertEquals(mapOf("field" to "color", "columns" to "2"), component.component.props)
+        assertEquals("palette/swatches", component.component.fullId())
+    }
+
+    @Test
+    fun `numeric field entries parse as names and fail validation`() {
+        val yaml = """
+            schema: "1.0"
+            app: {name: T, id: com.example.t, version: "1.0.0", versionCode: 1}
+            entities:
+              Nota:
+                fields:
+                  title: {type: text}
+            screens:
+              NotaForm:
+                type: form
+                entity: Nota
+                fields:
+                  - title
+                  - 42
+            navigation: {start: NotaForm, type: stack}
+        """.trimIndent()
+        val result = parser.parse(yaml)
+        assertTrue(result.isSuccess, "parse is lenient; validation reports bad names")
+        assertEquals(
+            FieldRef.Field("42"),
+            result.getOrThrow().screens.getValue("NotaForm").fields[1],
+        )
     }
 }

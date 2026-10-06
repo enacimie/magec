@@ -15,7 +15,12 @@ data class Screen(
     val summary: Map<String, SummaryConfig> = emptyMap(),
     val items: ItemsConfig? = null,
     val empty: EmptyConfig? = null,
-    val fields: List<String> = emptyList(),
+    /**
+     * Campos del formulario/detalle, en orden de renderizado. Cada entrada es
+     * un nombre de campo (`- title`) o un componente embebido (F4):
+     * `- component: {plugin: palette, component: swatches, props: {...}}`.
+     */
+    val fields: List<FieldRef> = emptyList(),
     /** Wizard steps: ordered step title -> field names. Empty = plain form. */
     val steps: Map<String, List<String>> = emptyMap(),
     val layout: FormLayout = FormLayout.VERTICAL,

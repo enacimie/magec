@@ -1,5 +1,6 @@
 package com.magec.runtime.plugin
 
+import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -130,6 +131,13 @@ class PluginRegistry {
     }
 
     fun getComponent(id: String): PluginComponent? = components[id]
+
+    /** Ids de componentes registrados (`"plugin/componente"`). */
+    fun registeredComponents(): Set<String> = components.keys.toSet()
+
+    /** Componentes registrados con las props que entienden (para validación). */
+    fun registeredComponentProps(): Map<String, List<String>> =
+        components.mapValues { (_, component) -> component.propKeys }
     fun getFunction(id: String): PluginFunction? = functions[id]
     fun getValidator(id: String): PluginValidator? = validators[id]
     fun getAuthProvider(id: String): AuthProvider? = authProviders[id]
@@ -140,7 +148,28 @@ fun interface ActionHandler {
     suspend fun execute(input: ActionInput): ActionResult
 }
 
-interface PluginComponent
+/**
+ * Componente UI embebible aportado por un plugin (F4).
+ *
+ * A diferencia de una pantalla de plugin (destino de navegación completo),
+ * un componente se renderiza **dentro** de una pantalla generada (form o
+ * detail), en el orden declarado en `fields:`. Recibe props estáticas del
+ * YAML y notifica interacciones con `onEvent(evento, valor)`:
+ *
+ * - `palette/swatches` emite `onEvent("select", "#RRGGBB")` al tocar un color.
+ *
+ * El anfitrión (pantalla generada) decide qué hacer con el evento; por
+ * convenio, si `props` contiene `field: <nombre>`, el valor se escribe en
+ * ese campo del formulario (validación bloqueante si falta).
+ */
+interface PluginComponent {
+    /** Id completo "plugin/componente" (p. ej. "palette/swatches"). */
+    val id: String
+    /** Claves de props que entiende (para validación y docs). */
+    val propKeys: List<String>
+    @Composable
+    fun render(props: Map<String, String>, onEvent: (event: String, value: String) -> Unit)
+}
 interface PluginFunction
 interface PluginValidator
 interface AuthProvider

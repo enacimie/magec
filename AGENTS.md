@@ -69,6 +69,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
 | `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`) |
 | `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
+| `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail (escribe en el campo de `props.field`) |
 | `miniapps` | Capacidad: runtime de mini-apps — acciones `call` a los plugins del anfitrión, pantallas `type: plugin`, `uses:` verificado al instalar, WebView real; paquetes en `assets/miniapps/`. Ver «Mini-apps» abajo |
 
 ```yaml
@@ -234,6 +235,29 @@ screens:
 - Las mini-apps usan el mismo vocabulario en sus pantallas (`events:` con
   `plugin/event/throttleMs/onEvent`); la instalación rechaza eventos que el
   anfitrión no expone.
+
+### Componentes embebidos (`fields:` con `component:`, F4)
+
+`fields:` de form/detail acepta nombres de campo o componentes de plugin, en
+orden de renderizado:
+
+```yaml
+screens:
+  NotaForm:
+    type: form
+    entity: Nota
+    fields:
+      - title
+      - component: {plugin: palette, component: swatches, props: {field: color, columns: "6"}}
+```
+
+- El componente escribe su valor en el campo de `props.field` (`select` →
+  `set` del formulario); `selected` sigue el valor vivo del campo al editar.
+- Componente desconocido, plugin sin declarar, `field` ausente o con campo
+  inexistente/computed, props desconocidas, o componentes fuera de
+  form/detail: todo es error de validación bloqueante.
+- Las mini-apps usan el mismo vocabulario en sus `fields:`; la instalación
+  rechaza componentes que el anfitrión no expone.
 
 ### Mini-apps (capacidad `miniapps`)
 

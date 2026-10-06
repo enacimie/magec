@@ -143,6 +143,32 @@ class MiniAppScreenControllerTest {
     }
 
     @Test
+    fun `fieldValues skips embedded components keeping order`() {
+        File(File(File(installRoot(), miniAppId), "screens"), "mixed.yaml").writeText(
+            """
+            type: form
+            entity: Note
+            fields:
+              - title
+              - component: {plugin: palette, component: swatches, props: {field: color}}
+              - body
+            """.trimIndent()
+        )
+        val saved = dataStore.save(miniAppId, "Note", buildJsonObject {
+            put("title", "T")
+            put("body", "B")
+            put("color", "#FF0000")
+        })
+
+        val screen = controller.loadScreen(miniAppId, "mixed")
+        assertEquals(listOf("title", "body"), screen.fieldNames)
+        assertEquals(1, screen.fieldComponents.size)
+
+        val fields = controller.fieldValues(screen, saved)
+        assertEquals(listOf("title" to "T", "body" to "B"), fields)
+    }
+
+    @Test
     fun `saveRecord creates new record`() {
         val screen = controller.loadScreen(miniAppId, "edit")
 

@@ -6,6 +6,8 @@ import com.magec.dsl.model.Field
 import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.PluginCatalog
 import com.magec.dsl.model.PluginSource
+import com.magec.dsl.model.fieldComponents
+import com.magec.dsl.model.fieldNames
 
 data class ValidationError(
     val message: String,
@@ -29,6 +31,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validatePluginScreens(errors)
         validateCallActions(errors)
         validateEventSubscriptions(errors)
+        validateFieldComponents(errors)
         return errors
     }
 
@@ -338,6 +341,138 @@ class SemanticValidator(private val spec: AppSpec) {
 
     /** `sensors.motion` exige muestreo: sin él la cadena correría a ritmo de sensor. */
     private val throttledEvents = setOf("sensors.motion")
+
+    // ─── Componentes embebidos (F4) ──────────────────────────────────────
+
+    private fun validateFieldComponents(errors: MutableList<ValidationError>) {
+        val declared = spec.plugins.map { it.id }.toSet()
+        for ((screenName, screen) in spec.screens) {
+            if (screen.type != com.magec.dsl.model.ScreenType.FORM &&
+                screen.type != com.magec.dsl.model.ScreenType.DETAIL
+            ) {
+                if (screen.fieldComponents.isNotEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "Embedded components are not supported on '${screen.type.name.lowercase()}' screens yet",
+                            path = "app.yaml:screens.$screenName.fields",
+                            suggestion = "Use them in form or detail 'fields:'.",
+                        )
+                    )
+                }
+                continue
+            }
+            val entity = screen.entity?.let { spec.entities[it] }
+            // Nombres planos desconocidos: antes se silenciaban en codegen
+            // (mapNotNull); ahora fallan con sugerencia.
+            if (entity != null) {
+                screen.fieldNames.forEachIndexed { index, name ->
+                    if (entity.fields[name] == null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Screen '$screenName' references unknown field '$name'",
+                                path = "app.yaml:screens.$screenName.fields[$index]",
+                                suggestion = "Fields of '${screen.entity}': ${entity.fields.keys.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                }
+            }
+            val basePath = "app.yaml:screens.$screenName.fields"
+            if (entity == null) {
+                if (screen.fieldComponents.isNotEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "Screen '$screenName' uses components but has no entity to bind them to",
+                            path = basePath,
+                            suggestion = "Add 'entity: <Name>' to the screen.",
+                        )
+                    )
+                }
+                continue
+            }
+            screen.fields.forEachIndexed { index, entry ->
+                val ref = entry as? com.magec.dsl.model.FieldRef.Component ?: return@forEachIndexed
+                val component = ref.component
+                val path = "$basePath[$index]"
+                val pluginId = component.plugin?.trim().orEmpty()
+                val componentId = component.component?.trim().orEmpty()
+                if (pluginId.isEmpty() || componentId.isEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "Embedded component requires 'plugin' and 'component'",
+                            path = path,
+                            suggestion = "Example: {component: {plugin: palette, component: swatches, props: {field: color}}}",
+                        )
+                    )
+                    return@forEachIndexed
+                }
+                val fullId = "$pluginId/$componentId"
+                val found = PluginCatalog.findComponent(fullId)
+                when {
+                    PluginCatalog.find(pluginId) == null -> errors.add(
+                        ValidationError(
+                            message = "Embedded component references unknown plugin '$pluginId'",
+                            path = path,
+                            suggestion = "Known plugins: ${PluginCatalog.ids.joinToString(", ")}.",
+                        )
+                    )
+                    pluginId !in declared -> errors.add(
+                        ValidationError(
+                            message = "Embedded component uses plugin '$pluginId' which is not declared in plugins:",
+                            path = path,
+                            suggestion = "Add '- id: $pluginId' to plugins: — plugins are compiled in only when declared.",
+                        )
+                    )
+                    found == null -> errors.add(
+                        ValidationError(
+                            message = "Plugin '$pluginId' has no component '$componentId'",
+                            path = path,
+                            suggestion = "Available components: ${PluginCatalog.componentIds().joinToString(", ")}.",
+                        )
+                    )
+                    else -> {
+                        val (_, entry) = found
+                        val field = component.props["field"]?.trim().orEmpty()
+                        if (field.isEmpty()) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Embedded component '$fullId' requires a 'field' prop",
+                                    path = path,
+                                    suggestion = "Add props: {field: <entity field>} so the selection is written somewhere.",
+                                )
+                            )
+                        } else if (entity.fields[field] == null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Embedded component '$fullId' targets unknown field '$field'",
+                                    path = path,
+                                    suggestion = "Fields of '${screen.entity}': ${entity.fields.keys.joinToString(", ")}.",
+                                )
+                            )
+                        } else if (entity.fields[field]?.computed != null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Embedded component '$fullId' cannot write computed field '$field'",
+                                    path = path,
+                                    suggestion = "Computed fields are read-only getters.",
+                                )
+                            )
+                        }
+                        val unknownProps = component.props.keys - entry.props.toSet()
+                        if (unknownProps.isNotEmpty()) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Embedded component '$fullId' does not understand props: ${unknownProps.joinToString(", ")}",
+                                    path = path,
+                                    suggestion = "Allowed props: ${entry.props.joinToString(", ")}.",
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     private fun validateEventSubscriptions(errors: MutableList<ValidationError>) {
         for ((screenName, screen) in spec.screens) {

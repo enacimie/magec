@@ -65,10 +65,11 @@ class MiniAppScreenController(
 
     /**
      * Campos de una pantalla de detalle/form resueltos a pares
-     * (nombre, valor) listos para renderizar.
+     * (nombre, valor) listos para renderizar. Los componentes embebidos no
+     * tienen valor de registro: se renderizan aparte, en orden.
      */
     fun fieldValues(screen: MiniAppScreen, record: JsonObject?): List<Pair<String, String>> =
-        screen.fields.map { field ->
+        screen.fieldNames.map { field ->
             field to (record?.stringField(field) ?: "")
         }
 

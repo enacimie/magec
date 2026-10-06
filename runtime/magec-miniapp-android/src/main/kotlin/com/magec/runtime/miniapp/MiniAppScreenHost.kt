@@ -177,7 +177,7 @@ private fun rememberFormValues(
         screen.label,
         recordId,
         saver = listSaver(
-            save = { values -> screen.fields.flatMap { listOf(it, values[it] ?: "") } },
+            save = { values -> screen.fieldNames.flatMap { listOf(it, values[it] ?: "") } },
             restore = { flat ->
                 mutableStateMapOf<String, String>().apply {
                     flat.chunked(2).forEach { pair -> if (pair.size == 2) put(pair[0], pair[1]) }
@@ -186,7 +186,7 @@ private fun rememberFormValues(
         ),
     ) {
         mutableStateMapOf<String, String>().apply {
-            screen.fields.forEach { field ->
+            screen.fieldNames.forEach { field ->
                 val current = existing?.get(field)
                     ?.let { runCatching { it.toString().trim('"') }.getOrNull() }
                     ?: ""
@@ -194,6 +194,38 @@ private fun rememberFormValues(
             }
         }
     }
+
+/**
+ * Componente embebido de plugin dentro de un formulario/detalle de mini-app.
+ *
+ * Resuelve `"plugin/componente"` en el registro del anfitrión; si falta
+ * (no debería pasar: validado en la instalación) muestra un error honesto.
+ * `selected` siempre refleja el valor vivo del campo destino.
+ */
+@Composable
+private fun MiniAppComponentField(
+    ref: MiniAppComponentRef,
+    currentValue: String,
+    onSelect: (String) -> Unit,
+) {
+    val registry = remember { KoinJavaComponent.getKoin().get<PluginRegistry>() }
+    val fullId = ref.fullId()
+    val target = remember(fullId) { registry.getComponent(fullId) }
+    if (target == null) {
+        Text(
+            text = "Component '$fullId' is not available",
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    } else {
+        target.render(
+            props = ref.props + ("selected" to currentValue),
+            onEvent = { event, value ->
+                if (event == "select") onSelect(value)
+            },
+        )
+    }
+}
 
 /** Botones de las acciones declaradas en una pantalla. */
 @Composable
@@ -379,7 +411,6 @@ private fun MiniAppDetailScreen(
     var record by remember(miniAppId, recordId) {
         mutableStateOf(controller.record(miniAppId, screen, recordId))
     }
-    val fields = controller.fieldValues(screen, record)
     val environment = MiniAppActionExecutor.Environment(
         miniAppId = miniAppId,
         screen = screen,
@@ -415,21 +446,47 @@ private fun MiniAppDetailScreen(
         if (record == null) {
             Text(text = "Item not found", style = MaterialTheme.typography.bodyMedium)
         } else {
-            fields.forEach { (name, value) ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = "$name: $value"
-                        },
-                ) {
-                    Text(
-                        text = name.replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(text = value, style = MaterialTheme.typography.bodyLarge)
+            val recordFields = record?.textFields().orEmpty()
+            // Orden del YAML: campos y componentes embebidos (F4) mezclados.
+            screen.fields.forEach { ref ->
+                when (ref) {
+                    is MiniAppField.Field -> {
+                        val value = recordFields[ref.name].orEmpty()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "${ref.name}: $value"
+                                },
+                        ) {
+                            Text(
+                                text = ref.name.replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(text = value, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                    is MiniAppField.Component -> {
+                        val target = ref.component.props["field"]?.trim().orEmpty()
+                        MiniAppComponentField(
+                            ref = ref.component,
+                            currentValue = recordFields[target].orEmpty(),
+                            onSelect = { selected ->
+                                if (target.isNotEmpty()) {
+                                    controller.saveRecord(
+                                        miniAppId,
+                                        screen,
+                                        recordFields + (target to selected),
+                                        recordId,
+                                    )
+                                    record = controller.record(miniAppId, screen, recordId)
+                                }
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                 }
             }
         }
@@ -519,14 +576,30 @@ private fun MiniAppFormScreen(
             )
         }
 
-        screen.fields.forEach { field ->
-            MagecOutlinedTextField(
-                value = values[field] ?: "",
-                onValueChange = { values[field] = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(field.replaceFirstChar { it.uppercase() }) },
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+        screen.fields.forEach { ref ->
+            when (ref) {
+                is MiniAppField.Field -> {
+                    val field = ref.name
+                    MagecOutlinedTextField(
+                        value = values[field] ?: "",
+                        onValueChange = { values[field] = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(field.replaceFirstChar { it.uppercase() }) },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                is MiniAppField.Component -> {
+                    val target = ref.component.props["field"]?.trim().orEmpty()
+                    MiniAppComponentField(
+                        ref = ref.component,
+                        currentValue = values[target] ?: "",
+                        onSelect = { selected ->
+                            if (target.isNotEmpty()) values[target] = selected
+                        },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -563,7 +636,7 @@ private fun MiniAppWizardScreen(
     val scope = rememberCoroutineScope()
     val values = rememberFormValues(
         miniAppId = miniAppId,
-        screen = screen.copy(fields = screen.steps.values.flatten()),
+        screen = screen.copy(fields = screen.steps.values.flatten().map { MiniAppField.Field(it) }),
         recordId = null,
         existing = null,
     )
@@ -658,7 +731,7 @@ private fun MiniAppSettingsScreen(screen: MiniAppScreen) {
         if (screen.fields.isEmpty()) {
             Text(text = "No settings", style = MaterialTheme.typography.bodyMedium)
         } else {
-            screen.fields.forEach { field ->
+            screen.fieldNames.forEach { field ->
                 Text(
                     text = field.replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.bodyLarge,

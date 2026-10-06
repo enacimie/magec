@@ -449,4 +449,54 @@ class MiniAppManagerTest {
         assertEquals("com.example.events", installed.id)
         assertTrue(host.isInstalled("com.example.events"))
     }
+
+    // ─── Componentes embebidos (F4) ─────────────────────────────────────────
+
+    private fun componentPackage(): ByteArray = zipOf(
+        mapOf(
+            "manifest.json" to """
+                {"id":"com.example.palette","name":"Paleta","version":"1.0.0","uses":["palette"],
+                 "screens":["form"]}
+            """.trimIndent(),
+            "screens/form.yaml" to """
+                type: form
+                entity: notes
+                fields:
+                  - title
+                  - component: {plugin: palette, component: swatches, props: {field: color}}
+            """.trimIndent(),
+        )
+    )
+
+    private fun componentHost() = MiniAppManager(
+        registry = registry,
+        verifier = verifier,
+        installRoot = installRoot,
+        downloader = { throw IllegalStateException("no download") },
+        availablePlugins = { setOf("palette") },
+        availableComponents = { mapOf("palette/swatches" to listOf("field", "colors", "columns", "selected")) },
+    )
+
+    @Test
+    fun `install accepts a known component`() {
+        val installed = componentHost().installVerifiedPackage(componentPackage())
+        assertEquals("com.example.palette", installed.id)
+        assertEquals(listOf("palette"), installed.uses)
+    }
+
+    @Test
+    fun `install rejects unknown components and rolls back`() {
+        val error = assertThrows(MiniAppException::class.java) {
+            MiniAppManager(
+                registry = registry,
+                verifier = verifier,
+                installRoot = installRoot,
+                downloader = { throw IllegalStateException("no download") },
+                availablePlugins = { setOf("palette") },
+            ).installVerifiedPackage(componentPackage())
+        }
+        assertTrue(error.message!!.contains("palette/swatches"), "got: ${error.message}")
+        assertFalse(registry.isInstalled("com.example.palette"))
+        assertFalse(manager.installedDir("com.example.palette").exists())
+    }
 }

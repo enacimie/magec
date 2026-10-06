@@ -191,4 +191,94 @@ class MiniAppCapabilitiesTest {
         assertTrue(message.contains("undeclared"), "got: $message")
         assertTrue(message.contains("missing-host"), "got: $message")
     }
+
+    // ─── Componentes embebidos (F4) ────────────────────────────────────
+
+    private val paletteProps = mapOf("palette/swatches" to listOf("field", "colors", "columns", "selected"))
+
+    private fun componentScreen() = MiniAppScreen(
+        type = MiniAppScreenType.FORM,
+        fields = listOf(
+            MiniAppField.Field("title"),
+            MiniAppField.Component(
+                MiniAppComponentRef(
+                    plugin = "palette",
+                    component = "swatches",
+                    props = mapOf("field" to "color"),
+                )
+            ),
+        ),
+    )
+
+    @Test
+    fun `referenced plugins include embedded components`() {
+        val screens = mapOf("form" to componentScreen())
+        assertEquals(setOf("palette"), MiniAppCapabilities.referencedPlugins(screens))
+    }
+
+    @Test
+    fun `verifyComponents accepts a known component with field`() {
+        val verdict = MiniAppCapabilities.verifyComponents(
+            mapOf("form" to componentScreen()),
+            paletteProps,
+        )
+        assertTrue(verdict.isSuccess)
+    }
+
+    @Test
+    fun `verifyComponents rejects unknown components`() {
+        val screens = mapOf("form" to componentScreen())
+        val verdict = MiniAppCapabilities.verifyComponents(screens, emptyMap())
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("palette/swatches"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
+
+    @Test
+    fun `verifyComponents rejects missing field prop and unknown props`() {
+        val noField = MiniAppScreen(
+            type = MiniAppScreenType.FORM,
+            fields = listOf(
+                MiniAppField.Component(MiniAppComponentRef(plugin = "palette", component = "swatches"))
+            ),
+        )
+        val missing = MiniAppCapabilities.verifyComponents(mapOf("form" to noField), paletteProps)
+        assertTrue(missing.isFailure)
+        assertTrue(missing.exceptionOrNull()!!.message!!.contains("'field'"), "got: ${missing.exceptionOrNull()!!.message}")
+
+        val badProp = MiniAppScreen(
+            type = MiniAppScreenType.FORM,
+            fields = listOf(
+                MiniAppField.Component(
+                    MiniAppComponentRef(
+                        plugin = "palette",
+                        component = "swatches",
+                        props = mapOf("field" to "color", "colores" to "rojo"),
+                    )
+                )
+            ),
+        )
+        val unknown = MiniAppCapabilities.verifyComponents(mapOf("form" to badProp), paletteProps)
+        assertTrue(unknown.isFailure)
+        assertTrue(unknown.exceptionOrNull()!!.message!!.contains("colores"), "got: ${unknown.exceptionOrNull()!!.message}")
+    }
+
+    @Test
+    fun `verifyComponents rejects components on list screens`() {
+        val screens = mapOf(
+            "home" to MiniAppScreen(
+                type = MiniAppScreenType.LIST,
+                fields = listOf(
+                    MiniAppField.Component(
+                        MiniAppComponentRef(plugin = "palette", component = "swatches", props = mapOf("field" to "color"))
+                    )
+                ),
+            )
+        )
+        val verdict = MiniAppCapabilities.verifyComponents(screens, paletteProps)
+        assertTrue(verdict.isFailure)
+        assertTrue(verdict.exceptionOrNull()!!.message!!.contains("detail/form"), "got: ${verdict.exceptionOrNull()!!.message}")
+    }
 }

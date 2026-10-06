@@ -42,6 +42,8 @@ object PluginCatalog {
         val events: List<String> = emptyList(),
         /** Ids de pantalla que expone (`type: plugin` + `screen: <id>`). */
         val screens: List<String> = emptyList(),
+        /** Componentes embebibles que expone (`fields:` con `component:`, F4). */
+        val components: List<ComponentEntry> = emptyList(),
         /** Permisos Android que la app debe declarar si usa este plugin. */
         val permissions: List<String> = emptyList(),
         /**
@@ -162,7 +164,10 @@ object PluginCatalog {
                 </receiver>
             """.trimIndent()),
 
-        Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
+                Entry("palette", "magec-plugin-palette", "plugins/magec-plugin-palette", "palette", "PalettePlugin", Kind.CODE_PLUGIN,
+            components = listOf(ComponentEntry("swatches", props = listOf("field", "colors", "columns", "selected")))),
+
+Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )
 
     private val byId: Map<String, Entry> = entries.associateBy { it.id }
@@ -188,4 +193,31 @@ object PluginCatalog {
 
     /** Módulo del runtime core, siempre presente en cada app generada. */
     const val CORE_MODULE: String = "magec-runtime-android"
+
+    /** Ids completos de componentes ("plugin/componente"). */
+    fun componentIds(): Set<String> =
+        entries.flatMap { entry -> entry.components.map { "${entry.id}/${it.id}" } }.toSet()
+
+    /** Entrada del componente "plugin/componente", o null si no existe. */
+    fun findComponent(fullId: String): Pair<Entry, ComponentEntry>? {
+        val (pluginId, componentId) = fullId.split("/", limit = 2).let {
+            if (it.size != 2) return null
+            it[0] to it[1]
+        }
+        val entry = byId[pluginId] ?: return null
+        val component = entry.components.firstOrNull { it.id == componentId } ?: return null
+        return entry to component
+    }
 }
+
+/**
+ * Componente embebible de un plugin de fábrica (F4).
+ *
+ * @param id nombre corto dentro del plugin (`"swatches"` en `palette`).
+ * @param props claves de props que entiende, incluyendo `"field"` (campo del
+ *   formulario donde escribe su valor) cuando es un componente de entrada.
+ */
+data class ComponentEntry(
+    val id: String,
+    val props: List<String> = emptyList(),
+)

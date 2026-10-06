@@ -81,7 +81,7 @@ class MiniAppActionExecutorTest {
     @Test
     fun `runEvent executes onEvent with event data`() = runBlocking {
         val calls = mutableListOf<Pair<String, Map<String, Any?>>>()
-        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf("lectura"))
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf(MiniAppField.Field("lectura")))
         val onEvent = listOf(
             MiniAppAction(type = MiniAppActionType.SET, field = "lectura", value = "\${event.accelerometerX}"),
             MiniAppAction(
@@ -111,7 +111,7 @@ class MiniAppActionExecutorTest {
     @Test
     fun `call success chains into set with the previous result`() = runBlocking {
         val calls = mutableListOf<Pair<String, Map<String, Any?>>>()
-        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf("title"))
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf(MiniAppField.Field("title")))
         val action = MiniAppAction(
             type = MiniAppActionType.CALL,
             plugin = "speech",
@@ -135,7 +135,7 @@ class MiniAppActionExecutorTest {
 
     @Test
     fun `call error runs onError chain when present`() = runBlocking {
-        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf("status"))
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf(MiniAppField.Field("status")))
         val action = MiniAppAction(
             type = MiniAppActionType.CALL,
             plugin = "openai",
@@ -177,7 +177,7 @@ class MiniAppActionExecutorTest {
 
     @Test
     fun `set on a detail record persists through the controller`() = runBlocking {
-        val screen = MiniAppScreen(type = MiniAppScreenType.DETAIL, entity = "notes", fields = listOf("title"))
+        val screen = MiniAppScreen(type = MiniAppScreenType.DETAIL, entity = "notes", fields = listOf(MiniAppField.Field("title")))
         val saved = dataStore.save(
             miniAppId,
             "notes",

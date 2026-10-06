@@ -11,7 +11,10 @@ import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.Backend
 import com.magec.dsl.model.Entity
 import com.magec.dsl.model.Field
+import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.fieldComponents
+import com.magec.dsl.model.fieldNames
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
 import com.magec.dsl.model.SettingType
@@ -435,7 +438,7 @@ class ScreenGenerator : BaseGenerator() {
             }
         }
 
-        if (entity != null && screenHasCallActions(screen)) {
+        if (entity != null && (screenHasCallActions(screen) || screen.fieldComponents.isNotEmpty())) {
             val setFun = FunSpec.builder("setFromResult")
                 .addParameter("field", String::class)
                 .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
@@ -548,7 +551,7 @@ class ScreenGenerator : BaseGenerator() {
         )
 
         val setActions = screen.actions.filter { it.type == ActionType.SET }
-        if (setActions.isNotEmpty() || screenHasCallActions(screen)) {
+        if (setActions.isNotEmpty() || screenHasCallActions(screen) || screen.fieldComponents.isNotEmpty()) {
             val setFun = FunSpec.builder("setField")
                 .addParameter("field", String::class)
                 .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
@@ -1010,14 +1013,38 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        verticalArrangement = Arrangement.spacedBy(16.dp),")
         funBuilder.addStatement("    ) {")
 
-        val formFields = if (screen.fields.isNotEmpty()) {
-            screen.fields.mapNotNull { fieldName -> entity?.fields?.entries?.firstOrNull { it.key == fieldName } }
+        val declaredRefs = screen.fields
+        if (declaredRefs.isEmpty()) {
+            val formFields = entity?.fields?.entries
+                ?.filter { it.value.computed == null }
+                ?.toList() ?: emptyList()
+            for ((fieldName, field) in formFields) {
+                generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
+            }
         } else {
-            entity?.fields?.entries?.filter { it.value.computed == null }?.toList() ?: emptyList()
-        }
-
-        for ((fieldName, field) in formFields) {
-            generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
+            // Orden del YAML: campos y componentes embebidos (F4) mezclados.
+            var componentIndex = 0
+            for (ref in declaredRefs) {
+                when (ref) {
+                    is FieldRef.Field -> {
+                        val entry = entity?.fields?.entries?.firstOrNull { it.key == ref.name }
+                        if (entry != null) {
+                            generateFormField(funBuilder, entry.key, entry.value, entity, screen.entity ?: "entity")
+                        }
+                    }
+                    is FieldRef.Component -> emitComponent(
+                        funBuilder = funBuilder,
+                        site = "form screen '$name'",
+                        component = ref.component,
+                        index = componentIndex++,
+                        setStatement = { field, value ->
+                            "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                        },
+                        liveValue = { field -> "(state.form?.entity?.$field?.toString() ?: \"\")" },
+                        indent = "        ",
+                    )
+                }
+            }
         }
 
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
@@ -1265,6 +1292,41 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
+    /**
+     * Fila de lectura de un campo en detail (extraído del loop para poder
+     * mezclar campos y componentes embebidos en el orden del YAML).
+     */
+    private fun emitDetailField(
+        funBuilder: FunSpec.Builder,
+        screen: Screen,
+        screenKey: String,
+        fieldName: String,
+        field: Field,
+    ) {
+            val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
+            val labelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(fieldName)}_label)"
+            when (field.type) {
+                FieldType.IMAGE -> {
+                    funBuilder.addStatement("                AsyncImage(")
+                    funBuilder.addStatement("                    model = item.data.$fieldName,")
+                    funBuilder.addStatement("                    contentDescription = stringResource(R.string.a11y_image, %S),", label)
+                    funBuilder.addStatement("                    modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)),")
+                    funBuilder.addStatement("                    contentScale = ContentScale.Crop,")
+                    funBuilder.addStatement("                )")
+                }
+                FieldType.CURRENCY -> {
+                    val nullableSuffix = if (CodegenUtils.isNullable(field)) " ?: 0L" else ""
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = CurrencyFormatter.format(item.data.$fieldName$nullableSuffix))")
+                }
+                FieldType.BOOLEAN -> {
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = if (item.data.$fieldName) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
+                }
+                else -> {
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
+                }
+            }
+    }
+
     private fun generateDetailScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
         val screenKey = CodegenUtils.snakeCase(name)
@@ -1328,33 +1390,36 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                verticalArrangement = Arrangement.spacedBy(16.dp),")
         funBuilder.addStatement("            ) {")
 
-        val detailFields = if (screen.fields.isNotEmpty()) {
-            screen.fields.mapNotNull { fieldName -> entity?.fields?.entries?.firstOrNull { it.key == fieldName } }
+        val declaredRefs = screen.fields
+        if (declaredRefs.isEmpty()) {
+            val detailFields = entity?.fields?.entries
+                ?.filter { it.value.computed == null }
+                ?.toList() ?: emptyList()
+            for ((fieldName, field) in detailFields) {
+                emitDetailField(funBuilder, screen, screenKey, fieldName, field)
+            }
         } else {
-            entity?.fields?.entries?.filter { it.value.computed == null }?.toList() ?: emptyList()
-        }
-
-        for ((fieldName, field) in detailFields) {
-            val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
-            val labelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(fieldName)}_label)"
-            when (field.type) {
-                FieldType.IMAGE -> {
-                    funBuilder.addStatement("                AsyncImage(")
-                    funBuilder.addStatement("                    model = item.data.$fieldName,")
-                    funBuilder.addStatement("                    contentDescription = stringResource(R.string.a11y_image, %S),", label)
-                    funBuilder.addStatement("                    modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)),")
-                    funBuilder.addStatement("                    contentScale = ContentScale.Crop,")
-                    funBuilder.addStatement("                )")
-                }
-                FieldType.CURRENCY -> {
-                    val nullableSuffix = if (CodegenUtils.isNullable(field)) " ?: 0L" else ""
-                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = CurrencyFormatter.format(item.data.$fieldName$nullableSuffix))")
-                }
-                FieldType.BOOLEAN -> {
-                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = if (item.data.$fieldName) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
-                }
-                else -> {
-                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
+            // Orden del YAML: campos y componentes embebidos (F4) mezclados.
+            var componentIndex = 0
+            for (ref in declaredRefs) {
+                when (ref) {
+                    is FieldRef.Field -> {
+                        val entry = entity?.fields?.entries?.firstOrNull { it.key == ref.name }
+                        if (entry != null) {
+                            emitDetailField(funBuilder, screen, screenKey, entry.key, entry.value)
+                        }
+                    }
+                    is FieldRef.Component -> emitComponent(
+                        funBuilder = funBuilder,
+                        site = "detail screen '$name'",
+                        component = ref.component,
+                        index = componentIndex++,
+                        setStatement = { field, value ->
+                            "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
+                        },
+                        liveValue = { field -> "(item.data.$field?.toString() ?: \"\")" },
+                        indent = "                ",
+                    )
                 }
             }
         }
@@ -1909,11 +1974,12 @@ class ScreenGenerator : BaseGenerator() {
         val screenKey = CodegenUtils.snakeCase(name)
 
         // Steps: declared order wins; fields not listed go to the final step.
-        val declared = screen.steps.ifEmpty { mapOf("Step 1" to screen.fields) }
+        // (Wizard steps only take plain field names; components live in form/detail.)
+        val declared = screen.steps.ifEmpty { mapOf("Step 1" to screen.fieldNames) }
         val stepFields = LinkedHashMap<String, List<String>>()
         for ((title, fs) in declared) stepFields[title] = fs
         if (screen.steps.isNotEmpty()) {
-            val missing = screen.fields.filter { f -> stepFields.values.none { it.contains(f) } }
+            val missing = screen.fieldNames.filter { f -> stepFields.values.none { it.contains(f) } }
             if (missing.isNotEmpty()) stepFields["_"] = missing
         }
         val totalSteps = stepFields.size.coerceAtLeast(1)
@@ -2302,6 +2368,51 @@ class ScreenGenerator : BaseGenerator() {
             }
             else -> Unit
         }
+    }
+
+    /**
+     * Componente embebido de plugin (F4) dentro de un form o detail.
+     *
+     * Busca `"plugin/componente"` en el registro; si falta (no debería pasar:
+     * validado en build) muestra un error honesto en vez de romper la
+     * pantalla. Las props estáticas salen del YAML; `"selected"` se
+     * sobrescribe con el valor vivo del campo para no desincronizarse al
+     * editar un registro existente. El evento `select` escribe en el campo
+     * indicado por la prop `field` (también validado en build).
+     */
+    private fun emitComponent(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        component: com.magec.dsl.model.ComponentRef,
+        index: Int,
+        setStatement: (field: String, valueExpr: String) -> String,
+        liveValue: (field: String) -> String,
+        indent: String,
+    ) {
+        val pluginId = component.plugin?.trim().orEmpty()
+        val componentId = component.component?.trim().orEmpty()
+        val fullId = "$pluginId/$componentId"
+        val field = component.props["field"]?.trim().orEmpty()
+        val componentVar = "component$index"
+        funBuilder.addStatement("${indent}val $componentVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>().getComponent(${kotlinStringLiteral(fullId)})")
+        funBuilder.addStatement("${indent}if ($componentVar == null) {")
+        funBuilder.addStatement("${indent}    Text(${kotlinStringLiteral("Component '$fullId' is not available")}, color = MaterialTheme.colorScheme.error)")
+        funBuilder.addStatement("${indent}} else {")
+        if (field.isEmpty()) {
+            funBuilder.addStatement("${indent}    Text(${kotlinStringLiteral("Component '$fullId' needs a 'field' prop")}, color = MaterialTheme.colorScheme.error)")
+        } else {
+            val staticProps = component.props.entries.joinToString(", ") { (key, value) ->
+                "${kotlinStringLiteral(key)} to ${kotlinStringLiteral(value)}"
+            }
+            val selectedExpr = "${kotlinStringLiteral("selected")} to ${liveValue(field)}"
+            val propsExpr = if (staticProps.isEmpty()) "mapOf($selectedExpr)" else "(mapOf($staticProps) + ($selectedExpr))"
+            funBuilder.addStatement("${indent}    $componentVar.render(props = $propsExpr, onEvent = { event, value ->")
+            funBuilder.addStatement("${indent}        if (event == \"select\") {")
+            funBuilder.addStatement("${indent}            ${setStatement(field, "value")}")
+            funBuilder.addStatement("${indent}        }")
+            funBuilder.addStatement("${indent}    })")
+        }
+        funBuilder.addStatement("${indent}}")
     }
 
     /**

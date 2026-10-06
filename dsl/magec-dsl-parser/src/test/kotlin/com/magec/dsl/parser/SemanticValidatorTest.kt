@@ -5,8 +5,10 @@ import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.DataConfig
 import com.magec.dsl.model.Backend
 import com.magec.dsl.model.AuthType
+import com.magec.dsl.model.ComponentRef
 import com.magec.dsl.model.Entity
 import com.magec.dsl.model.Field
+import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
@@ -814,5 +816,135 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("inside onSuccess/onError") }, "got: $errors")
+    }
+
+    // ─── Componentes embebidos (F4) ────────────────────────────────────
+
+    private fun formWithFields(
+        fields: List<FieldRef>,
+        plugins: List<com.magec.dsl.model.PluginRef> = listOf(
+            com.magec.dsl.model.PluginRef(id = "palette", version = "1.0.0"),
+        ),
+        screenType: ScreenType = ScreenType.FORM,
+    ): AppSpec = baseSpec(
+        plugins = plugins,
+        entities = mapOf(
+            "Nota" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "color" to Field(type = FieldType.TEXT, optional = true),
+                )
+            )
+        ),
+        screens = mapOf(
+            "NotaForm" to Screen(type = screenType, entity = "Nota", fields = fields),
+        ),
+    )
+
+    private fun paletteComponent(
+        field: String? = "color",
+        extraProps: Map<String, String> = emptyMap(),
+    ) = FieldRef.Component(
+        ComponentRef(
+            plugin = "palette",
+            component = "swatches",
+            props = (if (field == null) emptyMap() else mapOf("field" to field)) + extraProps,
+        )
+    )
+
+    @Test
+    fun `valid embedded component passes`() {
+        val spec = formWithFields(
+            listOf(FieldRef.Field("title"), paletteComponent())
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `unknown component plugin is blocking`() {
+        val spec = formWithFields(
+            listOf(
+                FieldRef.Component(ComponentRef(plugin = "nope", component = "swatches", props = mapOf("field" to "color")))
+            ),
+            plugins = emptyList(),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("unknown plugin 'nope'") }, "got: $errors")
+    }
+
+    @Test
+    fun `undeclared component plugin is blocking`() {
+        val spec = formWithFields(
+            listOf(paletteComponent()),
+            plugins = emptyList(),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not declared in plugins") }, "got: $errors")
+    }
+
+    @Test
+    fun `unknown component id lists available components`() {
+        val spec = formWithFields(
+            listOf(
+                FieldRef.Component(ComponentRef(plugin = "palette", component = "ruleta", props = mapOf("field" to "color")))
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("has no component 'ruleta'") }, "got: $errors")
+        assertTrue(
+            errors.any { (it.suggestion ?: "").contains("palette/swatches") },
+            "must list available components, got: $errors",
+        )
+    }
+
+    @Test
+    fun `component without field prop is blocking`() {
+        val spec = formWithFields(listOf(paletteComponent(field = null)))
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires a 'field' prop") }, "got: $errors")
+    }
+
+    @Test
+    fun `component targeting unknown field is blocking`() {
+        val spec = formWithFields(listOf(paletteComponent(field = "inexistente")))
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("targets unknown field 'inexistente'") }, "got: $errors")
+    }
+
+    @Test
+    fun `unknown component props are blocking with allowed list`() {
+        val spec = formWithFields(
+            listOf(paletteComponent(extraProps = mapOf("colores" to "rojo")))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("does not understand props: colores") }, "got: $errors")
+        assertTrue(errors.any { (it.suggestion ?: "").contains("columns") }, "got: $errors")
+    }
+
+    @Test
+    fun `components on list screens are blocking`() {
+        val spec = formWithFields(
+            listOf(paletteComponent()),
+            screenType = ScreenType.LIST,
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported on 'list'") }, "got: $errors")
+    }
+
+    @Test
+    fun `unknown plain field names are blocking instead of silently dropped`() {
+        val spec = formWithFields(listOf(FieldRef.Field("titulo")))
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("unknown field 'titulo'") }, "got: $errors")
+    }
+
+    @Test
+    fun `plain field names still pass`() {
+        val spec = formWithFields(
+            listOf(FieldRef.Field("title"), FieldRef.Field("color"))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
     }
 }
