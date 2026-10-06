@@ -281,4 +281,95 @@ class MiniAppCapabilitiesTest {
         assertTrue(verdict.isFailure)
         assertTrue(verdict.exceptionOrNull()!!.message!!.contains("detail/form"), "got: ${verdict.exceptionOrNull()!!.message}")
     }
+
+    // ─── Permisos runtime (F5) ──────────────────────────────────────────
+
+    private val cameraHost = setOf("android.permission.CAMERA")
+
+    private fun permissionScreen(
+        type: MiniAppScreenType = MiniAppScreenType.DETAIL,
+        permission: String? = "camera",
+        onSuccess: List<MiniAppAction> = emptyList(),
+        onError: List<MiniAppAction> = emptyList(),
+    ) = MiniAppScreen(
+        type = type,
+        actions = listOf(
+            MiniAppAction(
+                type = MiniAppActionType.REQUEST_PERMISSION,
+                label = "Permitir cámara",
+                permission = permission,
+                onSuccess = onSuccess,
+                onError = onError,
+            )
+        ),
+    )
+
+    @Test
+    fun `verifyPermissions accepts a declared permission`() {
+        val verdict = MiniAppCapabilities.verifyPermissions(
+            mapOf("detail" to permissionScreen()),
+            cameraHost,
+        )
+        assertTrue(verdict.isSuccess)
+    }
+
+    @Test
+    fun `verifyPermissions rejects unknown permissions`() {
+        val verdict = MiniAppCapabilities.verifyPermissions(
+            mapOf("detail" to permissionScreen(permission = "camara")),
+            cameraHost,
+        )
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("camara"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
+
+    @Test
+    fun `verifyPermissions rejects permissions the host does not declare`() {
+        val verdict = MiniAppCapabilities.verifyPermissions(
+            mapOf("detail" to permissionScreen()),
+            emptySet(),
+        )
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("android.permission.CAMERA"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
+
+    @Test
+    fun `verifyPermissions rejects nested requests inside chains`() {
+        val nested = permissionScreen(
+            onSuccess = listOf(
+                MiniAppAction(
+                    type = MiniAppActionType.REQUEST_PERMISSION,
+                    permission = "camera",
+                )
+            ),
+        )
+        val verdict = MiniAppCapabilities.verifyPermissions(
+            mapOf("detail" to nested),
+            cameraHost,
+        )
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("anidar"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
+
+    @Test
+    fun `verifyPermissions rejects unsupported screen types`() {
+        val verdict = MiniAppCapabilities.verifyPermissions(
+            mapOf("home" to permissionScreen(type = MiniAppScreenType.SETTINGS)),
+            cameraHost,
+        )
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("list/detail/form/wizard"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
 }

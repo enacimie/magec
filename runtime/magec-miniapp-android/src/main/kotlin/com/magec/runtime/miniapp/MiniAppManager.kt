@@ -73,6 +73,13 @@ class MiniAppManager(
      * `component:` se validan contra este mapa en la instalación.
      */
     private val availableComponents: () -> Map<String, List<String>> = { emptyMap() },
+    /**
+     * Permisos peligrosos que el anfitrión declara en su manifiesto, p. ej.
+     * leyendo su propio PackageManager. Los botones `requestPermission` se
+     * validan contra este conjunto en la instalación (sin declaración el
+     * diálogo del sistema nunca aparecería).
+     */
+    private val availablePermissions: () -> Set<String> = { emptySet() },
 ) {
 
     /** Verifica si una mini-app está instalada en disco y registrada. */
@@ -164,6 +171,11 @@ class MiniAppManager(
             if (componentsVerdict.isFailure) {
                 target.deleteRecursively()
                 throw MiniAppException(componentsVerdict.exceptionOrNull()?.message ?: "Componentes no válidos")
+            }
+            val permissionsVerdict = MiniAppCapabilities.verifyPermissions(parsedScreens, availablePermissions())
+            if (permissionsVerdict.isFailure) {
+                target.deleteRecursively()
+                throw MiniAppException(permissionsVerdict.exceptionOrNull()?.message ?: "Permisos no válidos")
             }
 
             val miniApp = MiniApp(

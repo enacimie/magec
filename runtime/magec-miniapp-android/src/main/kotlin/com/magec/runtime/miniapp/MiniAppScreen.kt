@@ -94,11 +94,13 @@ data class MiniAppAction(
     val value: String? = null,
     /** `openUrl`: URL. */
     val url: String? = null,
+    /** `requestPermission`: permiso (nombre corto o manifiesto literal). */
+    val permission: String? = null,
     /** Confirmación previa al usuario (texto del diálogo). */
     val confirm: String? = null,
-    /** Acciones si la llamada tuvo éxito (la última de la cadena tiene `${result.x}`). */
+    /** Éxito de `call` / concedido de `requestPermission`. */
     val onSuccess: List<MiniAppAction> = emptyList(),
-    /** Acciones si la llamada falló; si se omite, se muestra el error. */
+    /** Fallo de `call` (snackbar por defecto) / denegado de `requestPermission` (snackbar por defecto). */
     val onError: List<MiniAppAction> = emptyList(),
 )
 
@@ -111,6 +113,8 @@ enum class MiniAppActionType {
     @SerialName("openUrl") OPEN_URL,
     @SerialName("share") SHARE,
     @SerialName("showSnackbar") SNACKBAR,
+    /** Diálogo real del sistema (`permission` + ramas granted/denied). */
+    @SerialName("requestPermission") REQUEST_PERMISSION,
 }
 
 /** Suscripción a un evento del anfitrión (mismo vocabulario que app.yaml). */

@@ -122,6 +122,14 @@ class MiniAppActionExecutor(
                         MiniAppActionParams.resolve(action.message.orEmpty(), environment.fields, result, event)
                     )
                 )
+                // Defensa: el host intercepta `requestPermission` con el
+                // diálogo del sistema y ejecuta las ramas; aquí no hay
+                // launcher posible (verificado en la instalación).
+                MiniAppActionType.REQUEST_PERMISSION -> listOf(
+                    MiniAppEffect.Snackbar(
+                        "requestPermission solo funciona como botón de pantalla, no dentro de cadenas"
+                    )
+                )
             }
         }
         return effects

@@ -232,7 +232,11 @@ private fun MiniAppComponentField(
 private fun MiniAppActionButtons(
     actions: List<MiniAppAction>,
     modifier: Modifier = Modifier,
-    onAction: (MiniAppAction) -> Unit,
+    scope: CoroutineScope,
+    executor: MiniAppActionExecutor,
+    environment: () -> MiniAppActionExecutor.Environment,
+    onLocal: (MiniAppEffect) -> Boolean,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
 ) {
     if (actions.isEmpty()) return
     Column(
@@ -240,17 +244,116 @@ private fun MiniAppActionButtons(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         actions.forEach { action ->
-            Button(
-                onClick = { onAction(action) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = action.label ?: action.type.name.lowercase() },
-            ) {
-                Text(action.label ?: action.action ?: action.type.name.lowercase())
+            if (action.type == MiniAppActionType.REQUEST_PERMISSION) {
+                MiniAppPermissionButton(
+                    action = action,
+                    scope = scope,
+                    executor = executor,
+                    environment = environment,
+                    onLocal = onLocal,
+                    applyEffects = applyEffects,
+                )
+            } else {
+                Button(
+                    onClick = { runAction(scope, executor, action, environment(), onLocal, applyEffects) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = action.label ?: action.type.name.lowercase() },
+                ) {
+                    Text(action.label ?: action.action ?: action.type.name.lowercase())
+                }
             }
         }
     }
+}
+
+/**
+ * Botón `requestPermission` de mini-app (F5): diálogo real del sistema con
+ * ramas granted (`onSuccess`) y denied (`onError`, snackbar por defecto).
+ *
+ * El launcher vive en composición (aquí); las ramas se ejecutan con el
+ * entorno fresco vía [executor], igual que `runAction`.
+ */
+@Composable
+private fun MiniAppPermissionButton(
+    action: MiniAppAction,
+    scope: CoroutineScope,
+    executor: MiniAppActionExecutor,
+    environment: () -> MiniAppActionExecutor.Environment,
+    onLocal: (MiniAppEffect) -> Boolean,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
+) {
+    val context = LocalContext.current
+    val entry = MiniAppPermissions.resolve(action.permission)
+    if (entry == null) {
+        Text(
+            text = "Unknown permission '${action.permission}'",
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        return
+    }
+    var granted by remember(entry.manifest) {
+        mutableStateOf(isPermissionGranted(context, entry.manifest))
+    }
+    fun runBranch(branch: List<MiniAppAction>) {
+        scope.launch {
+            for (chained in branch) {
+                val effects = executor.run(chained, environment())
+                applyEffects(effects.filterNot(onLocal))
+            }
+        }
+    }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { isGranted: Boolean ->
+        granted = isGranted
+        if (isGranted) {
+            runBranch(action.onSuccess)
+        } else {
+            runBranch(
+                action.onError.ifEmpty {
+                    listOf(
+                        MiniAppAction(
+                            type = MiniAppActionType.SNACKBAR,
+                            message = "Permission denied: ${entry.humanName}",
+                        )
+                    )
+                }
+            )
+        }
+    }
+    Button(
+        onClick = {
+            if (granted) {
+                runBranch(action.onSuccess)
+            } else {
+                launcher.launch(entry.manifest)
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = action.label ?: "Allow ${entry.humanName}" },
+    ) {
+        Text(action.label ?: "Allow ${entry.humanName}")
+    }
+}
+
+/**
+ * Concedido inicial: `checkSelfPermission` (no se pide dos veces lo ya
+ * concedido). `POST_NOTIFICATIONS` no existe antes de API 33: allí no hay
+ * diálogo que mostrar y se trata como concedido.
+ */
+private fun isPermissionGranted(context: android.content.Context, manifest: String): Boolean {
+    if (manifest == "android.permission.POST_NOTIFICATIONS" && android.os.Build.VERSION.SDK_INT < 33) {
+        return true
+    }
+    return androidx.core.content.ContextCompat.checkSelfPermission(
+        context,
+        manifest,
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 }
 
 /**
@@ -348,9 +451,14 @@ private fun MiniAppListScreen(
     ) {
         ScreenHeader(label)
 
-        MiniAppActionButtons(screen.actions) { action ->
-            runAction(scope, executor, action, environment, onLocal = { false }, applyEffects = applyEffects)
-        }
+        MiniAppActionButtons(
+            actions = screen.actions,
+            scope = scope,
+            executor = executor,
+            environment = { environment },
+            onLocal = { false },
+            applyEffects = applyEffects,
+        )
 
         if (rows.isEmpty()) {
             Text(
@@ -493,24 +601,22 @@ private fun MiniAppDetailScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        MiniAppActionButtons(screen.actions) { action ->
-            runAction(
-                scope = scope,
-                executor = executor,
-                action = action,
-                environment = environment,
-                onLocal = { effect ->
-                    if (effect is MiniAppEffect.RecordUpdated) {
-                        record = controller.record(miniAppId, screen, recordId)
-                        scope.launch { }
-                        true
-                    } else {
-                        false
-                    }
-                },
-                applyEffects = applyEffects,
-            )
-        }
+        MiniAppActionButtons(
+            actions = screen.actions,
+            scope = scope,
+            executor = executor,
+            environment = { environment },
+            onLocal = { effect ->
+                if (effect is MiniAppEffect.RecordUpdated) {
+                    record = controller.record(miniAppId, screen, recordId)
+                    scope.launch { }
+                    true
+                } else {
+                    false
+                }
+            },
+            applyEffects = applyEffects,
+        )
     }
 }
 
@@ -558,23 +664,21 @@ private fun MiniAppFormScreen(
     ) {
         ScreenHeader(screen.label ?: if (recordId == null) "New item" else "Edit item")
 
-        MiniAppActionButtons(screen.actions) { action ->
-            runAction(
-                scope = scope,
-                executor = executor,
-                action = action,
-                environment = environment(),
-                onLocal = { effect ->
-                    if (effect is MiniAppEffect.SetField) {
-                        values[effect.field] = effect.value
-                        true
-                    } else {
-                        false
-                    }
-                },
-                applyEffects = applyEffects,
-            )
-        }
+        MiniAppActionButtons(
+            actions = screen.actions,
+            scope = scope,
+            executor = executor,
+            environment = { environment() },
+            onLocal = { effect ->
+                if (effect is MiniAppEffect.SetField) {
+                    values[effect.field] = effect.value
+                    true
+                } else {
+                    false
+                }
+            },
+            applyEffects = applyEffects,
+        )
 
         screen.fields.forEach { ref ->
             when (ref) {
@@ -670,23 +774,21 @@ private fun MiniAppWizardScreen(
     ) {
         ScreenHeader(screen.label ?: "Wizard")
 
-        MiniAppActionButtons(screen.actions) { action ->
-            runAction(
-                scope = scope,
-                executor = executor,
-                action = action,
-                environment = environment(),
-                onLocal = { effect ->
-                    if (effect is MiniAppEffect.SetField) {
-                        values[effect.field] = effect.value
-                        true
-                    } else {
-                        false
-                    }
-                },
-                applyEffects = applyEffects,
-            )
-        }
+        MiniAppActionButtons(
+            actions = screen.actions,
+            scope = scope,
+            executor = executor,
+            environment = { environment() },
+            onLocal = { effect ->
+                if (effect is MiniAppEffect.SetField) {
+                    values[effect.field] = effect.value
+                    true
+                } else {
+                    false
+                }
+            },
+            applyEffects = applyEffects,
+        )
 
         screen.steps.forEach { (stepTitle, fields) ->
             Text(

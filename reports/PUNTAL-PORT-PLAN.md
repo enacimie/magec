@@ -190,12 +190,18 @@ events:
 - **Validación:** componente existente en catálogo, plugin declarado, prop `field` obligatoria con campo real no computed, props conocidas, solo form/detail.
 - **Aceptación cumplida:** el plugin `palette` renderiza un selector funcional dentro de un form (escribe en el campo, `selected` vivo).
 
-### F5 — Permisos runtime reales
+### F5 — Permisos runtime reales ✅ (P1.14)
 
-- **Objetivo:** `requestPermission` funcional con estado y resultado, requerido por cámara/mic/sensores/notificaciones.
-- **Diseño:** usar `PermissionState` del runtime; acción `requestPermission` en codegen; mapear `use:` → permisos (ya existe el mapeo en `ARCHITECTURE_FINAL2.md` §9.5) y exponer `permission.granted` en SEL.
-- **Archivos:** `codegen/magec-codegen-screen`, `runtime/.../perm/` (crear), `dsl`.
-- **Aceptación:** flujo cámara pide permiso, deniega, explica y reintenta.
+- **Implementado:** `requestPermission` funcional con estado y resultado en
+  detail/form: `checkSelfPermission` + diálogo del sistema + ramas
+  `onSuccess` (concedido) / `onError` (denegado, snackbar por defecto).
+- **Validación:** permiso solicitable (los de instalación se rechazan con el
+  motivo), declarado en `use:` o por plugin declarado, `onSuccess`/`onError`
+  también válidos en `requestPermission`, allowlist de detail ampliada.
+- **Aceptación cumplida:** el E2E pide cámara/micrófono con ramas reales;
+  la denegación sin `onError` informa por snackbar (explicar + reintentar
+  lo controla el autor en `onError`; la denegación permanente requiere
+  ajustes del sistema: documentado, sin atajos falsos).
 
 ### F6 — Secretos
 

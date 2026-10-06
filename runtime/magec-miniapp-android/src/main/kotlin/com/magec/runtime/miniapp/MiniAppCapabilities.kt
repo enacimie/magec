@@ -27,6 +27,14 @@ object MiniAppCapabilities {
         MiniAppScreenType.FORM,
     )
 
+    /** Tipos de pantalla que renderizan botones `requestPermission`. */
+    val permissionCapableTypes = setOf(
+        MiniAppScreenType.LIST,
+        MiniAppScreenType.DETAIL,
+        MiniAppScreenType.FORM,
+        MiniAppScreenType.WIZARD,
+    )
+
     /** Rango de `throttleMs` (0 = cada evento). */
     val throttleRange = 0L..60_000L
 
@@ -138,6 +146,64 @@ object MiniAppCapabilities {
             Result.failure(IllegalArgumentException("Eventos no válidos: " + problems.joinToString("; ")))
         }
     }
+
+    /**
+     * Valida los botones `requestPermission` en la instalación.
+     *
+     * Comprueba pantalla capaz, permiso resoluble y solicitable, cobertura
+     * en el manifiesto del anfitrión (sin declaración el diálogo nunca
+     * aparecería) y que no haya peticiones anidadas dentro de cadenas (el
+     * diálogo solo existe como botón: el ejecutor no tiene launcher).
+     * Devuelve un error con **todos** los problemas.
+     *
+     * @param availablePermissions manifiestos que el anfitrión declara
+     *   (leídos de su propio PackageManager: exactamente lo que el sistema
+     *   aceptará dialogar).
+     */
+    fun verifyPermissions(
+        screens: Map<String, MiniAppScreen>,
+        availablePermissions: Set<String>,
+    ): Result<Unit> {
+        val problems = mutableListOf<String>()
+        screens.forEach { (screenId, screen) ->
+            val requests = screen.actions.filter { it.type == MiniAppActionType.REQUEST_PERMISSION }
+            if (requests.isEmpty()) return@forEach
+            if (screen.type !in permissionCapableTypes) {
+                problems += "pantalla '$screenId': requestPermission solo se soporta en list/detail/form/wizard"
+                return@forEach
+            }
+            requests.forEach { action ->
+                val where = "pantalla '$screenId', acción '${action.label ?: action.permission}'"
+                val entry = MiniAppPermissions.resolve(action.permission)
+                if (entry == null) {
+                    problems += "$where: permiso desconocido '${action.permission}' " +
+                        "(solicitables: ${MiniAppPermissions.manifests().joinToString(", ")})"
+                    return@forEach
+                }
+                if (entry.manifest !in availablePermissions) {
+                    problems += "$where: el anfitrión no declara '${entry.manifest}' " +
+                        "(el diálogo nunca aparecería; reconstruye la app con el use:/plugin que lo aporte)"
+                    return@forEach
+                }
+                if (action.onSuccess.any(::containsPermissionRequest) ||
+                    action.onError.any(::containsPermissionRequest)
+                ) {
+                    problems += "$where: requestPermission no se puede anidar dentro de cadenas (solo como botón)"
+                }
+            }
+        }
+
+        return if (problems.isEmpty()) {
+            Result.success(Unit)
+        } else {
+            Result.failure(IllegalArgumentException("Permisos no válidos: " + problems.joinToString("; ")))
+        }
+    }
+
+    private fun containsPermissionRequest(action: MiniAppAction): Boolean =
+        action.type == MiniAppActionType.REQUEST_PERMISSION ||
+            action.onSuccess.any(::containsPermissionRequest) ||
+            action.onError.any(::containsPermissionRequest)
 
     /**
      * Valida los componentes embebidos `fields:` en la instalación.

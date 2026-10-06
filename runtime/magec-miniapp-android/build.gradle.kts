@@ -8,6 +8,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.kaml)
     implementation(libs.coroutines.core)
     implementation(libs.kotlinx.serialization.json)

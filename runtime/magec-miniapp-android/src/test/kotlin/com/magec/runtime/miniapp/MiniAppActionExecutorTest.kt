@@ -264,4 +264,19 @@ class MiniAppActionExecutorTest {
             "got: $effects",
         )
     }
+
+    @Test
+    fun `requestPermission inside a chain is answered honestly`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf(MiniAppField.Field("title")))
+
+        val effects = executor().run(
+            MiniAppAction(type = MiniAppActionType.REQUEST_PERMISSION, permission = "camera"),
+            MiniAppActionExecutor.Environment(miniAppId, screen),
+        )
+
+        assertTrue(
+            effects.any { it is MiniAppEffect.Snackbar && it.message.contains("como botón") },
+            "got: $effects",
+        )
+    }
 }

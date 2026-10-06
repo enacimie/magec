@@ -32,6 +32,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validateCallActions(errors)
         validateEventSubscriptions(errors)
         validateFieldComponents(errors)
+        validatePermissionActions(errors)
         return errors
     }
 
@@ -91,6 +92,10 @@ class SemanticValidator(private val spec: AppSpec) {
                     validateCallRef(action, path, declared, errors)
                     validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors)
                     validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
+                } else if (action.type == com.magec.dsl.model.ActionType.REQUEST_PERMISSION) {
+                    // Ramas granted/denied validadas en validatePermissionActions;
+                    // aquí solo se rechazan plantillas sin ámbito a nivel superior.
+                    checkNoResultTemplates(action, path, allowed = false, errors)
                 } else {
                     if (action.plugin != null || action.action != null) {
                         errors.add(
@@ -104,9 +109,9 @@ class SemanticValidator(private val spec: AppSpec) {
                     if (action.onSuccess != null || action.onError != null) {
                         errors.add(
                             ValidationError(
-                                message = "'onSuccess'/'onError' are only valid on actions of type 'call' (yet)",
+                                message = "'onSuccess'/'onError' are only valid on actions of type 'call' or 'requestPermission' (granted/denied branches)",
                                 path = path,
-                                suggestion = "Add type: call to the action or move the chained actions elsewhere.",
+                                suggestion = "Add type: call or type: requestPermission to the action or move the chained actions elsewhere.",
                             )
                         )
                     }
@@ -470,6 +475,132 @@ class SemanticValidator(private val spec: AppSpec) {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // ─── Permisos runtime (F5) ────────────────────────────────────────────
+
+    private val permissionCapableScreenTypes = setOf(
+        com.magec.dsl.model.ScreenType.DETAIL,
+        com.magec.dsl.model.ScreenType.FORM,
+    )
+
+    private fun validatePermissionActions(errors: MutableList<ValidationError>) {
+        // Lo que el manifiesto generado declarará: tokens use: que cubren
+        // cada permiso solicitable + permisos de los plugins declarados.
+        // Sin declaración el diálogo del sistema nunca aparecería.
+        val useCovered = com.magec.dsl.model.KnownPermissions.manifests()
+            .filter { manifest ->
+                com.magec.dsl.model.KnownPermissions.coveringUseTokens(manifest)
+                    .any { it in spec.use }
+            }.toSet()
+        val pluginCovered = spec.plugins
+            .mapNotNull { com.magec.dsl.model.PluginCatalog.find(it.id) }
+            .flatMap { it.permissions }
+            .toSet()
+        val declaredManifests = useCovered + pluginCovered
+        val declaredPlugins = spec.plugins.map { it.id }.toSet()
+
+        for ((screenName, screen) in spec.screens) {
+            screen.actions.forEachIndexed { index, action ->
+                if (action.type != com.magec.dsl.model.ActionType.REQUEST_PERMISSION) return@forEachIndexed
+                val path = "app.yaml:screens.$screenName.actions[$index]"
+                if (screen.type !in permissionCapableScreenTypes) {
+                    errors.add(
+                        ValidationError(
+                            message = "Actions of type 'requestPermission' are not supported on '${screen.type.name.lowercase()}' screens yet",
+                            path = path,
+                            suggestion = "Use them on detail or form screens.",
+                        )
+                    )
+                    return@forEachIndexed
+                }
+                if (screen.type == com.magec.dsl.model.ScreenType.FORM &&
+                    (action.visibleIf != null || action.enabledIf != null)
+                ) {
+                    errors.add(
+                        ValidationError(
+                            message = "'visibleIf'/'enabledIf' on requestPermission actions are not supported on form screens yet",
+                            path = path,
+                            suggestion = "Remove the condition or use a detail screen action.",
+                        )
+                    )
+                }
+                val raw = action.permission?.trim().orEmpty()
+                if (raw.isEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "'requestPermission' requires 'permission'",
+                            path = path,
+                            suggestion = "Short names: ${com.magec.dsl.model.KnownPermissions.shortNames().joinToString(", ")}.",
+                        )
+                    )
+                    return@forEachIndexed
+                }
+                val entry = com.magec.dsl.model.KnownPermissions.resolve(raw)
+                if (entry == null) {
+                    if (com.magec.dsl.model.KnownPermissions.looksLikeManifest(raw)) {
+                        errors.add(
+                            ValidationError(
+                                message = "'$raw' cannot be requested at runtime",
+                                path = path,
+                                suggestion = "Install-time permissions (INTERNET, VIBRATE, …) are auto-granted — no dialog exists for them. " +
+                                    "Requestable: ${com.magec.dsl.model.KnownPermissions.manifests().joinToString(", ")}.",
+                            )
+                        )
+                    } else {
+                        errors.add(
+                            ValidationError(
+                                message = "Unknown permission '$raw'",
+                                path = path,
+                                suggestion = "Short names: ${com.magec.dsl.model.KnownPermissions.shortNames().joinToString(", ")}; " +
+                                    "or a requestable android.permission.* literal.",
+                            )
+                        )
+                    }
+                    return@forEachIndexed
+                }
+                if (entry.manifest !in declaredManifests) {
+                    val tokens = com.magec.dsl.model.KnownPermissions.coveringUseTokens(entry.manifest)
+                    val providers = com.magec.dsl.model.PluginCatalog.entries
+                        .filter { entry.manifest in it.permissions }
+                        .map { it.id }
+                    errors.add(
+                        ValidationError(
+                            message = "Permission '${entry.manifest}' would not be declared in AndroidManifest — the system dialog would never appear (always denied)",
+                            path = path,
+                            suggestion = if (tokens.isNotEmpty()) {
+                                "Add '${tokens.first()}' to use: [...] in app.yaml."
+                            } else {
+                                "Declare a plugin that provides it (${providers.joinToString(", ")}) " +
+                                    "— plugins are compiled in only when declared."
+                            },
+                        )
+                    )
+                }
+                if (action.plugin != null || action.action != null) {
+                    errors.add(
+                        ValidationError(
+                            message = "'plugin'/'action' are only valid on actions of type 'call'",
+                            path = path,
+                            suggestion = "requestPermission targets a permission, not a plugin action.",
+                        )
+                    )
+                }
+                // Ramas granted/denied: mismo vocabulario que onSuccess/onError
+                // de call, pero sin `${result.x}` ni `${event.x}` en ámbito
+                // (el permiso no produce ningún mapa).
+                validateChain(
+                    action.onSuccess, "$path.onSuccess", screen,
+                    screen.entity?.let { spec.entities[it] }, declaredPlugins, errors,
+                    allowResult = false, allowEvent = false,
+                )
+                validateChain(
+                    action.onError, "$path.onError", screen,
+                    screen.entity?.let { spec.entities[it] }, declaredPlugins, errors,
+                    allowResult = false, allowEvent = false,
+                )
             }
         }
     }
@@ -1064,6 +1195,7 @@ class SemanticValidator(private val spec: AppSpec) {
             com.magec.dsl.model.ActionType.SET,
             com.magec.dsl.model.ActionType.BACK,
             com.magec.dsl.model.ActionType.CALL,
+            com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 
         private val FORM_UISTATE_RESERVED = setOf("form", "isSaving", "saveSuccess", "isLoading")

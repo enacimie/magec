@@ -352,6 +352,38 @@ screens:
 - **Mini-apps**: mismo vocabulario (`events:` en pantallas detail/form/
   wizard); la instalación valida contra `registeredEvents()` del anfitrión.
 
+### Permisos runtime (`requestPermission`, F5)
+
+Botones de detail/form que muestran el diálogo real del sistema:
+
+```yaml
+- type: requestPermission
+  label: Permitir cámara
+  permission: camera
+  onSuccess: [{type: set, field: estado, value: "concedido"}]
+  onError: [{type: showSnackbar, message: "Sin cámara no hay foto"}]
+```
+
+- **Fuente única**: `KnownPermissions` (nombres cortos + manifiestos
+  solicitables; espejo `MiniAppPermissions` en el runtime de mini-apps).
+- **Codegen**: `checkSelfPermission` inicial (no se repide lo concedido),
+  `rememberLauncherForActivityResult(RequestPermission())`, ramas en
+  `actionScope.launch` con el mismo vocabulario de cadenas que `call`
+  (pero sin `${result.x}`: el permiso no produce mapa); `POST_NOTIFICATIONS`
+  en API < 33 = concedido; denegación sin `onError` = snackbar honesto.
+  Los ViewModel generan `setFromResult`/`setField` cuando hay permisos
+  aunque no haya botones `call`.
+- **Validación bloqueante**: permiso resoluble y solicitable (los de
+  instalación se conceden solos: pedirlos sería un no-op silencioso),
+  declarado en `use:` o aportado por un plugin declarado (si no, el diálogo
+  nunca aparecería), solo detail/form, `onSuccess`/`onError` también
+  válidos en `requestPermission` (además de `call`).
+- **Mini-apps**: mismo vocabulario; el host renderiza el botón con launcher
+  y ejecuta las ramas con entorno fresco; la instalación valida contra los
+  permisos reales del manifiesto del anfitrión (leídos de su PackageManager)
+  con rollback; peticiones anidadas rechazadas (el ejecutor no tiene
+  launcher: responde con snackbar honesto si llegara una).
+
 ### Componentes embebidos (`fields:` con `component:`, F4)
 
 `fields:` de form/detail mezcla nombres de campo y componentes, en orden:

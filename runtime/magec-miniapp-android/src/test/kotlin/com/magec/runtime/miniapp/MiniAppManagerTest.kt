@@ -450,6 +450,59 @@ class MiniAppManagerTest {
         assertTrue(host.isInstalled("com.example.events"))
     }
 
+    // ─── Permisos runtime (F5) ──────────────────────────────────────────────
+
+    private fun permissionPackage(): ByteArray = zipOf(
+        mapOf(
+            "manifest.json" to """
+                {"id":"com.example.perms","name":"Permisos","version":"1.0.0",
+                 "screens":["detail"]}
+            """.trimIndent(),
+            "screens/detail.yaml" to """
+                type: detail
+                entity: notes
+                fields: [title]
+                actions:
+                  - type: requestPermission
+                    label: Permitir cámara
+                    permission: camera
+                    onSuccess:
+                      - type: showSnackbar
+                        message: "Cámara lista"
+                    onError:
+                      - type: showSnackbar
+                        message: "Sin cámara no hay foto"
+            """.trimIndent(),
+        )
+    )
+
+    private fun permissionHost(permissions: Set<String> = setOf("android.permission.CAMERA")) =
+        MiniAppManager(
+            registry = registry,
+            verifier = verifier,
+            installRoot = installRoot,
+            downloader = { throw IllegalStateException("no download") },
+            availablePlugins = { emptySet() },
+            availablePermissions = { permissions },
+        )
+
+    @Test
+    fun `install accepts a permission the host declares`() {
+        val installed = permissionHost().installVerifiedPackage(permissionPackage())
+        assertEquals("com.example.perms", installed.id)
+        assertTrue(permissionHost().isInstalled("com.example.perms"))
+    }
+
+    @Test
+    fun `install rejects permissions the host does not declare and rolls back`() {
+        val error = assertThrows(MiniAppException::class.java) {
+            permissionHost(permissions = emptySet()).installVerifiedPackage(permissionPackage())
+        }
+        assertTrue(error.message!!.contains("android.permission.CAMERA"), "got: ${error.message}")
+        assertFalse(registry.isInstalled("com.example.perms"))
+        assertFalse(manager.installedDir("com.example.perms").exists())
+    }
+
     // ─── Componentes embebidos (F4) ─────────────────────────────────────────
 
     private fun componentPackage(): ByteArray = zipOf(

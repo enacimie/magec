@@ -13,6 +13,7 @@ import com.magec.dsl.model.Entity
 import com.magec.dsl.model.Field
 import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.KnownPermissions
 import com.magec.dsl.model.fieldComponents
 import com.magec.dsl.model.fieldNames
 import com.magec.dsl.model.Screen
@@ -438,7 +439,7 @@ class ScreenGenerator : BaseGenerator() {
             }
         }
 
-        if (entity != null && (screenHasCallActions(screen) || screen.fieldComponents.isNotEmpty())) {
+        if (entity != null && (screenHasCallActions(screen) || screenHasPermissionActions(screen) || screen.fieldComponents.isNotEmpty())) {
             val setFun = FunSpec.builder("setFromResult")
                 .addParameter("field", String::class)
                 .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
@@ -551,7 +552,7 @@ class ScreenGenerator : BaseGenerator() {
         )
 
         val setActions = screen.actions.filter { it.type == ActionType.SET }
-        if (setActions.isNotEmpty() || screenHasCallActions(screen) || screen.fieldComponents.isNotEmpty()) {
+        if (setActions.isNotEmpty() || screenHasCallActions(screen) || screenHasPermissionActions(screen) || screen.fieldComponents.isNotEmpty()) {
             val setFun = FunSpec.builder("setField")
                 .addParameter("field", String::class)
                 .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
@@ -734,7 +735,7 @@ class ScreenGenerator : BaseGenerator() {
         if (screen.type == ScreenType.WIZARD) {
             fileBuilder.addImport("androidx.compose.material3", "LinearProgressIndicator")
         }
-        if (screenHasCallActions(screen)) {
+        if (screenHasCallActions(screen) || screenHasPermissionActions(screen)) {
             fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
             fileBuilder.addImport("androidx.compose.runtime", "rememberCoroutineScope")
             fileBuilder.addImport("kotlinx.coroutines", "launch")
@@ -1072,23 +1073,44 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("        }")
         }
 
-        // Acciones de plugin (type: call) del formulario
-        for (callAction in screen.actions.filter { it.type == ActionType.CALL }) {
-            emitCallButton(
-                funBuilder = funBuilder,
-                site = "form screen '$name' action '${callAction.label ?: callAction.action}'",
-                action = callAction,
-                ctx = CallCtx(
-                    entityName = screen.entity,
-                    currencyFields = currencyFields,
-                    itemVar = "state.form?.entity?",
-                    secretsFqn = "${packageName(spec)}.Secrets",
-                ),
-                setStatement = { field, value ->
-                    "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
-                },
-                indent = "        ",
-            )
+        // Acciones del formulario: botones `call` y `requestPermission` (F5).
+        // `visibleIf`/`enabledIf` están bloqueados en validación (igual que call).
+        var formPermissionIndex = 0
+        for (formAction in screen.actions) {
+            when (formAction.type) {
+                ActionType.CALL -> emitCallButton(
+                    funBuilder = funBuilder,
+                    site = "form screen '$name' action '${formAction.label ?: formAction.action}'",
+                    action = formAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                    ),
+                    setStatement = { field, value ->
+                        "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                    },
+                    indent = "        ",
+                )
+                ActionType.REQUEST_PERMISSION -> emitPermissionButton(
+                    funBuilder = funBuilder,
+                    site = "form screen '$name' action '${formAction.label ?: formAction.permission}'",
+                    action = formAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                    ),
+                    setStatement = { field, value ->
+                        "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                    },
+                    indent = "        ",
+                    index = formPermissionIndex++,
+                )
+                else -> Unit
+            }
         }
 
         funBuilder.addStatement("    }")
@@ -1430,6 +1452,9 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                    verticalArrangement = Arrangement.spacedBy(12.dp),")
         funBuilder.addStatement("                ) {")
 
+        // Índice propio para las variables del botón de permiso
+        // (permissionGrantedN/permissionLauncherN) de esta pantalla.
+        var permissionButtonIndex = 0
         for (action in screen.actions) {
             val entityName = screen.entity
             val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
@@ -1540,6 +1565,32 @@ class ScreenGenerator : BaseGenerator() {
                             "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
                         },
                         indent = "                    ",
+                        enabledExpr = enabledIfExpr,
+                    )
+                }
+                ActionType.REQUEST_PERMISSION -> {
+                    val enabledIfExpr = action.enabledIf?.let {
+                        SelHelper.transpileConditionStrict(
+                            it,
+                            site = "detail screen '$name' action '${action.label ?: action.permission}' enabledIf",
+                            entityName, currencyFields, "item.data",
+                        )
+                    }
+                    emitPermissionButton(
+                        funBuilder = funBuilder,
+                        site = "detail screen '$name' action '${action.label ?: action.permission}'",
+                        action = action,
+                        ctx = CallCtx(
+                            entityName = entityName,
+                            currencyFields = currencyFields,
+                            itemVar = "item.data",
+                            secretsFqn = "${packageName(spec)}.Secrets",
+                        ),
+                        setStatement = { field, value ->
+                            "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
+                        },
+                        indent = "                    ",
+                        index = permissionButtonIndex++,
                         enabledExpr = enabledIfExpr,
                     )
                 }
@@ -2118,14 +2169,18 @@ class ScreenGenerator : BaseGenerator() {
     private fun screenHasCallActions(screen: Screen): Boolean =
         screen.actions.any { it.type == ActionType.CALL }
 
+    private fun screenHasPermissionActions(screen: Screen): Boolean =
+        screen.actions.any { it.type == ActionType.REQUEST_PERMISSION }
+
     private fun screenHasEvents(screen: Screen): Boolean = screen.events.isNotEmpty()
 
     /**
      * Pantallas que necesitan `actionScope`/`snackbarHostState`: botones
-     * `call` o suscripciones `events:` (ambos informan errores por snackbar).
+     * `call`, botones `requestPermission` o suscripciones `events:` (todos
+     * informan errores por snackbar y lanzan corrutinas).
      */
     private fun screenNeedsActionRuntime(screen: Screen): Boolean =
-        screenHasCallActions(screen) || screenHasEvents(screen)
+        screenHasCallActions(screen) || screenHasPermissionActions(screen) || screenHasEvents(screen)
 
     /** Cadena Kotlin segura para un literal (backslash, comillas, $, saltos). */
     private fun kotlinStringLiteral(value: String): String {
@@ -2237,6 +2292,127 @@ class ScreenGenerator : BaseGenerator() {
         val label = action.label ?: action.action?.replaceFirstChar { it.uppercase() } ?: "Ejecutar"
         funBuilder.addStatement("${indent}    Text(%S)", label)
         funBuilder.addStatement("${indent}}")
+    }
+
+    /**
+     * Botón `requestPermission` (F5): diálogo real del sistema con ramas
+     * granted (`onSuccess`) y denied (`onError`).
+     *
+     * - Estado inicial con `checkSelfPermission` (no se pide dos veces lo ya
+     *   concedido: el tap ejecuta `onSuccess` directamente).
+     * - `POST_NOTIFICATIONS` no existe antes de API 33: allí se trata como
+     *   concedido (el sistema no tiene diálogo que mostrar).
+     * - Sin `onError`, la denegación informa por snackbar (nunca silencio).
+     * - Todo con nombres totalmente cualificados (sin imports nuevos).
+     */
+    private fun emitPermissionButton(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        action: Action,
+        ctx: CallCtx,
+        setStatement: (field: String, valueExpr: String) -> String,
+        indent: String,
+        index: Int,
+        enabledExpr: String? = null,
+    ) {
+        // Validado en build; si llegara algo irresoluble, botón honesto
+        // en vez de código que no compila.
+        val entry = KnownPermissions.resolve(action.permission)
+        if (entry == null) {
+            funBuilder.addStatement("${indent}androidx.compose.material3.Text(${kotlinStringLiteral("Unknown permission '${action.permission}'")}, color = androidx.compose.material3.MaterialTheme.colorScheme.error)")
+            return
+        }
+        val manifest = entry.manifest
+        val grantedVar = "permissionGranted$index"
+        val launcherVar = "permissionLauncher$index"
+        val sdkGuard = if (manifest == "android.permission.POST_NOTIFICATIONS") {
+            "android.os.Build.VERSION.SDK_INT < 33 || "
+        } else {
+            ""
+        }
+        funBuilder.addStatement("${indent}val $grantedVar = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(${sdkGuard}androidx.core.content.ContextCompat.checkSelfPermission(context, \"$manifest\") == android.content.pm.PackageManager.PERMISSION_GRANTED) }")
+        funBuilder.addStatement("${indent}val $launcherVar = androidx.activity.compose.rememberLauncherForActivityResult(contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted: Boolean ->")
+        funBuilder.addStatement("$indent    $grantedVar.value = granted")
+        funBuilder.addStatement("$indent    if (granted) {")
+        emitPermissionBranch(
+            funBuilder = funBuilder,
+            site = "$site.onSuccess",
+            branch = action.onSuccess,
+            ctx = ctx,
+            setStatement = setStatement,
+            indent = "$indent        ",
+            emptyFallback = null,
+        )
+        funBuilder.addStatement("$indent    } else {")
+        emitPermissionBranch(
+            funBuilder = funBuilder,
+            site = "$site.onError",
+            branch = action.onError,
+            ctx = ctx,
+            setStatement = setStatement,
+            indent = "$indent        ",
+            emptyFallback = "snackbarHostState.showSnackbar(${kotlinStringLiteral("Permission denied: ${entry.humanName}")})",
+        )
+        funBuilder.addStatement("$indent    }")
+        funBuilder.addStatement("$indent}")
+        funBuilder.addStatement("${indent}Button(")
+        funBuilder.addStatement("${indent}    onClick = {")
+        funBuilder.addStatement("${indent}        if ($grantedVar.value) {")
+        emitPermissionBranch(
+            funBuilder = funBuilder,
+            site = "$site.onSuccess",
+            branch = action.onSuccess,
+            ctx = ctx,
+            setStatement = setStatement,
+            indent = "${indent}            ",
+            emptyFallback = null,
+        )
+        funBuilder.addStatement("${indent}        } else {")
+        funBuilder.addStatement("${indent}            $launcherVar.launch(\"$manifest\")")
+        funBuilder.addStatement("${indent}        }")
+        funBuilder.addStatement("${indent}    },")
+        funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        if (enabledExpr != null) {
+            funBuilder.addStatement("${indent}    enabled = $enabledExpr,")
+        }
+        funBuilder.addStatement("${indent}) {")
+        val icon = action.icon
+        if (icon != null) {
+            funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+            funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
+        }
+        val label = action.label ?: "Allow ${entry.humanName}"
+        funBuilder.addStatement("${indent}    Text(%S)", label)
+        funBuilder.addStatement("${indent}}")
+    }
+
+    /**
+     * Una rama granted/denied: cada acción encadenada en su propio
+     * `actionScope.launch` (las cadenas con `call` o snackbar son suspend).
+     * Rama vacía sin fallback = no se emite nada (permitido en granted).
+     */
+    private fun emitPermissionBranch(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        branch: List<Action>?,
+        ctx: CallCtx,
+        setStatement: (field: String, valueExpr: String) -> String,
+        indent: String,
+        emptyFallback: String?,
+    ) {
+        if (branch.isNullOrEmpty()) {
+            if (emptyFallback != null) {
+                funBuilder.addStatement("${indent}actionScope.launch {")
+                funBuilder.addStatement("$indent    $emptyFallback")
+                funBuilder.addStatement("${indent}}")
+            }
+            return
+        }
+        for (chained in branch) {
+            funBuilder.addStatement("${indent}actionScope.launch {")
+            emitChainAction(funBuilder, site, chained, ctx, "$indent    ", setStatement, depth = 0)
+            funBuilder.addStatement("${indent}}")
+        }
     }
 
     /** Cuerpo del despacho de una acción de plugin con sus cadenas. */

@@ -31,7 +31,7 @@ my-app/
 schema: "1.0"
 app: {name, id, version, versionCode, minSdk, targetSdk, description, category}
 theme: {primary, secondary, surface, darkMode, rounding}
-use: [internet]              # tokens: internet, camera, microphone, bluetooth, alarms
+use: [internet]              # tokens: internet, camera, microphone, notifications, location, locationBackground, biometrics, storage, bluetooth, alarms
 entities: {EntityName: {label, pluralLabel, fields}}
 screens: {ScreenName: {type, entity, ...}}
 navigation: {start, type, tabs, routes}
@@ -235,6 +235,39 @@ screens:
 - Las mini-apps usan el mismo vocabulario en sus pantallas (`events:` con
   `plugin/event/throttleMs/onEvent`); la instalación rechaza eventos que el
   anfitrión no expone.
+
+### Permisos runtime (`requestPermission`, F5)
+
+Botones de pantallas **detail y form** que muestran el diálogo real del
+sistema, con ramas de concedido (`onSuccess`) y denegado (`onError`):
+
+```yaml
+screens:
+  NotaDetail:
+    type: detail
+    entity: Nota
+    actions:
+      - type: requestPermission
+        label: Permitir cámara
+        permission: camera          # nombre corto o manifiesto literal
+        onSuccess:
+          - {type: set, field: estado, value: "concedido"}
+        onError:
+          - {type: showSnackbar, message: "Sin cámara no hay foto"}
+```
+
+- Nombres cortos: `camera`, `microphone`, `notifications`, `location`,
+  `storage`, `bluetooth`, `activityRecognition` (o el manifiesto literal
+  solicitable, p. ej. `android.permission.CAMERA`).
+- Si ya está concedido, el tap ejecuta `onSuccess` sin pedir de nuevo;
+  `POST_NOTIFICATIONS` en API < 33 se trata como concedido (no hay diálogo).
+- Sin `onError` → snackbar `Permission denied: <permiso>` (nunca silencio).
+- Permiso de instalación (`INTERNET`, …), permiso desconocido, permiso sin
+  declarar en `use:`/plugins, pantalla no detail/form, o `${result.x}` en
+  las ramas (el permiso no produce mapa): todo es error bloqueante.
+- Las mini-apps usan el mismo vocabulario (`type: requestPermission` con
+  `permission`/`onSuccess`/`onError`); la instalación rechaza permisos que
+  el anfitrión no declara en su manifiesto.
 
 ### Componentes embebidos (`fields:` con `component:`, F4)
 

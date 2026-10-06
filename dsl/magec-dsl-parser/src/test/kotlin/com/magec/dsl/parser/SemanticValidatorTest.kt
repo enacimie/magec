@@ -25,6 +25,7 @@ class SemanticValidatorTest {
         secrets: List<String> = emptyList(),
         data: DataConfig? = null,
         plugins: List<com.magec.dsl.model.PluginRef> = emptyList(),
+        use: List<String> = emptyList(),
     ) = AppSpec(
         app = AppInfo(
             name = "Test",
@@ -37,6 +38,7 @@ class SemanticValidatorTest {
         secrets = secrets,
         data = data,
         plugins = plugins,
+        use = use,
     )
 
     @Test
@@ -946,5 +948,143 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    // ─── Permisos runtime (F5) ─────────────────────────────────────────
+
+    private fun permissionSpec(
+        permission: String? = "camera",
+        screenType: ScreenType = ScreenType.DETAIL,
+        use: List<String> = listOf("camera"),
+        plugins: List<com.magec.dsl.model.PluginRef> = emptyList(),
+        onSuccess: List<com.magec.dsl.model.Action>? = null,
+        onError: List<com.magec.dsl.model.Action>? = null,
+        extra: com.magec.dsl.model.Action.() -> com.magec.dsl.model.Action = { this },
+    ): AppSpec = baseSpec(
+        use = use,
+        plugins = plugins,
+        entities = mapOf(
+            "Nota" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "estado" to Field(type = FieldType.TEXT, optional = true),
+                )
+            )
+        ),
+        screens = mapOf(
+            "NotaDetail" to Screen(
+                type = screenType,
+                entity = "Nota",
+                actions = listOf(
+                    com.magec.dsl.model.Action(
+                        type = com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
+                        label = "Permitir cámara",
+                        permission = permission,
+                        onSuccess = onSuccess,
+                        onError = onError,
+                    ).extra()
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun `valid permission request passes`() {
+        val spec = permissionSpec(
+            onSuccess = listOf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.SET,
+                    field = "estado",
+                    value = "concedido",
+                )
+            ),
+            onError = listOf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.SHOW_SNACKBAR,
+                    message = "Sin cámara no hay foto",
+                )
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `permission via declared plugin passes without use token`() {
+        val spec = permissionSpec(
+            permission = "microphone",
+            use = emptyList(),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "speech", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `missing permission is blocking`() {
+        val spec = permissionSpec(permission = null)
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires 'permission'") }, "got: $errors")
+    }
+
+    @Test
+    fun `unknown permission suggests short names`() {
+        val spec = permissionSpec(permission = "camara")
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Unknown permission 'camara'") }, "got: $errors")
+        assertTrue(errors.any { (it.suggestion ?: "").contains("camera") }, "got: $errors")
+    }
+
+    @Test
+    fun `install-time permission is blocking with reason`() {
+        val spec = permissionSpec(permission = "android.permission.INTERNET")
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("cannot be requested at runtime") }, "got: $errors")
+    }
+
+    @Test
+    fun `undeclared permission is blocking`() {
+        val spec = permissionSpec(use = emptyList())
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("never appear") }, "got: $errors")
+        assertTrue(errors.any { (it.suggestion ?: "").contains("use: [camera]") || (it.suggestion ?: "").contains("'camera' to use:") }, "got: $errors")
+    }
+
+    @Test
+    fun `permission on list screens is blocking`() {
+        val spec = permissionSpec(screenType = ScreenType.LIST)
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported on 'list'") }, "got: $errors")
+    }
+
+    @Test
+    fun `permission on wizard screens is blocking`() {
+        val spec = permissionSpec(screenType = ScreenType.WIZARD)
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported on 'wizard'") }, "got: $errors")
+    }
+
+    @Test
+    fun `result templates have no scope in permission branches`() {
+        val spec = permissionSpec(
+            onSuccess = listOf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.SET,
+                    field = "estado",
+                    value = "\${result.text}",
+                )
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("\${result.text}") }, "got: $errors")
+    }
+
+    @Test
+    fun `plugin fields are rejected on permission actions`() {
+        val spec = permissionSpec(
+            extra = { copy(plugin = "tts", action = "speak") },
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("'plugin'/'action' are only valid") }, "got: $errors")
     }
 }
