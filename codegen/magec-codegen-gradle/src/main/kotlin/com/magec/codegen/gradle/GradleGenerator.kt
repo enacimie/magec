@@ -497,14 +497,16 @@ class GradleGenerator(
             appendLine("    implementation(libs.ktor.serialization.json)")
             appendLine("    implementation(libs.ktor.client.logging)")
             appendLine("    implementation(libs.datastore.preferences)")
-            appendLine("    implementation(libs.kaml)")
+            // kaml solo lo usa el runtime de mini-apps: sin la capacidad
+            // declarada no se compila (misma regla que el modo artefacto).
+            if (spec.plugins.any { it.id == "miniapps" }) {
+                appendLine("    implementation(libs.kaml)")
+            }
             appendLine("    implementation(libs.compose.navigation)")
-            appendLine("    implementation(libs.workmanager)")
             appendLine("    implementation(libs.coroutines.core)")
             appendLine("    implementation(libs.coroutines.android)")
             appendLine("    implementation(libs.kotlinx.serialization.json)")
             appendLine("    implementation(libs.security.crypto)")
-            appendLine("    implementation(libs.coil.compose)")
             if (spec.plugins.any { it.id == "translate" }) {
                 appendLine("    implementation(libs.mlkit.translate)")
             }

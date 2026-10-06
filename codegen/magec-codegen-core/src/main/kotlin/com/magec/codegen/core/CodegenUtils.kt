@@ -132,25 +132,7 @@ object CodegenUtils {
         return field.optional == true || field.required == false
     }
 
-    private val ICON_MAP = mapOf(
-        "home" to "Home", "dashboard" to "Dashboard", "folder" to "Folder",
-        "settings" to "Settings", "list" to "List", "checklist" to "Checklist",
-        "chart" to "BarChart", "pie" to "PieChart", "receipt" to "Receipt",
-        "add" to "Add", "edit" to "Edit", "delete" to "Delete", "check" to "Check",
-        "close" to "Close", "search" to "Search", "menu" to "Menu",
-        "person" to "Person", "group" to "Group", "email" to "Email",
-        "phone" to "Phone", "calendar" to "DateRange", "clock" to "Schedule",
-        "star" to "Star", "favorite" to "Favorite", "share" to "Share",
-        "comment" to "Comment", "task" to "TaskAlt", "work" to "Work",
-        "timeline" to "Timeline", "trending" to "TrendingUp", "event" to "Event",
-        "assignment" to "Assignment", "business" to "Business", "category" to "Category",
-        "library" to "LibraryBooks", "description" to "Description", "label" to "Label",
-        "notifications" to "Notifications", "info" to "Info", "warning" to "Warning",
-        "refresh" to "Refresh", "send" to "Send", "place" to "Place", "lock" to "Lock",
-        "account" to "AccountCircle", "more" to "MoreVert", "play" to "PlayArrow",
-        "shopping" to "ShoppingCart", "done" to "Done", "arrow_back" to "ArrowBack",
-        "arrow_forward" to "ArrowForward", "schedule" to "Schedule",
-    )
+    private val ICON_MAP: Map<String, String> = com.magec.dsl.model.IconCatalog.map
 
 
     /** Icons shipped in androidx.compose.material:material-icons-core. */
@@ -194,8 +176,7 @@ object CodegenUtils {
     fun canUseCoreIcons(spec: com.magec.dsl.model.AppSpec): Boolean =
         collectUsedIcons(spec).all { it in CORE_ICONS }
 
-    fun iconClassName(name: String): String =
-        ICON_MAP[name.lowercase()] ?: name.replaceFirstChar { it.uppercase() }
+    fun iconClassName(name: String): String = com.magec.dsl.model.IconCatalog.className(name)
 
     fun iconRef(name: String): String = "Icons.Default.${iconClassName(name)}"
 }

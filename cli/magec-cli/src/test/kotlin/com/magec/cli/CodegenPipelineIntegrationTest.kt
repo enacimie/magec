@@ -286,4 +286,82 @@ class CodegenPipelineIntegrationTest {
         assertTrue(manifest.contains("android.permission.RECORD_AUDIO"))
         assertTrue(manifest.contains("android.hardware.camera"), "camera use also declares the feature")
     }
+
+    // ─── Fingerprint: secretos y runtime consumido (auditoría B1/B2) ──────
+
+    private fun minimalSpecWithSecret(): String = """
+        schema: "1.0"
+        app:
+          name: Cache App
+          id: com.example.cacheapp
+          version: "1.0.0"
+          versionCode: 1
+        secrets: [TEST_KEY]
+        entities:
+          Note:
+            fields:
+              body: {type: text, required: true}
+        screens:
+          NoteList:
+            type: list
+            entity: Note
+        navigation:
+          start: NoteList
+          type: stack
+    """.trimIndent()
+
+    @Test
+    fun `changing a secret value invalidates the codegen cache`() {
+        File(projectDir, "app.yaml").writeText(minimalSpecWithSecret())
+        val envFile = File(projectDir, ".env.local")
+        envFile.writeText("TEST_KEY=one")
+
+        // Modo artefacto explícito: determinista (no copia fuentes) y no
+        // depende de qué AARs tenga la máquina (un artefacto ausente también
+        // entra en el digest).
+        val first = CodegenPipeline(projectDir, useRuntimeArtifact = true).execute()
+        assertTrue(first.success, "Pipeline failed: ${first.errors}")
+        val secretsFile = first.outputDir!!
+            .resolve("app/src/main/java/com/example/cacheapp/generated/Secrets.kt")
+        assertTrue(Files.readString(secretsFile).contains("\"one\""), "first secret must be baked in")
+
+        val second = CodegenPipeline(projectDir, useRuntimeArtifact = true).execute()
+        assertTrue(second.codegenSkipped, "unchanged project must skip codegen")
+
+        // Rotar la key: antes esto dejaba Secrets.kt obsoleto con skipped=true.
+        envFile.writeText("TEST_KEY=two")
+        val third = CodegenPipeline(projectDir, useRuntimeArtifact = true).execute()
+        assertFalse(third.codegenSkipped, "a rotated secret must invalidate the cache")
+        assertTrue(
+            Files.readString(secretsFile).contains("\"two\""),
+            "Secrets.kt must be regenerated with the new value",
+        )
+    }
+
+    @Test
+    fun `changing copied runtime sources invalidates the codegen cache`() {
+        // projectDir debe ser hermano de runtime/ para que devRuntimeRoots()
+        // lo resuelva como `../runtime` (precedencia del modo copia).
+        val project = File(tempDir.toFile(), "project")
+        project.mkdirs()
+        File(project, "app.yaml").writeText(
+            minimalSpecWithSecret().replace("secrets: [TEST_KEY]\n", "")
+        )
+        val fakeRuntime = File(tempDir.toFile(), "runtime/magec-runtime-android/src/main/kotlin")
+        fakeRuntime.mkdirs()
+        val coreFile = File(fakeRuntime, "Core.kt")
+        coreFile.writeText("package com.magec.runtime\n\nobject Core { const val V = 1 }\n")
+
+        val first = CodegenPipeline(project, useRuntimeArtifact = false).execute()
+        assertTrue(first.success, "Pipeline failed: ${first.errors}")
+
+        val second = CodegenPipeline(project, useRuntimeArtifact = false).execute()
+        assertTrue(second.codegenSkipped, "unchanged sources must skip codegen")
+
+        // Tocar el runtime copiado: antes la caché no lo veía (causa raíz de
+        // las fuentes/AARs obsoletos que reaparecían pese a reconstruir).
+        coreFile.writeText("package com.magec.runtime\n\nobject Core { const val V = 2 }\n")
+        val third = CodegenPipeline(project, useRuntimeArtifact = false).execute()
+        assertFalse(third.codegenSkipped, "changed runtime sources must invalidate the cache")
+    }
 }

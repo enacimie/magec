@@ -33,6 +33,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validateEventSubscriptions(errors)
         validateFieldComponents(errors)
         validatePermissionActions(errors)
+        validateIcons(errors)
         return errors
     }
 
@@ -617,6 +618,50 @@ class SemanticValidator(private val spec: AppSpec) {
         }
     }
 
+    // ─── Iconos (B8) ─────────────────────────────────────────────────────
+
+    /**
+     * Un icono que no está en el catálogo se capitaliza tal cual (cualquier
+     * icono de material-extended vale), pero un `snake_case` desconocido
+     * (`arrow_up` → `Arrow_up`) o un nombre que no es identificador Kotlin
+     * solo fallarían en kotlinc: se rechazan aquí con los nombres
+     * documentados.
+     */
+    private fun validateIcons(errors: MutableList<ValidationError>) {
+        fun check(icon: String?, path: String) {
+            if (icon.isNullOrBlank()) return
+            val validIdentifier = icon.matches(Regex("[A-Za-z][A-Za-z0-9_]*"))
+            when {
+                !validIdentifier -> errors.add(
+                    ValidationError(
+                        message = "Icon name '$icon' is not a valid identifier",
+                        path = path,
+                        suggestion = "Use letters/digits/underscore, e.g. one of: " +
+                            com.magec.dsl.model.IconCatalog.names().joinToString(", ") + ".",
+                    )
+                )
+                icon.contains("_") && icon.lowercase() !in com.magec.dsl.model.IconCatalog.map -> errors.add(
+                    ValidationError(
+                        message = "Unknown icon '$icon'",
+                        path = path,
+                        suggestion = "Snake_case names must come from the catalog: " +
+                            com.magec.dsl.model.IconCatalog.names().joinToString(", ") +
+                            ". Any PascalCase Material icon is accepted as-is.",
+                    )
+                )
+            }
+        }
+        for ((screenName, screen) in spec.screens) {
+            screen.actions.forEachIndexed { index, action ->
+                check(action.icon, "app.yaml:screens.$screenName.actions[$index].icon")
+            }
+            screen.empty?.icon?.let { check(it, "app.yaml:screens.$screenName.empty.icon") }
+        }
+        spec.navigation?.tabs.orEmpty().forEachIndexed { index, tab ->
+            check(tab.icon, "app.yaml:navigation.tabs[$index].icon")
+        }
+    }
+
     private fun validateEventSubscriptions(errors: MutableList<ValidationError>) {
         for ((screenName, screen) in spec.screens) {
             if (screen.events.isEmpty()) continue
@@ -1167,6 +1212,17 @@ class SemanticValidator(private val spec: AppSpec) {
             walkActions(screen.actions, "app.yaml:screens.$screenName.actions")
             walkActions(screen.onSave, "app.yaml:screens.$screenName.onSave")
             walkActions(screen.onDelete, "app.yaml:screens.$screenName.onDelete")
+            // `events:` y `params` de pantallas `type: plugin` también aceptan
+            // secret.X y antes se colaban hasta fallar como error Kotlin.
+            screen.events.forEachIndexed { index, subscription ->
+                walkActions(
+                    subscription.onEvent,
+                    "app.yaml:screens.$screenName.events[$index].onEvent",
+                )
+            }
+            screen.params?.forEach { (key, value) ->
+                collect(value, "app.yaml:screens.$screenName.params.$key")
+            }
         }
 
         for ((name, path) in refs) {

@@ -480,12 +480,36 @@ class DoctorCommand : CliktCommand(name = "doctor") {
     }
 }
 
+
+/**
+ * Vuelca un fallo de build sin ocultar la causa (B6): primero las líneas
+ * accionables; si el filtro queda vacío (errores de resolución de AAR,
+ * manifest-merger, sdkmanager… sin `e: file:///...`), las últimas líneas del
+ * transcript. `MAGEC_DEBUG=1` vuelca todo.
+ */
+private fun echoBuildFailure(output: String) {
+    if (System.getenv("MAGEC_DEBUG") != null) {
+        System.err.println(output)
+        return
+    }
+    val actionable = output.lines().filter {
+        it.contains("e: ") || it.contains("error:") || it.contains("FAILURE:") ||
+            it.contains("Caused by:") || it.contains("Could not ")
+    }
+    val tail = actionable.takeLast(40).ifEmpty { output.lines().takeLast(40) }
+    if (tail.isNotEmpty()) {
+        System.err.println(tail.joinToString("\n"))
+        System.err.println("(set MAGEC_DEBUG=1 for the full build output)")
+    }
+}
+
 class RunCommand : CliktCommand(name = "run") {
     val env by option("--env", help = "Environment (dev, staging, prod)").default("dev")
     val watch by option("-w", "--watch", help = "Watch app.yaml and rebuild on changes").flag()
+    val noCodegenCache by option("--no-codegen-cache", help = "Regenerate all sources even if app.yaml is unchanged").flag()
 
     override fun run() {
-        echo("magec run --env $env${if (watch) " --watch" else ""}")
+        echo("magec run --env $env${if (watch) " --watch" else ""}${if (noCodegenCache) " --no-codegen-cache" else ""}")
         echo("")
 
         echo("[1/5] Ensuring runtime bundle + SDK...")
@@ -507,7 +531,7 @@ class RunCommand : CliktCommand(name = "run") {
 
     private fun runCycle(): Boolean {
         echo("[2/5] Parsing app.yaml + codegen...")
-        val pipeline = CodegenPipeline(File("."), env)
+        val pipeline = CodegenPipeline(File("."), env, forceRegenerate = noCodegenCache)
         val result = pipeline.execute()
 
         if (!result.success) {
@@ -545,7 +569,7 @@ class RunCommand : CliktCommand(name = "run") {
                     e.suggestion?.let { echo("    → $it", err = true) }
                 }
             } else {
-                echo(output.lines().filter { it.contains("e: ") || it.contains("error:") }.take(10).joinToString("\n"), err = true)
+                echoBuildFailure(output)
             }
             return false
         }
@@ -626,7 +650,11 @@ class BuildCommand : CliktCommand(name = "build") {
         echo("magec build $target --env $env")
         echo("")
 
-        echo("[1/3] Ensuring SDK + codegen...")
+        echo("[1/3] Ensuring runtime bundle + SDK...")
+        // El modo copia resuelve las fuentes del runtime; sin el bundle
+        // instalado (y sin checkout dev), el primer build fallaba buscando
+        // ~/.magec/runtime. run ya lo hacía; build no.
+        com.magec.cli.sdk.BundleInstaller.ensureInstalled()
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         when (sdkResult) {
             is com.magec.cli.sdk.SdkResult.Success -> echo("  ✓ SDK ready")
@@ -687,7 +715,7 @@ class BuildCommand : CliktCommand(name = "build") {
                     e.suggestion?.let { echo("    → $it", err = true) }
                 }
             } else {
-                echo(output.lines().filter { it.contains("e: ") || it.contains("error:") }.take(10).joinToString("\n"), err = true)
+                echoBuildFailure(output)
             }
             fail("Build failed with exit code $exitCode.")
         }

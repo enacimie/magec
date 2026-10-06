@@ -113,6 +113,67 @@ object BundleInstaller {
         }
     }
 
+    /**
+     * Digest de los ficheros de un módulo dentro del bundle, **sin
+     * extraerlo**: la caché de codegen lo usa para detectar cambios en las
+     * fuentes del runtime que se copiarán. Devuelve null si el bundle no
+     * contiene el módulo.
+     */
+    fun bundledModuleDigest(modulePath: String): String? {
+        val classLoader = javaClass.classLoader
+        val resourcePath = "bundle/runtime/$modulePath/src/main/kotlin"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val indexStream = classLoader.getResourceAsStream("$resourcePath/index.txt")
+        if (indexStream != null) {
+            val files = mutableListOf<Pair<String, ByteArray>>()
+            indexStream.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    val trimmed = line.trim()
+                    if (trimmed.isEmpty()) continue
+                    val bytes = classLoader.getResourceAsStream("$resourcePath/$trimmed")?.use { it.readBytes() }
+                        ?: continue
+                    files += trimmed to bytes
+                }
+            }
+            if (files.isEmpty()) return null
+            files.sortedBy { it.first }.forEach { (name, bytes) ->
+                digest.update(name.toByteArray())
+                digest.update(bytes)
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+        // Sin índice (tests/IDE): walk de recursos.
+        val uri = classLoader.getResource(resourcePath) ?: return null
+        val files = mutableListOf<Pair<String, ByteArray>>()
+        when (uri.protocol) {
+            "file" -> {
+                val dir = File(uri.toURI())
+                if (!dir.isDirectory) return null
+                dir.walkTopDown().filter { it.isFile }.forEach { file ->
+                    files += file.relativeTo(dir).path to file.readBytes()
+                }
+            }
+            "jar" -> {
+                val jarPath = uri.path.substringAfter("file:").substringBefore("!")
+                java.util.jar.JarFile(jarPath).use { jar ->
+                    val prefix = "$resourcePath/"
+                    jar.entries().asSequence()
+                        .filter { it.name.startsWith(prefix) && !it.isDirectory }
+                        .forEach { entry ->
+                            val relative = entry.name.removePrefix(prefix)
+                            files += relative to jar.getInputStream(entry).use { it.readBytes() }
+                        }
+                }
+            }
+        }
+        if (files.isEmpty()) return null
+        files.sortedBy { it.first }.forEach { (name, bytes) ->
+            digest.update(name.toByteArray())
+            digest.update(bytes)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     /** Extrae un directorio de recursos y devuelve cuántos ficheros escribió. */
     private fun extractResourceDir(resourcePath: String, targetDir: File): Int {
         val classLoader = javaClass.classLoader

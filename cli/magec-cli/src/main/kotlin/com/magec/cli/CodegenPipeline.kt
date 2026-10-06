@@ -84,7 +84,7 @@ class CodegenPipeline(
         // Incremental: skip clean+regeneration when app.yaml (plus generator
         // versions) is unchanged since the last successful run. Gradle's own
         // up-to-date checks handle compile-level incrementality.
-        if (!forceRegenerate && isUpToDate()) {
+        if (!forceRegenerate && isUpToDate(spec, secretValues)) {
             return PipelineResult(
                 success = true,
                 spec = spec,
@@ -109,14 +109,24 @@ class CodegenPipeline(
             generatedFiles.addAll(ResourceGenerator().generate(spec, outputDir))
             generatedFiles.addAll(TranslationManifestGenerator().generate(spec, outputDir))
         } catch (e: Exception) {
+            // Conservar la causa encadenada (y el stack con MAGEC_DEBUG): un
+            // "Codegen failed" sin motivo no es accionable.
+            val detail = buildString {
+                append(e.message ?: "Codegen failed (${e.javaClass.simpleName})")
+                val cause = e.cause
+                if (cause != null && cause.message != null) {
+                    append(" — cause: ${cause.message}")
+                }
+                if (System.getenv("MAGEC_DEBUG") != null) {
+                    append("\n")
+                    append(e.stackTraceToString())
+                }
+            }
             return PipelineResult(
                 success = false,
                 spec = spec,
                 errors = listOf(
-                    ValidationError(
-                        e.message ?: "Codegen failed (${e.javaClass.simpleName})",
-                        "codegen",
-                    )
+                    ValidationError(detail, "codegen"),
                 ),
             )
         }
@@ -129,7 +139,7 @@ class CodegenPipeline(
         copyGradleWrapper()
         SdkManager.writeLocalProperties(outputDir.toFile())
 
-        writeFingerprint()
+        writeFingerprint(spec, secretValues)
 
         return PipelineResult(
             success = true,
@@ -143,22 +153,114 @@ class CodegenPipeline(
     private val fingerprintFile: File
         get() = File(outputDir.toFile(), ".magec-fingerprint")
 
-    private fun currentFingerprint(): String {
+    private fun currentFingerprint(spec: AppSpec, secretValues: Map<String, String>): String {
         val yaml = File(projectDir, "app.yaml").readText()
         // Include the CLI artifact itself so ANY generator change invalidates
         // the cache automatically (bit us during the dashboard-semantics fix).
         // The build mode (artifact vs copied sources) changes generated files,
         // so it must participate in the fingerprint too.
-        val payload = yaml + "\n" + useRuntimeArtifact + "\n" + CodegenUtils.fileHeader().trim() + "\n" + cliArtifactDigest()
+        // F6 (B1): los secretos resueltos también: rotar una key con el resto
+        // igual dejaba Secrets.kt obsoleto en el APK sin ningún aviso.
+        // B2: el runtime consumido (AARs o fuentes que se copiarán) forma
+        // parte del fingerprint: era la causa raíz de los AARs/fuentes
+        // obsoletos que reaparecían pese a reconstruir.
+        val secretDigest = secretDigest(secretValues)
+        val runtimeDigest = runtimeConsumedDigest(spec)
+        val payload = yaml + "\n" + useRuntimeArtifact + "\n" + CodegenUtils.fileHeader().trim() + "\n" +
+            cliArtifactDigest() + "\n" + secretDigest + "\n" + runtimeDigest
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(payload.toByteArray())
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    private fun isUpToDate(): Boolean {
+    /** SHA-256 de los secretos resueltos (nombres + valores), ordenado. */
+    private fun secretDigest(secretValues: Map<String, String>): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        secretValues.entries.sortedBy { it.key }.forEach { (name, value) ->
+            md.update(name.toByteArray())
+            md.update(0)
+            md.update(value.toByteArray())
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * Digest del runtime que consumirá la app generada:
+     * - modo artefacto: SHA-256 de cada AAR (core + plugins declarados);
+     *   un artefacto ausente también invalida.
+     * - modo copia: hash de las fuentes resueltas con la misma precedencia
+     *   que [copyModuleSources] (checkout dev → bundle del CLI → caché).
+     */
+    private fun runtimeConsumedDigest(spec: AppSpec): String {
+        val modules = buildList {
+            add(com.magec.dsl.model.PluginCatalog.CORE_MODULE)
+            for (plugin in spec.plugins) {
+                com.magec.dsl.model.PluginCatalog.find(plugin.id)?.let { add(it.modulePath) }
+            }
+        }.distinct()
+        val artifacts = buildList {
+            add(RUNTIME_ARTIFACT)
+            for (plugin in spec.plugins) {
+                com.magec.dsl.model.PluginCatalog.find(plugin.id)?.let { add(it.artifactId) }
+            }
+        }.distinct()
+
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        if (useRuntimeArtifact) {
+            val repoRoot = File(System.getProperty("user.home"), ".m2/repository")
+            for (artifact in artifacts) {
+                val dir = File(repoRoot, RUNTIME_GROUP.replace('.', '/') + "/$artifact/$RUNTIME_VERSION")
+                val aar = dir.listFiles()?.sortedBy { it.name }?.firstOrNull { it.name.endsWith(".aar") }
+                if (aar == null) {
+                    md.update("missing:$artifact".toByteArray())
+                } else {
+                    md.update(artifact.toByteArray())
+                    md.update(aar.readBytes())
+                }
+            }
+            return md.digest().joinToString("") { "%02x".format(it) }
+        }
+
+        for (module in modules) {
+            md.update(module.toByteArray())
+            val devSource = findModuleSourceRoot(module, devRuntimeRoots())
+            when {
+                devSource != null -> md.update(treeDigest(devSource))
+                else -> {
+                    val bundled = com.magec.cli.sdk.BundleInstaller.bundledModuleDigest(module)
+                    if (bundled != null) {
+                        md.update(bundled.toByteArray())
+                    } else {
+                        val installed = findModuleSourceRoot(module, listOf(com.magec.cli.sdk.BundleInstaller.runtimeRoot))
+                        if (installed != null) {
+                            md.update(treeDigest(installed))
+                        } else {
+                            md.update("missing".toByteArray())
+                        }
+                    }
+                }
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** SHA-256 del contenido de un árbol de fuentes (rutas + bytes, ordenado). */
+    private fun treeDigest(root: File): ByteArray {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        root.walkTopDown()
+            .filter { it.isFile }
+            .sortedBy { it.relativeTo(root).path }
+            .forEach { file ->
+                md.update(file.relativeTo(root).path.toByteArray())
+                md.update(file.readBytes())
+            }
+        return md.digest()
+    }
+
+    private fun isUpToDate(spec: AppSpec, secretValues: Map<String, String>): Boolean {
         if (!fingerprintFile.exists()) return false
         val recorded = runCatching { fingerprintFile.readText().trim() }.getOrNull() ?: return false
-        if (recorded != currentFingerprint()) return false
+        if (recorded != currentFingerprint(spec, secretValues)) return false
         // Sanity: a wiped/partial output dir must not count as up-to-date.
         return File(outputDir.toFile(), "app/build.gradle.kts").exists()
     }
@@ -173,9 +275,9 @@ class CodegenPipeline(
         return d.joinToString("") { "%02x".format(it) }
     }
 
-    private fun writeFingerprint() {
+    private fun writeFingerprint(spec: AppSpec, secretValues: Map<String, String>) {
         Files.createDirectories(outputDir)
-        fingerprintFile.writeText(currentFingerprint())
+        fingerprintFile.writeText(currentFingerprint(spec, secretValues))
     }
 
     private fun cleanOutputDir() {
@@ -220,9 +322,6 @@ class CodegenPipeline(
             }
             if (spec.use.contains("alarms")) {
                 add("android.permission.SCHEDULE_EXACT_ALARM")
-            }
-            if (spec.use.contains("camera")) {
-                add("android.permission.CAMERA")
             }
             if (spec.use.contains("microphone")) {
                 add("android.permission.RECORD_AUDIO")

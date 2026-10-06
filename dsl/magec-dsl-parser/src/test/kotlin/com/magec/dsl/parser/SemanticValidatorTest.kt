@@ -1145,4 +1145,48 @@ class SemanticValidatorTest {
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.isEmpty(), "got: $errors")
     }
+
+    // ─── Iconos (B8) ───────────────────────────────────────────────────
+
+    private fun iconSpec(icon: String): AppSpec = baseSpec(
+        screens = mapOf(
+            "Home" to Screen(
+                type = ScreenType.LIST,
+                actions = listOf(
+                    com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK, icon = icon)
+                ),
+            )
+        ),
+    )
+
+    @Test
+    fun `unknown snake_case icon is blocking`() {
+        val errors = SemanticValidator(iconSpec("arrow_up")).validate()
+        assertTrue(errors.any { it.message.contains("Unknown icon 'arrow_up'") }, "got: $errors")
+        assertTrue(errors.any { (it.suggestion ?: "").contains("arrow_back") }, "got: $errors")
+    }
+
+    @Test
+    fun `non identifier icon is blocking`() {
+        val errors = SemanticValidator(iconSpec("arrow up")).validate()
+        assertTrue(errors.any { it.message.contains("not a valid identifier") }, "got: $errors")
+    }
+
+    @Test
+    fun `catalog icon passes`() {
+        val errors = SemanticValidator(iconSpec("arrow_back")).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `pascal case extended icon passes as-is`() {
+        val errors = SemanticValidator(iconSpec("MyCustomIcon")).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `inbox scaffold icon is in the catalog`() {
+        val errors = SemanticValidator(iconSpec("inbox")).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
 }

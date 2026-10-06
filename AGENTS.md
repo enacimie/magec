@@ -38,7 +38,14 @@ navigation: {start, type, tabs, routes}
 rules: {ruleName: "SEL expression"}
 settings: {settingName: {type, default, label, values}}
 plugins: [{id, version, source: local, config: {k: v}}]
+secrets: [OPENAI_API_KEY]    # valores en .env.local o entorno; NUNCA en app.yaml
 ```
+
+> **Aviso de secretos:** los valores se inyectan como constantes en el APK
+> (`Secrets.kt`). Cualquier key embebida es extraíble del artefacto con
+> `strings`/jadx: válido para prototipos y keys de cliente con cuota
+> limitada, **no** para secretos de servidor. El APK también se genera con
+> `android:allowBackup="true"`.
 
 ### Plugins (compilación por necesidad)
 
@@ -76,7 +83,7 @@ bloqueante, con el motivo. Ids disponibles:
 plugins:
   - id: payments
     version: "1.0.0"
-    config: {currency: "EUR"}
+    config: {checkoutUrl: "https://pay.example.com/checkout"}
   - id: miniapps
     version: "1.0.0"
 ```
@@ -348,9 +355,11 @@ navigation:
 
 ### Icon Names (mapped to Material Icons Extended)
 
-`home`, `dashboard`, `folder`, `settings`, `list`, `checklist`, `chart`, `pie`, `receipt`, `add`, `edit`, `delete`, `check`, `close`, `search`, `menu`, `person`, `group`, `email`, `phone`, `calendar`, `clock`, `star`, `favorite`, `share`, `comment`, `task`, `work`, `timeline`, `trending`, `event`, `assignment`, `business`, `category`, `library`, `description`, `label`, `notifications`, `info`, `warning`, `refresh`, `send`, `place`, `lock`, `account`, `more`, `play`, `shopping`, `done`, `arrow_back`, `arrow_forward`, `schedule`
+`home`, `dashboard`, `folder`, `settings`, `list`, `checklist`, `chart`, `pie`, `receipt`, `add`, `edit`, `delete`, `check`, `close`, `search`, `menu`, `person`, `group`, `email`, `phone`, `calendar`, `clock`, `star`, `favorite`, `share`, `comment`, `task`, `work`, `timeline`, `trending`, `event`, `assignment`, `business`, `category`, `library`, `description`, `label`, `notifications`, `info`, `warning`, `refresh`, `send`, `place`, `lock`, `account`, `more`, `play`, `shopping`, `done`, `arrow_back`, `arrow_forward`, `schedule`, `inbox`
 
-Unknown names are capitalized: `myIcon` → `Icons.Default.MyIcon`
+Unknown names are capitalized: `myIcon` → `Icons.Default.MyIcon` (cualquier icono
+PascalCase de material-icons-extended vale). Un `snake_case` desconocido
+(`arrow_up`) es error bloqueante: usa un nombre del catálogo.
 
 ### SEL (Magec Expression Language)
 
