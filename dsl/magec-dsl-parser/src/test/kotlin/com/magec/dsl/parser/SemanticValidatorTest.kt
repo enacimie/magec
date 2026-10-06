@@ -1157,7 +1157,11 @@ class SemanticValidatorTest {
                 type = ScreenType.LIST,
                 entity = "Task",
                 actions = listOf(
-                    com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK, icon = icon)
+                    com.magec.dsl.model.Action(
+                        type = com.magec.dsl.model.ActionType.NAVIGATE,
+                        icon = icon,
+                        route = "Home",
+                    )
                 ),
             )
         ),
@@ -1379,5 +1383,235 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    // ─── Config de list y widgets (DSL-4/5/6/7) ────────────────────────
+
+    private fun listSpec(
+        sort: String? = null,
+        search: List<String> = emptyList(),
+        filter: List<com.magec.dsl.model.FilterConfig> = emptyList(),
+        items: com.magec.dsl.model.ItemsConfig? = null,
+        summary: Map<String, com.magec.dsl.model.SummaryConfig> = emptyMap(),
+        actions: List<com.magec.dsl.model.Action> = emptyList(),
+    ): AppSpec = baseSpec(
+        entities = mapOf(
+            "Task" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "amount" to Field(type = FieldType.INT, optional = true),
+                    "done" to Field(type = FieldType.BOOLEAN, optional = true),
+                )
+            )
+        ),
+        screens = mapOf(
+            "TaskList" to Screen(
+                type = ScreenType.LIST,
+                entity = "Task",
+                sort = sort,
+                search = search,
+                filter = filter,
+                items = items,
+                summary = summary,
+                actions = actions,
+            ),
+        ),
+    )
+
+    @Test
+    fun `list rejects unsupported actions and multiple navigates`() {
+        val back = SemanticValidator(
+            listSpec(actions = listOf(com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)))
+        ).validate()
+        assertTrue(back.any { it.message.contains("does not support action 'back'") }, "got: $back")
+
+        val twoNav = SemanticValidator(
+            listSpec(
+                actions = listOf(
+                    com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.NAVIGATE, route = "TaskList"),
+                    com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.NAVIGATE, route = "TaskList"),
+                )
+            )
+        ).validate()
+        assertTrue(twoNav.any { it.message.contains("only the first becomes the FAB") }, "got: $twoNav")
+    }
+
+    @Test
+    fun `sort with unknown field or bad direction is blocking`() {
+        val errors = SemanticValidator(listSpec(sort = "total desc")).validate()
+        assertTrue(errors.any { it.message.contains("Sort field 'total'") }, "got: $errors")
+
+        val badDir = SemanticValidator(listSpec(sort = "title sideways")).validate()
+        assertTrue(badDir.any { it.message.contains("must be 'asc' or 'desc'") }, "got: $badDir")
+    }
+
+    @Test
+    fun `search and items fields must exist`() {
+        val errors = SemanticValidator(
+            listSpec(
+                search = listOf("titulo"),
+                items = com.magec.dsl.model.ItemsConfig(title = "titol"),
+            )
+        ).validate()
+        assertTrue(errors.any { it.message.contains("Search field 'titulo'") }, "got: $errors")
+        assertTrue(errors.any { it.message.contains("items.title field 'titol'") }, "got: $errors")
+    }
+
+    @Test
+    fun `summary with numeric field and supported forms passes`() {
+        val spec = listSpec(
+            summary = mapOf(
+                "count" to com.magec.dsl.model.SummaryConfig(expression = "count(tasks)"),
+                "total" to com.magec.dsl.model.SummaryConfig(expression = "sum(tasks, amount)"),
+                "media" to com.magec.dsl.model.SummaryConfig(expression = "avg(tasks, amount)"),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `summary where conditions validate referenced fields`() {
+        val ok = SemanticValidator(
+            listSpec(
+                summary = mapOf(
+                    "mes" to com.magec.dsl.model.SummaryConfig(expression = "sum(tasks where done == true, amount)"),
+                    "activos" to com.magec.dsl.model.SummaryConfig(expression = "count(tasks where done == true)"),
+                )
+            )
+        ).validate()
+        assertTrue(ok.isEmpty(), "got: $ok")
+
+        val bad = SemanticValidator(
+            listSpec(
+                summary = mapOf(
+                    "mes" to com.magec.dsl.model.SummaryConfig(expression = "sum(tasks where flag == true, amount)"),
+                )
+            )
+        ).validate()
+        assertTrue(bad.any { it.message.contains("condition references 'flag'") }, "got: $bad")
+    }
+
+    @Test
+    fun `summary with non numeric field or unknown form is blocking`() {
+        val bad = SemanticValidator(
+            listSpec(summary = mapOf("x" to com.magec.dsl.model.SummaryConfig(expression = "sum(tasks, title)")))
+        ).validate()
+        assertTrue(bad.any { it.message.contains("needs a numeric field") }, "got: $bad")
+
+        val unsupported = SemanticValidator(
+            listSpec(summary = mapOf("x" to com.magec.dsl.model.SummaryConfig(expression = "max(tasks, amount)")))
+        ).validate()
+        assertTrue(unsupported.any { it.message.contains("is not supported") }, "got: $unsupported")
+
+        val reserved = SemanticValidator(
+            listSpec(summary = mapOf("items" to com.magec.dsl.model.SummaryConfig(expression = "count(tasks)")))
+        ).validate()
+        assertTrue(reserved.any { it.message.contains("collides with a built-in list state") }, "got: $reserved")
+    }
+
+    @Test
+    fun `dashboard widget entity groupBy value and labels are validated`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("amount" to Field(type = FieldType.INT, optional = true))),
+            ),
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.CHART,
+                            entity = "Nope",
+                            groupBy = "status",
+                            value = "amount",
+                            label = "Reparto",
+                        ),
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.STAT,
+                            entity = "Task",
+                            label = "Reparto",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Widget entity 'Nope'") }, "got: $errors")
+        assertTrue(errors.any { it.message.contains("Duplicate widget label 'Reparto'") }, "got: $errors")
+    }
+
+    @Test
+    fun `relation without relationTo is blocking`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(
+                    fields = mapOf(
+                        "project" to Field(type = FieldType.RELATION, optional = true),
+                    )
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires 'relationTo'") }, "got: $errors")
+    }
+
+    // ─── Settings y login/register (DSL-8/10) ──────────────────────────
+
+    @Test
+    fun `login and register screens are rejected as stubs`() {
+        listOf(ScreenType.LOGIN, ScreenType.REGISTER).forEach { type ->
+            val spec = baseSpec(screens = mapOf("Auth" to Screen(type = type)))
+            val errors = SemanticValidator(spec).validate()
+            assertTrue(
+                errors.any { it.message.contains("not implemented yet") },
+                "$type must be rejected — got: $errors",
+            )
+        }
+    }
+
+    @Test
+    fun `settings enum without values min max and bad default are blocking`() {
+        val spec = baseSpec(
+            screens = mapOf("Settings" to Screen(type = ScreenType.SETTINGS)),
+        ).copy(
+            settings = mapOf(
+                "mode" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.ENUM),
+                "size" to com.magec.dsl.model.Setting(
+                    type = com.magec.dsl.model.SettingType.INT,
+                    min = "1",
+                ),
+                "count" to com.magec.dsl.model.Setting(
+                    type = com.magec.dsl.model.SettingType.INT,
+                    default = "muchos",
+                ),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires a 'values' array") }, "got: $errors")
+        assertTrue(errors.any { it.message.contains("min/max but they have no effect") }, "got: $errors")
+        assertTrue(errors.any { it.message.contains("not valid for a int setting") }, "got: $errors")
+    }
+
+    @Test
+    fun `settings sections must list real settings and cover them all`() {
+        val spec = baseSpec(
+            screens = mapOf(
+                "Settings" to Screen(
+                    type = ScreenType.SETTINGS,
+                    sections = listOf(
+                        com.magec.dsl.model.SettingsSection(title = "General", fields = listOf("theme", "nope")),
+                    ),
+                ),
+            ),
+        ).copy(
+            settings = mapOf(
+                "theme" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.TEXT),
+                "sync" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.BOOLEAN),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("'nope' which is not a setting") }, "got: $errors")
+        assertTrue(errors.any { it.message.contains("invisible: sync") }, "got: $errors")
     }
 }

@@ -156,7 +156,6 @@ screens:
       - title: Account
         fields:
           - email
-          - logout
 
 navigation:
   start: Home
@@ -196,3 +195,7 @@ settings:
     values: [EUR, USD, MXN, GBP]
     default: EUR
     label: Currency
+  email:
+    type: email
+    default: ""
+    label: Account email

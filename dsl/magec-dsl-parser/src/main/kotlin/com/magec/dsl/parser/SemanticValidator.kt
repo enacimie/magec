@@ -35,6 +35,8 @@ class SemanticValidator(private val spec: AppSpec) {
         validatePermissionActions(errors)
         validateIcons(errors)
         validateNavigationActions(errors)
+        validateListAndDashboard(errors)
+        validateSettings(errors)
         return errors
     }
 
@@ -61,13 +63,24 @@ class SemanticValidator(private val spec: AppSpec) {
     )
 
 
-    /** Nombre YAML de una acción ("requestPermission", no "request_permission"). */
-    private fun actionName(action: com.magec.dsl.model.ActionType): String =
-        if (action == com.magec.dsl.model.ActionType.REQUEST_PERMISSION) {
-            "requestPermission"
-        } else {
-            action.name.lowercase()
-        }
+    /** Nombre YAML exacto de una acción (los @SerialName, no el enum). */
+    private fun actionName(action: com.magec.dsl.model.ActionType): String = when (action) {
+        com.magec.dsl.model.ActionType.NAVIGATE -> "navigate"
+        com.magec.dsl.model.ActionType.BACK -> "back"
+        com.magec.dsl.model.ActionType.SAVE -> "save"
+        com.magec.dsl.model.ActionType.DELETE -> "delete"
+        com.magec.dsl.model.ActionType.CALL -> "call"
+        com.magec.dsl.model.ActionType.SET -> "set"
+        com.magec.dsl.model.ActionType.OPEN_URL -> "openUrl"
+        com.magec.dsl.model.ActionType.SHARE -> "share"
+        com.magec.dsl.model.ActionType.LOGOUT -> "logout"
+        com.magec.dsl.model.ActionType.START_WORKER -> "startWorker"
+        com.magec.dsl.model.ActionType.SUBMIT_FORM -> "submitForm"
+        com.magec.dsl.model.ActionType.REFRESH -> "refresh"
+        com.magec.dsl.model.ActionType.SHOW_SNACKBAR -> "showSnackbar"
+        com.magec.dsl.model.ActionType.SHOW_DIALOG -> "showDialog"
+        com.magec.dsl.model.ActionType.REQUEST_PERMISSION -> "requestPermission"
+    }
 
     private fun validateCallActions(errors: MutableList<ValidationError>) {
         for ((screenName, screen) in spec.screens) {
@@ -105,8 +118,8 @@ class SemanticValidator(private val spec: AppSpec) {
                     validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
                 } else if (action.type == com.magec.dsl.model.ActionType.REQUEST_PERMISSION) {
                     // Ramas granted/denied validadas en validatePermissionActions;
-                    // aquí solo se rechazan plantillas sin ámbito a nivel superior.
-                    checkNoResultTemplates(action, path, allowed = false, errors)
+                    // las plantillas sin ámbito las rechaza el check incondicional
+                    // de abajo (una sola vez).
                 } else {
                     if (action.plugin != null || action.action != null) {
                         errors.add(
@@ -783,6 +796,85 @@ class SemanticValidator(private val spec: AppSpec) {
         }
     }
 
+    // ─── Settings (DSL-8) ───────────────────────────────────────────────
+
+    /**
+     * Settings: ENUM sin `values` (dropdown vacío), `min`/`max` sin efecto,
+     * `default` no parseable según el tipo, secciones con settings
+     * inexistentes y settings que no aparecen en ninguna sección (quedan
+     * invisibles en la pantalla).
+     */
+    private fun validateSettings(errors: MutableList<ValidationError>) {
+        for ((name, setting) in spec.settings) {
+            val path = "app.yaml:settings.$name"
+            if (setting.type == com.magec.dsl.model.SettingType.ENUM && setting.values.isNullOrEmpty()) {
+                errors.add(
+                    ValidationError(
+                        message = "Enum setting '$name' requires a 'values' array",
+                        path = path,
+                        suggestion = "Add 'values: [A, B, …]'.",
+                    )
+                )
+            }
+            if (setting.min != null || setting.max != null) {
+                errors.add(
+                    ValidationError(
+                        message = "Setting '$name' declares min/max but they have no effect yet",
+                        path = path,
+                        suggestion = "Remove them until validation with UI real exists.",
+                    )
+                )
+            }
+            setting.default?.let { default ->
+                val valid = when (setting.type) {
+                    com.magec.dsl.model.SettingType.BOOLEAN -> default.toBooleanStrictOrNull() != null
+                    com.magec.dsl.model.SettingType.INT -> default.toIntOrNull() != null
+                    com.magec.dsl.model.SettingType.DECIMAL -> default.toDoubleOrNull() != null
+                    com.magec.dsl.model.SettingType.CURRENCY -> default.toLongOrNull() != null
+                    else -> true
+                }
+                if (!valid) {
+                    errors.add(
+                        ValidationError(
+                            message = "Default '$default' is not valid for a ${setting.type.name.lowercase()} setting",
+                            path = "$path.default",
+                        )
+                    )
+                }
+            }
+        }
+        for ((screenName, screen) in spec.screens) {
+            if (screen.type != com.magec.dsl.model.ScreenType.SETTINGS) continue
+            val path = "app.yaml:screens.$screenName.sections"
+            screen.sections.forEachIndexed { index, section ->
+                section.fields.forEachIndexed { fieldIndex, field ->
+                    if (field !in spec.settings) {
+                        errors.add(
+                            ValidationError(
+                                message = "Section '${section.title}' lists '$field' which is not a setting",
+                                path = "$path[$index].fields[$fieldIndex]",
+                                suggestion = "Settings: ${spec.settings.keys.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                }
+            }
+            if (screen.sections.isNotEmpty()) {
+                val listed = screen.sections.flatMap { it.fields }.toSet()
+                val missing = spec.settings.keys - listed
+                if (missing.isNotEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "Settings not listed in any section would be invisible: ${missing.joinToString(", ")}",
+                            path = path,
+                            suggestion = "Add them to a section or remove them.",
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     private fun validateEventSubscriptions(errors: MutableList<ValidationError>) {
         for ((screenName, screen) in spec.screens) {
             if (screen.events.isEmpty()) continue
@@ -1089,22 +1181,228 @@ class SemanticValidator(private val spec: AppSpec) {
         }
         for ((name, screen) in spec.screens) {
             check("Screen", "app.yaml:screens.$name", name)
-            if (screen.type == com.magec.dsl.model.ScreenType.FORM) {
-                for (summaryKey in screen.summary.keys) {
-                    if (summaryKey in FORM_UISTATE_RESERVED) {
+        }
+        for (settingName in spec.settings.keys) {
+            check("Setting", "app.yaml:settings.$settingName", settingName)
+        }
+    }
+
+    /**
+     * Campos referenciados por la condición `where` de un summary (mismos
+     * falsos positivos que computed ya no tiene: literales, keywords y
+     * propiedades de fecha se excluyen en [extractFieldRefs]).
+     */
+    private fun validateSummaryCondition(
+        condition: String?,
+        summaryKey: String,
+        path: String,
+        entity: com.magec.dsl.model.Entity,
+        entityName: String?,
+        errors: MutableList<ValidationError>,
+    ) {
+        if (condition == null) return
+        for (ref in extractFieldRefs(condition)) {
+            if (entity.fields[ref] == null) {
+                errors.add(
+                    ValidationError(
+                        message = "Summary '$summaryKey' condition references '$ref' which is not a field of '$entityName'",
+                        path = path,
+                        suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                    )
+                )
+            }
+        }
+    }
+
+    // ─── Config de list y widgets de dashboard (DSL-5/6/7) ───────────────
+
+    /**
+     * Campos de `list` (sort/search/filter/items/summary) y widgets de
+     * dashboard que el codegen referencia directamente: un typo generaba
+     * `it.typo` (no compila) o un summary que nunca se actualizaba.
+     */
+    private fun validateListAndDashboard(errors: MutableList<ValidationError>) {
+        for ((name, screen) in spec.screens) {
+            val entity = screen.entity?.let { spec.entities[it] }
+            if (screen.type == com.magec.dsl.model.ScreenType.LIST && entity != null) {
+                val path = "app.yaml:screens.$name"
+
+                screen.sort?.let { sort ->
+                    val parts = sort.trim().split(Regex("\\s+"))
+                    val field = parts.firstOrNull().orEmpty()
+                    val dir = parts.getOrNull(1)?.lowercase()
+                    if (field.isEmpty() || entity.fields[field] == null) {
                         errors.add(
                             ValidationError(
-                                message = "Summary '$summaryKey' in form screen '$name' collides with a built-in state property",
-                                path = "app.yaml:screens.$name.summary.$summaryKey",
-                                suggestion = "Reserved names: ${FORM_UISTATE_RESERVED.joinToString(", ")}.",
+                                message = "Sort field '$field' is not a field of '${screen.entity}'",
+                                path = "$path.sort",
+                                suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                    if (dir != null && dir != "asc" && dir != "desc") {
+                        errors.add(
+                            ValidationError(
+                                message = "Sort direction '$dir' must be 'asc' or 'desc'",
+                                path = "$path.sort",
+                            )
+                        )
+                    }
+                }
+
+                screen.search.forEachIndexed { index, field ->
+                    if (entity.fields[field] == null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Search field '$field' is not a field of '${screen.entity}'",
+                                path = "$path.search[$index]",
+                                suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                }
+
+                screen.filter.forEachIndexed { index, filter ->
+                    if (filter.field == null || entity.fields[filter.field] == null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Filter field '${filter.field}' is not a field of '${screen.entity}'",
+                                path = "$path.filter[$index].field",
+                                suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                }
+
+                screen.items?.let { items ->
+                    listOf(
+                        "title" to items.title,
+                        "subtitle" to items.subtitle,
+                        "trailing" to items.trailing,
+                        "image" to items.image,
+                    ).forEach { (role, field) ->
+                        if (field != null && entity.fields[field] == null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "items.$role field '$field' is not a field of '${screen.entity}'",
+                                    path = "$path.items.$role",
+                                    suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                                )
+                            )
+                        }
+                    }
+                }
+
+                // summary: colisión con el UiState del list y expresiones
+                // soportadas por el codegen (count/sum/avg con campo real).
+                for ((summaryKey, summaryConfig) in screen.summary) {
+                    if (summaryKey in LIST_UISTATE_RESERVED) {
+                        errors.add(
+                            ValidationError(
+                                message = "Summary '$summaryKey' collides with a built-in list state property",
+                                path = "$path.summary.$summaryKey",
+                                suggestion = "Reserved names: ${LIST_UISTATE_RESERVED.joinToString(", ")} (usa 'count' para el contador).",
+                            )
+                        )
+                    }
+                    val expression = summaryConfig.expression.trim()
+                    val numericField = Regex("^(sum|avg)\\(\\s*[A-Za-z0-9_]+\\s*(?:where\\s+(.+?))?\\s*,\\s*([A-Za-z0-9_]+)\\s*\\)$")
+                        .find(expression)
+                    val countForm = Regex("^count\\(\\s*(?:[A-Za-z0-9_]+\\s*)?(?:where\\s+(.+?))?\\s*\\)$")
+                        .find(expression)
+                    when {
+                        countForm != null -> {
+                            val condition = countForm.groupValues[1].takeIf { it.isNotBlank() }
+                            validateSummaryCondition(condition, summaryKey, "$path.summary.$summaryKey.expression", entity, screen.entity, errors)
+                        }
+                        numericField != null -> {
+                            val condition = numericField.groupValues[2].takeIf { it.isNotBlank() }
+                            validateSummaryCondition(condition, summaryKey, "$path.summary.$summaryKey.expression", entity, screen.entity, errors)
+                            val field = numericField.groupValues[3]
+                            val target = entity.fields[field]
+                            if (target == null) {
+                                errors.add(
+                                    ValidationError(
+                                        message = "Summary '$summaryKey' references field '$field' which is not a field of '${screen.entity}'",
+                                        path = "$path.summary.$summaryKey.expression",
+                                        suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                                    )
+                                )
+                            } else if (target.type != FieldType.INT &&
+                                target.type != FieldType.DECIMAL &&
+                                target.type != FieldType.CURRENCY
+                            ) {
+                                errors.add(
+                                    ValidationError(
+                                        message = "Summary '$summaryKey' needs a numeric field, but '$field' is ${target.type.name.lowercase()}",
+                                        path = "$path.summary.$summaryKey.expression",
+                                    )
+                                )
+                            }
+                        }
+                        else -> errors.add(
+                            ValidationError(
+                                message = "Summary expression '$expression' is not supported",
+                                path = "$path.summary.$summaryKey.expression",
+                                suggestion = "Supported: count(<entity>), count(<entity> where <condition>), " +
+                                    "sum(<entity>[, where <condition>], <numericField>), avg(…).",
                             )
                         )
                     }
                 }
             }
-        }
-        for (settingName in spec.settings.keys) {
-            check("Setting", "app.yaml:settings.$settingName", settingName)
+
+            if (screen.type == com.magec.dsl.model.ScreenType.DASHBOARD) {
+                val path = "app.yaml:screens.$name"
+                val labels = mutableSetOf<String>()
+                screen.widgets.forEachIndexed { index, widget ->
+                    val widgetEntity: Pair<String, com.magec.dsl.model.Entity>? =
+                        widget.entity?.let { entityName ->
+                            spec.entities[entityName]?.let { entityName to it }
+                        } ?: spec.entities.entries.firstOrNull()?.let { it.key to it.value }
+                    if (widget.entity != null && widget.entity !in spec.entities) {
+                        errors.add(
+                            ValidationError(
+                                message = "Widget entity '${widget.entity}' is not defined",
+                                path = "$path.widgets[$index].entity",
+                                suggestion = "Entities: ${spec.entities.keys.joinToString(", ")}.",
+                            )
+                        )
+                    }
+                    widget.groupBy?.let { field ->
+                        if (widgetEntity?.second?.fields?.get(field) == null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Widget groupBy '$field' is not a field of '${widgetEntity?.first}'",
+                                    path = "$path.widgets[$index].groupBy",
+                                    suggestion = "Fields: ${widgetEntity?.second?.fields?.keys?.joinToString(", ")}.",
+                                )
+                            )
+                        }
+                    }
+                    widget.value?.let { field ->
+                        if (widgetEntity?.second?.fields?.get(field) == null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Widget value '$field' is not a field of '${widgetEntity?.first}'",
+                                    path = "$path.widgets[$index].value",
+                                    suggestion = "Fields: ${widgetEntity?.second?.fields?.keys?.joinToString(", ")}.",
+                                )
+                            )
+                        }
+                    }
+                    val label = widget.label?.trim().orEmpty()
+                    if (label.isNotEmpty() && !labels.add(label)) {
+                        errors.add(
+                            ValidationError(
+                                message = "Duplicate widget label '$label' would collide in the screen state",
+                                path = "$path.widgets[$index].label",
+                                suggestion = "Use a unique label per widget.",
+                            )
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -1142,7 +1440,17 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 }
                 if (field.type == FieldType.RELATION || field.type == FieldType.RELATION_LIST) {
-                    if (field.relationTo != null && field.relationTo !in spec.entities) {
+                    // Sin relationTo el codegen genera un dropdown que nunca
+                    // carga opciones (relationTo ?: continue): muerto.
+                    if (field.relationTo == null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Field '$fieldName' of type ${field.type.name.lowercase()} requires 'relationTo'",
+                                path = "app.yaml:entities.$name.fields.$fieldName",
+                                suggestion = "Add 'relationTo: <Entity>'. Available: ${spec.entities.keys.joinToString(", ")}.",
+                            )
+                        )
+                    } else if (field.relationTo !in spec.entities) {
                         errors.add(
                             ValidationError(
                                 message = "Field '$fieldName' references entity '${field.relationTo}' which is not defined",
@@ -1174,6 +1482,17 @@ class SemanticValidator(private val spec: AppSpec) {
                 )
             }
             // Zero-stubs policy: unimplemented surface types fail loudly.
+            if (screen.type == com.magec.dsl.model.ScreenType.LOGIN ||
+                screen.type == com.magec.dsl.model.ScreenType.REGISTER
+            ) {
+                errors.add(
+                    ValidationError(
+                        message = "'${screen.type.name.lowercase()}' screens are not implemented yet (they showed an infinite spinner and never authenticated)",
+                        path = "app.yaml:screens.$name",
+                        suggestion = "Usa el plugin de auth real cuando exista (roadmap) o una pantalla propia; rechazado por la política cero-stubs.",
+                    )
+                )
+            }
             if (screen.type == com.magec.dsl.model.ScreenType.WIZARD &&
                 (screen.entity == null || screen.steps.isEmpty() && screen.fields.isEmpty())
             ) {
@@ -1213,6 +1532,31 @@ class SemanticValidator(private val spec: AppSpec) {
                             )
                         )
                     }
+                }
+            }
+            // list solo emite el FAB con la primera acción navigate: el resto
+            // se descartaba en silencio.
+            if (screen.type == com.magec.dsl.model.ScreenType.LIST) {
+                val navigates = screen.actions.count { it.type == com.magec.dsl.model.ActionType.NAVIGATE }
+                for ((i, action) in screen.actions.withIndex()) {
+                    if (action.type !in LIST_SUPPORTED_ACTIONS) {
+                        errors.add(
+                            ValidationError(
+                                message = "List screen '$name' does not support action '${action.type?.let { actionName(it) }}'",
+                                path = "app.yaml:screens.$name.actions[$i]",
+                                suggestion = "Lists only emit the FAB: use a single navigate action, or put buttons on a detail screen.",
+                            )
+                        )
+                    }
+                }
+                if (navigates > 1) {
+                    errors.add(
+                        ValidationError(
+                            message = "List screen '$name' declares $navigates navigate actions but only the first becomes the FAB",
+                            path = "app.yaml:screens.$name.actions",
+                            suggestion = "Keep a single navigate (FAB) and move the rest to a detail screen.",
+                        )
+                    )
                 }
             }
             // Form/wizard solo emiten botones call/requestPermission (el resto
@@ -1478,6 +1822,8 @@ class SemanticValidator(private val spec: AppSpec) {
             .findAll(withoutStrings)
             .map { it.value }
             .filter { !KEYWORDS.contains(it) }
+            .filter { !DATE_PROPERTIES.contains(it) }
+            .filter { it != "settings" }
             .toList()
         return identifiers
     }
@@ -1520,6 +1866,11 @@ class SemanticValidator(private val spec: AppSpec) {
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 
+        /** Acciones con efecto real en un list (el FAB). */
+        private val LIST_SUPPORTED_ACTIONS = setOf(
+            com.magec.dsl.model.ActionType.NAVIGATE,
+        )
+
         /** Acciones con efecto real en onSave/onDelete (save/delete/back). */
         private val FORM_SAVE_ACTIONS = setOf(
             com.magec.dsl.model.ActionType.SAVE,
@@ -1527,7 +1878,14 @@ class SemanticValidator(private val spec: AppSpec) {
             com.magec.dsl.model.ActionType.BACK,
         )
 
-        private val FORM_UISTATE_RESERVED = setOf("form", "isSaving", "saveSuccess", "isLoading")
+        /** Props del UiState del list que un summary no puede pisar. */
+        private val LIST_UISTATE_RESERVED = setOf("items", "searchQuery", "activeFilters")
+
+        /** Propiedades de fecha/hora usadas en SEL (`date.month`): no son campos. */
+        private val DATE_PROPERTIES = setOf(
+            "month", "day", "year", "hour", "minute", "second",
+            "weekday", "week", "dayOfMonth", "monthValue", "yearMonth",
+        )
 
         private val KEYWORDS = setOf(
             "true", "false", "null", "empty", "and", "or", "not",

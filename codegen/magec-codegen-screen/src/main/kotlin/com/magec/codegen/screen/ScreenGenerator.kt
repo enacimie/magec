@@ -135,10 +135,10 @@ class ScreenGenerator : BaseGenerator() {
                         else -> ClassName("kotlin", "String")
                     }
                     val default = when (setting.type) {
-                        SettingType.BOOLEAN -> "false"
-                        SettingType.INT -> "0"
-                        SettingType.CURRENCY -> "0L"
-                        else -> "\"\""
+                        SettingType.BOOLEAN -> (setting.default?.toBooleanStrictOrNull() ?: false).toString()
+                        SettingType.INT -> (setting.default?.toIntOrNull() ?: 0).toString()
+                        SettingType.CURRENCY -> "${setting.default?.toLongOrNull() ?: 0L}L"
+                        else -> kotlinStringLiteral(setting.default ?: "")
                     }
                     props.add(settingName to (type to default))
                 }
@@ -323,6 +323,25 @@ class ScreenGenerator : BaseGenerator() {
 
         filterFun.addStatement("val items = result")
         filterFun.addStatement("_state.update { it.copy(items = %T.Success(items), count = items.size.toLong()) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+        // Summaries reales: count/sum/avg sobre los items filtrados (antes
+        // solo `count` se actualizaba y el resto mostraba 0 para siempre).
+        val summaryCurrencyFields = entity?.fields
+            ?.filter { it.value.type == FieldType.CURRENCY }
+            ?.keys ?: emptySet()
+        for ((summaryName, summaryConfig) in screen.summary) {
+            if (summaryName == "count") continue
+            val update = summaryUpdateExpression(
+                name = summaryName,
+                expression = summaryConfig.expression,
+                entity = entity,
+                entityName = entityName,
+                currencyFields = summaryCurrencyFields,
+                site = "summary '$summaryName' of list screen '${screen.label ?: entityName}'",
+            )
+            if (update != null) {
+                filterFun.addStatement("_state.update { it.copy($update) }")
+            }
+        }
         classBuilder.addFunction(filterFun.build())
 
         if (screen.search.isNotEmpty()) {
@@ -691,8 +710,16 @@ class ScreenGenerator : BaseGenerator() {
                 SettingType.CURRENCY -> "getLong"
                 else -> "getString"
             }
+            // El default del YAML llega al DataStore (antes se ignoraba y
+            // el ajuste arrancaba en ""/false/0).
+            val defaultArg = when (setting.type) {
+                SettingType.BOOLEAN -> ", ${setting.default?.toBooleanStrictOrNull() ?: false}"
+                SettingType.INT -> ", ${setting.default?.toIntOrNull() ?: 0}"
+                SettingType.CURRENCY -> ", ${setting.default?.toLongOrNull() ?: 0L}L"
+                else -> ", ${kotlinStringLiteral(setting.default ?: "")}"
+            }
             loadFun.addStatement("    launch {")
-            loadFun.addStatement("        settingsDataStore.$getter(%S).collect { value ->", settingName)
+            loadFun.addStatement("        settingsDataStore.$getter(%S$defaultArg).collect { value ->", settingName)
             loadFun.addStatement("            _state.update { it.copy($settingName = value) }")
             loadFun.addStatement("        }")
             loadFun.addStatement("    }")
@@ -2300,6 +2327,64 @@ class ScreenGenerator : BaseGenerator() {
     }
 
 
+
+    /**
+     * Expresión Kotlin que actualiza el prop de un summary a partir de su
+     * `expression` (mismo vocabulario que el validador: count/sum/avg con
+     * `where` opcional). La condición se transpila con SEL real sobre `it`.
+     * Devuelve null si no es una forma soportada (no debería: validado).
+     */
+    private fun summaryUpdateExpression(
+        name: String,
+        expression: String,
+        entity: com.magec.dsl.model.Entity?,
+        entityName: String,
+        currencyFields: Set<String>,
+        site: String,
+    ): String? {
+        val trimmed = expression.trim()
+        val countForm = Regex("^count\\(\\s*(?:[A-Za-z0-9_]+\\s*)?(?:where\\s+(.+?))?\\s*\\)$")
+            .find(trimmed)
+        if (countForm != null) {
+            val condition = countForm.groupValues[1].takeIf { it.isNotBlank() }
+                ?: return "$name = items.size.toLong()"
+            val predicate = CodegenUtils.qualifySelReferences(
+                SelHelper.transpileStrict(
+                    condition, site = site, entityName = entityName,
+                    currencyFields = currencyFields, itemVar = "it",
+                )
+            )
+            return "$name = items.filter { $predicate }.size.toLong()"
+        }
+        val match = Regex("^(sum|avg)\\(\\s*[A-Za-z0-9_]+\\s*(?:where\\s+(.+?))?\\s*,\\s*([A-Za-z0-9_]+)\\s*\\)$")
+            .find(trimmed) ?: return null
+        val op = match.groupValues[1]
+        val condition = match.groupValues[2].takeIf { it.isNotBlank() }
+        val field = match.groupValues[3]
+        val f = entity?.fields?.get(field) ?: return null
+        val zero = if (f.type == FieldType.DECIMAL) "0.0" else "0"
+        val access = if (CodegenUtils.isNullable(f)) "it.$field ?: $zero" else "it.$field"
+        val base = if (condition == null) {
+            "items"
+        } else {
+            val predicate = CodegenUtils.qualifySelReferences(
+                SelHelper.transpileStrict(
+                    condition, site = site, entityName = entityName,
+                    currencyFields = currencyFields, itemVar = "it",
+                )
+            )
+            "items.filter { $predicate }"
+        }
+        return when (op) {
+            "sum" -> "$name = $base.sumOf { $access }.toLong()"
+            else -> if (base == "items") {
+                "$name = if (items.isEmpty()) 0L else items.map { $access }.average().toLong()"
+            } else {
+                "$name = run { val filtered = $base; " +
+                    "if (filtered.isEmpty()) 0L else filtered.map { $access }.average().toLong() }"
+            }
+        }
+    }
 
     private fun widgetPropertyName(widget: com.magec.dsl.model.Widget, index: Int): String {
         val base = widget.label?.lowercase()?.replace(" ", "_")?.replace(Regex("[^a-z0-9_]"), "")

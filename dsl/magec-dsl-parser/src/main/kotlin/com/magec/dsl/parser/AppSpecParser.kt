@@ -19,7 +19,12 @@ class AppSpecParser {
     }
 
     fun parseFile(file: File): Result<AppSpec> {
-        return parse(file.readText())
+        val content = try {
+            file.readText()
+        } catch (e: Exception) {
+            return Result.failure(ParseException("Cannot read ${file.path}: ${e.message}", e))
+        }
+        return parse(content)
     }
 
     fun parseAndValidate(yamlContent: String): Result<Pair<AppSpec, List<ValidationError>>> {

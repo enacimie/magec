@@ -212,9 +212,9 @@ class EntityGenerator : BaseGenerator() {
                 currencyFields = currencyFields,
                 itemVar = "",
             )
-            var expr = transpiled.replace("it.", "")
-                .replace(Regex("CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")
-                .replace(Regex("CurrencyMath\\.divide\\((.+?), (.+?)\\)"), "($1 / $2).toLong()")
+            var expr = CodegenUtils.qualifySelReferences(transpiled.replace("it.", ""))
+                .replace(Regex("com\\.magec\\.runtime\\.data\\.CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")
+                .replace(Regex("com\\.magec\\.runtime\\.data\\.CurrencyMath\\.divide\\((.+?), (.+?)\\)"), "($1 / $2).toLong()")
             for (nf in nullableNumericFields) {
                 expr = expr.replace(Regex("\\b$nf\\b"), "($nf ?: 0)")
             }

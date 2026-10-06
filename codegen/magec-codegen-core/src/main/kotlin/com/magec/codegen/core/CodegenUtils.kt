@@ -16,6 +16,17 @@ object CodegenUtils {
         .replace(Regex("[^a-zA-Z0-9_]"), "")
         .lowercase()
 
+    /**
+     * El transpiler SEL emite `LocalDate`/`LocalTime`/`Instant` sin
+     * cualificar (y `CurrencyMath` sin paquete): en un ViewModel/entity sin
+     * imports, el Kotlin generado no compila. Los deja listos para usar.
+     */
+    fun qualifySelReferences(expression: String): String = expression
+        .replace(Regex("(?<![\\w.])LocalDate\\b"), "java.time.LocalDate")
+        .replace(Regex("(?<![\\w.])LocalTime\\b"), "java.time.LocalTime")
+        .replace(Regex("(?<![\\w.])Instant\\b"), "java.time.Instant")
+        .replace(Regex("(?<![\\w.])CurrencyMath\\b"), "com.magec.runtime.data.CurrencyMath")
+
 
     fun fileHeader(cliVersion: String = PLATFORM_VERSION, runtimeVersion: String = PLATFORM_VERSION): String {
         return """
