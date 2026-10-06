@@ -208,6 +208,15 @@ id → artefacto Maven + módulo + paquete + clase. El pipeline resuelve:
    fuente que funciona en ambos modos (así se declaran `AlarmReceiver` y
    `BootReceiver` de `alarms`).
 
+Mini-apps (capacidad `miniapps`): paquetes de datos (ZIP con `manifest.json`
++ `screens/*.yaml`) instalados en runtime. Sus pantallas usan el mismo
+vocabulario que `app.yaml` (`actions:`, `type: plugin`, params con `=campo` y
+`${result.clave}`) y despachan contra el `PluginRegistry` real del anfitrión.
+La instalación verifica `uses:` + los plugins referenciados por las pantallas
+contra `PluginRegistry.registeredIds()` (hash SHA-256 + firma ECDSA desde
+red; los paquetes en `assets/miniapps` van firmados por el propio APK); un
+intento fallido se deshace por completo. Ejemplo: `examples/miniapps/dibujo-ia`.
+
 Consecuencia verificada: una app sin `plugins:` no contiene ninguna clase de
 plugin ni del runtime de mini-apps en su APK.
 
@@ -219,7 +228,7 @@ plugins:
     version: "1.0.0"
     config:
       currency: "EUR"
-  - id: miniapps            # capacidad: runtime de mini-apps instalables
+  - id: miniapps            # capacidad: runtime de mini-apps (datos, no código)
     version: "1.0.0"
 ```
 

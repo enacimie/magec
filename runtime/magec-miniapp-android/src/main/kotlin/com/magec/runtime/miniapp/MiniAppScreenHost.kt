@@ -1,6 +1,13 @@
 package com.magec.runtime.miniapp
 
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,40 +22,57 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.navigation.NavController
+import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.ui.ErrorScreen
 import com.magec.runtime.ui.LoadingScreen
 import com.magec.runtime.ui.MagecOutlinedTextField
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.koin.java.KoinJavaComponent
 
 /**
  * Host Compose de pantallas de mini-apps.
  *
  * Carga la pantalla vía [MiniAppScreenController] y renderiza según el
- * tipo: lista, detalle, formulario, wizard, settings. Es la capa fina
- * sobre la lógica testeable del controlador.
+ * tipo: lista, detalle, formulario, wizard, settings, web (WebView real) y
+ * `plugin` (pantalla de un plugin del anfitrión: dibujar, sensores, chat…).
  *
- * Rutas: `onNavigate("back")` para volver; `onNavigate(route)` para
- * navegar a otras rutas de la app o de la mini-app.
+ * Las pantallas pueden declarar `actions:` con el mismo vocabulario que
+ * app.yaml: `call` a plugins del anfitrión (con `=campo` y `${result.clave}`
+ * en cadenas), `set`, `navigate` (relativo a la mini-app), `back`,
+ * `openUrl`, `share` y `showSnackbar`.
  */
 @Composable
 fun MiniAppScreenHost(
     miniAppId: String,
     screenId: String,
     controller: MiniAppScreenController,
+    executor: MiniAppActionExecutor,
     recordId: String? = null,
+    navController: NavController? = null,
     onNavigate: (String) -> Unit = {},
 ) {
     var screen by remember(miniAppId, screenId) { mutableStateOf<MiniAppScreen?>(null) }
@@ -63,19 +87,154 @@ fun MiniAppScreenHost(
         }
     }
 
-    val currentScreen = screen
-    when {
-        error != null -> ErrorScreen(message = error!!)
-        currentScreen == null -> LoadingScreen()
-        else -> when (currentScreen.type) {
-            MiniAppScreenType.LIST -> MiniAppListScreen(miniAppId, currentScreen, controller)
-            MiniAppScreenType.DETAIL -> MiniAppDetailScreen(miniAppId, currentScreen, recordId, controller, onNavigate)
-            MiniAppScreenType.FORM -> MiniAppFormScreen(miniAppId, currentScreen, recordId, controller, onNavigate)
-            MiniAppScreenType.WIZARD -> MiniAppWizardScreen(miniAppId, currentScreen, controller, onNavigate)
-            MiniAppScreenType.SETTINGS -> MiniAppSettingsScreen(currentScreen)
-            MiniAppScreenType.DASHBOARD -> MiniAppDashboardScreen(miniAppId, currentScreen, controller)
-            MiniAppScreenType.WEB -> MiniAppWebPlaceholderScreen(currentScreen)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Efectos genéricos; SetField/RecordUpdated los aplica la pantalla.
+    val applyEffects: (List<MiniAppEffect>) -> Unit = { effects ->
+        effects.forEach { effect ->
+            when (effect) {
+                is MiniAppEffect.SetField, is MiniAppEffect.RecordUpdated -> Unit
+                is MiniAppEffect.Navigate -> onNavigate(effect.route)
+                MiniAppEffect.Back -> onNavigate("back")
+                is MiniAppEffect.Snackbar -> scope.launch {
+                    snackbarHostState.showSnackbar(effect.message)
+                }
+
+                is MiniAppEffect.OpenUrl -> runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(effect.url))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }.onFailure {
+                    scope.launch { snackbarHostState.showSnackbar("No se pudo abrir el enlace") }
+                }
+
+                is MiniAppEffect.Share -> runCatching {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, effect.text)
+                    }
+                    context.startActivity(Intent.createChooser(send, "Compartir"))
+                }
+            }
         }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        val currentScreen = screen
+        when {
+            error != null -> ErrorScreen(message = error!!)
+            currentScreen == null -> LoadingScreen()
+            else -> when (currentScreen.type) {
+                MiniAppScreenType.LIST -> MiniAppListScreen(
+                    miniAppId, currentScreen, controller, executor, applyEffects, onNavigate,
+                )
+
+                MiniAppScreenType.DETAIL -> MiniAppDetailScreen(
+                    miniAppId, currentScreen, recordId, controller, executor, applyEffects,
+                )
+
+                MiniAppScreenType.FORM -> MiniAppFormScreen(
+                    miniAppId, currentScreen, recordId, controller, executor, applyEffects, onNavigate,
+                )
+
+                MiniAppScreenType.WIZARD -> MiniAppWizardScreen(
+                    miniAppId, currentScreen, controller, executor, applyEffects, onNavigate,
+                )
+
+                MiniAppScreenType.SETTINGS -> MiniAppSettingsScreen(currentScreen)
+                MiniAppScreenType.DASHBOARD -> MiniAppDashboardScreen(miniAppId, currentScreen, controller)
+                MiniAppScreenType.WEB -> MiniAppWebScreen(currentScreen, onNavigate)
+                MiniAppScreenType.PLUGIN -> MiniAppPluginScreen(currentScreen, navController)
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+/**
+ * Estado de un formulario de mini-app conservado entre navegaciones.
+ *
+ * `rememberSaveable` va ligado a la entrada del NavGraph, así que ir a otra
+ * pantalla (p. ej. el lienzo de dibujo) y volver no pierde lo escrito.
+ */
+@Composable
+private fun rememberFormValues(
+    miniAppId: String,
+    screen: MiniAppScreen,
+    recordId: String?,
+    existing: kotlinx.serialization.json.JsonObject?,
+): androidx.compose.runtime.snapshots.SnapshotStateMap<String, String> =
+    rememberSaveable(
+        miniAppId,
+        screen.label,
+        recordId,
+        saver = listSaver(
+            save = { values -> screen.fields.flatMap { listOf(it, values[it] ?: "") } },
+            restore = { flat ->
+                mutableStateMapOf<String, String>().apply {
+                    flat.chunked(2).forEach { pair -> if (pair.size == 2) put(pair[0], pair[1]) }
+                }
+            },
+        ),
+    ) {
+        mutableStateMapOf<String, String>().apply {
+            screen.fields.forEach { field ->
+                val current = existing?.get(field)
+                    ?.let { runCatching { it.toString().trim('"') }.getOrNull() }
+                    ?: ""
+                put(field, current)
+            }
+        }
+    }
+
+/** Botones de las acciones declaradas en una pantalla. */
+@Composable
+private fun MiniAppActionButtons(
+    actions: List<MiniAppAction>,
+    modifier: Modifier = Modifier,
+    onAction: (MiniAppAction) -> Unit,
+) {
+    if (actions.isEmpty()) return
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        actions.forEach { action ->
+            Button(
+                onClick = { onAction(action) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = action.label ?: action.type.name.lowercase() },
+            ) {
+                Text(action.label ?: action.action ?: action.type.name.lowercase())
+            }
+        }
+    }
+}
+
+/**
+ * Ejecuta una acción y reparte los efectos: los que la pantalla trata
+ * localmente ([onLocal]) no llegan al aplicador genérico.
+ */
+private fun runAction(
+    scope: CoroutineScope,
+    executor: MiniAppActionExecutor,
+    action: MiniAppAction,
+    environment: MiniAppActionExecutor.Environment,
+    onLocal: (MiniAppEffect) -> Boolean,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
+) {
+    scope.launch {
+        val effects = executor.run(action, environment)
+        applyEffects(effects.filterNot(onLocal))
     }
 }
 
@@ -95,9 +254,15 @@ private fun MiniAppListScreen(
     miniAppId: String,
     screen: MiniAppScreen,
     controller: MiniAppScreenController,
+    executor: MiniAppActionExecutor,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
+    onNavigate: (String) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     val rows = remember(miniAppId, screen) { controller.listRows(miniAppId, screen) }
     val label = screen.label ?: "Items"
+    val detailScreen = screen.detail?.trim()?.takeIf { it.isNotEmpty() }
+    val environment = MiniAppActionExecutor.Environment(miniAppId, screen)
 
     Column(
         modifier = Modifier
@@ -106,6 +271,10 @@ private fun MiniAppListScreen(
             .semantics { contentDescription = "$label screen" },
     ) {
         ScreenHeader(label)
+
+        MiniAppActionButtons(screen.actions) { action ->
+            runAction(scope, executor, action, environment, onLocal = { false }, applyEffects = applyEffects)
+        }
 
         if (rows.isEmpty()) {
             Text(
@@ -116,14 +285,25 @@ private fun MiniAppListScreen(
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(rows, key = { it.id }) { row ->
-                    // La navegación al detalle se conectará cuando el
-                    // manifest declare la ruta de detalle; por ahora la
-                    // fila es informativa (sin click falso).
+                    val navigable = detailScreen != null
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(
+                                if (navigable) {
+                                    Modifier.clickable {
+                                        onNavigate("$miniAppId/$detailScreen?recordId=${row.id}")
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            )
                             .semantics(mergeDescendants = true) {
-                                contentDescription = listOfNotNull(row.title, row.subtitle).joinToString(". ")
+                                contentDescription = if (navigable) {
+                                    "Abrir ${row.title}"
+                                } else {
+                                    listOfNotNull(row.title, row.subtitle).joinToString(". ")
+                                }
                             },
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -148,10 +328,20 @@ private fun MiniAppDetailScreen(
     screen: MiniAppScreen,
     recordId: String?,
     controller: MiniAppScreenController,
-    onNavigate: (String) -> Unit,
+    executor: MiniAppActionExecutor,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
 ) {
-    val record = remember(miniAppId, recordId) { controller.record(miniAppId, screen, recordId) }
+    val scope = rememberCoroutineScope()
+    var record by remember(miniAppId, recordId) {
+        mutableStateOf(controller.record(miniAppId, screen, recordId))
+    }
     val fields = controller.fieldValues(screen, record)
+    val environment = MiniAppActionExecutor.Environment(
+        miniAppId = miniAppId,
+        screen = screen,
+        recordId = recordId,
+        fields = record?.textFields().orEmpty(),
+    )
 
     Column(
         modifier = Modifier
@@ -182,6 +372,27 @@ private fun MiniAppDetailScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        MiniAppActionButtons(screen.actions) { action ->
+            runAction(
+                scope = scope,
+                executor = executor,
+                action = action,
+                environment = environment,
+                onLocal = { effect ->
+                    if (effect is MiniAppEffect.RecordUpdated) {
+                        record = controller.record(miniAppId, screen, recordId)
+                        scope.launch { }
+                        true
+                    } else {
+                        false
+                    }
+                },
+                applyEffects = applyEffects,
+            )
+        }
     }
 }
 
@@ -191,19 +402,20 @@ private fun MiniAppFormScreen(
     screen: MiniAppScreen,
     recordId: String?,
     controller: MiniAppScreenController,
+    executor: MiniAppActionExecutor,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
     onNavigate: (String) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     val existing = remember(miniAppId, recordId) { controller.record(miniAppId, screen, recordId) }
-    val values = remember(miniAppId, recordId) {
-        mutableStateMapOf<String, String>().apply {
-            screen.fields.forEach { field ->
-                val current = existing?.get(field)
-                    ?.let { runCatching { it.toString().trim('"') }.getOrNull() }
-                    ?: ""
-                put(field, current)
-            }
-        }
-    }
+    val values = rememberFormValues(miniAppId, screen, recordId, existing)
+
+    fun environment() = MiniAppActionExecutor.Environment(
+        miniAppId = miniAppId,
+        screen = screen,
+        recordId = recordId,
+        fields = values.toMap(),
+    )
 
     Column(
         modifier = Modifier
@@ -212,6 +424,24 @@ private fun MiniAppFormScreen(
             .semantics { contentDescription = "Form screen" },
     ) {
         ScreenHeader(screen.label ?: if (recordId == null) "New item" else "Edit item")
+
+        MiniAppActionButtons(screen.actions) { action ->
+            runAction(
+                scope = scope,
+                executor = executor,
+                action = action,
+                environment = environment(),
+                onLocal = { effect ->
+                    if (effect is MiniAppEffect.SetField) {
+                        values[effect.field] = effect.value
+                        true
+                    } else {
+                        false
+                    }
+                },
+                applyEffects = applyEffects,
+            )
+        }
 
         screen.fields.forEach { field ->
             MagecOutlinedTextField(
@@ -250,15 +480,23 @@ private fun MiniAppWizardScreen(
     miniAppId: String,
     screen: MiniAppScreen,
     controller: MiniAppScreenController,
+    executor: MiniAppActionExecutor,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
     onNavigate: (String) -> Unit,
 ) {
-    // El wizard renderiza los pasos como secciones de un formulario único
-    // (la navegación por pasos es una mejora posterior del host).
-    val values = remember(miniAppId) {
-        mutableStateMapOf<String, String>().apply {
-            screen.steps.values.flatten().forEach { field -> put(field, "") }
-        }
-    }
+    val scope = rememberCoroutineScope()
+    val values = rememberFormValues(
+        miniAppId = miniAppId,
+        screen = screen.copy(fields = screen.steps.values.flatten()),
+        recordId = null,
+        existing = null,
+    )
+
+    fun environment() = MiniAppActionExecutor.Environment(
+        miniAppId = miniAppId,
+        screen = screen,
+        fields = values.toMap(),
+    )
 
     Column(
         modifier = Modifier
@@ -267,6 +505,24 @@ private fun MiniAppWizardScreen(
             .semantics { contentDescription = "Wizard screen" },
     ) {
         ScreenHeader(screen.label ?: "Wizard")
+
+        MiniAppActionButtons(screen.actions) { action ->
+            runAction(
+                scope = scope,
+                executor = executor,
+                action = action,
+                environment = environment(),
+                onLocal = { effect ->
+                    if (effect is MiniAppEffect.SetField) {
+                        values[effect.field] = effect.value
+                        true
+                    } else {
+                        false
+                    }
+                },
+                applyEffects = applyEffects,
+            )
+        }
 
         screen.steps.forEach { (stepTitle, fields) ->
             Text(
@@ -352,25 +608,90 @@ private fun MiniAppDashboardScreen(
     }
 }
 
+/**
+ * Pantalla `type: web`: WebView real con JavaScript y navegación atrás.
+ */
 @Composable
-private fun MiniAppWebPlaceholderScreen(screen: MiniAppScreen) {
-    Column(
+private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit) {
+    val url = screen.url?.trim().orEmpty()
+    if (url.isEmpty()) {
+        ErrorScreen(
+            message = "La pantalla web no declara 'url': añade `url: \"https://…\"` al YAML de la pantalla."
+        )
+        return
+    }
+
+    var webView by remember { mutableStateOf<WebView?>(null) }
+
+    BackHandler {
+        val view = webView
+        if (view?.canGoBack() == true) view.goBack() else onNavigate("back")
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webView?.destroy()
+            webView = null
+        }
+    }
+
+    AndroidView(
+        factory = { ctx ->
+            WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                webViewClient = WebViewClient()
+                webView = this
+                loadUrl(url)
+            }
+        },
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp)
-            .semantics { contentDescription = "Web screen" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = screen.label ?: "Web",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
+            .semantics { contentDescription = "Web content" },
+    )
+}
+
+/**
+ * Pantalla `type: plugin`: renderiza la pantalla de un plugin del anfitrión
+ * (dibujar, sensores en vivo, chat de IA…). Errores honestos si el plugin
+ * no está compilado, la pantalla no existe o no acepta params.
+ */
+@Composable
+private fun MiniAppPluginScreen(screen: MiniAppScreen, navController: NavController?) {
+    val pluginId = screen.plugin?.trim().orEmpty()
+    val screenId = screen.screen?.trim().orEmpty()
+
+    when {
+        pluginId.isEmpty() || screenId.isEmpty() -> ErrorScreen(
+            message = "La pantalla de plugin necesita 'plugin' y 'screen' en el YAML"
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Web content is not available for this mini-app",
-            style = MaterialTheme.typography.bodyMedium,
+
+        navController == null -> ErrorScreen(
+            message = "Esta pantalla de plugin necesita el NavController del anfitrión (ruta generada sin navegación)"
         )
+
+        else -> {
+            val registry = remember { KoinJavaComponent.getKoin().get<PluginRegistry>() }
+            val target = registry.activeScreen(pluginId, screenId)
+            when {
+                target == null -> ErrorScreen(
+                    message = "La mini-app necesita el plugin '$pluginId' (pantalla '$screenId') y esta app " +
+                        "no lo incluye o está desactivado"
+                )
+
+                screen.params.isNotEmpty() -> {
+                    val withParams = target.composableWithParams
+                    if (withParams == null) {
+                        ErrorScreen(
+                            message = "La pantalla '$pluginId/$screenId' no acepta params y la mini-app los declara"
+                        )
+                    } else {
+                        withParams(navController, screen.params)
+                    }
+                }
+
+                else -> target.composable(navController)
+            }
+        }
     }
 }

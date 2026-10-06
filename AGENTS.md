@@ -69,7 +69,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
 | `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`) |
 | `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
-| `miniapps` | Capacidad: runtime de mini-apps instalables (store, interpreter, rutas dinámicas) |
+| `miniapps` | Capacidad: runtime de mini-apps — acciones `call` a los plugins del anfitrión, pantallas `type: plugin`, `uses:` verificado al instalar, WebView real; paquetes en `assets/miniapps/`. Ver «Mini-apps» abajo |
 
 ```yaml
 plugins:
@@ -198,6 +198,46 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
 - En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
   form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
 - `onSuccess`/`onError` en acciones que no son `call` es error de validación.
+
+### Mini-apps (capacidad `miniapps`)
+
+Una mini-app es un paquete de **datos** (ZIP con `manifest.json` + `screens/*.yaml`)
+que la app instala en runtime; sus pantallas usan **el mismo vocabulario que
+`app.yaml`**. La app debe declarar `plugins: [{id: miniapps}]` **y** los plugins
+que la mini-app use (`uses:` del manifiesto): si falta alguno, la instalación
+se rechaza con el motivo exacto.
+
+```
+mi-miniapp.zip
+├── manifest.json        # id, name, version, screens, uses
+└── screens/
+    ├── inicio.yaml      # list (detail: detalle; actions: navigate…)
+    ├── crear.yaml       # form con actions
+    └── lienzo.yaml      # type: plugin → pantalla de un plugin del anfitrión
+```
+
+```json
+{
+  "id": "com.ejemplo.notas",
+  "name": "Notas",
+  "version": "1.0.0",
+  "uses": ["canvas", "openai"],
+  "screens": ["inicio", "crear", "lienzo"]
+}
+```
+
+Pantallas: `type: list|detail|form|wizard|dashboard|settings|web|plugin`.
+
+- `web` → WebView real (`url: "https://…"`).
+- `plugin` → `plugin: canvas`, `screen: draw`, `params: {…}` opcional.
+- `actions:` → `call` (a un plugin del anfitrión), `set`, `navigate` (ruta
+  relativa a la mini-app), `back`, `openUrl`, `share`, `showSnackbar`.
+  Params: literal, `=campo` (formulario o registro) y `${result.clave}` en
+  cadenas `call` → `call` → `set` (hasta 4 niveles).
+
+Los paquetes en `assets/miniapps/*.zip` se instalan al arrancar (confianza:
+viajan dentro del APK). La instalación desde red (store) exige hash SHA-256 +
+firma ECDSA. Ejemplo completo: `examples/miniapps/dibujo-ia/`.
 
 ### Navigation
 

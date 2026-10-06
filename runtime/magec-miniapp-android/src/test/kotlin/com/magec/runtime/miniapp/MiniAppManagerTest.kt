@@ -59,6 +59,7 @@ class MiniAppManagerTest {
             verifier = verifier,
             installRoot = installRoot,
             downloader = { url -> throw IllegalStateException("no download in this test: $url") },
+            availablePlugins = { emptySet() },
         )
     }
 
@@ -105,6 +106,104 @@ class MiniAppManagerTest {
     }
 
     // ─── Install (verified package) ─────────────────────────────────────────
+
+    @Test
+    fun `install rejects a miniapp that needs capabilities the host lacks`() {
+        val bytes = zipOf(
+            mapOf(
+                "manifest.json" to """
+                    {"id":"com.example.ai","name":"IA","version":"1.0.0","uses":["openai"],
+                     "screens":["home"]}
+                """.trimIndent(),
+                "screens/home.yaml" to "type: plugin\nplugin: openai\nscreen: chat",
+            )
+        )
+
+        val error = assertThrows(MiniAppException::class.java) {
+            manager.installVerifiedPackage(bytes)
+        }
+        assertTrue(error.message!!.contains("openai"), "got: ${error.message}")
+        assertFalse(registry.isInstalled("com.example.ai"), "no debe registrarse")
+        assertFalse(
+            manager.installedDir("com.example.ai").exists(),
+            "un intento fallido no deja instalación a medias",
+        )
+    }
+
+    @Test
+    fun `install accepts a miniapp whose capabilities are present and records uses`() {
+        val host = MiniAppManager(
+            registry = registry,
+            verifier = verifier,
+            installRoot = installRoot,
+            downloader = { throw IllegalStateException("no download") },
+            availablePlugins = { setOf("openai", "canvas") },
+        )
+        val bytes = zipOf(
+            mapOf(
+                "manifest.json" to """
+                    {"id":"com.example.ai","name":"IA","version":"1.0.0","uses":["openai"],
+                     "screens":["home"]}
+                """.trimIndent(),
+                "screens/home.yaml" to "type: plugin\nplugin: openai\nscreen: chat\nparams:\n  model: x",
+            )
+        )
+
+        val miniApp = host.installVerifiedPackage(bytes)
+
+        assertEquals(listOf("openai"), miniApp.uses)
+        assertTrue(host.isInstalled("com.example.ai"))
+    }
+
+    @Test
+    fun `screens referencing a plugin not declared in uses are rejected`() {
+        val bytes = zipOf(
+            mapOf(
+                "manifest.json" to """
+                    {"id":"com.example.draw","name":"Dibujo","version":"1.0.0","uses":[],
+                     "screens":["home"]}
+                """.trimIndent(),
+                "screens/home.yaml" to "type: plugin\nplugin: canvas\nscreen: draw",
+            )
+        )
+
+        val error = assertThrows(MiniAppException::class.java) {
+            manager.installVerifiedPackage(bytes)
+        }
+        assertTrue(error.message!!.contains("uses"), "got: ${error.message}")
+    }
+
+    @Test
+    fun `install rejects packages with broken screen yaml`() {
+        val bytes = zipOf(
+            mapOf(
+                "manifest.json" to """{"id":"com.example.bad","name":"Bad","version":"1.0.0","screens":["home"]}""",
+                "screens/home.yaml" to "type: esto-no-existe",
+            )
+        )
+
+        val error = assertThrows(MiniAppException::class.java) {
+            manager.installVerifiedPackage(bytes)
+        }
+        assertTrue(error.message!!.contains("home"), "got: ${error.message}")
+        assertFalse(registry.isInstalled("com.example.bad"))
+    }
+
+    @Test
+    fun `bundled install skips the same version and reports failures`() {
+        val first = manager.installBundled(listOf(BundledMiniApp("notes.zip", validPackage())))
+        assertEquals(1, first.installed.size)
+        assertEquals(emptyList<String>(), first.failures)
+
+        val again = manager.installBundled(listOf(BundledMiniApp("notes.zip", validPackage())))
+        assertTrue(again.installed.isEmpty(), "misma versión: no se reinstala")
+        assertEquals(emptyList<String>(), again.failures)
+
+        val broken = manager.installBundled(listOf(BundledMiniApp("broken.zip", "no es un zip".toByteArray())))
+        assertTrue(broken.installed.isEmpty())
+        assertEquals(1, broken.failures.size)
+        assertTrue(broken.failures.first().contains("broken.zip"), "got: ${broken.failures}")
+    }
 
     @Test
     fun `install verified package registers miniapp and writes files`() {
@@ -225,7 +324,8 @@ class MiniAppManagerTest {
         val signature = sign(pkg)
         val downloading = MiniAppManager(
             registry, verifier, installRoot,
-            downloader = { pkg }
+            downloader = { pkg },
+            availablePlugins = { emptySet() },
         )
 
         val miniApp = downloading.install("https://store.example/notes.zip", hash, signature, publicKeyPem)
@@ -240,7 +340,8 @@ class MiniAppManagerTest {
         val signature = sign(pkg)
         val downloading = MiniAppManager(
             registry, verifier, installRoot,
-            downloader = { pkg }
+            downloader = { pkg },
+            availablePlugins = { emptySet() },
         )
 
         assertThrows(MiniAppException::class.java) {
@@ -257,7 +358,8 @@ class MiniAppManagerTest {
         val hash = verifier.calculateHash(pkg)
         val downloading = MiniAppManager(
             registry, verifier, installRoot,
-            downloader = { pkg }
+            downloader = { pkg },
+            availablePlugins = { emptySet() },
         )
 
         assertThrows(MiniAppException::class.java) {

@@ -68,6 +68,14 @@ class PluginRegistry {
     fun registeredPlugins(): Map<String, MagecPlugin> = plugins.toMap()
 
     /**
+     * Ids de los plugins compilados en esta app (registrados).
+     *
+     * Es la lista contra la que se verifican las mini-apps: una mini-app
+     * que declare capacidades que el anfitrión no tiene no se instala.
+     */
+    fun registeredIds(): Set<String> = plugins.keys.toSet()
+
+    /**
      * Pantallas de todos los plugins activos.
      */
     fun activeScreens(): List<PluginScreen> {

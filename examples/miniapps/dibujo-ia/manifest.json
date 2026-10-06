@@ -1,0 +1,11 @@
+{
+  "id": "com.magec.miniapps.dibujo",
+  "name": "Dibujo IA",
+  "version": "1.0.0",
+  "description": "Dibuja en el lienzo, deja que la IA describa el dibujo y guarda la nota.",
+  "author": "Magec",
+  "category": "creatividad",
+  "tags": ["dibujo", "ia", "canvas"],
+  "uses": ["canvas", "openai", "tts"],
+  "screens": ["inicio", "crear", "lienzo", "detalle", "ayuda"]
+}

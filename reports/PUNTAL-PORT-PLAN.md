@@ -451,6 +451,7 @@ actions:
 
 ### Fase D — Integración y pulido (2–4 semanas)
 
+- [x] Puente mini-apps ↔ capacidades: actions/`call`, `type: plugin`, `uses:` verificado, WebView real, instalación empaquetada (ejemplo `dibujo-ia`)
 - [ ] Backend REST/sheet para Relatos
 - [~] WebRTC en `webview-plus` (permisos + autoplay + pantalla completa; probar Jitsi en dispositivo)
 - [ ] i18n/theme runtime (los plugins actuales son fachadas: ver P1.11 del roadmap)

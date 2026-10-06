@@ -1,0 +1,23 @@
+type: form
+entity: dibujos
+label: Nuevo dibujo
+fields: [title, descripcion]
+actions:
+  - type: navigate
+    label: Abrir lienzo
+    route: lienzo
+  - type: call
+    label: Describir con IA
+    plugin: canvas
+    action: toBase64
+    onSuccess:
+      - type: call
+        plugin: openai
+        action: converse
+        params:
+          message: "Describe este dibujo en una frase."
+          imageBase64: "${result.base64}"
+        onSuccess:
+          - type: set
+            field: descripcion
+            value: "${result.reply}"

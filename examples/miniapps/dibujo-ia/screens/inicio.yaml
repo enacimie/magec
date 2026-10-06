@@ -1,0 +1,14 @@
+type: list
+entity: dibujos
+label: Mis dibujos
+items:
+  title: title
+  subtitle: descripcion
+detail: detalle
+actions:
+  - type: navigate
+    label: Nuevo dibujo
+    route: crear
+  - type: navigate
+    label: Ayuda
+    route: ayuda

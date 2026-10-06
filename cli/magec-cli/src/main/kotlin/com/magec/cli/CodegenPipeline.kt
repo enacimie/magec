@@ -324,6 +324,18 @@ class CodegenPipeline(
             Files.writeString(xmlDir.resolve("magec_locale_config.xml"), localeConfig)
         }
 
+        // Mini-apps empaquetadas por el autor: assets/miniapps/*.zip viajan al
+        // APK y se instalan al arrancar (solo si la app declara `miniapps`).
+        val bundledMiniApps = File(assetsDir, "miniapps")
+        if (spec.plugins.any { it.id == "miniapps" } && bundledMiniApps.isDirectory) {
+            val targetDir = outputDir.resolve("app/src/main/assets/miniapps")
+            Files.createDirectories(targetDir)
+            bundledMiniApps.listFiles()
+                ?.filter { it.isFile }
+                ?.sortedBy { it.name }
+                ?.forEach { file -> file.copyTo(targetDir.resolve(file.name).toFile(), overwrite = true) }
+        }
+
         val iconFile = File(assetsDir, "icon.png")
         if (assetsDir.exists() && iconFile.exists()) {
             val mipmapDir = resDir.resolve("mipmap-hdpi")

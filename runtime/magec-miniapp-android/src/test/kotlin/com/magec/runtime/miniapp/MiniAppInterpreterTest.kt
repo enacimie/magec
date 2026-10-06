@@ -40,6 +40,72 @@ class MiniAppInterpreterTest {
     }
 
     @Test
+    fun `load parses actions, plugin screens and web url`() {
+        writeScreen(
+            "home",
+            """
+            type: list
+            entity: Nota
+            label: Notas
+            detail: detalle
+            actions:
+              - type: navigate
+                label: Nueva nota
+                route: form
+              - type: call
+                label: Dictar
+                plugin: speech
+                action: listen
+                params:
+                  language: es
+                onSuccess:
+                  - type: set
+                    field: title
+                    value: "${'$'}{result.text}"
+            """.trimIndent()
+        )
+        writeScreen(
+            "chat",
+            """
+            type: plugin
+            plugin: openai
+            screen: chat
+            params:
+              system: "Responde en una frase"
+            """.trimIndent()
+        )
+        writeScreen(
+            "web",
+            """
+            type: web
+            label: Ayuda
+            url: https://example.com/ayuda
+            """.trimIndent()
+        )
+
+        val home = interpreter.load(miniAppId, "home")
+        assertEquals("detalle", home.detail)
+        assertEquals(2, home.actions.size)
+        val call = home.actions[1]
+        assertEquals(MiniAppActionType.CALL, call.type)
+        assertEquals("speech", call.plugin)
+        assertEquals("es", call.params["language"])
+        assertEquals(1, call.onSuccess.size)
+        assertEquals("title", call.onSuccess.first().field)
+        assertEquals("${'$'}{result.text}", call.onSuccess.first().value)
+
+        val chat = interpreter.load(miniAppId, "chat")
+        assertEquals(MiniAppScreenType.PLUGIN, chat.type)
+        assertEquals("openai", chat.plugin)
+        assertEquals("chat", chat.screen)
+        assertEquals("Responde en una frase", chat.params["system"])
+
+        val web = interpreter.load(miniAppId, "web")
+        assertEquals(MiniAppScreenType.WEB, web.type)
+        assertEquals("https://example.com/ayuda", web.url)
+    }
+
+    @Test
     fun `load parses list screen`() {
         writeScreen(
             "home",

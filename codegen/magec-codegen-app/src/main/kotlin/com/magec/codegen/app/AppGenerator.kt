@@ -106,6 +106,9 @@ class AppGenerator(
         onCreateFun.addStatement("    )")
             .addStatement("}")
             .addStatement("initializePlugins()")
+        if (spec.hasMiniApps) {
+            onCreateFun.addStatement("installBundledMiniApps()")
+        }
 
         classBuilder.addFunction(onCreateFun.build())
 
@@ -130,8 +133,27 @@ class AppGenerator(
         }
         classBuilder.addFunction(initPluginsFun.build())
 
+        if (spec.hasMiniApps) {
+            classBuilder.addFunction(
+                FunSpec.builder("installBundledMiniApps")
+                    .addModifiers(KModifier.PRIVATE)
+                    .addStatement("val manager = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppManager>()")
+                    .addStatement("val bundled = com.magec.runtime.miniapp.BundledMiniApps.read(this)")
+                    .addStatement("bundled.failures.forEach { failure -> android.util.Log.e(\"Magec\", \"Mini-app empaquetada no legible: \" + failure) }")
+                    .addStatement("if (bundled.packages.isEmpty()) return")
+                    .addStatement("kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {")
+                    .addStatement("    val report = manager.installBundled(bundled.packages)")
+                    .addStatement("    report.failures.forEach { failure -> android.util.Log.e(\"Magec\", \"Mini-app no instalada: \" + failure) }")
+                    .addStatement("}")
+                    .build()
+            )
+        }
+
         val file = CodegenUtils.buildFileSpec(pkg, "MagecApp") {
             addAppImports()
+            if (spec.hasMiniApps) {
+                addImport("kotlinx.coroutines", "launch")
+            }
             addType(classBuilder.build())
         }
         file.writeTo(outputDir)
@@ -285,12 +307,19 @@ class AppGenerator(
             funBuilder.addStatement("        // Mini-app screens (installed at runtime)")
             funBuilder.addStatement("        val miniAppRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppRegistry>()")
             funBuilder.addStatement("        val miniAppController = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppScreenController>()")
+            funBuilder.addStatement("        val miniAppExecutor = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppActionExecutor>()")
             funBuilder.addStatement("        miniAppRegistry.getRoutes().forEach { route ->")
-            funBuilder.addStatement("            composable(route.route) {")
+            funBuilder.addStatement("            composable(")
+            funBuilder.addStatement("                route = route.route + \"?recordId={recordId}\",")
+            funBuilder.addStatement("                arguments = listOf(androidx.navigation.navArgument(\"recordId\") { defaultValue = \"\" }),")
+            funBuilder.addStatement("            ) { entry ->")
             funBuilder.addStatement("                com.magec.runtime.miniapp.MiniAppScreenHost(")
             funBuilder.addStatement("                    miniAppId = route.miniAppId,")
             funBuilder.addStatement("                    screenId = route.screenId,")
             funBuilder.addStatement("                    controller = miniAppController,")
+            funBuilder.addStatement("                    executor = miniAppExecutor,")
+            funBuilder.addStatement("                    recordId = entry.arguments?.getString(\"recordId\")?.takeIf { it.isNotEmpty() },")
+            funBuilder.addStatement("                    navController = navController,")
             funBuilder.addStatement("                    onNavigate = $navigateLambda,")
             funBuilder.addStatement("                )")
             funBuilder.addStatement("            }")
@@ -481,6 +510,24 @@ class AppGenerator(
                         append("        )\n")
                         append("    }\n")
                         append("    single { com.magec.runtime.miniapp.MiniAppScreenController(get(), get()) }\n")
+                        append("    single {\n")
+                        append("        com.magec.runtime.miniapp.MiniAppActionExecutor(\n")
+                        append("            get(),\n")
+                        append("            { name, params -> get<com.magec.runtime.plugin.PluginRegistry>().dispatchAction(name, com.magec.runtime.plugin.ActionInput(params)) },\n")
+                        append("        )\n")
+                        append("    }\n")
+                        append("    // Sin backend de store en esta app: el downloader falla con un\n")
+                        append("    // mensaje honesto. Las mini-apps empaquetadas en assets/miniapps\n")
+                        append("    // se instalan al arrancar (BundledMiniApps).\n")
+                        append("    single {\n")
+                        append("        com.magec.runtime.miniapp.MiniAppManager(\n")
+                        append("            get(),\n")
+                        append("            get(),\n")
+                        append("            java.io.File(androidContext().filesDir, \"miniapps/installed\"),\n")
+                        append("            { url -> throw com.magec.runtime.miniapp.MiniAppException(\"Store no configurado: usa mini-apps empaquetadas en assets/miniapps o añade el backend del store (\" + url + \")\") },\n")
+                        append("            { get<com.magec.runtime.plugin.PluginRegistry>().registeredIds() },\n")
+                        append("        )\n")
+                        append("    }\n")
                     }
                     append("}")
                 })

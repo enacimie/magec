@@ -1,0 +1,222 @@
+package com.magec.runtime.miniapp
+
+import com.magec.runtime.plugin.ActionResult
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.file.Path
+
+/**
+ * Tests del ejecutor de acciones de mini-app: resolución de params,
+ * encadenado `${result.x}`/`onSuccess`/`onError`, `set` en formulario y en
+ * registro, y límite de profundidad.
+ */
+class MiniAppActionExecutorTest {
+
+    @TempDir
+    lateinit var tempDir: Path
+
+    private lateinit var installRoot: File
+    private lateinit var dataStore: MiniAppDataStore
+    private lateinit var controller: MiniAppScreenController
+
+    private val miniAppId = "com.example.actions"
+
+    @BeforeEach
+    fun setup() {
+        installRoot = File(tempDir.toFile(), "installed")
+        dataStore = MiniAppDataStore(installRoot)
+        controller = MiniAppScreenController(MiniAppInterpreter(installRoot), dataStore)
+    }
+
+    private fun executor(
+        calls: MutableList<Pair<String, Map<String, Any?>>> = mutableListOf(),
+        outcome: (String) -> ActionResult = { ActionResult.Success(mapOf("text" to "dictado")) },
+    ) = MiniAppActionExecutor(controller) { name, params ->
+        calls += name to params
+        outcome(name)
+    }
+
+    // ─── Resolución de params (pura) ────────────────────────────────────────
+
+    @Test
+    fun `params resolve literals, fields and previous results`() {
+        val fields = mapOf("title" to "Hola", "count" to "3")
+        val result = ActionResult.Success(mapOf("text" to "dictado", "n" to 7))
+
+        assertEquals("literal", MiniAppActionParams.resolve("literal", fields, null))
+        assertEquals("Hola", MiniAppActionParams.resolve("=title", fields, null))
+        assertEquals("", MiniAppActionParams.resolve("=missing", fields, null))
+        assertEquals("dictado", MiniAppActionParams.resolve("\${result.text}", fields, result))
+        assertEquals("7", MiniAppActionParams.resolve("\${result.n}", fields, result))
+        assertEquals("", MiniAppActionParams.resolve("\${result.nope}", fields, result))
+        assertEquals("Dijo: dictado", MiniAppActionParams.resolve("Dijo: \${result.text}", fields, result))
+        assertEquals("", MiniAppActionParams.resolve("\${result.text}", fields, null))
+    }
+
+    // ─── Encadenado ─────────────────────────────────────────────────────────
+
+    @Test
+    fun `call success chains into set with the previous result`() = runBlocking {
+        val calls = mutableListOf<Pair<String, Map<String, Any?>>>()
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf("title"))
+        val action = MiniAppAction(
+            type = MiniAppActionType.CALL,
+            plugin = "speech",
+            action = "listen",
+            params = mapOf("language" to "es", "hint" to "=title"),
+            onSuccess = listOf(
+                MiniAppAction(type = MiniAppActionType.SET, field = "title", value = "\${result.text}")
+            ),
+        )
+
+        val effects = executor(calls).run(
+            action,
+            MiniAppActionExecutor.Environment(miniAppId, screen, fields = mapOf("title" to "previo")),
+        )
+
+        assertEquals(listOf("speech.listen"), calls.map { it.first })
+        assertEquals("es", calls.first().second["language"])
+        assertEquals("previo", calls.first().second["hint"], "params resolve =field")
+        assertTrue(effects.any { it is MiniAppEffect.SetField && it.field == "title" && it.value == "dictado" })
+    }
+
+    @Test
+    fun `call error runs onError chain when present`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf("status"))
+        val action = MiniAppAction(
+            type = MiniAppActionType.CALL,
+            plugin = "openai",
+            action = "converse",
+            params = mapOf("message" to "hola"),
+            onError = listOf(
+                MiniAppAction(type = MiniAppActionType.SET, field = "status", value = "sin conexión")
+            ),
+        )
+
+        val effects = executor(outcome = { ActionResult.Error("boom") }).run(
+            action,
+            MiniAppActionExecutor.Environment(miniAppId, screen),
+        )
+
+        assertTrue(effects.any { it is MiniAppEffect.SetField && it.value == "sin conexión" })
+        assertTrue(effects.none { it is MiniAppEffect.Snackbar }, "onError handled it, no default snackbar")
+    }
+
+    @Test
+    fun `call error without onError becomes a snackbar with the plugin message`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM)
+        val action = MiniAppAction(
+            type = MiniAppActionType.CALL,
+            plugin = "openai",
+            action = "converse",
+        )
+
+        val effects = executor(outcome = { ActionResult.Error("La key no está configurada") }).run(
+            action,
+            MiniAppActionExecutor.Environment(miniAppId, screen),
+        )
+
+        assertEquals(
+            listOf("La key no está configurada"),
+            effects.filterIsInstance<MiniAppEffect.Snackbar>().map { it.message },
+        )
+    }
+
+    @Test
+    fun `set on a detail record persists through the controller`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.DETAIL, entity = "notes", fields = listOf("title"))
+        val saved = dataStore.save(
+            miniAppId,
+            "notes",
+            buildJsonObject { put("title", JsonPrimitive("original")) },
+        )
+        val recordId = saved["id"]!!.jsonPrimitive.content
+
+        val action = MiniAppAction(
+            type = MiniAppActionType.CALL,
+            plugin = "speech",
+            action = "listen",
+            onSuccess = listOf(
+                MiniAppAction(type = MiniAppActionType.SET, field = "title", value = "\${result.text}")
+            ),
+        )
+
+        val effects = executor().run(
+            action,
+            MiniAppActionExecutor.Environment(
+                miniAppId, screen, recordId = recordId, fields = saved.textFields(),
+            ),
+        )
+
+        assertTrue(effects.any { it is MiniAppEffect.RecordUpdated && it.field == "title" })
+        assertEquals(
+            "dictado",
+            dataStore.get(miniAppId, "notes", recordId)!!["title"]!!.jsonPrimitive.content,
+        )
+    }
+
+    // ─── Navegación y errores de forma ──────────────────────────────────────
+
+    @Test
+    fun `navigate resolves relative routes to the mini app`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.LIST)
+        val relative = MiniAppAction(type = MiniAppActionType.NAVIGATE, route = "form")
+        val absolute = MiniAppAction(type = MiniAppActionType.NAVIGATE, route = "home/list")
+
+        val relativeEffects = executor().run(relative, MiniAppActionExecutor.Environment(miniAppId, screen))
+        val absoluteEffects = executor().run(absolute, MiniAppActionExecutor.Environment(miniAppId, screen))
+
+        assertEquals(listOf("$miniAppId/form"), relativeEffects.filterIsInstance<MiniAppEffect.Navigate>().map { it.route })
+        assertEquals(listOf("home/list"), absoluteEffects.filterIsInstance<MiniAppEffect.Navigate>().map { it.route })
+    }
+
+    @Test
+    fun `malformed actions report honest snackbars`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM)
+        val environment = MiniAppActionExecutor.Environment(miniAppId, screen)
+
+        val cases = listOf(
+            MiniAppAction(type = MiniAppActionType.CALL, plugin = "tts"),
+            MiniAppAction(type = MiniAppActionType.SET),
+            MiniAppAction(type = MiniAppActionType.NAVIGATE),
+            MiniAppAction(type = MiniAppActionType.OPEN_URL),
+            MiniAppAction(type = MiniAppActionType.SHARE),
+        )
+
+        cases.forEach { action ->
+            val effects = executor().run(action, environment)
+            assertEquals(1, effects.size, "expected a single snackbar for $action")
+            assertTrue(effects.first() is MiniAppEffect.Snackbar, "got: $effects")
+        }
+    }
+
+    @Test
+    fun `chains deeper than the limit are cut with a message`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM)
+
+        fun nested(level: Int): MiniAppAction = MiniAppAction(
+            type = MiniAppActionType.CALL,
+            plugin = "tts",
+            action = "speak",
+            onSuccess = if (level < 6) listOf(nested(level + 1)) else emptyList(),
+        )
+
+        val effects = executor().run(
+            nested(1),
+            MiniAppActionExecutor.Environment(miniAppId, screen),
+        )
+
+        assertTrue(
+            effects.any { it is MiniAppEffect.Snackbar && it.message.contains("profunda") },
+            "got: $effects",
+        )
+    }
+}

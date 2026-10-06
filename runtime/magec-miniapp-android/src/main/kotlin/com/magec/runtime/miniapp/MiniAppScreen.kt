@@ -6,10 +6,10 @@ import kotlinx.serialization.Serializable
 /**
  * Modelo de pantalla de mini-app (subconjunto runtime del DSL).
  *
- * Este modelo es lo que un archivo `screens/<id>.yaml` describe. Se
- * mantiene deliberadamente pequeño: solo lo que el intérprete puede
- * renderizar hoy; campos desconocidos se ignoran (los paquetes viejos
- * conviven con versiones nuevas del runtime).
+ * Este modelo es lo que un archivo `screens/<id>.yaml` describe. Usa **el
+ * mismo vocabulario que app.yaml** (actions, type: plugin, params…) para que
+ * quien sabe escribir una app sepa escribir una mini-app. Campos desconocidos
+ * se ignoran (los paquetes viejos conviven con versiones nuevas del runtime).
  */
 @Serializable
 data class MiniAppScreen(
@@ -25,6 +25,18 @@ data class MiniAppScreen(
     val layout: MiniAppFormLayout = MiniAppFormLayout.VERTICAL,
     val title: String? = null,
     val message: String? = null,
+    /** Botones de la pantalla (detail/form/wizard/list). */
+    val actions: List<MiniAppAction> = emptyList(),
+    /** `type: plugin`: id del plugin del anfitrión. */
+    val plugin: String? = null,
+    /** `type: plugin`: id de la pantalla del plugin (`chat`, `draw`, `live`…). */
+    val screen: String? = null,
+    /** `type: plugin`: params de la pantalla (los soporta `composableWithParams`). */
+    val params: Map<String, String> = emptyMap(),
+    /** `type: web`: URL a cargar. */
+    val url: String? = null,
+    /** Pantalla de lista: pantalla de detalle a la que navega una fila. */
+    val detail: String? = null,
 )
 
 @Serializable
@@ -36,6 +48,7 @@ enum class MiniAppScreenType {
     @SerialName("dashboard") DASHBOARD,
     @SerialName("settings") SETTINGS,
     @SerialName("web") WEB,
+    @SerialName("plugin") PLUGIN,
 }
 
 @Serializable
@@ -52,3 +65,43 @@ data class MiniAppItems(
     val trailing: String? = null,
     val image: String? = null,
 )
+
+/** Botón/acción de una pantalla de mini-app. */
+@Serializable
+data class MiniAppAction(
+    val type: MiniAppActionType,
+    val label: String? = null,
+    /** `navigate`: ruta (`"form"` relativa a la mini-app o completa). */
+    val route: String? = null,
+    /** `showSnackbar`: texto. */
+    val message: String? = null,
+    /** `call`: plugin del anfitrión. */
+    val plugin: String? = null,
+    /** `call`: acción del plugin. */
+    val action: String? = null,
+    /** `call`: params (literal, `=campo` o `${result.clave}` encadenado). */
+    val params: Map<String, String> = emptyMap(),
+    /** `set`: campo a escribir. */
+    val field: String? = null,
+    /** `set`/`share`: valor (acepta `=campo` y `${result.clave}`). */
+    val value: String? = null,
+    /** `openUrl`: URL. */
+    val url: String? = null,
+    /** Confirmación previa al usuario (texto del diálogo). */
+    val confirm: String? = null,
+    /** Acciones si la llamada tuvo éxito (la última de la cadena tiene `${result.x}`). */
+    val onSuccess: List<MiniAppAction> = emptyList(),
+    /** Acciones si la llamada falló; si se omite, se muestra el error. */
+    val onError: List<MiniAppAction> = emptyList(),
+)
+
+@Serializable
+enum class MiniAppActionType {
+    @SerialName("call") CALL,
+    @SerialName("set") SET,
+    @SerialName("navigate") NAVIGATE,
+    @SerialName("back") BACK,
+    @SerialName("openUrl") OPEN_URL,
+    @SerialName("share") SHARE,
+    @SerialName("showSnackbar") SNACKBAR,
+}

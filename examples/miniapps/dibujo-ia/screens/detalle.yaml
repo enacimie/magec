@@ -1,0 +1,11 @@
+type: detail
+entity: dibujos
+label: title
+fields: [title, descripcion]
+actions:
+  - type: call
+    label: Leer en voz alta
+    plugin: tts
+    action: speak
+    params:
+      text: "=descripcion"

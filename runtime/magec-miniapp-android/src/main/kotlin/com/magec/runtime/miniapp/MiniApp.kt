@@ -27,6 +27,11 @@ data class MiniApp(
     val installedAt: Long = 0L,
     /** Routes the mini-app exposes (screen ids, relative). */
     val screens: List<String> = emptyList(),
+    /**
+     * Capacidades (plugins del anfitrión) que la mini-app necesita.
+     * La instalación se rechaza si el anfitrión no las incluye.
+     */
+    val uses: List<String> = emptyList(),
 )
 
 /**

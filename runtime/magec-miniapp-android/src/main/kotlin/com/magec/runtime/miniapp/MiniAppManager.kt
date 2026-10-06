@@ -18,6 +18,8 @@ data class MiniAppManifest(
     val tags: List<String> = emptyList(),
     val permissions: List<String> = emptyList(),
     val screens: List<String> = emptyList(),
+    /** Capacidades del anfitrión que la mini-app necesita (`openai`, `canvas`…). */
+    val uses: List<String> = emptyList(),
     val minAppVersion: String = "1.0.0",
     val targetAppVersion: String = "1.0.0",
 ) {
@@ -53,6 +55,12 @@ class MiniAppManager(
     private val installRoot: java.io.File,
     /** Descargador inyectable: URL -> bytes del paquete. */
     private val downloader: suspend (url: String) -> ByteArray,
+    /**
+     * Capacidades (plugins) que el anfitrión tiene compiladas, p. ej.
+     * `{ pluginRegistry.registeredIds() }`. Una mini-app que pida más no se
+     * instala: error honesto, nunca una pantalla rota en runtime.
+     */
+    private val availablePlugins: () -> Set<String>,
 ) {
 
     /** Verifica si una mini-app está instalada en disco y registrada. */
@@ -125,6 +133,17 @@ class MiniAppManager(
                     ?: emptyList()
             }
 
+            // Capacidades: `uses:` + plugins referenciados por las pantallas
+            // contra los plugins reales del anfitrión. Si falta algo se
+            // deshace la instalación (nada de mini-apps rotas a medias).
+            val parsedScreens = parseScreens(screensDir, screens)
+            val referenced = MiniAppCapabilities.referencedPlugins(parsedScreens)
+            val verdict = MiniAppCapabilities.verify(manifest.uses, referenced, availablePlugins())
+            if (verdict.isFailure) {
+                target.deleteRecursively()
+                throw MiniAppException(verdict.exceptionOrNull()?.message ?: "Capacidades no compatibles")
+            }
+
             val miniApp = MiniApp(
                 id = manifest.id,
                 name = manifest.name,
@@ -140,11 +159,77 @@ class MiniAppManager(
                 installedAt = System.currentTimeMillis(),
                 isEnabled = true,
                 screens = screens,
+                uses = verdict.getOrThrow().sorted(),
             )
             registry.register(miniApp)
             return miniApp
         } finally {
             if (staging.exists()) staging.deleteRecursively()
+        }
+    }
+
+    /** Informe de la instalación de paquetes empaquetados en el APK. */
+    data class BundledInstallReport(
+        val installed: List<MiniApp> = emptyList(),
+        /** Entradas no instaladas, con el motivo (nunca se ignoran). */
+        val failures: List<String> = emptyList(),
+    )
+
+    /**
+     * Instala paquetes empaquetados en el APK (confianza: van firmados dentro
+     * del propio APK, no necesitan hash externo). Si ya está instalada la
+     * misma versión, se salta. Los fallos se devuelven en el informe.
+     */
+    fun installBundled(packages: List<BundledMiniApp>): BundledInstallReport {
+        val installed = mutableListOf<MiniApp>()
+        val failures = mutableListOf<String>()
+        packages.forEach { pkg ->
+            runCatching {
+                val manifest = readManifest(pkg.bytes)
+                val current = registry.get(manifest.id)
+                if (current?.version == manifest.version) return@runCatching
+                installed += installVerifiedPackage(pkg.bytes)
+            }.onFailure { error ->
+                failures += "${pkg.name}: ${error.message ?: error.javaClass.simpleName}"
+            }
+        }
+        return BundledInstallReport(installed = installed, failures = failures)
+    }
+
+    /** Manifest de un paquete en memoria (sin instalarlo). */
+    fun readManifest(packageBytes: ByteArray): MiniAppManifest {
+        java.util.zip.ZipInputStream(packageBytes.inputStream()).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (entry.name == "manifest.json") {
+                    val text = zip.readBytes().toString(Charsets.UTF_8)
+                    return MiniAppManifest.parse(text)
+                }
+                entry = zip.nextEntry
+            }
+        }
+        throw MiniAppException("Package missing manifest.json")
+    }
+
+    /**
+     * Parsea las pantallas declaradas para verificar capacidades. Un YAML
+     * inválido bloquea la instalación (mejor ahora que una pantalla rota).
+     */
+    private fun parseScreens(screensDir: java.io.File, screens: List<String>): Map<String, MiniAppScreen> {
+        if (screens.isEmpty()) return emptyMap()
+        val yaml = com.charleskorn.kaml.Yaml(
+            configuration = com.charleskorn.kaml.YamlConfiguration(strictMode = false)
+        )
+        return screens.associateWith { screenId ->
+            val file = java.io.File(screensDir, "$screenId.yaml")
+            if (!file.exists()) {
+                throw MiniAppException("Screen '$screenId' declared in manifest but not found in screens/")
+            }
+            try {
+                yaml.decodeFromString(MiniAppScreen.serializer(), file.readText())
+            } catch (e: Exception) {
+                throw MiniAppException("Invalid screen YAML for '$screenId': ${e.message}", e)
+            }
         }
     }
 
