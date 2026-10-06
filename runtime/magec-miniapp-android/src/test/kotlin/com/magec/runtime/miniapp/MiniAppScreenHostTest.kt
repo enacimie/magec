@@ -1,0 +1,256 @@
+package com.magec.runtime.miniapp
+
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.magec.runtime.plugin.ActionResult
+import com.magec.runtime.plugin.PluginComponent
+import com.magec.runtime.plugin.PluginRegistry
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/**
+ * UI tests del host Compose de mini-apps (Robolectric, JVM).
+ *
+ * Cubren lo que los tests de lógica no pueden: que las pantallas se
+ * rendericen de verdad, que el formulario guarde lo escrito, que la lista
+ * navegue al detalle y que un componente embebido escriba en su campo.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi")
+class MiniAppScreenHostTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @get:Rule
+    val tempFolder = org.junit.rules.TemporaryFolder()
+
+    private lateinit var interpreter: MiniAppInterpreter
+    private lateinit var dataStore: MiniAppDataStore
+    private lateinit var controller: MiniAppScreenController
+    private lateinit var executor: MiniAppActionExecutor
+    private lateinit var registry: PluginRegistry
+
+    private val miniAppId = "com.example.notes"
+
+    @Before
+    fun setup() {
+        val installRoot = File(tempFolder.root, "installed")
+        val screensDir = File(installRoot, "$miniAppId/screens")
+        screensDir.mkdirs()
+        File(screensDir, "form.yaml").writeText(
+            """
+            type: form
+            entity: notes
+            fields: [title]
+            """.trimIndent()
+        )
+        File(screensDir, "form-component.yaml").writeText(
+            """
+            type: form
+            entity: notes
+            fields:
+              - title
+              - component: {plugin: test, component: swatch, props: {field: color}}
+            """.trimIndent()
+        )
+        File(screensDir, "home.yaml").writeText(
+            """
+            type: list
+            entity: notes
+            label: Notas
+            detail: detail
+            items: {title: title}
+            """.trimIndent()
+        )
+        File(screensDir, "detail.yaml").writeText(
+            """
+            type: detail
+            entity: notes
+            fields: [title]
+            """.trimIndent()
+        )
+        File(screensDir, "plugin.yaml").writeText(
+            """
+            type: plugin
+            plugin: canvas
+            screen: draw
+            """.trimIndent()
+        )
+        // El intérprete sanea el id igual que el manager: carpeta con puntos.
+        interpreter = MiniAppInterpreter(installRoot)
+        dataStore = MiniAppDataStore(installRoot)
+        controller = MiniAppScreenController(interpreter, dataStore)
+        registry = PluginRegistry()
+        executor = MiniAppActionExecutor(controller) { _, _ -> ActionResult.Success(emptyMap()) }
+        startKoin { modules(module { single { registry } }) }
+    }
+
+    @After
+    fun tearDown() {
+        stopKoin()
+    }
+
+    @Test
+    fun `form renders fields and saves what the user typed`() {
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "form", controller, executor)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Title").performTextInput("Hola")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.waitForIdle()
+
+        val records = dataStore.list(miniAppId, "notes")
+        assertEquals(1, records.size)
+        assertTrue(
+            "saved record must contain the typed title — got: ${records[0]}",
+            records[0].toString().contains("Hola"),
+        )
+    }
+
+    @Test
+    fun `list shows records and navigates to the detail`() {
+        dataStore.save(
+            miniAppId,
+            "notes",
+            buildJsonObject {
+                put("title", "Primera nota")
+            },
+        )
+        var navigated: String? = null
+        composeRule.setContent {
+            MiniAppScreenHost(
+                miniAppId = miniAppId,
+                screenId = "home",
+                controller = controller,
+                executor = executor,
+                onNavigate = { route -> navigated = route },
+            )
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Primera nota").performClick()
+        composeRule.waitForIdle()
+
+        assertTrue(
+            "list must navigate to the detail with the record id — got: $navigated",
+            navigated?.startsWith("$miniAppId/detail?recordId=") == true,
+        )
+    }
+
+    @Test
+    fun `embedded component writes its value into the form field`() {
+        registry.registerComponent("test/swatch", TestSwatch)
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "form-component", controller, executor)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Rojo").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.waitForIdle()
+
+        val records = dataStore.list(miniAppId, "notes")
+        assertEquals(1, records.size)
+        assertTrue(
+            "component selection must reach the saved record — got: ${records[0]}",
+            records[0].toString().contains("#FF0000"),
+        )
+    }
+
+    @Test
+    fun `missing screen shows an honest error`() {
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "nope", controller, executor)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Screen not found: $miniAppId/nope", substring = true).assertExists()
+    }
+
+    @Test
+    fun `plugin screen without nav controller explains what is missing`() {
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "plugin", controller, executor, navController = null)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("NavController", substring = true).assertExists()
+    }
+
+    @Test
+    fun `event subscription writes through to the record`() {
+        val saved = dataStore.save(
+            miniAppId,
+            "notes",
+            buildJsonObject {
+                put("title", "Con evento")
+                put("response", "")
+            },
+        )
+        val recordId = (saved["id"] as kotlinx.serialization.json.JsonPrimitive).content
+        File(tempFolder.root, "installed/$miniAppId/screens/detail-events.yaml").writeText(
+            """
+            type: detail
+            entity: notes
+            fields: [title, response]
+            events:
+              - plugin: sensors
+                event: motion
+                onEvent:
+                  - {type: set, field: response, value: "${'$'}{event.light}"}
+            """.trimIndent()
+        )
+        val flow = kotlinx.coroutines.flow.MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 4)
+        registry.registerEvent("sensors.motion", flow)
+
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "detail-events", controller, executor, recordId = recordId)
+        }
+        composeRule.waitForIdle()
+
+        flow.tryEmit(mapOf("light" to 42))
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            dataStore.get(miniAppId, "notes", recordId)?.toString()?.contains("42") == true
+        }
+
+        val updated = dataStore.get(miniAppId, "notes", recordId)
+        assertTrue(
+            "event set must reach the record — got: $updated",
+            updated?.toString()?.contains("42") == true,
+        )
+    }
+}
+
+/** Componente de prueba: un botón que emite `select` con un color. */
+private object TestSwatch : PluginComponent {
+    override val id = "test/swatch"
+    override val propKeys = listOf("field", "selected")
+
+    @Composable
+    override fun render(props: Map<String, String>, onEvent: (event: String, value: String) -> Unit) {
+        Button(onClick = { onEvent("select", "#FF0000") }) {
+            Text("Rojo")
+        }
+    }
+}
