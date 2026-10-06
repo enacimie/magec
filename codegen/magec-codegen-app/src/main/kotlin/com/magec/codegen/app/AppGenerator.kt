@@ -96,9 +96,6 @@ class AppGenerator(
         if (spec.data?.backend == Backend.REST) {
             onCreateFun.addStatement("        ${diPkg}.networkModule,")
         }
-        if (spec.auth != null) {
-            onCreateFun.addStatement("        ${diPkg}.authModule,")
-        }
         if (spec.settings.isNotEmpty()) {
             onCreateFun.addStatement("        ${diPkg}.settingsModule,")
         }
@@ -260,9 +257,16 @@ class AppGenerator(
                 val viewModelName = CodegenUtils.viewModelClassName(route.screen)
                 val screenDef = spec.screens[route.screen]
 
+                val deepLinkArgs = route.deepLinks
+                    .filter { it.isNotBlank() }
+                    .joinToString(", ") { deepLink ->
+                        "androidx.navigation.navDeepLink { uriPattern = " +
+                            kotlinLiteral("magec://${spec.app.id}/$deepLink") + " }"
+                    }
+                val deepLinksParam = if (deepLinkArgs.isEmpty()) "" else ", deepLinks = listOf($deepLinkArgs)"
                 if (route.params.isNotEmpty()) {
                     val routePattern = "$routeName/{${route.params.keys.joinToString("/")}}"
-                    funBuilder.addStatement("        composable(%S) { backStackEntry ->", routePattern)
+                    funBuilder.addStatement("        composable(route = %S$deepLinksParam) { backStackEntry ->", routePattern)
                     for (param in route.params.keys) {
                         funBuilder.addStatement("            val $param = backStackEntry.arguments?.getString(%S) ?: return@composable", param)
                     }
@@ -282,7 +286,7 @@ class AppGenerator(
                     funBuilder.addStatement("            )")
                     funBuilder.addStatement("        }")
                 } else {
-                    funBuilder.addStatement("        composable(%S) {", routeName)
+                    funBuilder.addStatement("        composable(route = %S$deepLinksParam) {", routeName)
                     funBuilder.emitScreenBody(route.screen, screenDef, screenPkg, navigateLambda)
                     funBuilder.addStatement("        }")
                 }
@@ -607,19 +611,6 @@ class AppGenerator(
                             val apiClass = CodegenUtils.apiClassName(entityName)
                             append("    single { $entityPkg.$apiClass(get()) }\n")
                         }
-                        append("}")
-                    })
-                    .build()
-            )
-        }
-
-        if (spec.auth != null) {
-            fileBuilder.addProperty(
-                PropertySpec.builder("authModule", ClassName("org.koin.core.module", "Module"))
-                    .initializer(buildString {
-                        append("module {\n")
-                        append("    single { com.magec.runtime.auth.TokenStorage(androidContext()) }\n")
-                        append("    single { com.magec.runtime.auth.AuthManager(get()) }\n")
                         append("}")
                     })
                     .build()

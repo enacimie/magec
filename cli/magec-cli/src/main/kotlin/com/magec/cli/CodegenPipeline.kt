@@ -367,6 +367,19 @@ class CodegenPipeline(
             appendLine("                <action android:name=\"android.intent.action.MAIN\" />")
             appendLine("                <category android:name=\"android.intent.category.LAUNCHER\" />")
             appendLine("            </intent-filter>")
+            // Deep links declarados en las rutas: magec://<appId>/<deepLink>.
+            // Un solo intent-filter con todos los pathPrefix del mismo host.
+            val deepLinks = spec.navigation?.routes.orEmpty().values
+                .flatMap { it.deepLinks }
+                .filter { it.isNotBlank() }
+            if (deepLinks.isNotEmpty()) {
+                appendLine("            <intent-filter>")
+                appendLine("                <action android:name=\"android.intent.action.VIEW\" />")
+                appendLine("                <category android:name=\"android.intent.category.DEFAULT\" />")
+                appendLine("                <category android:name=\"android.intent.category.BROWSABLE\" />")
+                appendLine("                <data android:scheme=\"magec\" android:host=\"${xmlEscape(pkg)}\" />")
+                appendLine("            </intent-filter>")
+            }
             appendLine("        </activity>")
             // Componentes declarados por plugins (receivers, providers…). En
             // modo copia los manifiestos de los módulos no se copian, así que

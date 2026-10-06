@@ -8,7 +8,6 @@ data class Theme(
     val secondary: String,
     val surface: String? = null,
     val darkMode: DarkMode = DarkMode.SYSTEM,
-    val font: String = "default",
     val rounding: Rounding = Rounding.MEDIUM,
 )
 

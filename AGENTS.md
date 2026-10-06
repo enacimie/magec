@@ -101,7 +101,7 @@ fieldName:
   optional: true|false    # makes Kotlin type nullable
   label: "Display Label"
   default: "value"        # "now" for date/datetime
-  min: "0"
+  min: "0"            # int/decimal/currency: validado al guardar (no solo UI)
   max: "100"
   values: [A, B, C]      # for enum
   relationTo: EntityName  # for relation
@@ -160,7 +160,9 @@ screens:
 
 ### Action Types
 
-`navigate`, `back`, `save`, `delete`, `set`, `call`, `openUrl`, `share`, `logout`, `startWorker`, `submitForm`, `refresh`, `showSnackbar`, `showDialog`, `requestPermission`
+`navigate`, `back`, `save`, `delete`, `set`, `call`, `openUrl`, `share`, `showSnackbar`, `requestPermission`
+
+(`logout`, `startWorker`, `submitForm`, `refresh` y `showDialog` se eliminaron del vocabulario: no tenían implementación real.)
 
 ### Action Properties
 
@@ -351,6 +353,7 @@ navigation:
     RouteName:
       screen: ScreenName
       params: {id: string}  # adds /{id} to route
+      deepLinks: ["tasks/{id}"]  # → magec://<appId>/tasks/{id} (intent-filter + navDeepLink)
 ```
 
 - Cada `route` (acciones `navigate` y tabs) debe existir como screen o ruta:

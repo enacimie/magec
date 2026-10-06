@@ -96,6 +96,7 @@ class ScreenGenerator : BaseGenerator() {
                 props.add("form" to (formStateType.copy(nullable = true) to "null"))
                 props.add("isSaving" to (ClassName("kotlin", "Boolean") to "false"))
                 props.add("saveSuccess" to (ClassName("kotlin", "Boolean") to "false"))
+                props.add("validationMessage" to (ClassName("kotlin", "String").copy(nullable = true) to "null"))
                 for ((fieldName, field) in relationFields(spec.entities[screen.entity])) {
                     val optionList = ClassName("kotlin.collections", "List")
                         .parameterizedBy(ClassName("com.magec.runtime.form", "RelationOption"))
@@ -499,20 +500,80 @@ class ScreenGenerator : BaseGenerator() {
             classBuilder.addFunction(setFun.build())
         }
 
-        classBuilder.addFunction(
-            FunSpec.builder("save")
+        val saveFun = FunSpec.builder("save")
                 .addStatement("viewModelScope.launch {")
                 .addStatement("    val form = _state.value.form ?: return@launch")
-                .addStatement("    _state.update { it.copy(isSaving = true) }")
-                .addStatement("    try {")
-                .addStatement("        repository.save(form.entity.copy(updatedAt = java.time.Instant.now()))")
-                .addStatement("        _state.update { it.copy(isSaving = false, saveSuccess = true) }")
-                .addStatement("    } catch (e: Exception) {")
-                .addStatement("        _state.update { it.copy(isSaving = false) }")
-                .addStatement("    }")
-                .addStatement("}")
-                .build()
-        )
+                .addStatement("    _state.update { it.copy(validationMessage = null) }")
+            // Validación real: required + min/max (antes el form guardaba
+            // cualquier cosa y `min`/`max` no tenían efecto).
+            val validations = mutableListOf<String>()
+            for ((fieldName, field) in spec.entities[screen.entity]?.fields.orEmpty()) {
+                if (field.computed != null) continue
+                val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
+                val nullable = CodegenUtils.isNullable(field)
+                if (field.required == true) {
+                    when (field.type) {
+                        FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL,
+                        FieldType.PHONE, FieldType.URL, FieldType.PASSWORD,
+                        -> {
+                            val check = if (nullable) {
+                                "form.entity.$fieldName.isNullOrBlank()"
+                            } else {
+                                "form.entity.$fieldName.isBlank()"
+                            }
+                            validations += "$check -> ${kotlinStringLiteral("$label is required")}"
+                        }
+                        else -> {
+                            if (nullable) {
+                                validations += "form.entity.$fieldName == null -> ${kotlinStringLiteral("$label is required")}"
+                            }
+                        }
+                    }
+                }
+                if (field.type == FieldType.INT || field.type == FieldType.DECIMAL || field.type == FieldType.CURRENCY) {
+                    val suffix = if (field.type == FieldType.CURRENCY) "L" else if (field.type == FieldType.DECIMAL) ".0" else ""
+                    val access = if (nullable) "form.entity.$fieldName ?: 0$suffix" else "form.entity.$fieldName"
+                    field.min?.let { min ->
+                        val bound = when (field.type) {
+                            FieldType.CURRENCY -> (min.toLongOrNull() ?: 0L).toString() + "L"
+                            FieldType.DECIMAL -> (min.toDoubleOrNull() ?: 0.0).toString()
+                            else -> (min.toIntOrNull() ?: 0).toString()
+                        }
+                        validations += "$access < $bound -> ${kotlinStringLiteral("$label must be at least $min")}"
+                    }
+                    field.max?.let { max ->
+                        val bound = when (field.type) {
+                            FieldType.CURRENCY -> (max.toLongOrNull() ?: 0L).toString() + "L"
+                            FieldType.DECIMAL -> (max.toDoubleOrNull() ?: 0.0).toString()
+                            else -> (max.toIntOrNull() ?: 0).toString()
+                        }
+                        validations += "$access > $bound -> ${kotlinStringLiteral("$label must be at most $max")}"
+                    }
+                }
+            }
+            if (validations.isEmpty()) {
+                saveFun.addStatement("    val validationError: String? = null")
+            } else {
+                saveFun.addStatement("    val validationError = when {")
+                for (v in validations) {
+                    saveFun.addStatement("        $v")
+                }
+                saveFun.addStatement("        else -> null")
+                saveFun.addStatement("    }")
+            }
+            saveFun.addStatement("    if (validationError != null) {")
+            saveFun.addStatement("        _state.update { it.copy(validationMessage = validationError) }")
+            saveFun.addStatement("        return@launch")
+            saveFun.addStatement("    }")
+            saveFun.addStatement("    _state.update { it.copy(isSaving = true) }")
+            saveFun.addStatement("    try {")
+            saveFun.addStatement("        repository.save(form.entity.copy(updatedAt = java.time.Instant.now()))")
+            saveFun.addStatement("        _state.update { it.copy(isSaving = false, saveSuccess = true) }")
+            saveFun.addStatement("    } catch (e: Exception) {")
+            saveFun.addStatement("        _state.update { it.copy(isSaving = false) }")
+            saveFun.addStatement("    }")
+            saveFun.addStatement("}")
+            classBuilder.addFunction(saveFun.build())
 
         classBuilder.addFunction(
             FunSpec.builder("delete")
@@ -1147,6 +1208,13 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                Text(stringResource(R.string.common_save))")
         funBuilder.addStatement("            }")
         funBuilder.addStatement("        }")
+        // Validación real (required/min/max) inline: antes el form guardaba
+        // cualquier cosa y el mensaje no existía.
+        if (formHasValidation(spec, screen)) {
+            funBuilder.addStatement("        state.validationMessage?.let { message ->")
+            funBuilder.addStatement("            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })")
+            funBuilder.addStatement("        }")
+        }
 
         val deleteAction = resolveActions(screen.onDelete).firstOrNull { it.type == ActionType.DELETE }
         if (deleteAction != null) {
@@ -2303,6 +2371,11 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                }")
         funBuilder.addStatement("            }")
         funBuilder.addStatement("        }")
+        if (formHasValidation(spec, screen)) {
+            funBuilder.addStatement("        state.validationMessage?.let { message ->")
+            funBuilder.addStatement("            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })")
+            funBuilder.addStatement("        }")
+        }
 
         // Acciones del wizard: botones `call` y `requestPermission` (F5),
         // igual que en form. Antes se descartaban en silencio aunque el
@@ -2472,6 +2545,14 @@ class ScreenGenerator : BaseGenerator() {
      */
     private fun screenNeedsActionRuntime(screen: Screen): Boolean =
         screenHasCallActions(screen) || screenHasPermissionActions(screen) || screenHasEvents(screen)
+
+    /** True si el form/wizard tiene campos con required/min/max que validar. */
+    private fun formHasValidation(spec: AppSpec, screen: Screen): Boolean {
+        val entity = spec.entities[screen.entity ?: ""] ?: return false
+        return entity.fields.values.any { f ->
+            f.computed == null && (f.required == true || f.min != null || f.max != null)
+        }
+    }
 
     /** Cadena Kotlin segura para un literal (backslash, comillas, $, saltos). */
     private fun kotlinStringLiteral(value: String): String {

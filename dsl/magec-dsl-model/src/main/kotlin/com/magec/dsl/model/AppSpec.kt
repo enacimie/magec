@@ -8,7 +8,6 @@ data class AppSpec(
     val app: AppInfo,
     val theme: Theme? = null,
     val use: List<String> = emptyList(),
-    val auth: AuthConfig? = null,
     val data: DataConfig? = null,
     val secrets: List<String> = emptyList(),
     val entities: Map<String, Entity> = emptyMap(),

@@ -10,7 +10,6 @@ data class DataConfig(
     val apiKeyName: String? = null,
     val apiKeyIn: ApiKeyLocation = ApiKeyLocation.HEADER,
     val apiKey: String? = null,
-    val env: Map<String, EnvConfig> = emptyMap(),
 )
 
 @Serializable
@@ -38,8 +37,3 @@ enum class ApiKeyLocation {
     @kotlinx.serialization.SerialName("query")
     QUERY,
 }
-
-@Serializable
-data class EnvConfig(
-    val baseUrl: String? = null,
-)

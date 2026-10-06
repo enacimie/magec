@@ -195,6 +195,12 @@ Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", n
     /** Módulo del runtime core, siempre presente en cada app generada. */
     const val CORE_MODULE: String = "magec-runtime-android"
 
+    /**
+     * Versión de todos los plugins de fábrica (viajan con la plataforma).
+     * `plugins[].version` se valida contra ella: declarar otra es error.
+     */
+    const val PLUGIN_VERSION: String = "1.0.0"
+
     /** Ids completos de componentes ("plugin/componente"). */
     fun componentIds(): Set<String> =
         entries.flatMap { entry -> entry.components.map { "${entry.id}/${it.id}" } }.toSet()

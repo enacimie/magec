@@ -15,7 +15,6 @@ theme:
   secondary: "#7C3AED"
   surface: "#FFFFFF"
   darkMode: system
-  font: default
   rounding: medium
 
 use:
@@ -23,22 +22,10 @@ use:
   - camera
   - notifications
 
-auth:
-  email:
-    enabled: true
-    verification: true
-  biometric:
-    enabled: true
-
 data:
   backend: rest
   baseUrl: https://api.example.com
-  auth: bearer
-  env:
-    dev:
-      baseUrl: https://dev.api.example.com
-    prod:
-      baseUrl: https://api.example.com
+  auth: none
 
 secrets:
   - API_KEY
@@ -73,10 +60,6 @@ entities:
       total:
         type: currency
         computed: amount * 1.21
-    permissions:
-      write: authenticated
-      read: authenticated
-      delete: authenticated
 
 screens:
   Home:

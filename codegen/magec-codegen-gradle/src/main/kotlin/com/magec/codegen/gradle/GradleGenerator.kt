@@ -85,7 +85,6 @@ class GradleGenerator(
 
     private fun generateAppBuildGradle(spec: AppSpec, outputDir: Path): Path {
         val hasBackend = spec.data?.backend == Backend.REST
-        val hasAuth = spec.auth != null
         val hasSettings = spec.settings.isNotEmpty()
 
         val content = buildString {
@@ -178,10 +177,6 @@ class GradleGenerator(
             appendLine("    implementation(libs.coroutines.android)")
             appendLine("    implementation(libs.kotlinx.serialization.json)")
             appendLine()
-            if (hasAuth) {
-                appendLine("    implementation(libs.security.crypto)")
-                appendLine()
-            }
             if (hasSettings) {
                 appendLine("    implementation(libs.datastore.preferences)")
                 appendLine()

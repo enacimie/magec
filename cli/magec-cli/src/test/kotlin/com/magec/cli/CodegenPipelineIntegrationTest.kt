@@ -339,6 +339,27 @@ class CodegenPipelineIntegrationTest {
     }
 
     @Test
+    fun `deep links declare a view intent filter`() {
+        copyExpensesFixture()
+        val result = CodegenPipeline(projectDir).execute()
+        assertTrue(result.success, "Pipeline failed: ${result.errors}")
+
+        val manifest = Files.readString(result.outputDir!!.resolve("app/src/main/AndroidManifest.xml"))
+        assertTrue(manifest.contains("android.intent.action.VIEW"), "VIEW action missing — got:\n$manifest")
+        assertTrue(manifest.contains("android.intent.category.BROWSABLE"), "BROWSABLE missing — got:\n$manifest")
+        assertTrue(manifest.contains("android:scheme=\"magec\""), "scheme missing — got:\n$manifest")
+        assertTrue(manifest.contains("android:host=\"com.example.expenses\""), "host missing — got:\n$manifest")
+
+        val navGraph = Files.readString(
+            result.outputDir.resolve("app/src/main/java/com/example/expenses/generated/nav/NavGraph.kt")
+        )
+        assertTrue(
+            navGraph.contains("navDeepLink { uriPattern = \"magec://com.example.expenses/expenses/{id}\" }"),
+            "navDeepLink missing — got:\n$navGraph",
+        )
+    }
+
+    @Test
     fun `changing copied runtime sources invalidates the codegen cache`() {
         // projectDir debe ser hermano de runtime/ para que devRuntimeRoots()
         // lo resuelva como `../runtime` (precedencia del modo copia).

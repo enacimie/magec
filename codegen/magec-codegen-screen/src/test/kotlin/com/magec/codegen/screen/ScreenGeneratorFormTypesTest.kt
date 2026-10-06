@@ -35,6 +35,7 @@ class ScreenGeneratorFormTypesTest {
                     "tags" to Field(type = FieldType.RELATION_LIST, optional = true),
                     "ratio" to Field(type = FieldType.DECIMAL, optional = true),
                     "done" to Field(type = FieldType.BOOLEAN, optional = true),
+                    "budget" to Field(type = FieldType.CURRENCY, required = true, min = "0", max = "100000"),
                 )
             )
         ),
@@ -129,6 +130,47 @@ class ScreenGeneratorFormTypesTest {
         assertTrue(
             screen.contains("if (item.data.done == true) stringResource(R.string.common_yes)"),
             "detail boolean must compare to true — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `form validates required and min max on save`() {
+        val spec = spec(
+            mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    fields = listOf(FieldRef.Field("title"), FieldRef.Field("budget")),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("TaskFormViewModel.kt")
+        val screen = screenFile("TaskFormScreen.kt")
+
+        assertTrue(
+            viewModel.contains("form.entity.title.isBlank() -> \"Title is required\""),
+            "required validation missing — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("form.entity.budget < 0L -> \"Budget must be at least 0\""),
+            "min validation missing — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("form.entity.budget > 100000L -> \"Budget must be at most 100000\""),
+            "max validation missing — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("_state.update { it.copy(validationMessage = validationError) }"),
+            "validation must reach the state — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("return@launch"),
+            "invalid form must not save — got:\n$viewModel",
+        )
+        assertTrue(
+            screen.contains("state.validationMessage?.let { message ->"),
+            "inline validation message missing — got:\n$screen",
         )
     }
 }

@@ -99,4 +99,31 @@ class AppGeneratorDashboardAndRoutesTest {
             "hardcoded 'id' must be gone — got:\n$navGraph",
         )
     }
+
+    @Test
+    fun `route deepLinks become navDeepLink patterns`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task"),
+            ),
+            navigation = Navigation(
+                start = "TaskDetail",
+                type = NavigationType.STACK,
+                routes = mapOf(
+                    "TaskDetail" to RouteConfig(
+                        screen = "TaskDetail",
+                        params = mapOf("id" to "string"),
+                        deepLinks = listOf("tasks/{id}"),
+                    )
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val navGraph = file("com/example/app/generated/nav/NavGraph.kt")
+
+        assertTrue(
+            navGraph.contains("deepLinks = listOf(androidx.navigation.navDeepLink { uriPattern = \"magec://com.example.app/tasks/{id}\" })"),
+            "navDeepLink missing — got:\n$navGraph",
+        )
+    }
 }

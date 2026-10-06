@@ -19,6 +19,15 @@ class SemanticValidator(private val spec: AppSpec) {
 
     fun validate(): List<ValidationError> {
         val errors = mutableListOf<ValidationError>()
+        if (spec.schema != "1.0") {
+            errors.add(
+                ValidationError(
+                    message = "Unsupported schema version '${spec.schema}'",
+                    path = "app.yaml:schema",
+                    suggestion = "Usa schema: \"1.0\".",
+                )
+            )
+        }
         validateEntities(errors)
         validateScreens(errors)
         validateNavigation(errors)
@@ -37,6 +46,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validateNavigationActions(errors)
         validateListAndDashboard(errors)
         validateSettings(errors)
+        validateDataConfig(errors)
         return errors
     }
 
@@ -73,12 +83,7 @@ class SemanticValidator(private val spec: AppSpec) {
         com.magec.dsl.model.ActionType.SET -> "set"
         com.magec.dsl.model.ActionType.OPEN_URL -> "openUrl"
         com.magec.dsl.model.ActionType.SHARE -> "share"
-        com.magec.dsl.model.ActionType.LOGOUT -> "logout"
-        com.magec.dsl.model.ActionType.START_WORKER -> "startWorker"
-        com.magec.dsl.model.ActionType.SUBMIT_FORM -> "submitForm"
-        com.magec.dsl.model.ActionType.REFRESH -> "refresh"
         com.magec.dsl.model.ActionType.SHOW_SNACKBAR -> "showSnackbar"
-        com.magec.dsl.model.ActionType.SHOW_DIALOG -> "showDialog"
         com.magec.dsl.model.ActionType.REQUEST_PERMISSION -> "requestPermission"
     }
 
@@ -875,6 +880,25 @@ class SemanticValidator(private val spec: AppSpec) {
         }
     }
 
+
+    /**
+     * `data.auth: bearer` dependía del authModule que ya no se genera (las
+     * pantallas login/register están rechazadas): sin flujo de login real el
+     * token nunca llega. apiKey sí funciona (key vía `secret.NAME`).
+     */
+    private fun validateDataConfig(errors: MutableList<ValidationError>) {
+        val data = spec.data ?: return
+        if (data.auth == com.magec.dsl.model.AuthType.BEARER) {
+            errors.add(
+                ValidationError(
+                    message = "data.auth 'bearer' requires a real login flow, which is not implemented yet",
+                    path = "app.yaml:data.auth",
+                    suggestion = "Usa apiKey (con 'apiKey: secret.NAME') o auth: none hasta que exista login real.",
+                )
+            )
+        }
+    }
+
     private fun validateEventSubscriptions(errors: MutableList<ValidationError>) {
         for ((screenName, screen) in spec.screens) {
             if (screen.events.isEmpty()) continue
@@ -1072,6 +1096,17 @@ class SemanticValidator(private val spec: AppSpec) {
         val seen = HashSet<String>()
         for (plugin in spec.plugins) {
             val path = "app.yaml:plugins.${plugin.id}"
+            // La versión del plugin viaja con la plataforma: declarar otra
+            // prometía un control de versiones que no existe.
+            if (plugin.version != PluginCatalog.PLUGIN_VERSION) {
+                errors.add(
+                    ValidationError(
+                        message = "Plugin '${plugin.id}' declares version '${plugin.version}' but factory plugins ship at ${PluginCatalog.PLUGIN_VERSION}",
+                        path = "$path.version",
+                        suggestion = "Usa version: \"${PluginCatalog.PLUGIN_VERSION}\".",
+                    )
+                )
+            }
             if (!seen.add(plugin.id)) {
                 errors.add(
                     ValidationError(

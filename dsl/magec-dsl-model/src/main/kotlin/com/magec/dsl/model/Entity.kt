@@ -7,25 +7,7 @@ data class Entity(
     val label: String? = null,
     val pluralLabel: String? = null,
     val fields: Map<String, Field> = emptyMap(),
-    val permissions: EntityPermissions? = null,
 )
-
-@Serializable
-data class EntityPermissions(
-    val write: PermissionLevel = PermissionLevel.AUTHENTICATED,
-    val read: PermissionLevel = PermissionLevel.AUTHENTICATED,
-    val delete: PermissionLevel = PermissionLevel.AUTHENTICATED,
-)
-
-@Serializable
-enum class PermissionLevel {
-    @kotlinx.serialization.SerialName("public")
-    PUBLIC,
-    @kotlinx.serialization.SerialName("authenticated")
-    AUTHENTICATED,
-    @kotlinx.serialization.SerialName("owner")
-    OWNER,
-}
 
 @Serializable
 data class Field(
