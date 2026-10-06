@@ -1,6 +1,7 @@
 package com.magec.dsl.parser
 
 import com.magec.dsl.model.Backend
+import com.magec.dsl.model.ComponentRef
 import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.ScreenType
@@ -153,5 +154,59 @@ class AppSpecParserTest {
             FieldRef.Field("42"),
             result.getOrThrow().screens.getValue("NotaForm").fields[1],
         )
+    }
+
+    @Test
+    fun `parseFile returns failure for a missing file`() {
+        val result = parser.parseFile(File(fixturesDir, "does-not-exist.yaml"))
+        assertTrue(result.isFailure, "missing file must be a Result failure, not a throw")
+        assertTrue(
+            result.exceptionOrNull()?.message?.contains("Cannot read") == true,
+            "got: ${result.exceptionOrNull()?.message}",
+        )
+    }
+
+    @Test
+    fun `field ref round-trips through yaml`() {
+        val original = listOf(
+            FieldRef.Field("title"),
+            FieldRef.Component(
+                ComponentRef(
+                    plugin = "palette",
+                    component = "swatches",
+                    props = mapOf("field" to "color"),
+                )
+            ),
+        )
+        val encoded = com.charleskorn.kaml.Yaml.default.encodeToString(
+            kotlinx.serialization.builtins.ListSerializer(FieldRef.serializer()),
+            original,
+        )
+        val decoded = com.charleskorn.kaml.Yaml.default.decodeFromString(
+            kotlinx.serialization.builtins.ListSerializer(FieldRef.serializer()),
+            encoded,
+        )
+        assertEquals(original, decoded)
+    }
+
+    @Test
+    fun `component entry as scalar fails with a clear message`() {
+        val yaml = """
+            schema: "1.0"
+            app: {name: T, id: com.example.t, version: "1.0.0", versionCode: 1}
+            entities:
+              Nota:
+                fields:
+                  title: {type: text}
+            screens:
+              NotaForm:
+                type: form
+                entity: Nota
+                fields:
+                  - component: swatches
+            navigation: {start: NotaForm, type: stack}
+        """.trimIndent()
+        val result = parser.parse(yaml)
+        assertTrue(result.isFailure, "a scalar 'component' must not parse")
     }
 }
