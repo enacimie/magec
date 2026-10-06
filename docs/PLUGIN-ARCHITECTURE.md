@@ -201,6 +201,12 @@ id → artefacto Maven + módulo + paquete + clase. El pipeline resuelve:
 4. **AppGenerator**: registra en `initializePlugins()` solo las clases del
    catálogo declaradas; `miniapps` no tiene clase — activa la DI de mini-apps
    y las rutas dinámicas del NavGraph.
+5. **Componentes de manifiesto**: el catálogo puede declarar `manifestXml`
+   (receivers, providers…) y el pipeline lo emite dentro de `<application>`.
+   Es necesario porque el modo copia solo copia fuentes Kotlin: los
+   manifiestos de los módulos no viajan, así que el catálogo es la única
+   fuente que funciona en ambos modos (así se declaran `AlarmReceiver` y
+   `BootReceiver` de `alarms`).
 
 Consecuencia verificada: una app sin `plugins:` no contiene ninguna clase de
 plugin ni del runtime de mini-apps en su APK.
@@ -260,6 +266,10 @@ plugin está declarado.
 | `speech` | `listen` | `listen`, `isAvailable` |
 | `sound` | `pad` | `tone`, `play`, `stop`, `vibrate` |
 | `camera` | `capture` | `toBase64`, `info` |
+| `media` | `player` | `play`, `pause`, `resume`, `stop`, `seek`, `state` |
+| `translate` | — | `text`, `model`, `languages` |
+| `webview-plus` | `browser` | `load`, `evalJs`, `goBack`, `blockHosts` |
+| `alarms` | `reminders` | `schedule`, `cancel`, `cancelAll`, `list`, `notify` |
 | `payments` | `checkout`, `history` | `checkout`, `refund` |
 | `analytics` | `dashboard` | `track`, `screenView` |
 | … | … | … (ver `PluginCatalog` para la lista completa) |

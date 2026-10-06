@@ -31,7 +31,7 @@ my-app/
 schema: "1.0"
 app: {name, id, version, versionCode, minSdk, targetSdk, description, category}
 theme: {primary, secondary, surface, darkMode, rounding}
-use: [internet]
+use: [internet]              # tokens: internet, camera, microphone, bluetooth, alarms
 entities: {EntityName: {label, pluralLabel, fields}}
 screens: {ScreenName: {type, entity, ...}}
 navigation: {start, type, tabs, routes}
@@ -58,6 +58,10 @@ bloqueante. Ids disponibles:
 | `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
 | `sound` | Tonos sintetizados + ficheros/URL + vibración (acciones `tone/play/stop/vibrate`, pantalla `pad`) |
 | `camera` | Foto con la cámara del sistema y conversión a base64 (acciones `toBase64/info`, pantalla `capture`) |
+| `media` | Reproductor audio/vídeo con `MediaPlayer`: `play/pause/resume/stop/seek/state` (pantalla `player`; vídeo con `params: {source: …}`) |
+| `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
+| `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`) |
+| `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
 | `miniapps` | Capacidad: runtime de mini-apps instalables (store, interpreter, rutas dinámicas) |
 
 ```yaml

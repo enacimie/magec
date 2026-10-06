@@ -221,6 +221,12 @@ class CodegenPipeline(
             if (spec.use.contains("alarms")) {
                 add("android.permission.SCHEDULE_EXACT_ALARM")
             }
+            if (spec.use.contains("camera")) {
+                add("android.permission.CAMERA")
+            }
+            if (spec.use.contains("microphone")) {
+                add("android.permission.RECORD_AUDIO")
+            }
             // Permisos que aportan los plugins declarados (p. ej. el podómetro
             // de sensors necesita ACTIVITY_RECOGNITION). Solo se declaran si
             // el plugin está en app.yaml.
@@ -258,6 +264,16 @@ class CodegenPipeline(
             appendLine("                <category android:name=\"android.intent.category.LAUNCHER\" />")
             appendLine("            </intent-filter>")
             appendLine("        </activity>")
+            // Componentes declarados por plugins (receivers, providers…). En
+            // modo copia los manifiestos de los módulos no se copian, así que
+            // el catálogo es la fuente que funciona en ambos modos.
+            for (plugin in spec.plugins) {
+                val xml = com.magec.dsl.model.PluginCatalog.find(plugin.id)?.manifestXml ?: continue
+                appendLine()
+                xml.lines().forEach { line ->
+                    if (line.isBlank()) appendLine() else appendLine("        $line")
+                }
+            }
             appendLine("    </application>")
             appendLine("</manifest>")
         }

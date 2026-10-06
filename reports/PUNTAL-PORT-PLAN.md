@@ -124,7 +124,7 @@
 | VideoCall | ✅/⚠️ `type: web` (probar WebRTC) | ✅ con permisos de cámara/mic |
 | Recordatorios | ⚠️ CRUD de `Alarma` sin disparo | ✅ con `alarms` |
 | Ajustes | ⚠️ `settings` + DataStore; foto/idioma/colores no | ✅ con `camera` + i18n/theme runtime |
-| Screen1 | ⚠️ drawer + WebView | ✅ con F3 + `speech`/`tts`/`translate`/`openai-chat`/`sensors` |
+| Screen1 | ⚠️ drawer + WebView | ✅ con F3 + `speech`/`tts`/`translate`/`openai`/`sensors` |
 | Relatos | ❌ | ✅ con `openai-chat`, `speech`, `tts`, backend/sheet |
 | Dibujar | ❌ | ✅ con `camera`, `canvas`, `http` |
 | Movimientos | ❌ | ✅ con `sensors`, `canvas`, `sound`, `tts`, `http` |
@@ -427,32 +427,32 @@ actions:
 
 ### Fase A — Fundaciones + pantallas «tontas» (2–3 semanas)
 
-- [ ] F1 resolución plugins locales
-- [ ] F2 `call` en codegen + binding
-- [ ] F3 modelo de eventos (diseño + runtime mínimo)
-- [ ] F4 componentes plugin (infraestructura)
-- [ ] F5 permisos runtime
-- [ ] F6 secretos
-- [ ] F7 pantalla plugin con parámetros
-- [ ] Plugin piloto `keyvalue` (valida F1+F2+eventos+validación)
-- [ ] `webview-plus` + `alarms` + `notifier`
+- [x] F1 resolución plugins locales (gating por compilación, P1.5)
+- [x] F2 `call` en codegen + binding (cadenas anidadas hasta 4 niveles)
+- [ ] F3 modelo de eventos (diseño + runtime mínimo) — cubierto por cadenas `call` mientras no haga falta streaming
+- [~] F4 componentes plugin: pantallas `type: plugin` reales; componentes incrustados pendientes
+- [x] F5 permisos runtime (catálogo → manifiesto + petición en pantallas de plugin)
+- [x] F6 secretos (.env.local → Secrets.kt, bloqueante)
+- [x] F7 pantalla plugin con parámetros (`composableWithParams` + `params:`)
+- [x] Plugin piloto `keyvalue`
+- [x] `webview-plus` + `alarms` + notificaciones
 - **Entrega:** JuegosWeb, VideoCall, Recordatorios, Ajustes y shell de Screen1.
 
 ### Fase B — Voz e IA (3–5 semanas)
 
-- [ ] `http`, `openai-chat`, `tts`, `speech`, `translate`
+- [x] `http`, `openai`, `tts`, `speech`, `translate`
 - **Entrega:** asistente de Screen1 y Relatos.
 
 ### Fase C — Hardware y gráficos (6–10 semanas)
 
-- [ ] `camera`, `sensors`, `canvas` (L), `media`, `sound`
+- [x] `camera`, `sensors`, `canvas`, `media`, `sound`
 - **Entrega:** Dibujar, Movimientos, Música.
 
 ### Fase D — Integración y pulido (2–4 semanas)
 
 - [ ] Backend REST/sheet para Relatos
-- [ ] WebRTC en `webview-plus` (Jitsi)
-- [ ] i18n/theme runtime
+- [~] WebRTC en `webview-plus` (permisos + autoplay + pantalla completa; probar Jitsi en dispositivo)
+- [ ] i18n/theme runtime (los plugins actuales son fachadas: ver P1.11 del roadmap)
 - [ ] Pipeline `validation/validate.sh` por plugin (TalkBack, contraste, VLM)
 
 ### Criterios de aceptación globales
@@ -481,7 +481,7 @@ actions:
 | Sin scripting de usuario: los juegos y cadenas de voz no se expresan en YAML | Alto | Aceptar que la lógica vive en plugins Kotlin; definir pantallas de plugin (F7) |
 | `SCHEDULE_EXACT_ALARM` restringido en Play | Medio | WorkManager inexacto + canal de notificación; justificar en ficha |
 | WebRTC dentro de WebView (Jitsi) | Medio | `webview-plus` con permisos y user-agent adecuado; probar en dispositivo |
-| ML Kit translate offline (tamaño de APK) | Bajo | Modelos por idioma on-demand o API online |
+| ML Kit translate offline (tamaño de APK) | Bajo | ✅ Implementado: modelos por idioma on-demand (descarga la primera vez, luego offline); `wifiOnly` configurable |
 | Accesibilidad de componentes nuevos (canvas, reproductor) | Medio | Checklist WCAG del repo + validación automática |
 | Deuda: plugins source git/maven inertes | Medio | Rechazar en validación hasta implementar (ya previsto F5 del roadmap) |
 | Credenciales expuestas del `.aia` | Alto | Rotación inmediata + `secrets` en Magec + backend para Sheets |

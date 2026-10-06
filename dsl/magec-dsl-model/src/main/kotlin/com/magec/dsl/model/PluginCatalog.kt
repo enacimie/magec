@@ -42,6 +42,14 @@ object PluginCatalog {
         val screens: List<String> = emptyList(),
         /** Permisos Android que la app debe declarar si usa este plugin. */
         val permissions: List<String> = emptyList(),
+        /**
+         * XML de componentes de `<application>` que el plugin necesita
+         * (receiver, provider…). El pipeline lo emite tal cual en el
+         * manifiesto generado: en modo copia los manifiestos de los módulos
+         * no se copian, así que el catálogo es la única fuente que funciona
+         * en ambos modos.
+         */
+        val manifestXml: String? = null,
     )
 
     val entries: List<Entry> = listOf(
@@ -108,6 +116,41 @@ object PluginCatalog {
         Entry("camera", "magec-plugin-camera", "plugins/magec-plugin-camera", "camera", "CameraPlugin", Kind.CODE_PLUGIN,
             actions = listOf("toBase64", "info"),
             screens = listOf("capture")),
+        Entry("media", "magec-plugin-media", "plugins/magec-plugin-media", "media", "MediaPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("play", "pause", "resume", "stop", "seek", "state"),
+            screens = listOf("player"),
+            permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
+        Entry("translate", "magec-plugin-translate", "plugins/magec-plugin-translate", "translate", "TranslatePlugin", Kind.CODE_PLUGIN,
+            actions = listOf("text", "model", "languages"),
+            permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
+        Entry("webview-plus", "magec-plugin-webview-plus", "plugins/magec-plugin-webview-plus", "webviewplus", "WebViewPlusPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("load", "evalJs", "goBack", "blockHosts"),
+            screens = listOf("browser"),
+            permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
+        Entry("alarms", "magec-plugin-alarms", "plugins/magec-plugin-alarms", "alarms", "AlarmsPlugin", Kind.CODE_PLUGIN,
+            actions = listOf("schedule", "cancel", "cancelAll", "list", "notify"),
+            screens = listOf("reminders"),
+            permissions = listOf(
+                "android.permission.POST_NOTIFICATIONS",
+                "android.permission.SCHEDULE_EXACT_ALARM",
+                "android.permission.RECEIVE_BOOT_COMPLETED",
+            ),
+            manifestXml = """
+                <receiver
+                    android:name="com.magec.runtime.plugins.alarms.AlarmReceiver"
+                    android:exported="false">
+                    <intent-filter>
+                        <action android:name="com.magec.runtime.plugins.alarms.FIRE" />
+                    </intent-filter>
+                </receiver>
+                <receiver
+                    android:name="com.magec.runtime.plugins.alarms.BootReceiver"
+                    android:exported="false">
+                    <intent-filter>
+                        <action android:name="android.intent.action.BOOT_COMPLETED" />
+                    </intent-filter>
+                </receiver>
+            """.trimIndent()),
 
         Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )

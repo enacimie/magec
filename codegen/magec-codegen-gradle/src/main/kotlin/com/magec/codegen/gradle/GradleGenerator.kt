@@ -238,6 +238,7 @@ class GradleGenerator(
             appendLine("coil = \"2.7.0\"")
             appendLine("datastore = \"1.1.2\"")
             appendLine("workmanager = \"2.10.0\"")
+            appendLine("mlkit = \"17.0.3\"")
             appendLine("coroutines = \"1.9.0\"")
             appendLine("serialization = \"1.7.3\"")
             appendLine("kaml = \"0.104.0\"")
@@ -279,6 +280,7 @@ class GradleGenerator(
             appendLine("coil-compose = { module = \"io.coil-kt:coil-compose\", version.ref = \"coil\" }")
             appendLine("datastore-preferences = { module = \"androidx.datastore:datastore-preferences\", version.ref = \"datastore\" }")
             appendLine("workmanager = { module = \"androidx.work:work-runtime-ktx\", version.ref = \"workmanager\" }")
+            appendLine("mlkit-translate = { module = \"com.google.mlkit:translate\", version.ref = \"mlkit\" }")
             appendLine("coroutines-core = { module = \"org.jetbrains.kotlinx:kotlinx-coroutines-core\", version.ref = \"coroutines\" }")
             appendLine("coroutines-android = { module = \"org.jetbrains.kotlinx:kotlinx-coroutines-android\", version.ref = \"coroutines\" }")
             appendLine("kotlinx-serialization-json = { module = \"org.jetbrains.kotlinx:kotlinx-serialization-json\", version.ref = \"serialization\" }")
@@ -503,6 +505,9 @@ class GradleGenerator(
             appendLine("    implementation(libs.kotlinx.serialization.json)")
             appendLine("    implementation(libs.security.crypto)")
             appendLine("    implementation(libs.coil.compose)")
+            if (spec.plugins.any { it.id == "translate" }) {
+                appendLine("    implementation(libs.mlkit.translate)")
+            }
             appendLine("}")
         }
 

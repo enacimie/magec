@@ -229,4 +229,61 @@ class CodegenPipelineIntegrationTest {
         val forced = CodegenPipeline(projectDir, forceRegenerate = true).execute()
         assertFalse(forced.codegenSkipped)
     }
+
+    @Test
+    fun `manifest declares plugin receivers only when the plugin is declared`() {
+        copyExpensesFixture()
+        val without = CodegenPipeline(projectDir).execute()
+        assertTrue(without.success, "Pipeline failed: ${without.errors}")
+        val cleanManifest = Files.readString(without.outputDir!!.resolve("app/src/main/AndroidManifest.xml"))
+        assertFalse(cleanManifest.contains("AlarmReceiver"), "no plugin declared → no receivers")
+
+        File(projectDir, "app.yaml").writeText(
+            """
+            schema: "1.0"
+            app: {name: Alarmas, id: com.example.alarmas, version: "1.0.0", versionCode: 1}
+            plugins:
+              - {id: alarms, version: "1.0.0"}
+            entities:
+              Nota:
+                fields:
+                  title: {type: text, required: true}
+            screens:
+              Lista: {type: list, entity: Nota}
+            navigation: {start: Lista, type: stack}
+            """.trimIndent()
+        )
+
+        val withAlarms = CodegenPipeline(projectDir).execute()
+        assertTrue(withAlarms.success, "Pipeline failed: ${withAlarms.errors}")
+        val manifest = Files.readString(withAlarms.outputDir!!.resolve("app/src/main/AndroidManifest.xml"))
+
+        // Componentes del manifiesto declarados por el plugin (en modo copia
+        // los manifiestos de los módulos no se copian: la única fuente es el catálogo).
+        assertTrue(manifest.contains("com.magec.runtime.plugins.alarms.AlarmReceiver"))
+        assertTrue(manifest.contains("com.magec.runtime.plugins.alarms.BootReceiver"))
+        assertTrue(manifest.contains("android.intent.action.BOOT_COMPLETED"))
+        assertTrue(manifest.contains("com.magec.runtime.plugins.alarms.FIRE"))
+        // Permisos del plugin.
+        assertTrue(manifest.contains("android.permission.POST_NOTIFICATIONS"))
+        assertTrue(manifest.contains("android.permission.RECEIVE_BOOT_COMPLETED"))
+        assertTrue(manifest.contains("android.permission.SCHEDULE_EXACT_ALARM"))
+    }
+
+    @Test
+    fun `use tokens declare camera and microphone permissions`() {
+        copyExpensesFixture()
+        val base = File(projectDir, "app.yaml").readText()
+        File(projectDir, "app.yaml").writeText(
+            base.replace("use:\n  - internet", "use:\n  - internet\n  - camera\n  - microphone")
+        )
+
+        val result = CodegenPipeline(projectDir).execute()
+        assertTrue(result.success, "Pipeline failed: ${result.errors}")
+        val manifest = Files.readString(result.outputDir!!.resolve("app/src/main/AndroidManifest.xml"))
+
+        assertTrue(manifest.contains("android.permission.CAMERA"))
+        assertTrue(manifest.contains("android.permission.RECORD_AUDIO"))
+        assertTrue(manifest.contains("android.hardware.camera"), "camera use also declares the feature")
+    }
 }
