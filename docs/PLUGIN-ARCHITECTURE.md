@@ -277,7 +277,7 @@ plugin está declarado.
 | `sensors` | `live` | `start`, `stop`, `read` | `motion` |
 | `canvas` | `draw` | `clear`, `undo`, `setColor`, `toBase64` | — |
 | `http` | — | `get`, `post` (con `jsonpath`) | — |
-| `openai` | `chat` | `converse`, `reset`, `transcribe`, `speak`, `generateImage` | — |
+| `openai` | `chat` | `converse` (texto+imagen+vídeo), `reset`, `transcribe`, `speak`, `generateImage`, `generateVideo` | — |
 | `speech` | `listen` | `listen`, `isAvailable` | — |
 | `sound` | `pad` | `tone`, `play`, `stop`, `vibrate` | — |
 | `camera` | `capture` | `toBase64`, `info` | — |

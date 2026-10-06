@@ -202,4 +202,105 @@ class OpenAiPayloadsTest {
         assertNull(result.base64)
         assertTrue(result.revisedPrompt == null)
     }
+
+    @Test
+    fun `multimodal message with video emits video_url part`() {
+        val message = OpenAiPayloads.userMultimodalMessage(
+            text = "Describe este vídeo",
+            videoBase64 = "AAAA",
+            videoMimeType = "video/mp4",
+        )
+        val content = message["content"]!!.jsonArray
+        assertEquals(2, content.size)
+        assertEquals("text", content[0].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("video_url", content[1].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals(
+            "data:video/mp4;base64,AAAA",
+            content[1].jsonObject["video_url"]!!.jsonObject["url"]!!.jsonPrimitive.content,
+        )
+    }
+
+    @Test
+    fun `multimodal message accepts video url`() {
+        val message = OpenAiPayloads.userMultimodalMessage(
+            text = null,
+            videoUrl = "https://www.youtube.com/watch?v=abc",
+        )
+        val content = message["content"]!!.jsonArray
+        assertEquals(1, content.size)
+        assertEquals(
+            "https://www.youtube.com/watch?v=abc",
+            content[0].jsonObject["video_url"]!!.jsonObject["url"]!!.jsonPrimitive.content,
+        )
+    }
+
+    @Test
+    fun `multimodal message mixes image and video`() {
+        val message = OpenAiPayloads.userMultimodalMessage(
+            text = "Compara",
+            imageUrl = "https://example.com/foto.jpg",
+            videoUrl = "https://example.com/clip.mp4",
+        )
+        val types = message["content"]!!.jsonArray.map { it.jsonObject["type"]!!.jsonPrimitive.content }
+        assertEquals(listOf("text", "image_url", "video_url"), types)
+    }
+
+    @Test
+    fun `multimodal message without media throws`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OpenAiPayloads.userMultimodalMessage(text = "hola")
+        }
+    }
+
+    @Test
+    fun `video job request carries generation params`() {
+        val request = OpenAiPayloads.videoJobRequest(
+            model = "google/veo-3.1",
+            prompt = "Un perro en la playa",
+            duration = 8,
+            resolution = "1080p",
+            aspectRatio = "16:9",
+            generateAudio = true,
+        )
+        assertEquals("google/veo-3.1", request["model"]!!.jsonPrimitive.content)
+        assertEquals("Un perro en la playa", request["prompt"]!!.jsonPrimitive.content)
+        assertEquals(8, request["duration"]!!.jsonPrimitive.content.toInt())
+        assertEquals("1080p", request["resolution"]!!.jsonPrimitive.content)
+        assertEquals("16:9", request["aspect_ratio"]!!.jsonPrimitive.content)
+        assertEquals("true", request["generate_audio"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `video submit parses doc-shaped response`() {
+        val submit = OpenAiPayloads.parseVideoSubmit(
+            Json.parseToJsonElement(
+                """{"id":"abc123","polling_url":"https://openrouter.ai/api/v1/videos/abc123","status":"pending"}"""
+            )
+        )!!
+        assertEquals("abc123", submit.jobId)
+        assertEquals("https://openrouter.ai/api/v1/videos/abc123", submit.pollingUrl)
+        assertEquals("pending", submit.status)
+    }
+
+    @Test
+    fun `video status parses completed with content url`() {
+        val status = OpenAiPayloads.parseVideoStatus(
+            Json.parseToJsonElement(
+                """{"id":"abc123","status":"completed","unsigned_urls":["https://openrouter.ai/api/v1/videos/abc123/content?index=0"]}"""
+            )
+        )!!
+        assertEquals("completed", status.status)
+        assertEquals("https://openrouter.ai/api/v1/videos/abc123/content?index=0", status.videoUrl)
+        assertNull(status.error)
+    }
+
+    @Test
+    fun `video status parses failure with provider error`() {
+        val status = OpenAiPayloads.parseVideoStatus(
+            Json.parseToJsonElement("""{"id":"abc123","status":"failed","error":"Content policy violation"}""")
+        )!!
+        assertEquals("failed", status.status)
+        assertNull(status.videoUrl)
+        assertEquals("Content policy violation", status.error)
+    }
 }

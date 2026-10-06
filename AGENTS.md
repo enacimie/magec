@@ -61,7 +61,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `sensors` | Acelerómetro/giro/magnético/luz/podómetro (acciones `start/stop/read`, pantalla `live`) |
 | `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla) |
-| `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (multimodal), `transcribe`, `speak`, `generateImage`, `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
+| `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo), `transcribe`, `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
 | `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
 | `sound` | Tonos sintetizados + ficheros/URL + vibración (acciones `tone/play/stop/vibrate`, pantalla `pad`) |
 | `camera` | Foto con la cámara del sistema y conversión a base64 (acciones `toBase64/info`, pantalla `capture`) |

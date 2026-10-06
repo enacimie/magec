@@ -35,6 +35,62 @@ object OpenAiPayloads {
         val revisedPrompt: String?,
     )
 
+    /** Petición de generación de vídeo (`POST /videos`, OpenRouter). */
+    fun videoJobRequest(
+        model: String,
+        prompt: String,
+        duration: Int? = null,
+        resolution: String? = null,
+        aspectRatio: String? = null,
+        generateAudio: Boolean? = null,
+    ): JsonObject = buildJsonObject {
+        put("model", model)
+        put("prompt", prompt)
+        if (duration != null) put("duration", duration)
+        if (!resolution.isNullOrBlank()) put("resolution", resolution)
+        if (!aspectRatio.isNullOrBlank()) put("aspect_ratio", aspectRatio)
+        if (generateAudio != null) put("generate_audio", generateAudio)
+    }
+
+    /** Respuesta al enviar el trabajo (`202`: id + polling_url + status). */
+    data class VideoSubmit(
+        val jobId: String,
+        val pollingUrl: String,
+        val status: String,
+    )
+
+    fun parseVideoSubmit(element: JsonElement): VideoSubmit? {
+        val obj = element as? JsonObject ?: return null
+        val id = obj["id"]?.jsonPrimitive?.contentOrNull ?: return null
+        val pollingUrl = obj["polling_url"]?.jsonPrimitive?.contentOrNull ?: return null
+        return VideoSubmit(
+            jobId = id,
+            pollingUrl = pollingUrl,
+            status = obj["status"]?.jsonPrimitive?.contentOrNull ?: "pending",
+        )
+    }
+
+    /** Estado del trabajo al sondear (`GET polling_url`). */
+    data class VideoStatus(
+        val status: String,
+        /** `unsigned_urls[0]` cuando `completed` (requiere el Bearer para descargar). */
+        val videoUrl: String?,
+        val error: String?,
+    )
+
+    fun parseVideoStatus(element: JsonElement): VideoStatus? {
+        val obj = element as? JsonObject ?: return null
+        val status = obj["status"]?.jsonPrimitive?.contentOrNull ?: return null
+        val urls = obj["unsigned_urls"]?.jsonArray
+            ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+            .orEmpty()
+        return VideoStatus(
+            status = status,
+            videoUrl = urls.firstOrNull(),
+            error = obj["error"]?.jsonPrimitive?.contentOrNull,
+        )
+    }
+
     /** `data:image/png;base64,...` para visión multimodal. */
     fun dataUrl(base64: String, mimeType: String = "image/png"): String =
         "data:$mimeType;base64,$base64"
@@ -61,17 +117,39 @@ object OpenAiPayloads {
      * Mensaje user multimodal: array de partes `text` + `image_url`
      * (URL http(s) o data URL base64).
      */
+    /**
+     * Mensaje user multimodal: texto + imagen y/o vídeo (OpenRouter permite
+     * mezclar modalidades en la misma petición).
+     *
+     * - Imagen: `image_url` (URL http(s) o data URL base64).
+     * - Vídeo: `video_url` (base64 `data:video/mp4;base64,…` o URL; p. ej.
+     *   YouTube para Gemini en AI Studio — ver límites del proveedor).
+     *   Solo modelos con modalidad de entrada `video`.
+     */
     fun userMultimodalMessage(
         text: String?,
         imageBase64: String? = null,
         imageUrl: String? = null,
         imageMimeType: String = "image/png",
+        videoBase64: String? = null,
+        videoUrl: String? = null,
+        videoMimeType: String = "video/mp4",
     ): JsonObject {
         val image = when {
             !imageBase64.isNullOrBlank() -> dataUrl(imageBase64, imageMimeType)
             !imageUrl.isNullOrBlank() -> imageUrl
             else -> null
-        } ?: throw IllegalArgumentException("Multimodal message requires imageBase64 or imageUrl")
+        }
+        val video = when {
+            !videoBase64.isNullOrBlank() -> "data:$videoMimeType;base64,$videoBase64"
+            !videoUrl.isNullOrBlank() -> videoUrl
+            else -> null
+        }
+        if (image == null && video == null) {
+            throw IllegalArgumentException(
+                "Multimodal message requires imageBase64, imageUrl, videoBase64 or videoUrl"
+            )
+        }
 
         return buildJsonObject {
             put("role", "user")
@@ -82,10 +160,18 @@ object OpenAiPayloads {
                         put("text", text)
                     })
                 }
-                add(buildJsonObject {
-                    put("type", "image_url")
-                    putJsonObject("image_url") { put("url", image) }
-                })
+                if (image != null) {
+                    add(buildJsonObject {
+                        put("type", "image_url")
+                        putJsonObject("image_url") { put("url", image) }
+                    })
+                }
+                if (video != null) {
+                    add(buildJsonObject {
+                        put("type", "video_url")
+                        putJsonObject("video_url") { put("url", video) }
+                    })
+                }
             }
         }
     }

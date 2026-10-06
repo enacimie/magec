@@ -113,7 +113,7 @@ object PluginCatalog {
             actions = listOf("get", "post"),
             permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
         Entry("openai", "magec-plugin-openai", "plugins/magec-plugin-openai", "openai", "OpenAiPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("converse", "reset", "transcribe", "speak", "generateImage"),
+            actions = listOf("converse", "reset", "transcribe", "speak", "generateImage", "generateVideo"),
             screens = listOf("chat"),
             permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
         Entry("speech", "magec-plugin-speech", "plugins/magec-plugin-speech", "speech", "SpeechPlugin", Kind.CODE_PLUGIN,

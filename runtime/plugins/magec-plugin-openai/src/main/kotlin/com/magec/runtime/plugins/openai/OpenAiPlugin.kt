@@ -14,6 +14,7 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -46,11 +47,14 @@ import kotlinx.serialization.json.JsonObject
  * ```
  *
  * Acciones:
- * - `openai.converse` (`message`, `imageBase64?`, `imageUrl?`, `model?`) → `{reply, model, finishReason}`
+ * - `openai.converse` (`message`, `imageBase64?`, `imageUrl?`, `videoBase64?`, `videoUrl?`, `model?`) → `{reply, model, finishReason}`
+ *   (vídeo: parte `video_url` de OpenRouter; solo modelos con entrada `video`)
  * - `openai.reset` → `{cleared: true}`
  * - `openai.transcribe` (`audioBase64`, `language?`, `prompt?`, `model?`) → `{text}`
  * - `openai.speak` (`text`, `voice?`, `format?`, `model?`) → `{audioBase64, mimeType}`
  * - `openai.generateImage` (`prompt`, `size?`, `count?`, `model?`) → `{imageBase64, revisedPrompt}`
+ * - `openai.generateVideo` (`prompt`, `duration?`, `resolution?`, `aspectRatio?`, `generateAudio?`, `model?`,
+ *   `pollIntervalMs?`, `timeoutMs?`) → `{videoUrl, status, jobId}` (solo OpenRouter, asíncrono con poll)
  *
  * Pantalla: `type: plugin`, `plugin: openai`, `screen: chat`.
  */
@@ -85,13 +89,19 @@ class OpenAiPlugin : MagecPlugin {
     override fun register(registry: PluginRegistry) {
         registry.registerAction("openai.converse") { input ->
             val message = input.params["message"] as? String
-            if (message.isNullOrBlank() && input.params["imageBase64"] == null && input.params["imageUrl"] == null) {
-                ActionResult.Error("openai.converse requires a 'message' (or an image)")
+            val hasMedia = input.params["imageBase64"] != null ||
+                input.params["imageUrl"] != null ||
+                input.params["videoBase64"] != null ||
+                input.params["videoUrl"] != null
+            if (message.isNullOrBlank() && !hasMedia) {
+                ActionResult.Error("openai.converse requires a 'message' (or an image/video)")
             } else {
                 converse(
                     text = message,
                     imageBase64 = input.params["imageBase64"] as? String,
                     imageUrl = input.params["imageUrl"] as? String,
+                    videoBase64 = input.params["videoBase64"] as? String,
+                    videoUrl = input.params["videoUrl"] as? String,
                     modelOverride = input.params["model"] as? String,
                 ).fold(
                     onSuccess = { reply ->
@@ -178,6 +188,37 @@ class OpenAiPlugin : MagecPlugin {
                 )
             }
         }
+
+        registry.registerAction("openai.generateVideo") { input ->
+            val prompt = input.params["prompt"] as? String
+            if (prompt.isNullOrBlank()) {
+                ActionResult.Error("openai.generateVideo requires 'prompt'")
+            } else {
+                generateVideo(
+                    prompt = prompt,
+                    duration = (input.params["duration"] as? String)?.toIntOrNull(),
+                    resolution = input.params["resolution"] as? String,
+                    aspectRatio = input.params["aspectRatio"] as? String,
+                    generateAudio = (input.params["generateAudio"] as? String)?.toBooleanStrictOrNull(),
+                    modelOverride = input.params["model"] as? String,
+                    pollIntervalMs = (input.params["pollIntervalMs"] as? String)?.toLongOrNull()
+                        ?.coerceIn(5_000L, 120_000L) ?: 20_000L,
+                    timeoutMs = (input.params["timeoutMs"] as? String)?.toLongOrNull()
+                        ?.coerceIn(10_000L, 1_800_000L) ?: 300_000L,
+                ).fold(
+                    onSuccess = { result ->
+                        ActionResult.Success(
+                            mapOf(
+                                "videoUrl" to (result.videoUrl ?: ""),
+                                "status" to result.status,
+                                "jobId" to result.jobId,
+                            )
+                        )
+                    },
+                    onFailure = { ActionResult.Error(it.message ?: "Video generation failed") },
+                )
+            }
+        }
     }
 
     override fun screens(): List<PluginScreen> = listOf(
@@ -195,11 +236,15 @@ class OpenAiPlugin : MagecPlugin {
         text: String?,
         imageBase64: String? = null,
         imageUrl: String? = null,
+        videoBase64: String? = null,
+        videoUrl: String? = null,
         modelOverride: String? = null,
     ): Result<OpenAiPayloads.ChatReply> = runCatching {
         checkApiKey()
-        val userMessage = if (!imageBase64.isNullOrBlank() || !imageUrl.isNullOrBlank()) {
-            OpenAiPayloads.userMultimodalMessage(text, imageBase64, imageUrl)
+        val hasMedia = !imageBase64.isNullOrBlank() || !imageUrl.isNullOrBlank() ||
+            !videoBase64.isNullOrBlank() || !videoUrl.isNullOrBlank()
+        val userMessage = if (hasMedia) {
+            OpenAiPayloads.userMultimodalMessage(text, imageBase64, imageUrl, videoBase64 = videoBase64, videoUrl = videoUrl)
         } else {
             OpenAiPayloads.userTextMessage(text.orEmpty())
         }
@@ -321,6 +366,106 @@ class OpenAiPlugin : MagecPlugin {
         }
         result
     }
+
+    /**
+     * Genera un vídeo (OpenRouter, API asíncrona `POST /videos` + poll).
+     *
+     * Devuelve siempre éxito con `status`: `completed` (con `videoUrl` y
+     * `jobId`) o el último estado visto (`pending`/`in_progress` si se
+     * agotó `timeoutMs`). `failed` y los HTTP ≥ 400 son Error con el motivo
+     * del proveedor. La `videoUrl` exige el mismo Bearer para descargar
+     * (diseño de OpenRouter, no nuestro): no se descargan megas a base64
+     * en silencio.
+     */
+    suspend fun generateVideo(
+        prompt: String,
+        duration: Int? = null,
+        resolution: String? = null,
+        aspectRatio: String? = null,
+        generateAudio: Boolean? = null,
+        modelOverride: String? = null,
+        pollIntervalMs: Long = 20_000L,
+        timeoutMs: Long = 300_000L,
+    ): Result<VideoResult> = runCatching {
+        checkApiKey()
+        val model = modelOverride?.takeIf { it.isNotBlank() } ?: config.videoModel
+        val submitBody = json.encodeToString(
+            JsonObject.serializer(),
+            OpenAiPayloads.videoJobRequest(
+                model = model,
+                prompt = prompt,
+                duration = duration,
+                resolution = resolution,
+                aspectRatio = aspectRatio,
+                generateAudio = generateAudio,
+            )
+        )
+        val submitResponse = client.post(config.videosEndpoint) {
+            contentType(ContentType.Application.Json)
+            header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
+            setBody(submitBody)
+        }
+        val submitText = submitResponse.bodyAsText()
+        if (submitResponse.status.value >= 400) {
+            throw IllegalStateException(httpError(submitResponse.status.value, submitText))
+        }
+        val submit = OpenAiPayloads.parseVideoSubmit(Json.parseToJsonElement(submitText))
+            ?: throw IllegalStateException("OpenRouter: unexpected video submit shape")
+        val startedAt = android.os.SystemClock.elapsedRealtime()
+        var lastStatus = submit.status
+        while (true) {
+            val pollResponse = client.get(submit.pollingUrl) {
+                header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
+            }
+            val pollText = pollResponse.bodyAsText()
+            if (pollResponse.status.value >= 400) {
+                throw IllegalStateException(httpError(pollResponse.status.value, pollText))
+            }
+            val status = OpenAiPayloads.parseVideoStatus(Json.parseToJsonElement(pollText))
+                ?: throw IllegalStateException("OpenRouter: unexpected video status shape")
+            lastStatus = status.status
+            when (status.status) {
+                "completed" -> {
+                    val url = status.videoUrl
+                    check(!url.isNullOrBlank()) {
+                        "OpenRouter: job completed without unsigned_urls (jobId=${submit.jobId})"
+                    }
+                    return@runCatching VideoResult(
+                        videoUrl = url,
+                        jobId = submit.jobId,
+                        status = "completed",
+                    )
+                }
+                "failed" -> throw IllegalStateException(
+                    "OpenRouter: video generation failed" +
+                        (status.error?.let { ": $it" }.orEmpty()) +
+                        " (jobId=${submit.jobId})"
+                )
+                "cancelled", "expired" -> throw IllegalStateException(
+                    "OpenRouter: video job ${status.status}" +
+                        (status.error?.let { ": $it" }.orEmpty()) +
+                        " (jobId=${submit.jobId})"
+                )
+            }
+            if (android.os.SystemClock.elapsedRealtime() - startedAt >= timeoutMs) {
+                return@runCatching VideoResult(
+                    videoUrl = null,
+                    jobId = submit.jobId,
+                    status = lastStatus,
+                )
+            }
+            kotlinx.coroutines.delay(pollIntervalMs)
+        }
+        @Suppress("UNREACHABLE_CODE")
+        throw IllegalStateException("unreachable")
+    }
+
+    /** Resultado de `generateVideo` (ver su KDoc para el estado honesto). */
+    data class VideoResult(
+        val videoUrl: String?,
+        val jobId: String,
+        val status: String,
+    )
 
     private fun checkApiKey() {
         check(config.apiKey.isNotBlank()) {

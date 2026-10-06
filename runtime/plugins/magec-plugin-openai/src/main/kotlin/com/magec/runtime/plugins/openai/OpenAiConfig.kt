@@ -17,11 +17,18 @@ data class OpenAiConfig(
     val ttsModel: String = "tts-1",
     val ttsVoice: String = "alloy",
     val imageModel: String = "gpt-image-1",
+    val videoModel: String = "google/veo-3.1",
 ) {
     val chatEndpoint: String get() = "$baseUrl/chat/completions"
     val transcriptionsEndpoint: String get() = "$baseUrl/audio/transcriptions"
     val speechEndpoint: String get() = "$baseUrl/audio/speech"
     val imagesEndpoint: String get() = "$baseUrl/images/generations"
+    /**
+     * Endpoint de generación de vídeo (`POST/GET /videos`). Solo existe en
+     * OpenRouter: contra OpenAI/Ollama devuelve 404 y el error se propaga
+     * tal cual (nunca éxito falso).
+     */
+    val videosEndpoint: String get() = "$baseUrl/videos"
 
     companion object {
         fun from(config: Map<String, String>): OpenAiConfig = OpenAiConfig(
@@ -36,6 +43,7 @@ data class OpenAiConfig(
             ttsModel = config["ttsModel"]?.trim().orEmpty().ifBlank { "tts-1" },
             ttsVoice = config["ttsVoice"]?.trim().orEmpty().ifBlank { "alloy" },
             imageModel = config["imageModel"]?.trim().orEmpty().ifBlank { "gpt-image-1" },
+            videoModel = config["videoModel"]?.trim().orEmpty().ifBlank { "google/veo-3.1" },
         )
     }
 }
