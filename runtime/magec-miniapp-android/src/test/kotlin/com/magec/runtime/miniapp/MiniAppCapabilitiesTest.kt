@@ -24,6 +24,126 @@ class MiniAppCapabilitiesTest {
     }
 
     @Test
+    fun `referenced plugins include call actions and event subscriptions`() {
+        val screens = mapOf(
+            "detail" to MiniAppScreen(
+                type = MiniAppScreenType.DETAIL,
+                actions = listOf(
+                    MiniAppAction(
+                        type = MiniAppActionType.CALL,
+                        plugin = "speech",
+                        action = "listen",
+                        onSuccess = listOf(
+                            MiniAppAction(
+                                type = MiniAppActionType.CALL,
+                                plugin = "openai",
+                                action = "converse",
+                            )
+                        ),
+                    )
+                ),
+                events = listOf(
+                    MiniAppEvent(plugin = "sensors", event = "motion", throttleMs = "2000"),
+                    MiniAppEvent(plugin = "tts", event = "done"),
+                ),
+            ),
+        )
+        assertEquals(
+            setOf("speech", "openai", "sensors", "tts"),
+            MiniAppCapabilities.referencedPlugins(screens),
+        )
+    }
+
+    @Test
+    fun `verifyEvents accepts known events with valid throttle`() {
+        val setX = MiniAppAction(type = MiniAppActionType.SET, field = "x", value = "1")
+        val screens = mapOf(
+            "detail" to MiniAppScreen(
+                type = MiniAppScreenType.DETAIL,
+                events = listOf(
+                    MiniAppEvent(
+                        plugin = "sensors",
+                        event = "motion",
+                        throttleMs = "2000",
+                        onEvent = listOf(setX),
+                    ),
+                    MiniAppEvent(
+                        plugin = "tts",
+                        event = "done",
+                        onEvent = listOf(setX),
+                    ),
+                ),
+            ),
+        )
+        val verdict = MiniAppCapabilities.verifyEvents(
+            screens,
+            setOf("sensors.motion", "tts.done", "media.completed"),
+        )
+        assertTrue(verdict.isSuccess)
+    }
+
+    @Test
+    fun `verifyEvents rejects unknown events`() {
+        val screens = mapOf(
+            "detail" to MiniAppScreen(
+                type = MiniAppScreenType.DETAIL,
+                events = listOf(MiniAppEvent(plugin = "tts", event = "explosion")),
+            ),
+        )
+        val verdict = MiniAppCapabilities.verifyEvents(screens, setOf("tts.done"))
+        assertTrue(verdict.isFailure)
+        assertTrue(verdict.exceptionOrNull()!!.message!!.contains("tts.explosion"), "got: ${verdict.exceptionOrNull()!!.message}")
+    }
+
+    @Test
+    fun `verifyEvents rejects motion without sampling and bad throttles`() {
+        val noThrottle = mapOf(
+            "detail" to MiniAppScreen(
+                type = MiniAppScreenType.DETAIL,
+                events = listOf(MiniAppEvent(plugin = "sensors", event = "motion")),
+            ),
+        )
+        assertTrue(MiniAppCapabilities.verifyEvents(noThrottle, setOf("sensors.motion")).isFailure)
+
+        val badThrottle = mapOf(
+            "detail" to MiniAppScreen(
+                type = MiniAppScreenType.DETAIL,
+                events = listOf(MiniAppEvent(plugin = "tts", event = "done", throttleMs = "pronto")),
+            ),
+        )
+        val verdict = MiniAppCapabilities.verifyEvents(badThrottle, setOf("tts.done"))
+        assertTrue(verdict.isFailure)
+        assertTrue(verdict.exceptionOrNull()!!.message!!.contains("throttleMs"), "got: ${verdict.exceptionOrNull()!!.message}")
+    }
+
+    @Test
+    fun `verifyEvents rejects empty onEvent and events on list screens`() {
+        val empty = mapOf(
+            "detail" to MiniAppScreen(
+                type = MiniAppScreenType.DETAIL,
+                events = listOf(MiniAppEvent(plugin = "tts", event = "done")),
+            ),
+        )
+        assertTrue(MiniAppCapabilities.verifyEvents(empty, setOf("tts.done")).isFailure)
+
+        val wrongScreen = mapOf(
+            "home" to MiniAppScreen(
+                type = MiniAppScreenType.LIST,
+                events = listOf(
+                    MiniAppEvent(
+                        plugin = "tts",
+                        event = "done",
+                        onEvent = listOf(MiniAppAction(type = MiniAppActionType.BACK)),
+                    )
+                ),
+            ),
+        )
+        val verdict = MiniAppCapabilities.verifyEvents(wrongScreen, setOf("tts.done"))
+        assertTrue(verdict.isFailure)
+        assertTrue(verdict.exceptionOrNull()!!.message!!.contains("detail/form/wizard"), "got: ${verdict.exceptionOrNull()!!.message}")
+    }
+
+    @Test
     fun `verify accepts declared capabilities present in the host`() {
         val verdict = MiniAppCapabilities.verify(
             uses = listOf("openai", "canvas"),

@@ -270,18 +270,18 @@ plugin está declarado.
 
 ### Plugins con pantallas y acciones
 
-| id | Pantallas | Acciones |
-|----|-----------|----------|
-| `keyvalue` | `store` | `get`, `set`, `remove`, `clearAll` |
-| `tts` | `speak` | `speak`, `stop` |
-| `sensors` | `live` | `start`, `stop`, `read` |
+| id | Pantallas | Acciones | Eventos (F3) |
+|----|-----------|----------|--------------|
+| `keyvalue` | `store` | `get`, `set`, `remove`, `clearAll` | — |
+| `tts` | `speak` | `speak`, `stop` | `done` |
+| `sensors` | `live` | `start`, `stop`, `read` | `motion` |
 | `canvas` | `draw` | `clear`, `undo`, `setColor`, `toBase64` |
 | `http` | — | `get`, `post` (con `jsonpath`) |
 | `openai` | `chat` | `converse`, `reset`, `transcribe`, `speak`, `generateImage` |
 | `speech` | `listen` | `listen`, `isAvailable` |
 | `sound` | `pad` | `tone`, `play`, `stop`, `vibrate` |
 | `camera` | `capture` | `toBase64`, `info` |
-| `media` | `player` | `play`, `pause`, `resume`, `stop`, `seek`, `state` |
+| `media` | `player` | `play`, `pause`, `resume`, `stop`, `seek`, `state` | `completed` |
 | `translate` | — | `text`, `model`, `languages` |
 | `webview-plus` | `browser` | `load`, `evalJs`, `goBack`, `blockHosts` |
 | `alarms` | `reminders` | `schedule`, `cancel`, `cancelAll`, `list`, `notify` |
@@ -314,6 +314,42 @@ actions:
 - **Validación bloqueante**: plugin declarado, acción existente en el catálogo,
   campo destino existente, plantillas solo dentro de cadenas, `call` solo en
   detail/form/wizard (list/dashboard/settings llegarán después).
+
+### Suscribirse a eventos (`events:`, F3)
+
+Las pantallas detail/form pueden coleccionar flujos de plugins mientras están
+en composición y ejecutar `onEvent` con `${event.<clave>}`:
+
+```yaml
+screens:
+  NotaDetail:
+    type: detail
+    entity: Nota
+    events:
+      - plugin: sensors
+        event: motion
+        throttleMs: "2000"     # muestreo: intervalo mínimo entre ejecuciones
+        onEvent:
+          - {type: set, field: lectura, value: "${event.accelerometerX}"}
+```
+
+- **Registro**: `PluginRegistry.registerEvent("plugin.evento", flow)` /
+  `getEvent()` / `registeredEvents()`. Los flujos emiten el mapa plano
+  (mismas claves que las acciones).
+- **Codegen**: un `LaunchedEffect` por suscripción; `throttleMs > 0` aplica
+  `sample()`; evento ausente → snackbar honesto. Las cadenas de `onEvent`
+  usan variables propias (`event0`, `event0Result0`) para no chocar con las
+  de botones (`pluginResult0`).
+- **Eventos reales**: `tts.done` (`{text}` al terminar una locución; `stop()`
+  manual no emite), `sensors.motion` (mismas claves que `sensors.read`; no
+  emite el snapshot vacío inicial), `media.completed` (`{source}` al terminar
+  sin `loop`).
+- **Validación bloqueante**: evento existente en el catálogo, plugin
+  declarado, `throttleMs` 0..60000 (`sensors.motion` exige ≥ 100),
+  `onEvent` no vacío, `${event.x}` solo en `onEvent`, `${result.x}` solo con
+  resultado en ámbito.
+- **Mini-apps**: mismo vocabulario (`events:` en pantallas detail/form/
+  wizard); la instalación valida contra `registeredEvents()` del anfitrión.
 
 ### Añadir un plugin de fábrica nuevo
 

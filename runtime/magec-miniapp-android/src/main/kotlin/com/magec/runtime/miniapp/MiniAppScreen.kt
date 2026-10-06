@@ -27,6 +27,8 @@ data class MiniAppScreen(
     val message: String? = null,
     /** Botones de la pantalla (detail/form/wizard/list). */
     val actions: List<MiniAppAction> = emptyList(),
+    /** Suscripciones a eventos del anfitrión (detail/form/wizard). */
+    val events: List<MiniAppEvent> = emptyList(),
     /** `type: plugin`: id del plugin del anfitrión. */
     val plugin: String? = null,
     /** `type: plugin`: id de la pantalla del plugin (`chat`, `draw`, `live`…). */
@@ -105,3 +107,13 @@ enum class MiniAppActionType {
     @SerialName("share") SHARE,
     @SerialName("showSnackbar") SNACKBAR,
 }
+
+/** Suscripción a un evento del anfitrión (mismo vocabulario que app.yaml). */
+@Serializable
+data class MiniAppEvent(
+    val plugin: String? = null,
+    val event: String? = null,
+    /** Intervalo mínimo entre ejecuciones en ms (0 = cada evento). */
+    val throttleMs: String? = null,
+    val onEvent: List<MiniAppAction> = emptyList(),
+)

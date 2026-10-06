@@ -8,6 +8,14 @@ import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent
 
 /**
@@ -26,6 +34,9 @@ import org.koin.java.KoinJavaComponent
  *
  * Acciones: `tts.speak` (`text`, `language?`, `rate?`, `pitch?`), `tts.stop`.
  * Resultado de `speak`: `{spoken: true}` o error legible.
+ *
+ * Eventos: `tts.done` → `{text}` cuando termina una locución (permite
+ * encadenar voz → acción → voz, p. ej. STT → chat → TTS).
  */
 class TtsPlugin : MagecPlugin {
     override val id = "tts"
@@ -43,6 +54,14 @@ class TtsPlugin : MagecPlugin {
         TtsEngine(context)
     }
 
+    /** Eventos `tts.done` pendientes de coleccionar (capacidad acotada). */
+    private val doneEvents = MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 8)
+
+    /** Locuciones terminadas, como flujo para el registro de eventos (F3). */
+    val done: SharedFlow<Map<String, Any?>> = doneEvents.asSharedFlow()
+
+    private val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     override fun configure(config: Map<String, String>) {
         defaultLanguage = config["language"]?.trim().orEmpty()
         defaultRate = TtsSettings.parseFloat(config["rate"], 1.0f)
@@ -51,6 +70,16 @@ class TtsPlugin : MagecPlugin {
     }
 
     override fun register(registry: PluginRegistry) {
+        // Declarar tts calienta el motor al arrancar (init asíncrono nativo)
+        // para que el primer `speak` no tenga latencia; las locuciones que
+        // terminan de verdad (`onDone` nativo, no `stop()`) alimentan `tts.done`.
+        eventScope.launch {
+            engine.completed.map { text -> mapOf<String, Any?>("text" to text) }.collect { payload ->
+                doneEvents.emit(payload)
+            }
+        }
+        registry.registerEvent("tts.done", done)
+
         registry.registerAction("tts.speak") { input ->
             val text = input.params["text"] as? String
             if (text.isNullOrBlank()) {

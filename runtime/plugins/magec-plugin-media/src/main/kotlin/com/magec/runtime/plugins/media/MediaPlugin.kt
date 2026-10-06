@@ -13,6 +13,9 @@ import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent
 
@@ -55,6 +58,9 @@ data class MediaState(
  * Pantalla: `type: plugin`, `plugin: media`, `screen: player`,
  * `params: {source: "https://…/video.mp4"}` (opcional; sin él se puede
  * pegar una URL en la propia pantalla).
+ *
+ * Eventos: `media.completed` → `{source}` cuando termina una reproducción
+ * (solo sin `loop`: en bucle no hay final).
  */
 class MediaPlugin : MagecPlugin {
     override val id = "media"
@@ -70,6 +76,10 @@ class MediaPlugin : MagecPlugin {
     private var lastError: String? = null
     private var videoSurface: Surface? = null
 
+    /** Reproducciones terminadas, como flujo para el registro (F3). */
+    private val completedEvents = MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 1)
+    val completed: SharedFlow<Map<String, Any?>> = completedEvents.asSharedFlow()
+
     override fun configure(config: Map<String, String>) {
         this.config = MediaConfig.from(config)
         this.pluginConfig = PluginConfigImpl(config)
@@ -78,6 +88,8 @@ class MediaPlugin : MagecPlugin {
     override fun config(): PluginConfig? = pluginConfig
 
     override fun register(registry: PluginRegistry) {
+        registry.registerEvent("media.completed", completed)
+
         registry.registerAction("media.play") { input ->
             val source = sourceOf(input.params)
             if (source == null) {
@@ -205,6 +217,9 @@ class MediaPlugin : MagecPlugin {
                     setOnErrorListener { _, what, extra ->
                         lastError = "MediaPlayer error ($what/$extra)"
                         true
+                    }
+                    setOnCompletionListener {
+                        completedEvents.tryEmit(mapOf("source" to source))
                     }
                     prepare()
                     setVolume(config.volume, config.volume)

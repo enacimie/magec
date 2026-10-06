@@ -199,6 +199,42 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
 - `onSuccess`/`onError` en acciones que no son `call` es error de validación.
 
+### Plugin events (`events:`, F3)
+
+Suscripción a eventos en streaming de un plugin declarado. Soportado en
+pantallas **detail y form** (las que tienen runtime de acciones):
+
+```yaml
+screens:
+  NotaDetail:
+    type: detail
+    entity: Nota
+    events:
+      - plugin: sensors          # id del catálogo + declarado en plugins:
+        event: motion            # evento del catálogo (tts.done, sensors.motion, media.completed)
+        throttleMs: "2000"       # muestreo: intervalo mínimo entre ejecuciones (0 = cada evento)
+        onEvent:
+          - {type: set, field: lectura, value: "${event.accelerometerX}"}
+      - plugin: tts
+        event: done               # {text} al terminar una locución (stop manual no emite)
+        onEvent:
+          - {type: showSnackbar, message: "Terminó: ${event.text}"}
+```
+
+- `${event.<clave>}` funciona como `${result.<clave>}` pero con los datos del
+  evento (mismas claves que las acciones: `sensors.motion` = `sensors.read`);
+  dentro de llamadas anidadas convive con el `${result.x}` más interno.
+- `onEvent` admite lo mismo que una cadena `call` (hasta 4 niveles); vacío es
+  error de validación.
+- `sensors.motion` exige `throttleMs >= 100` (los sensores emiten a decenas de
+  Hz; sin muestreo la cadena correría sin parar). `media.completed` solo se
+  dispara sin `loop` (en bucle no hay final).
+- Evento desconocido, plugin sin declarar, `throttleMs` fuera de 0..60000 o
+  `${event.x}` fuera de `onEvent`: todo es error de validación bloqueante.
+- Las mini-apps usan el mismo vocabulario en sus pantallas (`events:` con
+  `plugin/event/throttleMs/onEvent`); la instalación rechaza eventos que el
+  anfitrión no expone.
+
 ### Mini-apps (capacidad `miniapps`)
 
 Una mini-app es un paquete de **datos** (ZIP con `manifest.json` + `screens/*.yaml`)

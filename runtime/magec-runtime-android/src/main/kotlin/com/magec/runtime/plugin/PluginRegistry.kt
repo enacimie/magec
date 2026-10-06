@@ -1,5 +1,6 @@
 package com.magec.runtime.plugin
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,6 +104,23 @@ class PluginRegistry {
     fun registerValidator(id: String, validator: PluginValidator) { validators[id] = validator }
     fun registerAuthProvider(id: String, provider: AuthProvider) { authProviders[id] = provider }
     fun registerDataSource(id: String, source: DataSource) { dataSources[id] = source }
+
+    // ─── Eventos en streaming (F3) ─────────────────────────────────────────
+
+    private val events = mutableMapOf<String, Flow<Map<String, Any?>>>()
+
+    /**
+     * Registra un flujo de eventos (`"tts.done"`, `"sensors.motion"`…).
+     * El mapa es plano (mismas claves que las acciones) para que `${event.x}`
+     * funcione igual que `${result.x}`.
+     */
+    fun registerEvent(id: String, flow: Flow<Map<String, Any?>>) { events[id] = flow }
+
+    /** Flujo de un evento, o null si ningún plugin lo registró. */
+    fun getEvent(id: String): Flow<Map<String, Any?>>? = events[id]
+
+    /** Ids de eventos registrados (`"plugin.evento"`). */
+    fun registeredEvents(): Set<String> = events.keys.toSet()
 
     // ─── Obtención de extensiones ────────────────────────────────────────────
 

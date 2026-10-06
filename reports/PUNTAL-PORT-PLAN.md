@@ -155,7 +155,13 @@
 - **Archivos:** `codegen/magec-codegen-screen/.../ScreenGenerator.kt`, `runtime/.../plugin/ActionDispatcher.kt`, `dsl/magec-dsl-parser`.
 - **Aceptación:** `- {type: call, plugin: keyvalue, action: set, params: {...}}` persiste y se puede leer con `result`.
 
-### F3 — Modelo de eventos asíncronos (el cambio clave)
+### F3 — Modelo de eventos asíncronos ✅ (P1.12, implementado distinto de la propuesta)
+
+- **DSL real** (por pantalla, no top-level): `screens.<S>.events: [{plugin, event, throttleMs, onEvent: [...]}]` en detail/form.
+- **Runtime real:** `PluginRegistry.registerEvent("plugin.evento", Flow<Map>)` / `getEvent()` / `registeredEvents()`; mapas planos (mismas claves que las acciones).
+- **Codegen real:** un `LaunchedEffect` por suscripción; `throttleMs > 0` aplica `sample()`; evento ausente → snackbar; cadenas con variables propias (`event0`, `event0Result0`).
+- **Eventos reales:** `tts.done` (`{text}`, solo `onDone` nativo), `sensors.motion` (claves de `read`, sin snapshot vacío), `media.completed` (`{source}`, sin `loop`).
+- **Aceptación cumplida:** STT→chat→TTS encadenable (`speech.listen` → `openai.converse` → `tts.speak` → `tts.done` → …) sin código de usuario; mini-apps con el mismo vocabulario.
 
 - **Objetivo:** soportar `GotText`, `AfterSpeaking`, `Timer`, `onStep`, etc. como disparadores de acciones.
 - **Diseño DSL propuesto** (top-level `events:`, referenciable desde cualquier pantalla):
@@ -429,7 +435,7 @@ actions:
 
 - [x] F1 resolución plugins locales (gating por compilación, P1.5)
 - [x] F2 `call` en codegen + binding (cadenas anidadas hasta 4 niveles)
-- [ ] F3 modelo de eventos (diseño + runtime mínimo) — cubierto por cadenas `call` mientras no haga falta streaming
+- [x] F3 modelo de eventos (P1.12): bus `registerEvent/getEvent` en `PluginRegistry`, DSL `events:` con `throttleMs`/`onEvent`/`${event.x}` en detail/form (+ mini-apps), eventos reales `tts.done`/`sensors.motion`/`media.completed`, validación bloqueante
 - [~] F4 componentes plugin: pantallas `type: plugin` reales; componentes incrustados pendientes
 - [x] F5 permisos runtime (catálogo → manifiesto + petición en pantallas de plugin)
 - [x] F6 secretos (.env.local → Secrets.kt, bloqueante)

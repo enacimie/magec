@@ -420,6 +420,29 @@ actions:
 - En `params` y en los valores de la cadena: literal, `=expresión SEL`, o
   `${result.<clave>}` (solo dentro de onSuccess/onError).
 
+Eventos en streaming (`events:`, en pantallas detail y form):
+
+```yaml
+screens:
+  NotaDetail:
+    type: detail
+    entity: Nota
+    events:
+      - plugin: sensors
+        event: motion
+        throttleMs: "2000"     # muestreo obligatorio en motion (>= 100)
+        onEvent:
+          - {type: set, field: lectura, value: "${event.accelerometerX}"}
+      - plugin: tts
+        event: done             # {text} al terminar de hablar
+        onEvent:
+          - {type: showSnackbar, message: "Terminó: ${event.text}"}
+```
+
+- `${event.<clave>}` (solo dentro de `onEvent`); `onEvent` admite las mismas
+  acciones que una cadena `call`. Eventos disponibles: `tts.done`,
+  `sensors.motion`, `media.completed` (solo sin `loop`).
+
 ---
 
 ## Secrets (F6)

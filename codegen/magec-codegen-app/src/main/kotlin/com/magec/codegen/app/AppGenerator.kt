@@ -526,6 +526,7 @@ class AppGenerator(
                         append("            java.io.File(androidContext().filesDir, \"miniapps/installed\"),\n")
                         append("            { url -> throw com.magec.runtime.miniapp.MiniAppException(\"Store no configurado: usa mini-apps empaquetadas en assets/miniapps o añade el backend del store (\" + url + \")\") },\n")
                         append("            { get<com.magec.runtime.plugin.PluginRegistry>().registeredIds() },\n")
+                        append("            { get<com.magec.runtime.plugin.PluginRegistry>().registeredEvents() },\n")
                         append("        )\n")
                         append("    }\n")
                     }

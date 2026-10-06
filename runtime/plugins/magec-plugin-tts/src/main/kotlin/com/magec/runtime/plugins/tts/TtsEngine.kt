@@ -3,8 +3,11 @@ package com.magec.runtime.plugins.tts
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import java.util.UUID
@@ -28,6 +31,13 @@ class TtsEngine(context: Context) {
     private val _status = MutableStateFlow<TtsStatus>(TtsStatus.Initializing)
     val status: StateFlow<TtsStatus> = _status.asStateFlow()
 
+    /**
+     * Textos cuya locución terminó de verdad (`onDone` nativo). `stop()`
+     * manual no emite: interrumpir no es terminar.
+     */
+    private val _completed = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val completed: SharedFlow<String> = _completed.asSharedFlow()
+
     private var engine: TextToSpeech? = null
 
     /** Último texto aceptado por [speak]; usado por los callbacks del motor. */
@@ -42,8 +52,12 @@ class TtsEngine(context: Context) {
                     }
 
                     override fun onDone(utteranceId: String?) {
+                        val text = requestedText
                         requestedText = null
                         _status.value = TtsStatus.Idle
+                        if (!text.isNullOrBlank()) {
+                            _completed.tryEmit(text)
+                        }
                     }
 
                     @Deprecated("Deprecated in Java")

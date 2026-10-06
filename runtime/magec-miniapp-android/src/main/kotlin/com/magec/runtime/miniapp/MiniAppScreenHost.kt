@@ -50,6 +50,7 @@ import com.magec.runtime.ui.ErrorScreen
 import com.magec.runtime.ui.LoadingScreen
 import com.magec.runtime.ui.MagecOutlinedTextField
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent
 
@@ -238,6 +239,49 @@ private fun runAction(
     }
 }
 
+/**
+ * Colecciona las suscripciones `events:` de una pantalla mientras está en
+ * composición y ejecuta `onEvent` con `${event.clave}`.
+ *
+ * El entorno se pide fresco en cada evento ([environment]) para ver los
+ * campos actuales; los efectos locales (SetField/RecordUpdated) los aplica
+ * la pantalla ([onLocal]) y el resto va al aplicador genérico.
+ */
+@Composable
+private fun MiniAppEventCollector(
+    screen: MiniAppScreen,
+    executor: MiniAppActionExecutor,
+    environment: () -> MiniAppActionExecutor.Environment,
+    onLocal: (MiniAppEffect) -> Boolean,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
+) {
+    if (screen.events.isEmpty()) return
+    val registry = remember { KoinJavaComponent.getKoin().get<PluginRegistry>() }
+    LaunchedEffect(screen) {
+        screen.events.forEach { subscription ->
+            launch {
+                val plugin = subscription.plugin?.trim().orEmpty()
+                val event = subscription.event?.trim().orEmpty()
+                val flow = registry.getEvent("$plugin.$event")
+                if (flow == null) {
+                    applyEffects(
+                        listOf(MiniAppEffect.Snackbar("Event '$plugin.$event' is not available"))
+                    )
+                    return@launch
+                }
+                val throttle = subscription.throttleMs?.trim()?.toLongOrNull()
+                    ?.coerceIn(0L, 60_000L) ?: 0L
+                val collected = if (throttle > 0) flow.sample(throttle) else flow
+                collected.collect { payload ->
+                    val eventData = payload.mapValues { (_, value) -> value?.toString() ?: "" }
+                    val effects = executor.runEvent(subscription.onEvent, environment(), eventData)
+                    applyEffects(effects.filterNot(onLocal))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ScreenHeader(title: String) {
     Text(
@@ -343,6 +387,23 @@ private fun MiniAppDetailScreen(
         fields = record?.textFields().orEmpty(),
     )
 
+    MiniAppEventCollector(
+        screen = screen,
+        executor = executor,
+        environment = {
+            environment.copy(fields = record?.textFields().orEmpty())
+        },
+        onLocal = { effect ->
+            if (effect is MiniAppEffect.RecordUpdated) {
+                record = controller.record(miniAppId, screen, recordId)
+                true
+            } else {
+                false
+            }
+        },
+        applyEffects = applyEffects,
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -415,6 +476,21 @@ private fun MiniAppFormScreen(
         screen = screen,
         recordId = recordId,
         fields = values.toMap(),
+    )
+
+    MiniAppEventCollector(
+        screen = screen,
+        executor = executor,
+        environment = ::environment,
+        onLocal = { effect ->
+            if (effect is MiniAppEffect.SetField) {
+                values[effect.field] = effect.value
+                true
+            } else {
+                false
+            }
+        },
+        applyEffects = applyEffects,
     )
 
     Column(
@@ -496,6 +572,21 @@ private fun MiniAppWizardScreen(
         miniAppId = miniAppId,
         screen = screen,
         fields = values.toMap(),
+    )
+
+    MiniAppEventCollector(
+        screen = screen,
+        executor = executor,
+        environment = ::environment,
+        onLocal = { effect ->
+            if (effect is MiniAppEffect.SetField) {
+                values[effect.field] = effect.value
+                true
+            } else {
+                false
+            }
+        },
+        applyEffects = applyEffects,
     )
 
     Column(

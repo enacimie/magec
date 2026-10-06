@@ -64,6 +64,51 @@ class MiniAppActionExecutorTest {
     // ─── Encadenado ─────────────────────────────────────────────────────────
 
     @Test
+    fun `params resolve event data alongside results`() {
+        val fields = mapOf("title" to "Hola")
+        val result = ActionResult.Success(mapOf("text" to "dictado"))
+        val event = mapOf("accelerometerX" to "0.42", "text" to "hablado")
+
+        assertEquals("0.42", MiniAppActionParams.resolve("\${event.accelerometerX}", fields, result, event))
+        assertEquals("", MiniAppActionParams.resolve("\${event.missing}", fields, result, event))
+        assertEquals("", MiniAppActionParams.resolve("\${event.text}", fields, result, null))
+        assertEquals(
+            "dictado + hablado",
+            MiniAppActionParams.resolve("\${result.text} + \${event.text}", fields, result, event),
+        )
+    }
+
+    @Test
+    fun `runEvent executes onEvent with event data`() = runBlocking {
+        val calls = mutableListOf<Pair<String, Map<String, Any?>>>()
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf("lectura"))
+        val onEvent = listOf(
+            MiniAppAction(type = MiniAppActionType.SET, field = "lectura", value = "\${event.accelerometerX}"),
+            MiniAppAction(
+                type = MiniAppActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "Eje: \${event.accelerometerX}"),
+                onSuccess = listOf(
+                    MiniAppAction(type = MiniAppActionType.SET, field = "lectura", value = "\${result.text}")
+                ),
+            ),
+        )
+
+        val effects = executor(calls).runEvent(
+            onEvent,
+            MiniAppActionExecutor.Environment(miniAppId, screen),
+            mapOf("accelerometerX" to "0.42"),
+        )
+
+        assertEquals(listOf("tts.speak"), calls.map { it.first })
+        assertEquals("Eje: 0.42", calls.first().second["text"])
+        val sets = effects.filterIsInstance<MiniAppEffect.SetField>()
+        assertEquals("0.42", sets.firstOrNull { it.field == "lectura" }?.value)
+        assertTrue(sets.any { it.value == "dictado" }, "nested call result stays available: $effects")
+    }
+
+    @Test
     fun `call success chains into set with the previous result`() = runBlocking {
         val calls = mutableListOf<Pair<String, Map<String, Any?>>>()
         val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf("title"))

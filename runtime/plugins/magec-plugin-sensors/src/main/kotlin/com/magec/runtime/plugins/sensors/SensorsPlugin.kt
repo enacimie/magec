@@ -8,6 +8,8 @@ import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import org.koin.java.KoinJavaComponent
 
 /**
@@ -29,6 +31,11 @@ import org.koin.java.KoinJavaComponent
  * - `sensors.read` → lecturas actuales (accelerometerX…, azimuth…, light, steps)
  *
  * Pantalla: `type: plugin`, `plugin: sensors`, `screen: live`.
+ *
+ * Eventos: `sensors.motion` → mismas claves que `sensors.read`. Solo emite
+ * cuando los sensores están en marcha (requiere `sensors.start` previo); el
+ * valor inicial vacío nunca se emite. El muestreo (`throttleMs`) se aplica
+ * al suscribirse, no aquí.
  */
 class SensorsPlugin : MagecPlugin {
     override val id = "sensors"
@@ -49,6 +56,13 @@ class SensorsPlugin : MagecPlugin {
     }
 
     override fun register(registry: PluginRegistry) {
+        registry.registerEvent(
+            "sensors.motion",
+            hub.snapshot
+                .filter { it != SensorSnapshot() }
+                .map { SensorFormat.asActionMap(it) },
+        )
+
         registry.registerAction("sensors.start") {
             val warnings = hub.start()
             ActionResult.Success(

@@ -736,6 +736,12 @@ class ScreenGenerator : BaseGenerator() {
             fileBuilder.addImport("androidx.compose.runtime", "rememberCoroutineScope")
             fileBuilder.addImport("kotlinx.coroutines", "launch")
         }
+        if (screenHasEvents(screen)) {
+            fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
+            if (screen.events.any { (it.throttleMs?.trim()?.toLongOrNull() ?: 0L) > 0L }) {
+                fileBuilder.addImport("kotlinx.coroutines.flow", "sample")
+            }
+        }
         if (spec.entities.values.any { e -> e.fields.values.any { it.type == FieldType.IMAGE } }) {
             fileBuilder.addImport("coil.compose", "AsyncImage")
         }
@@ -955,9 +961,26 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
         funBuilder.addStatement("    if (state.saveSuccess) onNavigate(\"back\")")
         funBuilder.addStatement("}")
-        if (screenHasCallActions(screen)) {
+        if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+        }
+        if (screenHasEvents(screen)) {
+            emitEventSubscriptions(
+                funBuilder = funBuilder,
+                site = "form screen '$name'",
+                screen = screen,
+                ctx = CallCtx(
+                    entityName = screen.entity,
+                    currencyFields = currencyFields,
+                    itemVar = "state.form?.entity?",
+                    secretsFqn = "${packageName(spec)}.Secrets",
+                ),
+                setStatement = { field, value ->
+                    "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                },
+                indent = "",
+            )
         }
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
@@ -974,7 +997,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
-        if (screenHasCallActions(screen)) {
+        if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -1249,9 +1272,29 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.deleted) {")
         funBuilder.addStatement("    if (state.deleted) onNavigate(\"back\")")
         funBuilder.addStatement("}")
-        if (screenHasCallActions(screen)) {
+        if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+        }
+        if (screenHasEvents(screen)) {
+            val eventCurrencyFields = entity?.fields
+                ?.filter { it.value.type == FieldType.CURRENCY }
+                ?.keys ?: emptySet()
+            emitEventSubscriptions(
+                funBuilder = funBuilder,
+                site = "detail screen '$name'",
+                screen = screen,
+                ctx = CallCtx(
+                    entityName = screen.entity,
+                    currencyFields = eventCurrencyFields,
+                    itemVar = "item.data",
+                    secretsFqn = "${packageName(spec)}.Secrets",
+                ),
+                setStatement = { field, value ->
+                    "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
+                },
+                indent = "",
+            )
         }
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
@@ -1267,7 +1310,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
-        if (screenHasCallActions(screen)) {
+        if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -2002,10 +2045,21 @@ class ScreenGenerator : BaseGenerator() {
         val secretsFqn: String,
         /** Variable `pluginResultN` en cuyo ámbito se resuelven `${result.x}`. */
         val resultVar: String? = null,
+        /** Variable `eventN` en cuyo ámbito se resuelven `${event.x}` (F3). */
+        val eventVar: String? = null,
     )
 
     private fun screenHasCallActions(screen: Screen): Boolean =
         screen.actions.any { it.type == ActionType.CALL }
+
+    private fun screenHasEvents(screen: Screen): Boolean = screen.events.isNotEmpty()
+
+    /**
+     * Pantallas que necesitan `actionScope`/`snackbarHostState`: botones
+     * `call` o suscripciones `events:` (ambos informan errores por snackbar).
+     */
+    private fun screenNeedsActionRuntime(screen: Screen): Boolean =
+        screenHasCallActions(screen) || screenHasEvents(screen)
 
     /** Cadena Kotlin segura para un literal (backslash, comillas, $, saltos). */
     private fun kotlinStringLiteral(value: String): String {
@@ -2035,7 +2089,7 @@ class ScreenGenerator : BaseGenerator() {
             )
             return "($transpiled)"
         }
-        return expandResultTemplates(raw, ctx.resultVar)
+        return expandTemplates(raw, ctx.resultVar, ctx.eventVar)
     }
 
     /** Expresión Kotlin `String` (con `?.toString()` defensivo) a partir de un valor. */
@@ -2043,20 +2097,39 @@ class ScreenGenerator : BaseGenerator() {
         "(${resolveActionValue(raw, ctx, site)})?.toString() ?: \"\""
 
     /** Sustituye `${result.<key>}` por acceso al mapa de resultado. */
-    private fun expandResultTemplates(raw: String, resultVar: String?): String {
+    private fun expandResultTemplates(raw: String, resultVar: String?): String =
+        expandTemplates(raw, resultVar, eventVar = null)
+
+    /**
+     * Sustituye `${result.<key>}` y `${event.<key>}` por accesos a sus mapas.
+     * Ambos pueden convivir en un valor: dentro de una llamada anidada en
+     * onEvent, `${result.x}` es el resultado más interno y `${event.x}` el
+     * evento que disparó la cadena.
+     */
+    private fun expandTemplates(raw: String, resultVar: String?, eventVar: String?): String {
         if (!raw.contains("\${")) return kotlinStringLiteral(raw)
-        val regex = Regex("\\$\\{result\\.([A-Za-z0-9_]+)}")
+        val regex = Regex("\\$\\{(result|event)\\.([A-Za-z0-9_]+)}")
         val pieces = mutableListOf<String>()
         var cursor = 0
         for (match in regex.findAll(raw)) {
             if (match.range.first > cursor) {
                 pieces.add(kotlinStringLiteral(raw.substring(cursor, match.range.first)))
             }
-            val key = match.groupValues[1]
-            val variable = resultVar ?: "pluginResult"
-            pieces.add("($variable.data[${
-                kotlinStringLiteral(key)
-            }]?.toString() ?: \"\")")
+            val scope = match.groupValues[1]
+            val key = match.groupValues[2]
+            if (scope == "result") {
+                val variable = resultVar ?: "pluginResult"
+                pieces.add("($variable.data[${
+                    kotlinStringLiteral(key)
+                }]?.toString() ?: \"\")")
+            } else {
+                // Los flujos de eventos emiten el mapa plano directamente
+                // (no un ActionResult): `event0["x"]`, no `event0.data["x"]`.
+                val variable = eventVar ?: "event"
+                pieces.add("($variable[${
+                    kotlinStringLiteral(key)
+                }]?.toString() ?: \"\")")
+            }
             cursor = match.range.last + 1
         }
         if (cursor < raw.length) {
@@ -2109,13 +2182,15 @@ class ScreenGenerator : BaseGenerator() {
         indent: String,
         setStatement: (field: String, valueExpr: String) -> String,
         depth: Int,
+        /** Prefijo de las variables de resultado (evita choques entre cadenas). */
+        resultPrefix: String = "pluginResult",
     ) {
         val pluginId = action.plugin ?: return
         val actionId = action.action ?: return
         val params = action.params.orEmpty().entries.joinToString(", ") { (key, value) ->
             "${kotlinStringLiteral(key)} to ${resolveActionValue(value, ctx, "$site params.$key")}"
         }
-        val resultVar = "pluginResult$depth"
+        val resultVar = "$resultPrefix$depth"
         funBuilder.addStatement(
             "${indent}val $resultVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()"
         )
@@ -2126,7 +2201,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Success -> {")
         val chainCtx = ctx.copy(resultVar = resultVar)
         for (chainAction in action.onSuccess.orEmpty()) {
-            emitChainAction(funBuilder, "$site.onSuccess", chainAction, chainCtx, "$indent        ", setStatement, depth + 1)
+            emitChainAction(funBuilder, "$site.onSuccess", chainAction, chainCtx, "$indent        ", setStatement, depth + 1, resultPrefix)
         }
         funBuilder.addStatement("${indent}    }")
         funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Error -> {")
@@ -2135,11 +2210,52 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar($resultVar.message)")
         } else {
             for (chainAction in errorChain) {
-                emitChainAction(funBuilder, "$site.onError", chainAction, chainCtx, "$indent        ", setStatement, depth + 1)
+                emitChainAction(funBuilder, "$site.onError", chainAction, chainCtx, "$indent        ", setStatement, depth + 1, resultPrefix)
             }
         }
         funBuilder.addStatement("${indent}    }")
         funBuilder.addStatement("${indent}}")
+    }
+
+    /**
+     * Suscripciones `events:` (F3): colecciona el flujo del plugin mientras la
+     * pantalla está en composición y ejecuta `onEvent` con `${event.x}`.
+     * Requiere `snackbarHostState` (ya declarado por [screenNeedsActionRuntime]).
+     */
+    private fun emitEventSubscriptions(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        screen: Screen,
+        ctx: CallCtx,
+        setStatement: (field: String, valueExpr: String) -> String,
+        indent: String,
+    ) {
+        screen.events.forEachIndexed { index, subscription ->
+            val pluginId = subscription.plugin?.trim().orEmpty()
+            val eventId = subscription.event?.trim().orEmpty()
+            val throttle = subscription.throttleMs?.trim()?.toLongOrNull() ?: 0L
+            val eventVar = "event$index"
+            val registryVar = "eventRegistry$index"
+            val flowVar = "eventFlow$index"
+            funBuilder.addStatement("${indent}LaunchedEffect(Unit) {")
+            funBuilder.addStatement("${indent}    val $registryVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
+            funBuilder.addStatement("${indent}    val $flowVar = $registryVar.getEvent(${kotlinStringLiteral("$pluginId.$eventId")})")
+            funBuilder.addStatement("${indent}    if ($flowVar == null) {")
+            funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar(${kotlinStringLiteral("Event '$pluginId.$eventId' is not available")})")
+            funBuilder.addStatement("${indent}    } else {")
+            val collected = if (throttle > 0) "$flowVar.sample(${throttle}L)" else flowVar
+            funBuilder.addStatement("${indent}        $collected.collect { $eventVar ->")
+            val eventCtx = ctx.copy(resultVar = null, eventVar = eventVar)
+            for (chainAction in subscription.onEvent) {
+                emitChainAction(
+                    funBuilder, "$site.events[$index].onEvent", chainAction, eventCtx,
+                    "$indent            ", setStatement, depth = 0, resultPrefix = "event${index}Result",
+                )
+            }
+            funBuilder.addStatement("${indent}        }")
+            funBuilder.addStatement("${indent}    }")
+            funBuilder.addStatement("${indent}}")
+        }
     }
 
     /** Acción dentro de onSuccess/onError (un nivel; validado en SemanticValidator). */
@@ -2151,9 +2267,10 @@ class ScreenGenerator : BaseGenerator() {
         indent: String,
         setStatement: (field: String, valueExpr: String) -> String,
         depth: Int,
+        resultPrefix: String = "pluginResult",
     ) {
         when (action.type) {
-            ActionType.CALL -> emitPluginCall(funBuilder, site, action, ctx, indent, setStatement, depth)
+            ActionType.CALL -> emitPluginCall(funBuilder, site, action, ctx, indent, setStatement, depth, resultPrefix)
             ActionType.SET -> {
                 val field = action.field ?: return
                 val value = action.value ?: ""

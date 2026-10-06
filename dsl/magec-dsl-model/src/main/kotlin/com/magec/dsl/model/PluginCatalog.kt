@@ -38,6 +38,8 @@ object PluginCatalog {
         val kind: Kind,
         /** Acciones que expone (nombre corto, sin prefijo `plugin.`). */
         val actions: List<String> = emptyList(),
+        /** Eventos en streaming que expone (`plugin.evento`, F3). */
+        val events: List<String> = emptyList(),
         /** Ids de pantalla que expone (`type: plugin` + `screen: <id>`). */
         val screens: List<String> = emptyList(),
         /** Permisos Android que la app debe declarar si usa este plugin. */
@@ -95,10 +97,12 @@ object PluginCatalog {
             screens = listOf("store")),
         Entry("tts", "magec-plugin-tts", "plugins/magec-plugin-tts", "tts", "TtsPlugin", Kind.CODE_PLUGIN,
             actions = listOf("speak", "stop"),
-            screens = listOf("speak")),
+            screens = listOf("speak"),
+            events = listOf("done")),
         Entry("sensors", "magec-plugin-sensors", "plugins/magec-plugin-sensors", "sensors", "SensorsPlugin", Kind.CODE_PLUGIN,
             actions = listOf("start", "stop", "read"),
             screens = listOf("live"),
+            events = listOf("motion"),
             permissions = listOf("android.permission.ACTIVITY_RECOGNITION")),
         Entry("canvas", "magec-plugin-canvas", "plugins/magec-plugin-canvas", "canvas", "CanvasPlugin", Kind.CODE_PLUGIN,
             actions = listOf("clear", "undo", "setColor", "toBase64"),
@@ -124,6 +128,7 @@ object PluginCatalog {
         Entry("media", "magec-plugin-media", "plugins/magec-plugin-media", "media", "MediaPlugin", Kind.CODE_PLUGIN,
             actions = listOf("play", "pause", "resume", "stop", "seek", "state"),
             screens = listOf("player"),
+            events = listOf("completed"),
             permissions = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")),
         Entry("translate", "magec-plugin-translate", "plugins/magec-plugin-translate", "translate", "TranslatePlugin", Kind.CODE_PLUGIN,
             actions = listOf("text", "model", "languages"),

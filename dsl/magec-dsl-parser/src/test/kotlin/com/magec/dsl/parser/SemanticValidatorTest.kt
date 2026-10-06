@@ -602,4 +602,217 @@ class SemanticValidatorTest {
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("Secret 'MY_API_KEY' is referenced") }, "got: $errors")
     }
+
+    // ─── Suscripciones a eventos (F3) ────────────────────────────────────
+
+    private fun detailWithEvents(
+        events: List<com.magec.dsl.model.EventSubscription>,
+        plugins: List<com.magec.dsl.model.PluginRef> = listOf(
+            com.magec.dsl.model.PluginRef(id = "sensors", version = "1.0.0"),
+            com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0"),
+        ),
+        screenType: ScreenType = ScreenType.DETAIL,
+    ): AppSpec = baseSpec(
+        plugins = plugins,
+        entities = mapOf(
+            "Task" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "response" to Field(type = FieldType.TEXT, optional = true),
+                )
+            )
+        ),
+        screens = mapOf(
+            "TaskDetail" to Screen(type = screenType, entity = "Task", events = events),
+        ),
+    )
+
+    @Test
+    fun `valid motion subscription passes`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "sensors",
+                    event = "motion",
+                    throttleMs = "2000",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.SET,
+                            field = "response",
+                            value = "\${event.accelerometerX}",
+                        )
+                    ),
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `valid tts done subscription with nested call passes`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "tts",
+                    event = "done",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "Recibido: \${event.text}"),
+                            onSuccess = listOf(
+                                com.magec.dsl.model.Action(
+                                    type = com.magec.dsl.model.ActionType.SET,
+                                    field = "response",
+                                    value = "\${result.text}",
+                                )
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `unknown event is blocking and lists available events`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "tts",
+                    event = "explosion",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                    ),
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("has no event 'explosion'") }, "got: $errors")
+        assertTrue(errors.any { (it.suggestion ?: "").contains("done") }, "must list available events, got: $errors")
+    }
+
+    @Test
+    fun `event from undeclared plugin is blocking`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "sensors",
+                    event = "motion",
+                    throttleMs = "2000",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                    ),
+                )
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not declared in plugins") }, "got: $errors")
+    }
+
+    @Test
+    fun `motion without throttle is blocking`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "sensors",
+                    event = "motion",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                    ),
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires 'throttleMs'") }, "got: $errors")
+    }
+
+    @Test
+    fun `bad throttle values are blocking`() {
+        listOf("pronto", "-5", "99999").forEach { bad ->
+            val spec = detailWithEvents(
+                listOf(
+                    com.magec.dsl.model.EventSubscription(
+                        plugin = "tts",
+                        event = "done",
+                        throttleMs = bad,
+                        onEvent = listOf(
+                            com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                        ),
+                    )
+                )
+            )
+            val errors = SemanticValidator(spec).validate()
+            assertTrue(errors.any { it.message.contains("throttleMs") }, "throttleMs=$bad, got: $errors")
+        }
+    }
+
+    @Test
+    fun `empty onEvent is blocking`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(plugin = "tts", event = "done")
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("empty 'onEvent'") }, "got: $errors")
+    }
+
+    @Test
+    fun `events on list screens are blocking`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "tts",
+                    event = "done",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                    ),
+                )
+            ),
+            screenType = ScreenType.LIST,
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported on 'list'") }, "got: $errors")
+    }
+
+    @Test
+    fun `event template outside onEvent is blocking`() {
+        val spec = detailWithCall(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.CALL,
+                plugin = "tts",
+                action = "speak",
+                params = mapOf("text" to "\${event.text}"),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("inside onEvent") }, "got: $errors")
+    }
+
+    @Test
+    fun `result template at onEvent top level is blocking`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "tts",
+                    event = "done",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.SET,
+                            field = "response",
+                            value = "\${result.text}",
+                        )
+                    ),
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("inside onSuccess/onError") }, "got: $errors")
+    }
 }

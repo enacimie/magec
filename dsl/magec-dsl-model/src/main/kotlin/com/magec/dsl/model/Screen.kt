@@ -22,7 +22,8 @@ data class Screen(
     val actions: List<Action> = emptyList(),
     val onSave: List<Action>? = null,
     val onDelete: List<Action>? = null,
-    val sections: List<SettingsSection> = emptyList(),
+    /** Suscripciones a eventos de plugins en streaming (F3). */
+    val events: List<EventSubscription> = emptyList(),    val sections: List<SettingsSection> = emptyList(),
     val widgets: List<Widget> = emptyList(),
     // ─── type: plugin (F7) ───────────────────────────────────────────────
     /** Id del plugin que aporta la pantalla (p. ej. "sensors"). */
@@ -33,9 +34,33 @@ data class Screen(
     val params: Map<String, String> = emptyMap(),
 )
 
+/**
+ * Suscripción a un evento de plugin en streaming (F3).
+ *
+ * ```yaml
+ * events:
+ *   - plugin: sensors
+ *     event: motion
+ *     throttleMs: "2000"   # intervalo mínimo entre ejecuciones (muestreo)
+ *     onEvent:
+ *       - {type: set, field: lectura, value: "${event.accelerometerX}"}
+ * ```
+ *
+ * `${event.<clave>}` funciona como `${result.<clave>}` pero con los datos
+ * del evento. Dentro de llamadas anidadas sigue disponible junto al
+ * `${result.x}` más interno.
+ */
 @Serializable
-enum class ScreenType {
-    @SerialName("list") LIST,
+data class EventSubscription(
+    val plugin: String? = null,
+    val event: String? = null,
+    /** Intervalo mínimo entre ejecuciones en ms (0 = cada evento). */
+    val throttleMs: String? = null,
+    val onEvent: List<Action> = emptyList(),
+)
+
+@Serializable
+enum class ScreenType {    @SerialName("list") LIST,
     @SerialName("detail") DETAIL,
     @SerialName("form") FORM,
     @SerialName("login") LOGIN,

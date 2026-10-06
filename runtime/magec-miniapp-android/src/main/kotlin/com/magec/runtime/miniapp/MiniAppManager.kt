@@ -61,6 +61,12 @@ class MiniAppManager(
      * instala: error honesto, nunca una pantalla rota en runtime.
      */
     private val availablePlugins: () -> Set<String>,
+    /**
+     * Eventos en streaming del anfitrión, p. ej.
+     * `{ pluginRegistry.registeredEvents() }`. Las suscripciones `events:`
+     * se validan contra este conjunto en la instalación.
+     */
+    private val availableEvents: () -> Set<String> = { emptySet() },
 ) {
 
     /** Verifica si una mini-app está instalada en disco y registrada. */
@@ -142,6 +148,11 @@ class MiniAppManager(
             if (verdict.isFailure) {
                 target.deleteRecursively()
                 throw MiniAppException(verdict.exceptionOrNull()?.message ?: "Capacidades no compatibles")
+            }
+            val eventsVerdict = MiniAppCapabilities.verifyEvents(parsedScreens, availableEvents())
+            if (eventsVerdict.isFailure) {
+                target.deleteRecursively()
+                throw MiniAppException(eventsVerdict.exceptionOrNull()?.message ?: "Eventos no válidos")
             }
 
             val miniApp = MiniApp(

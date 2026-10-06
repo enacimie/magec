@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 /**
  * Tests de integración para PluginRegistry.
  *
@@ -138,6 +139,26 @@ class PluginRegistryTest {
         registry.registerPlugin(plugin3)
 
         assertEquals(3, registry.registeredPlugins().size)
+    }
+
+    @Test
+    fun `register event makes its flow available`() {
+        val registry = PluginRegistry()
+        val flow: kotlinx.coroutines.flow.Flow<Map<String, Any?>> =
+            kotlinx.coroutines.flow.flowOf(mapOf("text" to "hola"))
+        registry.registerEvent("tts.done", flow)
+
+        assertEquals(setOf("tts.done"), registry.registeredEvents())
+        val collected: Map<String, Any?> = runBlocking {
+            registry.getEvent("tts.done")!!.first()
+        }
+        assertEquals("hola", collected["text"])
+    }
+
+    @Test
+    fun `unknown event returns null`() {
+        assertNull(registry.getEvent("nope.nothing"))
+        assertTrue(registry.registeredEvents().isEmpty())
     }
 
     @Test

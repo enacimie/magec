@@ -395,4 +395,58 @@ class MiniAppManagerTest {
     fun `uninstall unknown miniapp returns false`() {
         assertFalse(manager.uninstall("com.example.ghost"))
     }
+
+    // ─── Eventos (F3) ───────────────────────────────────────────────────────
+
+    private fun eventPackage(): ByteArray = zipOf(
+        mapOf(
+            "manifest.json" to """
+                {"id":"com.example.events","name":"Eventos","version":"1.0.0","uses":["tts"],
+                 "screens":["detail"]}
+            """.trimIndent(),
+            "screens/detail.yaml" to """
+                type: detail
+                entity: notes
+                fields: [title]
+                events:
+                  - plugin: tts
+                    event: done
+                    onEvent:
+                      - type: showSnackbar
+                        message: "Terminó: ${"$"}{event.text}"
+            """.trimIndent(),
+        )
+    )
+
+    @Test
+    fun `install rejects events the host does not expose`() {
+        val error = assertThrows(MiniAppException::class.java) {
+            // availableEvents por defecto: vacío → tts.done desconocido.
+            MiniAppManager(
+                registry = registry,
+                verifier = verifier,
+                installRoot = installRoot,
+                downloader = { throw IllegalStateException("no download") },
+                availablePlugins = { setOf("tts") },
+            ).installVerifiedPackage(eventPackage())
+        }
+        assertTrue(error.message!!.contains("tts.done"), "got: ${error.message}")
+        assertFalse(registry.isInstalled("com.example.events"))
+        assertFalse(manager.installedDir("com.example.events").exists())
+    }
+
+    @Test
+    fun `install accepts events the host exposes`() {
+        val host = MiniAppManager(
+            registry = registry,
+            verifier = verifier,
+            installRoot = installRoot,
+            downloader = { throw IllegalStateException("no download") },
+            availablePlugins = { setOf("tts") },
+            availableEvents = { setOf("tts.done") },
+        )
+        val installed = host.installVerifiedPackage(eventPackage())
+        assertEquals("com.example.events", installed.id)
+        assertTrue(host.isInstalled("com.example.events"))
+    }
 }

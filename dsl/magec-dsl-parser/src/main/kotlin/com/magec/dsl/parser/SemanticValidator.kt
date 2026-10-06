@@ -28,12 +28,14 @@ class SemanticValidator(private val spec: AppSpec) {
         validatePlugins(errors)
         validatePluginScreens(errors)
         validateCallActions(errors)
+        validateEventSubscriptions(errors)
         return errors
     }
 
     // ─── Acciones type: call (F2) ────────────────────────────────────────
 
     private val resultTemplateRegex = Regex("\\$\\{result\\.[A-Za-z0-9_]+}")
+    private val eventTemplateRegex = Regex("\\$\\{event\\.[A-Za-z0-9_]+}")
 
     /** Tipos permitidos dentro de onSuccess/onError de un call. */
     private val chainActionTypes = setOf(
@@ -183,6 +185,10 @@ class SemanticValidator(private val spec: AppSpec) {
         declared: Set<String>,
         errors: MutableList<ValidationError>,
         depth: Int = 1,
+        /** `${result.x}`: solo con un resultado en ámbito (dentro de onSuccess/onError). */
+        allowResult: Boolean = true,
+        /** `${event.x}`: solo dentro del onEvent de una suscripción. */
+        allowEvent: Boolean = false,
     ) {
         actions.orEmpty().forEachIndexed { index, action ->
             val actionPath = "$path[$index]"
@@ -217,15 +223,15 @@ class SemanticValidator(private val spec: AppSpec) {
                         )
                     )
                     else -> {
-                        validateChain(action.onSuccess, "$actionPath.onSuccess", screen, entity, declared, errors, depth + 1)
-                        validateChain(action.onError, "$actionPath.onError", screen, entity, declared, errors, depth + 1)
+                        validateChain(action.onSuccess, "$actionPath.onSuccess", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent)
+                        validateChain(action.onError, "$actionPath.onError", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent)
                     }
                 }
             }
             when (action.type) {
                 com.magec.dsl.model.ActionType.CALL -> {
                     validateCallRef(action, actionPath, declared, errors)
-                    checkNoResultTemplates(action, actionPath, allowed = true, errors)
+                    checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors)
                 }
                 com.magec.dsl.model.ActionType.SET -> {
                     val field = action.field
@@ -258,15 +264,16 @@ class SemanticValidator(private val spec: AppSpec) {
                             )
                         )
                     }
-                    checkNoResultTemplates(action, actionPath, allowed = true, errors)
+                    checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors)
                 }
-                else -> checkNoResultTemplates(action, actionPath, allowed = true, errors)
+                else -> checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors)
             }
         }
     }
 
     /**
-     * `${result.<key>}` solo tiene sentido dentro de onSuccess/onError.
+     * `${result.<key>}` solo tiene sentido dentro de onSuccess/onError, y
+     * `${event.<key>}` solo dentro del onEvent de una suscripción.
      * Cualquier otro `${...}` es un error (no hay motor de plantillas).
      */
     private fun checkNoResultTemplates(
@@ -274,6 +281,7 @@ class SemanticValidator(private val spec: AppSpec) {
         path: String,
         allowed: Boolean,
         errors: MutableList<ValidationError>,
+        allowEvent: Boolean = false,
     ) {
         val values = buildList {
             action.value?.let { add(it) }
@@ -285,21 +293,147 @@ class SemanticValidator(private val spec: AppSpec) {
         for (value in values) {
             val placeholders = Regex("\\$\\{[^}]*}").findAll(value).map { it.value }.toList()
             for (placeholder in placeholders) {
-                if (!resultTemplateRegex.matches(placeholder)) {
+                val isResult = resultTemplateRegex.matches(placeholder)
+                val isEvent = eventTemplateRegex.matches(placeholder)
+                if (!isResult && !isEvent) {
                     errors.add(
                         ValidationError(
                             message = "Unsupported placeholder '$placeholder'",
                             path = path,
-                            suggestion = "Only \${result.<key>} is supported (and only inside onSuccess/onError).",
+                            suggestion = "Only \${result.<key>} is supported (and only inside onSuccess/onError), " +
+                                "and \${event.<key>} (and only inside onEvent of an event subscription).",
                         )
                     )
-                } else if (!allowed) {
+                } else if (isResult && !allowed) {
                     errors.add(
                         ValidationError(
                             message = "'$placeholder' can only be used inside onSuccess/onError of a call",
                             path = path,
                             suggestion = "Move the value to a chained action of the call.",
                         )
+                    )
+                } else if (isEvent && !allowEvent) {
+                    errors.add(
+                        ValidationError(
+                            message = "'$placeholder' can only be used inside onEvent of an event subscription",
+                            path = path,
+                            suggestion = "Move the value to the onEvent chain of an 'events:' subscription.",
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    // ─── Suscripciones a eventos (F3) ──────────────────────────────────────
+
+    /** Pantallas con runtime de acciones (las únicas que pueden suscribirse). */
+    private val eventCapableScreenTypes = setOf(
+        com.magec.dsl.model.ScreenType.DETAIL,
+        com.magec.dsl.model.ScreenType.FORM,
+    )
+
+    /** Rango de `throttleMs` (0 = cada evento). */
+    private val throttleRange = 0L..60_000L
+
+    /** `sensors.motion` exige muestreo: sin él la cadena correría a ritmo de sensor. */
+    private val throttledEvents = setOf("sensors.motion")
+
+    private fun validateEventSubscriptions(errors: MutableList<ValidationError>) {
+        for ((screenName, screen) in spec.screens) {
+            if (screen.events.isEmpty()) continue
+            val basePath = "app.yaml:screens.$screenName"
+            val entity = screen.entity?.let { spec.entities[it] }
+            val declared = spec.plugins.map { it.id }.toSet()
+
+            if (screen.type !in eventCapableScreenTypes) {
+                errors.add(
+                    ValidationError(
+                        message = "Event subscriptions are not supported on '${screen.type.name.lowercase()}' screens yet",
+                        path = "$basePath.events",
+                        suggestion = "Use them on detail or form screens.",
+                    )
+                )
+                continue
+            }
+
+            screen.events.forEachIndexed { index, subscription ->
+                val path = "$basePath.events[$index]"
+                val pluginId = subscription.plugin?.trim().orEmpty()
+                val eventId = subscription.event?.trim().orEmpty()
+                if (pluginId.isEmpty() || eventId.isEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "Event subscription requires 'plugin' and 'event'",
+                            path = path,
+                            suggestion = "Example: {plugin: sensors, event: motion, throttleMs: \"2000\", onEvent: [...]}",
+                        )
+                    )
+                    return@forEachIndexed
+                }
+
+                val entry = PluginCatalog.find(pluginId)
+                when {
+                    entry == null -> errors.add(
+                        ValidationError(
+                            message = "Event subscription references unknown plugin '$pluginId'",
+                            path = path,
+                            suggestion = "Known plugins: ${PluginCatalog.ids.joinToString(", ")}.",
+                        )
+                    )
+                    pluginId !in declared -> errors.add(
+                        ValidationError(
+                            message = "Event subscription uses plugin '$pluginId' which is not declared in plugins:",
+                            path = path,
+                            suggestion = "Add '- id: $pluginId' to plugins: — plugins are compiled in only when declared.",
+                        )
+                    )
+                    eventId !in entry.events -> errors.add(
+                        ValidationError(
+                            message = "Plugin '$pluginId' has no event '$eventId'",
+                            path = path,
+                            suggestion = if (entry.events.isEmpty()) {
+                                "Plugin '$pluginId' exposes no streaming events yet."
+                            } else {
+                                "Available events of '$pluginId': ${entry.events.joinToString(", ")}."
+                            },
+                        )
+                    )
+                }
+
+                val throttle = subscription.throttleMs?.trim()?.toLongOrNull()
+                if (subscription.throttleMs != null && (throttle == null || throttle !in throttleRange)) {
+                    errors.add(
+                        ValidationError(
+                            message = "Event subscription 'throttleMs' must be 0..60000 (milliseconds)",
+                            path = path,
+                            suggestion = "Example: throttleMs: \"2000\". Use \"0\" (or omit it) for every event.",
+                        )
+                    )
+                } else if ("$pluginId.$eventId" in throttledEvents &&
+                    (throttle == null || throttle < 100L)
+                ) {
+                    errors.add(
+                        ValidationError(
+                            message = "Event '$pluginId.$eventId' requires 'throttleMs' of at least 100",
+                            path = path,
+                            suggestion = "Sensor streams run at tens of Hz; without sampling the chain would run constantly. Example: throttleMs: \"2000\".",
+                        )
+                    )
+                }
+
+                if (subscription.onEvent.isEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "Event subscription '$pluginId.$eventId' has an empty 'onEvent'",
+                            path = path,
+                            suggestion = "Add at least one chained action (set, showSnackbar, call…).",
+                        )
+                    )
+                } else {
+                    validateChain(
+                        subscription.onEvent, "$path.onEvent", screen, entity, declared, errors,
+                        depth = 1, allowResult = false, allowEvent = true,
                     )
                 }
             }

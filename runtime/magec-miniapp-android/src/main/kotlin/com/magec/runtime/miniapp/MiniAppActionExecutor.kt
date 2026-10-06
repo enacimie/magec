@@ -21,16 +21,28 @@ sealed interface MiniAppEffect {
  * Mismo vocabulario que app.yaml:
  * - `=campo` → valor del campo (estado del formulario o del registro)
  * - `${result.clave}` (solo en cadenas) → dato del último resultado
+ * - `${event.clave}` (solo en onEvent) → dato del evento que disparó
  * - el resto, literal
  */
 object MiniAppActionParams {
 
     private val RESULT_TEMPLATE = Regex("\\$\\{result\\.([A-Za-z0-9_]+)}")
+    private val EVENT_TEMPLATE = Regex("\\$\\{event\\.([A-Za-z0-9_]+)}")
 
-    fun resolve(raw: String, fields: Map<String, String>, result: ActionResult?): String = when {
+    fun resolve(
+        raw: String,
+        fields: Map<String, String>,
+        result: ActionResult?,
+        event: Map<String, String>? = null,
+    ): String = when {
         raw.startsWith("=") -> fields[raw.substring(1).trim()] ?: ""
-        raw.contains("\${") -> RESULT_TEMPLATE.replace(raw) { match ->
-            resultValue(result, match.groupValues[1])
+        raw.contains("\${") -> {
+            val withResult = RESULT_TEMPLATE.replace(raw) { match ->
+                resultValue(result, match.groupValues[1])
+            }
+            EVENT_TEMPLATE.replace(withResult) { match ->
+                event?.get(match.groupValues[1]) ?: ""
+            }
         }
 
         else -> raw
@@ -65,11 +77,23 @@ class MiniAppActionExecutor(
     suspend fun run(action: MiniAppAction, environment: Environment): List<MiniAppEffect> =
         run(listOf(action), environment, result = null, depth = 0)
 
+    /**
+     * Ejecuta la cadena `onEvent` de una suscripción con los datos del
+     * evento (`${event.clave}`). Dentro de llamadas anidadas sigue
+     * disponible junto al `${result.x}` más interno.
+     */
+    suspend fun runEvent(
+        actions: List<MiniAppAction>,
+        environment: Environment,
+        eventData: Map<String, String>,
+    ): List<MiniAppEffect> = run(actions, environment, result = null, event = eventData, depth = 0)
+
     private suspend fun run(
         actions: List<MiniAppAction>,
         environment: Environment,
         result: ActionResult?,
         depth: Int,
+        event: Map<String, String>? = null,
     ): List<MiniAppEffect> {
         if (depth > MAX_DEPTH) {
             return listOf(
@@ -79,23 +103,23 @@ class MiniAppActionExecutor(
         val effects = mutableListOf<MiniAppEffect>()
         for (action in actions) {
             effects += when (action.type) {
-                MiniAppActionType.CALL -> call(action, environment, result, depth)
-                MiniAppActionType.SET -> set(action, environment, result)
+                MiniAppActionType.CALL -> call(action, environment, result, depth, event)
+                MiniAppActionType.SET -> set(action, environment, result, event)
                 MiniAppActionType.NAVIGATE -> navigate(action, environment)
                 MiniAppActionType.BACK -> listOf(MiniAppEffect.Back)
                 MiniAppActionType.OPEN_URL -> {
-                    val url = MiniAppActionParams.resolve(action.url.orEmpty(), environment.fields, result)
+                    val url = MiniAppActionParams.resolve(action.url.orEmpty(), environment.fields, result, event)
                     if (url.isBlank()) missing("openUrl", "url") else listOf(MiniAppEffect.OpenUrl(url))
                 }
 
                 MiniAppActionType.SHARE -> {
-                    val text = MiniAppActionParams.resolve(action.value.orEmpty(), environment.fields, result)
+                    val text = MiniAppActionParams.resolve(action.value.orEmpty(), environment.fields, result, event)
                     if (text.isBlank()) missing("share", "value") else listOf(MiniAppEffect.Share(text))
                 }
 
                 MiniAppActionType.SNACKBAR -> listOf(
                     MiniAppEffect.Snackbar(
-                        MiniAppActionParams.resolve(action.message.orEmpty(), environment.fields, result)
+                        MiniAppActionParams.resolve(action.message.orEmpty(), environment.fields, result, event)
                     )
                 )
             }
@@ -108,6 +132,7 @@ class MiniAppActionExecutor(
         environment: Environment,
         result: ActionResult?,
         depth: Int,
+        event: Map<String, String>? = null,
     ): List<MiniAppEffect> {
         val plugin = action.plugin?.trim().orEmpty()
         val actionId = action.action?.trim().orEmpty()
@@ -116,15 +141,15 @@ class MiniAppActionExecutor(
         }
 
         val params = action.params.mapValues { (_, raw) ->
-            MiniAppActionParams.resolve(raw, environment.fields, result) as Any?
+            MiniAppActionParams.resolve(raw, environment.fields, result, event) as Any?
         }
         return when (val outcome = dispatch("$plugin.$actionId", params)) {
             is ActionResult.Success ->
-                run(action.onSuccess, environment, outcome, depth + 1)
+                run(action.onSuccess, environment, outcome, depth + 1, event)
 
             is ActionResult.Error ->
                 if (action.onError.isNotEmpty()) {
-                    run(action.onError, environment, outcome, depth + 1)
+                    run(action.onError, environment, outcome, depth + 1, event)
                 } else {
                     listOf(MiniAppEffect.Snackbar(outcome.message))
                 }
@@ -135,11 +160,12 @@ class MiniAppActionExecutor(
         action: MiniAppAction,
         environment: Environment,
         result: ActionResult?,
+        event: Map<String, String>? = null,
     ): List<MiniAppEffect> {
         val field = action.field?.trim().orEmpty()
         if (field.isEmpty()) return missing("set", "field")
 
-        val value = MiniAppActionParams.resolve(action.value.orEmpty(), environment.fields, result)
+        val value = MiniAppActionParams.resolve(action.value.orEmpty(), environment.fields, result, event)
         val isForm = environment.screen.type == MiniAppScreenType.FORM ||
             environment.screen.type == MiniAppScreenType.WIZARD
 
