@@ -415,7 +415,11 @@ private fun MiniAppEventCollector(
                     // (las demás suscripciones morirían en silencio).
                     try {
                         val eventData = payload.mapValues { (_, value) -> value?.toString() ?: "" }
-                        val effects = executor.runEvent(subscription.onEvent, environment(), eventData)
+                        // El trabajo del plugin (red incluida) fuera de Main;
+                        // applyEffects vuelve a Main para tocar estado Compose.
+                        val effects = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            executor.runEvent(subscription.onEvent, environment(), eventData)
+                        }
                         applyEffects(effects.filterNot(onLocal))
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
@@ -903,6 +907,16 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
         )
         return
     }
+    // Solo http(s): un file:///javascript:/intent: de un paquete de terceros
+    // no debe cargarse en el WebView del anfitrión.
+    val scheme = url.substringBefore("://", "").lowercase()
+    if (scheme != "http" && scheme != "https") {
+        ErrorScreen(
+            message = "La pantalla web solo admite http(s): '$url'. " +
+                "Esquemas como file://, javascript: o intent: están bloqueados por seguridad."
+        )
+        return
+    }
 
     var webView by remember { mutableStateOf<WebView?>(null) }
 
@@ -913,7 +927,12 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
 
     DisposableEffect(Unit) {
         onDispose {
-            webView?.destroy()
+            webView?.let { view ->
+                (view.parent as? android.view.ViewGroup)?.removeView(view)
+                view.stopLoading()
+                view.removeAllViews()
+                view.destroy()
+            }
             webView = null
         }
     }
@@ -923,7 +942,20 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                webViewClient = WebViewClient()
+                // Un YAML de terceros no navega fuera del contenido web.
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: android.webkit.WebResourceRequest?,
+                    ): Boolean {
+                        val target = request?.url?.toString() ?: return false
+                        val targetScheme = target.substringBefore("://", "").lowercase()
+                        return targetScheme != "http" && targetScheme != "https"
+                    }
+                }
                 webView = this
                 loadUrl(url)
             }

@@ -1,7 +1,10 @@
 package com.magec.runtime.plugin
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 sealed class AppAction {
@@ -26,10 +29,35 @@ data class ActionContext(
     val pluginResult: Map<String, Any?>? = null,
 )
 
-class ActionDispatcher(
+/**
+ * Despachador de acciones de app (API del runtime para pantallas propias).
+ *
+ * Contrato de `CallPlugin`:
+ * - el resultado (éxito o error) llega a [onCallResult] si está definido;
+ * - sin [onCallResult], un error informa por [onShowSnackbar] (nunca en
+ *   silencio); el éxito no tiene nada que encadenar por sí solo;
+ * - una excepción del handler se convierte en `ActionResult.Error` — no
+ *   escapa ni tumba el scope (que usa `SupervisorJob`);
+ * - [close] cancela el scope **propio**; si el scope lo aportó el llamador
+ *   (p. ej. `rememberCoroutineScope`), no se toca.
+ */
+class ActionDispatcher private constructor(
     private val pluginRegistry: PluginRegistry,
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
+    private val scope: CoroutineScope,
+    private val ownsScope: Boolean,
 ) {
+    constructor(pluginRegistry: PluginRegistry) : this(
+        pluginRegistry = pluginRegistry,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        ownsScope = true,
+    )
+
+    constructor(pluginRegistry: PluginRegistry, scope: CoroutineScope) : this(
+        pluginRegistry = pluginRegistry,
+        scope = scope,
+        ownsScope = false,
+    )
+
     var onNavigate: ((String, Map<String, String>) -> Unit)? = null
     var onBack: (() -> Unit)? = null
     var onSave: ((Boolean) -> Unit)? = null
@@ -43,6 +71,9 @@ class ActionDispatcher(
     var onRefresh: (() -> Unit)? = null
     var onSubmitForm: (() -> Unit)? = null
 
+    /** Resultado de cada `CallPlugin` (clave: plugin y acción corta). */
+    var onCallResult: ((plugin: String, action: String, result: ActionResult) -> Unit)? = null
+
     fun dispatch(action: AppAction, context: ActionContext = ActionContext()) {
         when (action) {
             is AppAction.Navigate -> onNavigate?.invoke(action.route, action.params)
@@ -51,18 +82,19 @@ class ActionDispatcher(
             is AppAction.Delete -> onDelete?.invoke(action.confirm)
             is AppAction.CallPlugin -> {
                 scope.launch {
-                    val input = ActionInput(action.params)
-                    val result = pluginRegistry.dispatchAction(
-                        "${action.plugin}.${action.action}",
-                        input,
-                    )
-                    when (result) {
-                        is ActionResult.Success -> {
-                            // Plugin result available for onSuccess actions
-                        }
-                        is ActionResult.Error -> {
-                            onShowSnackbar?.invoke(result.message)
-                        }
+                    val ref = "${action.plugin}.${action.action}"
+                    val result = try {
+                        pluginRegistry.dispatchAction(ref, ActionInput(action.params))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (t: Throwable) {
+                        ActionResult.Error("Plugin action '$ref' failed: ${t.message ?: t.javaClass.simpleName}")
+                    }
+                    val callback = onCallResult
+                    if (callback != null) {
+                        callback(action.plugin, action.action, result)
+                    } else if (result is ActionResult.Error) {
+                        onShowSnackbar?.invoke(result.message)
                     }
                 }
             }
@@ -81,5 +113,10 @@ class ActionDispatcher(
         for (action in actions) {
             dispatch(action, context)
         }
+    }
+
+    /** Cancela el scope propio (no hace nada si es del llamador). */
+    fun close() {
+        if (ownsScope) scope.cancel()
     }
 }

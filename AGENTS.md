@@ -344,14 +344,18 @@ firma ECDSA. Ejemplo completo: `examples/miniapps/dibujo-ia/`.
 ```yaml
 navigation:
   start: ScreenName       # initial destination
-  type: bottomTabs|drawer|rail|stack
-  tabs:                   # for bottomTabs/drawer/rail
+  type: bottomTabs|stack  # drawer/rail aún sin UI real: declararlos es error bloqueante
+  tabs:                   # for bottomTabs
     - {label: "Tab", icon: icon_name, route: ScreenName}
   routes:                 # non-tab screens
     RouteName:
       screen: ScreenName
       params: {id: string}  # adds /{id} to route
 ```
+
+- Cada `route` (acciones `navigate` y tabs) debe existir como screen o ruta:
+  un destino inexistente es error bloqueante (antes `onNavigate("")` en runtime).
+- `navigate` requiere `route`; `set` requiere `field` existente y no computed.
 
 ### Icon Names (mapped to Material Icons Extended)
 

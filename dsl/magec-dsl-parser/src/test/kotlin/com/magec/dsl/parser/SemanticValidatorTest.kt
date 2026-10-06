@@ -1149,9 +1149,13 @@ class SemanticValidatorTest {
     // ─── Iconos (B8) ───────────────────────────────────────────────────
 
     private fun iconSpec(icon: String): AppSpec = baseSpec(
+        entities = mapOf(
+            "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))),
+        ),
         screens = mapOf(
             "Home" to Screen(
                 type = ScreenType.LIST,
+                entity = "Task",
                 actions = listOf(
                     com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK, icon = icon)
                 ),
@@ -1187,6 +1191,193 @@ class SemanticValidatorTest {
     @Test
     fun `inbox scaffold icon is in the catalog`() {
         val errors = SemanticValidator(iconSpec("inbox")).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    // ─── Computed (DSL-1) ──────────────────────────────────────────────
+
+    private fun computedSpec(fields: Map<String, Field>): AppSpec = baseSpec(
+        entities = mapOf("Task" to Entity(fields = fields)),
+        screens = mapOf(
+            "TaskList" to Screen(type = ScreenType.LIST, entity = "Task"),
+        ),
+    )
+
+    @Test
+    fun `computed string literals are not treated as field references`() {
+        val spec = computedSpec(
+            mapOf(
+                "status" to Field(type = FieldType.TEXT, required = true),
+                "active" to Field(
+                    type = FieldType.INT,
+                    computed = "status == \"Active\"",
+                ),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.none { it.message.contains("Active") },
+            "the literal must not be a reference — got: $errors",
+        )
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
+    fun `non numeric computed is blocking`() {
+        val spec = computedSpec(
+            mapOf(
+                "title" to Field(type = FieldType.TEXT, required = true),
+                "label" to Field(type = FieldType.TEXT, computed = "title"),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("must be numeric") }, "got: $errors")
+    }
+
+    @Test
+    fun `mutual cycle between computed fields is blocking`() {
+        val spec = computedSpec(
+            mapOf(
+                "a" to Field(type = FieldType.INT, computed = "b * 1"),
+                "b" to Field(type = FieldType.INT, computed = "a * 1"),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("form a cycle") }, "got: $errors")
+    }
+
+    // ─── Pantallas sin entity (DSL-2) ──────────────────────────────────
+
+    @Test
+    fun `list detail and form without entity are blocking`() {
+        listOf(ScreenType.LIST, ScreenType.DETAIL, ScreenType.FORM).forEach { type ->
+            val spec = baseSpec(
+                screens = mapOf("Broken" to Screen(type = type)),
+            )
+            val errors = SemanticValidator(spec).validate()
+            assertTrue(
+                errors.any { it.message.contains("requires an 'entity'") },
+                "$type must require entity — got: $errors",
+            )
+        }
+    }
+
+    // ─── Navegación (DSL-3) ────────────────────────────────────────────
+
+    private fun navSpec(
+        actions: List<com.magec.dsl.model.Action>,
+        navigation: com.magec.dsl.model.Navigation? = null,
+    ): AppSpec = baseSpec(
+        entities = mapOf(
+            "Task" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "total" to Field(type = FieldType.INT, computed = "title == \"x\" ? 1 : 0"),
+                )
+            )
+        ),
+        screens = mapOf(
+            "TaskList" to Screen(
+                type = ScreenType.LIST,
+                entity = "Task",
+                actions = actions,
+            ),
+        ),
+    ).copy(navigation = navigation)
+
+    @Test
+    fun `navigate without route is blocking`() {
+        val spec = navSpec(listOf(com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.NAVIGATE)))
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("'navigate' requires 'route'") }, "got: $errors")
+    }
+
+    @Test
+    fun `navigate to unknown route is blocking`() {
+        val spec = navSpec(
+            listOf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.NAVIGATE,
+                    route = "Nowhere",
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("targets route 'Nowhere'") }, "got: $errors")
+    }
+
+    @Test
+    fun `set without field is blocking`() {
+        val spec = navSpec(listOf(com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.SET)))
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("'set' requires 'field'") }, "got: $errors")
+    }
+
+    @Test
+    fun `set on computed field is blocking`() {
+        val spec = navSpec(
+            listOf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.SET,
+                    field = "total",
+                    value = "1",
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("cannot write computed field 'total'") }, "got: $errors")
+    }
+
+    @Test
+    fun `drawer navigation is blocking until implemented`() {
+        val spec = navSpec(
+            actions = emptyList(),
+            navigation = com.magec.dsl.model.Navigation(
+                start = "TaskList",
+                type = com.magec.dsl.model.NavigationType.DRAWER,
+                tabs = listOf(
+                    com.magec.dsl.model.TabConfig(label = "Tasks", icon = "list", route = "TaskList")
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("has no UI implementation yet") }, "got: $errors")
+    }
+
+    @Test
+    fun `tab with unknown route is blocking`() {
+        val spec = navSpec(
+            actions = emptyList(),
+            navigation = com.magec.dsl.model.Navigation(
+                start = "TaskList",
+                type = com.magec.dsl.model.NavigationType.BOTTOM_TABS,
+                tabs = listOf(
+                    com.magec.dsl.model.TabConfig(label = "Nope", icon = "list", route = "Nope")
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("targets route 'Nope'") }, "got: $errors")
+    }
+
+    @Test
+    fun `valid navigate and bottom tabs pass`() {
+        val spec = navSpec(
+            actions = listOf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.NAVIGATE,
+                    route = "TaskList",
+                )
+            ),
+            navigation = com.magec.dsl.model.Navigation(
+                start = "TaskList",
+                type = com.magec.dsl.model.NavigationType.BOTTOM_TABS,
+                tabs = listOf(
+                    com.magec.dsl.model.TabConfig(label = "Tasks", icon = "list", route = "TaskList")
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
         assertTrue(errors.isEmpty(), "got: $errors")
     }
 }

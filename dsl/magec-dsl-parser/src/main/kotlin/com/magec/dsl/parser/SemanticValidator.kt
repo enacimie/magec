@@ -34,6 +34,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validateFieldComponents(errors)
         validatePermissionActions(errors)
         validateIcons(errors)
+        validateNavigationActions(errors)
         return errors
     }
 
@@ -662,6 +663,126 @@ class SemanticValidator(private val spec: AppSpec) {
         }
     }
 
+    // ─── Navegación: acciones, tabs y tipos (DSL-3) ───────────────────────
+
+    /**
+     * Valida destinos de navegación que antes se colaban:
+     * `navigate` sin route o con route inexistente (`onNavigate("")` en
+     * runtime), tabs sin route válido, `set` top-level sin field o sobre
+     * campo inexistente/computed (no-op silencioso) y tipos de navegación
+     * sin UI implementada (drawer/rail).
+     */
+    private fun validateNavigationActions(errors: MutableList<ValidationError>) {
+        val routeNames = spec.screens.keys + (spec.navigation?.routes?.keys ?: emptySet())
+
+        fun checkActions(
+            actions: List<com.magec.dsl.model.Action>?,
+            basePath: String,
+            entity: com.magec.dsl.model.Entity?,
+        ) {
+            actions.orEmpty().forEachIndexed { index, action ->
+                val path = "$basePath[$index]"
+                when (action.type) {
+                    com.magec.dsl.model.ActionType.NAVIGATE -> {
+                        val route = action.route?.trim().orEmpty()
+                        if (route.isEmpty()) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'navigate' requires 'route'",
+                                    path = path,
+                                    suggestion = "Destinos: ${routeNames.joinToString(", ")}.",
+                                )
+                            )
+                        } else if (route !in routeNames) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'navigate' targets route '$route' which is not a screen or navigation route",
+                                    path = path,
+                                    suggestion = "Known: ${routeNames.joinToString(", ")}.",
+                                )
+                            )
+                        }
+                    }
+                    com.magec.dsl.model.ActionType.SET -> {
+                        val field = action.field?.trim().orEmpty()
+                        if (field.isEmpty()) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'set' requires 'field'",
+                                    path = path,
+                                    suggestion = "Example: {type: set, field: estado, value: \"ok\"}",
+                                )
+                            )
+                        } else if (entity == null || entity.fields[field] == null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'set' targets unknown field '$field'",
+                                    path = path,
+                                    suggestion = if (entity == null) {
+                                        "The screen has no entity; 'set' cannot store values here."
+                                    } else {
+                                        "Fields: ${entity.fields.keys.joinToString(", ")}."
+                                    },
+                                )
+                            )
+                        } else if (entity.fields[field]?.computed != null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'set' cannot write computed field '$field'",
+                                    path = path,
+                                    suggestion = "Computed fields are read-only getters.",
+                                )
+                            )
+                        }
+                    }
+                    else -> Unit
+                }
+                checkActions(action.onSuccess, "$path.onSuccess", entity)
+                checkActions(action.onError, "$path.onError", entity)
+            }
+        }
+
+        for ((screenName, screen) in spec.screens) {
+            val entity = screen.entity?.let { spec.entities[it] }
+            checkActions(screen.actions, "app.yaml:screens.$screenName.actions", entity)
+            checkActions(screen.onSave, "app.yaml:screens.$screenName.onSave", entity)
+            checkActions(screen.onDelete, "app.yaml:screens.$screenName.onDelete", entity)
+        }
+
+        val nav = spec.navigation ?: return
+        if (nav.type == com.magec.dsl.model.NavigationType.DRAWER ||
+            nav.type == com.magec.dsl.model.NavigationType.RAIL
+        ) {
+            errors.add(
+                ValidationError(
+                    message = "Navigation type '${nav.type.name.lowercase()}' has no UI implementation yet",
+                    path = "app.yaml:navigation.type",
+                    suggestion = "Use 'bottomTabs' or 'stack'; drawer/rail llegarán con UI real, no como fachada.",
+                )
+            )
+        }
+        if (nav.type == com.magec.dsl.model.NavigationType.BOTTOM_TABS && nav.tabs.isEmpty()) {
+            errors.add(
+                ValidationError(
+                    message = "Navigation type 'bottomTabs' requires 'tabs'",
+                    path = "app.yaml:navigation.tabs",
+                    suggestion = "Añade al menos un tab con {label, icon, route}.",
+                )
+            )
+        }
+        nav.tabs.forEachIndexed { index, tab ->
+            if (tab.route !in routeNames) {
+                errors.add(
+                    ValidationError(
+                        message = "Tab '$index' targets route '${tab.route}' which is not a screen or navigation route",
+                        path = "app.yaml:navigation.tabs[$index].route",
+                        suggestion = "Known: ${routeNames.joinToString(", ")}.",
+                    )
+                )
+            }
+        }
+    }
+
     private fun validateEventSubscriptions(errors: MutableList<ValidationError>) {
         for ((screenName, screen) in spec.screens) {
             if (screen.events.isEmpty()) continue
@@ -1064,6 +1185,21 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 )
             }
+            // list/detail/form sin entity generaban `Entity`/`EntityRepository`
+            // inexistentes (no compila) — wizard ya lo exigía.
+            if (screen.entity == null &&
+                (screen.type == com.magec.dsl.model.ScreenType.LIST ||
+                    screen.type == com.magec.dsl.model.ScreenType.DETAIL ||
+                    screen.type == com.magec.dsl.model.ScreenType.FORM)
+            ) {
+                errors.add(
+                    ValidationError(
+                        message = "'${screen.type.name.lowercase()}' screen '$name' requires an 'entity'",
+                        path = "app.yaml:screens.$name",
+                        suggestion = "Add 'entity: <Name>'. Available: ${spec.entities.keys.joinToString(", ")}.",
+                    )
+                )
+            }
             // Detail screens silently dropped unsupported action types at
             // codegen; reject them here so nothing vanishes without a trace.
             if (screen.type == com.magec.dsl.model.ScreenType.DETAIL) {
@@ -1251,6 +1387,20 @@ class SemanticValidator(private val spec: AppSpec) {
             val fieldNames = entity.fields.keys
             for ((fieldName, field) in computedFields) {
                 val expression = field.computed ?: continue
+                // El getter generado es siempre `Long` con `.toLong()`: un
+                // computed no numérico pasaba validación y no compilaba.
+                if (field.type != FieldType.INT &&
+                    field.type != FieldType.DECIMAL &&
+                    field.type != FieldType.CURRENCY
+                ) {
+                    errors.add(
+                        ValidationError(
+                            message = "Computed field '$fieldName' must be numeric (int, decimal or currency): the generated getter is Long",
+                            path = "app.yaml:entities.$entityName.fields.$fieldName",
+                            suggestion = "Declare type: int, decimal or currency, or compute text in the screen instead.",
+                        )
+                    )
+                }
                 val referencedFields = extractFieldRefs(expression)
                 for (ref in referencedFields) {
                     if (ref !in fieldNames) {
@@ -1271,12 +1421,61 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 }
             }
+            // Ciclos mutuos (a → b → a) entre computados.
+            val graph = computedFields.mapValues { (_, field) ->
+                extractFieldRefs(field.computed ?: "")
+            }
+            detectComputedCycles(entityName, graph, errors)
         }
     }
 
+    /** DFS con detección de ciclos entre campos computados de una entidad. */
+    private fun detectComputedCycles(
+        entityName: String,
+        graph: Map<String, List<String>>,
+        errors: MutableList<ValidationError>,
+    ) {
+        val visiting = mutableSetOf<String>()
+        val done = mutableSetOf<String>()
+        val reported = mutableSetOf<String>()
+
+        fun visit(node: String, path: MutableList<String>) {
+            if (node in done) return
+            if (node in visiting) {
+                val start = path.indexOf(node).coerceAtLeast(0)
+                val cycle = path.subList(start, path.size) + node
+                if (reported.add(cycle.sorted().joinToString(","))) {
+                    errors.add(
+                        ValidationError(
+                            message = "Computed fields form a cycle: ${cycle.joinToString(" -> ")}",
+                            path = "app.yaml:entities.$entityName.fields.${cycle.first()}",
+                            suggestion = "Break the cycle: un computed no puede depender (directa o indirectamente) de sí mismo.",
+                        )
+                    )
+                }
+                return
+            }
+            visiting += node
+            path += node
+            for (ref in graph[node].orEmpty()) {
+                if (ref in graph) visit(ref, path)
+            }
+            path.removeAt(path.size - 1)
+            visiting -= node
+            done += node
+        }
+
+        for (node in graph.keys) visit(node, mutableListOf())
+    }
+
     private fun extractFieldRefs(expression: String): List<String> {
+        // Los literales de string no son referencias: `status == "Active"`
+        // no debe exigir un campo llamado Active.
+        val withoutStrings = expression
+            .replace(Regex("\"([^\"\\\\]|\\\\.)*\""), " ")
+            .replace(Regex("'([^'\\\\]|\\\\.)*'"), " ")
         val identifiers = Regex("[a-zA-Z_][a-zA-Z0-9_]*")
-            .findAll(expression)
+            .findAll(withoutStrings)
             .map { it.value }
             .filter { !KEYWORDS.contains(it) }
             .toList()
