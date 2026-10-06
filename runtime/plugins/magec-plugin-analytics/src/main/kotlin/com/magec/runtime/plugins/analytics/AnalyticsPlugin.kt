@@ -1,148 +1,111 @@
 package com.magec.runtime.plugins.analytics
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import android.content.Context
 import androidx.navigation.NavController
+import com.magec.runtime.plugin.ActionResult
 import com.magec.runtime.plugin.MagecPlugin
 import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: Analítica.
+ * Plugin de fábrica: analítica local.
  *
- * Aporta:
- * - Dashboard de métricas
- * - Eventos personalizados
- * - Integración con Firebase/Mixpanel
+ * Registra eventos y vistas de pantalla **en el dispositivo**
+ * (SharedPreferences, hasta [AnalyticsSupport.MAX_EVENTS] eventos) y los
+ * muestra en un dashboard real. No envía nada a ningún servidor: si quieres
+ * analítica remota, exporta con las acciones o usa `http`/`openai`.
  *
- * Configuración en app.yaml:
- * ```yaml
- * plugins:
- *   - id: "analytics"
- *     version: "1.0.0"
- *     source: local
- *     config:
- *       provider: "firebase"
- *       trackScreenViews: "true"
- *       trackEvents: "true"
- * ```
+ * Acciones:
+ * - `analytics.track` (`name` o `event`, `label?`) → `{tracked: true, total}`
+ * - `analytics.screenView` (`screen`) → `{tracked: true, total}`
+ * - `analytics.clear` → `{cleared}` (cuántos se borraron)
+ *
+ * Pantalla: `type: plugin`, `plugin: analytics`, `screen: dashboard`.
  */
 class AnalyticsPlugin : MagecPlugin {
     override val id = "analytics"
     override val version = "1.0.0"
     override val enabledByDefault = true
 
-    private var config: AnalyticsConfig? = null
+    private var pluginConfig: PluginConfig? = null
+
+    override fun configure(config: Map<String, String>) {
+        this.pluginConfig = PluginConfigImpl(config)
+    }
+
+    override fun config(): PluginConfig? = pluginConfig
 
     override fun register(registry: PluginRegistry) {
         registry.registerAction("analytics.track") { input ->
-            val event = input.params["event"] as? String
-            val params = input.params["params"] as? Map<String, Any?> ?: emptyMap()
-            com.magec.runtime.plugin.ActionResult.Success(mapOf("tracked" to true))
+            val name = (input.params["name"] ?: input.params["event"])?.toString()?.trim()
+            if (name.isNullOrEmpty()) {
+                ActionResult.Error("analytics.track requires 'name'")
+            } else {
+                val label = input.params["label"]?.toString().orEmpty()
+                val total = record(name, "event", label).size
+                ActionResult.Success(mapOf("tracked" to true, "total" to total.toString()))
+            }
         }
 
         registry.registerAction("analytics.screenView") { input ->
-            val screen = input.params["screen"] as? String
-            com.magec.runtime.plugin.ActionResult.Success(mapOf("screen" to screen))
+            val screen = input.params["screen"]?.toString()?.trim()
+            if (screen.isNullOrEmpty()) {
+                ActionResult.Error("analytics.screenView requires 'screen'")
+            } else {
+                val total = record(screen, "screen", "").size
+                ActionResult.Success(mapOf("tracked" to true, "total" to total.toString()))
+            }
+        }
+
+        registry.registerAction("analytics.clear") {
+            val previous = events().size
+            save(emptyList())
+            ActionResult.Success(mapOf("cleared" to previous.toString()))
         }
     }
 
     override fun screens(): List<PluginScreen> = listOf(
         PluginScreen(
             route = "analytics/dashboard",
-            label = "Analytics Dashboard"
-        ) { navController ->
-            AnalyticsDashboardScreen(navController)
-        }
+            label = "Analítica",
+        ) { navController: NavController -> AnalyticsDashboardScreen(navController, this) },
     )
 
-    override fun config(): PluginConfig? {
-        return config?.let { PluginConfigImpl(it.values) }
+    // ─── API usada también por la pantalla ───────────────────────────────
+
+    fun events(): List<AnalyticsEvent> =
+        runCatching { AnalyticsCodec.decode(preferences().getString(KEY_EVENTS, null)) }
+            .getOrElse { emptyList() }
+
+    fun summary(top: Int = 5, recent: Int = 5): AnalyticsSummary =
+        AnalyticsSupport.summarize(events(), top, recent)
+
+    fun clear() {
+        save(emptyList())
     }
 
-    override fun configure(config: Map<String, String>) {
-        this.config = AnalyticsConfig(
-            provider = config["provider"] ?: "firebase",
-            trackScreenViews = config["trackScreenViews"]?.toBooleanStrictOrNull() ?: true,
-            trackEvents = config["trackEvents"]?.toBooleanStrictOrNull() ?: true,
+    private fun record(name: String, kind: String, label: String): List<AnalyticsEvent> {
+        val updated = AnalyticsSupport.append(
+            events(),
+            AnalyticsEvent(at = System.currentTimeMillis(), name = name, kind = kind, label = label),
         )
+        save(updated)
+        return updated
     }
-}
 
-data class AnalyticsConfig(
-    val provider: String = "firebase",
-    val trackScreenViews: Boolean = true,
-    val trackEvents: Boolean = true,
-    val values: Map<String, String> = mapOf(
-        "provider" to provider,
-        "trackScreenViews" to trackScreenViews.toString(),
-        "trackEvents" to trackEvents.toString()
-    )
-)
+    private fun save(events: List<AnalyticsEvent>) {
+        preferences().edit().putString(KEY_EVENTS, AnalyticsCodec.encode(events)).apply()
+    }
 
-@Composable
-fun AnalyticsDashboardScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = "Analytics dashboard screen" }
-    ) {
-        Text(
-            text = "Analytics Dashboard",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+    private fun preferences() =
+        context().getSharedPreferences("magec_analytics", Context.MODE_PRIVATE)
 
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Screen Views",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "Total: 1,234",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
+    private fun context(): Context = KoinJavaComponent.getKoin().get<Context>()
 
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Events",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "Total: 567",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
+    private companion object {
+        const val KEY_EVENTS = "events"
     }
 }

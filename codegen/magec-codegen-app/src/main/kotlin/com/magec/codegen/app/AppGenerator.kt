@@ -459,7 +459,6 @@ class AppGenerator(
                     append("module {\n")
                     append("    single { com.magec.runtime.plugin.PluginRegistry() }\n")
                     append("    single { com.magec.runtime.error.ErrorMapper() }\n")
-                    append("    single { com.magec.runtime.theme.ThemeManager() }\n")
                     if (spec.hasMiniApps) {
                         append("    // Mini-apps (Fase 2): datos, no código — instalables desde el store.\n")
                         append("    // Solo presentes si app.yaml declara `plugins: [miniapps]`.\n")
@@ -588,13 +587,22 @@ class AppGenerator(
         val composableLambda = LambdaTypeName.get(returnType = UNIT)
             .copy(annotations = listOf(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()))
 
+        // Con el plugin `theme` declarado, el modo (claro/oscuro/sistema) se
+        // controla en runtime y persiste; sin él, el comportamiento es el de
+        // siempre (app.yaml) y no se arrastra código del plugin.
+        val darkThemeParameter = ParameterSpec.builder("darkTheme", ClassName("kotlin", "Boolean"))
+        if (spec.plugins.any { it.id == "theme" }) {
+            darkThemeParameter.defaultValue(
+                "com.magec.runtime.theme.ThemeManager.isDark(%L)",
+                useDarkTheme,
+            )
+        } else {
+            darkThemeParameter.defaultValue(useDarkTheme)
+        }
+
         val themeFun = FunSpec.builder("AppTheme")
             .addAnnotation(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build())
-            .addParameter(
-                ParameterSpec.builder("darkTheme", ClassName("kotlin", "Boolean"))
-                    .defaultValue(useDarkTheme)
-                    .build()
-            )
+            .addParameter(darkThemeParameter.build())
             .addParameter("content", composableLambda)
             .addStatement("MagecTheme(")
             .addStatement("    primary = Color(%L),", composeArgb(primary))

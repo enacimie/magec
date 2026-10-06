@@ -43,6 +43,11 @@ object PluginCatalog {
         /** Permisos Android que la app debe declarar si usa este plugin. */
         val permissions: List<String> = emptyList(),
         /**
+         * Claves de `config:` sin las que el plugin no puede funcionar.
+         * Declararlo sin ellas es error de build (no éxito falso en runtime).
+         */
+        val requiredConfig: List<String> = emptyList(),
+        /**
          * XML de componentes de `<application>` que el plugin necesita
          * (receiver, provider…). El pipeline lo emite tal cual en el
          * manifiesto generado: en modo copia los manifiestos de los módulos
@@ -54,34 +59,34 @@ object PluginCatalog {
 
     val entries: List<Entry> = listOf(
         Entry("analytics", "magec-plugin-analytics", "plugins/magec-plugin-analytics", "analytics", "AnalyticsPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("track", "screenView"),
+            actions = listOf("track", "screenView", "clear"),
             screens = listOf("dashboard")),
-        Entry("chat", "magec-plugin-chat", "plugins/magec-plugin-chat", "chat", "ChatPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("send", "join", "leave"),
-            screens = listOf("list", "room")),
         Entry("file-storage", "magec-plugin-file-storage", "plugins/magec-plugin-file-storage", "file_storage", "FileStoragePlugin", Kind.CODE_PLUGIN,
-            actions = listOf("upload", "download", "delete"),
-            screens = listOf("picker")),
+            actions = listOf("upload", "download", "delete", "list"),
+            screens = listOf("picker"),
+            manifestXml = """
+                <provider
+                    android:name="androidx.core.content.FileProvider"
+                    android:authorities="${'$'}{applicationId}.magec.files"
+                    android:exported="false"
+                    android:grantUriPermissions="true">
+                    <meta-data
+                        android:name="android.support.FILE_PROVIDER_PATHS"
+                        android:resource="@xml/magec_file_paths" />
+                </provider>
+            """.trimIndent()),
         Entry("i18n", "magec-plugin-i18n", "plugins/magec-plugin-i18n", "i18n", "I18nPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("setLanguage"),
-            screens = listOf("settings")),
+            actions = listOf("setLanguage", "getLanguage", "languages"),
+            screens = listOf("settings"),
+            requiredConfig = listOf("languages")),
         Entry("maps", "magec-plugin-maps", "plugins/magec-plugin-maps", "maps", "MapsPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("search", "directions"),
-            screens = listOf("map", "places")),
+            actions = listOf("search", "directions", "open")),
         Entry("payments", "magec-plugin-payments", "plugins/magec-plugin-payments", "payments", "PaymentsPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("checkout", "refund"),
-            screens = listOf("checkout", "history")),
-        Entry("push", "magec-plugin-push", "plugins/magec-plugin-push", "push", "PushPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("subscribe", "unsubscribe"),
-            screens = listOf("settings")),
-        Entry("social-auth", "magec-plugin-social-auth", "plugins/magec-plugin-social-auth", "social_auth", "SocialAuthPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("login", "logout"),
-            screens = listOf("login")),
-        Entry("sync", "magec-plugin-sync", "plugins/magec-plugin-sync", "sync", "SyncPlugin", Kind.CODE_PLUGIN,
-            actions = listOf("now", "push", "pull"),
-            screens = listOf("status")),
+            actions = listOf("checkout"),
+            screens = listOf("checkout"),
+            requiredConfig = listOf("checkoutUrl")),
         Entry("theme", "magec-plugin-theme", "plugins/magec-plugin-theme", "theme", "ThemePlugin", Kind.CODE_PLUGIN,
-            actions = listOf("set"),
+            actions = listOf("set", "get"),
             screens = listOf("settings")),
 
         // ─── Port de Puntal (Fase A/C) ───────────────────────────────────────
@@ -156,6 +161,18 @@ object PluginCatalog {
     )
 
     private val byId: Map<String, Entry> = entries.associateBy { it.id }
+
+    /**
+     * Plugins anunciados pero **sin implementación real todavía**: requieren
+     * un servicio externo (FCM, OAuth, backend de chat/sync). Declararlos es
+     * error de build con el motivo; nunca un éxito falso en runtime.
+     */
+    val unavailable: Map<String, String> = mapOf(
+        "push" to "requiere Firebase Cloud Messaging (google-services.json y dependencias de Firebase)",
+        "social-auth" to "requiere credenciales OAuth de un proveedor (Google, Facebook…)",
+        "chat" to "requiere un backend de chat con contrato definido",
+        "sync" to "requiere un backend de sincronización con contrato definido",
+    )
 
     fun find(id: String): Entry? = byId[id]
 

@@ -1,158 +1,112 @@
 package com.magec.runtime.plugins.maps
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.magec.runtime.plugin.ActionResult
 import com.magec.runtime.plugin.MagecPlugin
 import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: Mapas.
+ * Plugin de fábrica: mapas por intents.
  *
- * Aporta:
- * - Mapa interactivo
- * - Lista de lugares cercanos
- * - Integración con Google Maps/Mapbox
+ * No embebe un mapa (eso requeriría SDK de mapas con clave): abre la app de
+ * mapas del dispositivo con los esquemas estándar y, si no hay ninguna,
+ * cae al navegador con OpenStreetMap. El resultado dice qué se usó.
  *
- * Configuración en app.yaml:
- * ```yaml
- * plugins:
- *   - id: "maps"
- *     version: "1.0.0"
- *     source: local
- *     config:
- *       provider: "google"
- *       apiKey: "secret:MAPS_API_KEY"
- * ```
+ * Acciones:
+ * - `maps.search` (`query`) → `{url, target}` — abre la búsqueda en mapas
+ * - `maps.directions` (`destination`, `mode?`) → `{url, target}` — navegación
+ * - `maps.open` (`coordinates` \"lat,lng\" o `latitude`+`longitude`, `label?`)
+ *   → `{url, target}`
+ *
+ * Sin configuración ni pantallas.
  */
 class MapsPlugin : MagecPlugin {
     override val id = "maps"
     override val version = "1.0.0"
     override val enabledByDefault = true
 
-    private var config: MapsConfig? = null
+    private var pluginConfig: PluginConfig? = null
+
+    override fun configure(config: Map<String, String>) {
+        this.pluginConfig = PluginConfigImpl(config)
+    }
+
+    override fun config(): PluginConfig? = pluginConfig
 
     override fun register(registry: PluginRegistry) {
         registry.registerAction("maps.search") { input ->
-            val query = input.params["query"] as? String
-            com.magec.runtime.plugin.ActionResult.Success(mapOf("results" to emptyList<String>()))
+            val query = (input.params["query"] ?: input.params["q"])?.toString().orEmpty()
+            MapsSupport.searchUrl(query).fold(
+                onSuccess = { url -> open(url, MapsSupport.searchFallbackUrl(query)) },
+                onFailure = { error -> ActionResult.Error(error.message ?: "Búsqueda no válida") },
+            )
         }
 
         registry.registerAction("maps.directions") { input ->
-            val from = input.params["from"] as? String
-            val to = input.params["to"] as? String
-            com.magec.runtime.plugin.ActionResult.Success(mapOf("route" to "route_data"))
+            val destination = (input.params["destination"] ?: input.params["to"])?.toString().orEmpty()
+            val mode = input.params["mode"]?.toString()
+            MapsSupport.directionsUrl(destination, mode).fold(
+                onSuccess = { url -> open(url, MapsSupport.directionsFallbackUrl(destination)) },
+                onFailure = { error -> ActionResult.Error(error.message ?: "Destino no válido") },
+            )
         }
-    }
 
-    override fun screens(): List<PluginScreen> = listOf(
-        PluginScreen(
-            route = "maps/map",
-            label = "Map"
-        ) { navController ->
-            MapScreen(navController)
-        },
-        PluginScreen(
-            route = "maps/places",
-            label = "Nearby Places"
-        ) { navController ->
-            PlacesScreen(navController)
-        }
-    )
-
-    override fun config(): PluginConfig? {
-        return config?.let { PluginConfigImpl(it.values) }
-    }
-
-    override fun configure(config: Map<String, String>) {
-        this.config = MapsConfig(
-            provider = config["provider"] ?: "google",
-            apiKey = config["apiKey"] ?: "",
-        )
-    }
-}
-
-data class MapsConfig(
-    val provider: String = "google",
-    val apiKey: String = "",
-    val values: Map<String, String> = mapOf(
-        "provider" to provider,
-        "apiKey" to apiKey
-    )
-)
-
-@Composable
-fun MapScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = "Map screen" }
-    ) {
-        Text(
-            text = "Map",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        Card(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Interactive Map",
-                    style = MaterialTheme.typography.titleMedium
+        registry.registerAction("maps.open") { input ->
+            val coordinates = MapsSupport.parseCoordinates(input.params["coordinates"]?.toString())
+                ?: run {
+                    val latitude = (input.params["latitude"] ?: input.params["lat"])?.toString()?.toDoubleOrNull()
+                    val longitude = (input.params["longitude"] ?: input.params["lng"])?.toString()?.toDoubleOrNull()
+                    if (latitude != null && longitude != null) latitude to longitude else null
+                }
+            if (coordinates == null) {
+                ActionResult.Error(
+                    "maps.open requires 'coordinates' (\"lat,lng\") o 'latitude'+'longitude'"
                 )
-                Text(
-                    text = "Google Maps integration ready",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp)
+            } else {
+                val label = input.params["label"]?.toString()
+                MapsSupport.coordinatesUrl(coordinates.first, coordinates.second, label).fold(
+                    onSuccess = { url ->
+                        open(url, MapsSupport.coordinatesFallbackUrl(coordinates.first, coordinates.second))
+                    },
+                    onFailure = { error -> ActionResult.Error(error.message ?: "Coordenadas no válidas") },
                 )
             }
         }
     }
-}
 
-@Composable
-fun PlacesScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = "Nearby places screen" }
-    ) {
-        Text(
-            text = "Nearby Places",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+    override fun screens(): List<PluginScreen> = emptyList()
 
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Search places...",
-                    style = MaterialTheme.typography.bodyMedium
+    /**
+     * Lanza el intent nativo; si no hay app que lo atienda, abre el fallback
+     * en el navegador; si tampoco, error honesto.
+     */
+    private fun open(nativeUrl: String, fallbackUrl: String): ActionResult {
+        val context = context()
+        return try {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(nativeUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            ActionResult.Success(mapOf("url" to nativeUrl, "target" to "maps"))
+        } catch (e: ActivityNotFoundException) {
+            try {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                ActionResult.Success(mapOf("url" to fallbackUrl, "target" to "browser"))
+            } catch (second: ActivityNotFoundException) {
+                ActionResult.Error(
+                    "No hay ninguna app de mapas ni navegador instalado para abrir '$nativeUrl'"
                 )
             }
         }
     }
+
+    private fun context(): Context = KoinJavaComponent.getKoin().get<Context>()
 }

@@ -1,65 +1,70 @@
 package com.magec.runtime.plugins.payments
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.navigation.NavController
+import com.magec.runtime.plugin.ActionResult
 import com.magec.runtime.plugin.MagecPlugin
 import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: Pagos.
+ * Plugin de fábrica: pago por pasarela externa.
  *
- * Aporta:
- * - Pantalla de checkout
- * - Historial de pagos
- * - Integración con Stripe/PayPal
+ * `checkout` abre en el navegador la URL configurada (`checkoutUrl`,
+ * obligatoria — el validador bloquea el build sin ella) sustituyendo
+ * placeholders `{amount}`, `{currency}`, `{description}`, `{reference}`.
+ * Funciona con Stripe Payment Links, PayPal, Redsys, etc. **No** procesa
+ * tarjetas ni confirma pagos dentro de la app: eso es del proveedor.
  *
  * Configuración en app.yaml:
  * ```yaml
  * plugins:
- *   - id: "payments"
+ *   - id: payments
  *     version: "1.0.0"
- *     source: local
  *     config:
- *       stripeKey: "pk_test_..."
- *       currency: "USD"
+ *       checkoutUrl: "https://buy.stripe.com/xxx?client_reference_id={reference}"
+ *       currency: "EUR"
  * ```
+ *
+ * Acciones:
+ * - `payments.checkout` (`amount?`, `currency?`, `description?`, `reference?`)
+ *   → `{url, opened}`
+ *
+ * Pantalla: `type: plugin`, `plugin: payments`, `screen: checkout`.
  */
 class PaymentsPlugin : MagecPlugin {
     override val id = "payments"
     override val version = "1.0.0"
     override val enabledByDefault = true
 
-    private var config: PaymentsConfig? = null
+    private var pluginConfig: PluginConfig? = null
+    private var config = PaymentsConfig()
+
+    override fun configure(config: Map<String, String>) {
+        this.config = PaymentsConfig.from(config)
+        this.pluginConfig = PluginConfigImpl(config)
+    }
+
+    override fun config(): PluginConfig? = pluginConfig
 
     override fun register(registry: PluginRegistry) {
-        // Registrar acciones del plugin
         registry.registerAction("payments.checkout") { input ->
-            // Lógica de checkout
-            com.magec.runtime.plugin.ActionResult.Success(
-                mapOf("status" to "success", "transactionId" to "txn_123")
+            val values = mapOf(
+                "amount" to input.params["amount"]?.toString().orEmpty(),
+                "currency" to (input.params["currency"]?.toString() ?: config.currency),
+                "description" to input.params["description"]?.toString().orEmpty(),
+                "reference" to (input.params["reference"]?.toString()
+                    ?: System.currentTimeMillis().toString()),
             )
-        }
-
-        registry.registerAction("payments.refund") { input ->
-            // Lógica de reembolso
-            com.magec.runtime.plugin.ActionResult.Success(
-                mapOf("status" to "refunded")
+            PaymentsSupport.buildCheckoutUrl(config.checkoutUrl, values).fold(
+                onSuccess = { url -> openInBrowser(url) },
+                onFailure = { error -> ActionResult.Error(error.message ?: "URL de pago no válida") },
             )
         }
     }
@@ -67,82 +72,42 @@ class PaymentsPlugin : MagecPlugin {
     override fun screens(): List<PluginScreen> = listOf(
         PluginScreen(
             route = "payments/checkout",
-            label = "Checkout"
-        ) { navController ->
-            CheckoutScreen(navController)
-        },
-        PluginScreen(
-            route = "payments/history",
-            label = "Payment History"
-        ) { navController ->
-            PaymentHistoryScreen(navController)
-        }
+            label = "Pago",
+        ) { navController: NavController -> PaymentsCheckoutScreen(navController, this) },
     )
 
-    override fun config(): PluginConfig? {
-        return config?.let { PluginConfigImpl(it.values) }
-    }
+    // ─── API usada también por la pantalla ───────────────────────────────
 
-    override fun configure(config: Map<String, String>) {
-        this.config = PaymentsConfig(
-            stripeKey = config["stripeKey"] ?: "",
-            currency = config["currency"] ?: "USD",
-            environment = config["environment"] ?: "test",
+    /** Abre la pasarela con una referencia nueva; devuelve la URL abierta. */
+    fun checkout(reference: String? = null): Result<String> {
+        val values = mapOf(
+            "reference" to (reference ?: System.currentTimeMillis().toString()),
+            "currency" to config.currency,
         )
-    }
-}
-
-data class PaymentsConfig(
-    val stripeKey: String = "",
-    val currency: String = "USD",
-    val environment: String = "test",
-    val values: Map<String, String> = mapOf(
-        "stripeKey" to stripeKey,
-        "currency" to currency,
-        "environment" to environment,
-    )
-)
-
-@Composable
-fun CheckoutScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = "Checkout screen" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "Payments Checkout",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Text(
-            text = "Stripe integration ready",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-        Button(
-            onClick = { navController.popBackStack() },
-            modifier = Modifier.padding(top = 16.dp)
-        ) {
-            Text("Back")
+        val url = PaymentsSupport.buildCheckoutUrl(config.checkoutUrl, values).getOrElse { error ->
+            return Result.failure(error)
+        }
+        return when (val result = openInBrowser(url)) {
+            is ActionResult.Success -> Result.success(url)
+            is ActionResult.Error -> Result.failure(IllegalStateException(result.message))
         }
     }
-}
 
-@Composable
-fun PaymentHistoryScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = "Payment history screen" }
-    ) {
-        Text(
-            text = "Payment History",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        // Lista de pagos...
+    val checkoutHost: String get() = PaymentsSupport.hostOf(config.checkoutUrl)
+
+    val currency: String get() = config.currency
+
+    private fun openInBrowser(url: String): ActionResult {
+        val context = context()
+        return try {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            ActionResult.Success(mapOf("url" to url, "opened" to true))
+        } catch (e: ActivityNotFoundException) {
+            ActionResult.Error("No hay ningún navegador instalado para abrir la pasarela de pago")
+        }
     }
+
+    private fun context(): Context = KoinJavaComponent.getKoin().get<Context>()
 }

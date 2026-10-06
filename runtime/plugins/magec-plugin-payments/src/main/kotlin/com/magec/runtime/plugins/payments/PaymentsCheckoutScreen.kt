@@ -1,0 +1,100 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package com.magec.runtime.plugins.payments
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+
+/**
+ * Pantalla del plugin payments: abre la pasarela externa configurada. No
+ * procesa tarjetas ni confirma el cobro (eso vive en el proveedor).
+ */
+@Composable
+fun PaymentsCheckoutScreen(navController: NavController, plugin: PaymentsPlugin) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Pago") },
+                navigationIcon = {
+                    IconButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.semantics { contentDescription = "Volver" },
+                    ) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Pasarela configurada", style = MaterialTheme.typography.titleSmall)
+                    Text(plugin.checkoutHost, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Moneda: ${plugin.currency}. El cobro y la confirmación los gestiona " +
+                            "el proveedor de pago; esta app solo abre la pasarela.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
+            Button(
+                onClick = {
+                    plugin.checkout().fold(
+                        onSuccess = { url ->
+                            scope.launch { snackbarHostState.showSnackbar("Abriendo $url") }
+                        },
+                        onFailure = { error ->
+                            scope.launch {
+                                snackbarHostState.showSnackbar(error.message ?: "No se pudo abrir el pago")
+                            }
+                        },
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Abrir pasarela de pago" },
+            ) { Text("Pagar") }
+        }
+    }
+}

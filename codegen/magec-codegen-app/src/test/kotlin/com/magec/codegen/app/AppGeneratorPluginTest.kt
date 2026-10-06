@@ -49,17 +49,17 @@ class AppGeneratorPluginTest {
         val out = generateMagecApp(
             spec(
                 listOf(
-                    PluginRef(id = "social-auth", version = "1.0.0", source = PluginSource.LOCAL)
+                    PluginRef(id = "file-storage", version = "1.0.0", source = PluginSource.LOCAL)
                 )
             )
         )
 
         assertTrue(
-            out.contains("com.magec.runtime.plugins.social_auth.SocialAuthPlugin()"),
-            "social-auth must normalize to social_auth.SocialAuthPlugin — got:\n$out"
+            out.contains("com.magec.runtime.plugins.file_storage.FileStoragePlugin()"),
+            "file-storage must normalize to file_storage.FileStoragePlugin — got:\n$out"
         )
-        assertTrue(out.contains("registry.registerPlugin(social_auth)"), "plugin must be registered")
-        assertFalse(out.contains("social-auth.Social"), "raw hyphenated id must not leak into code")
+        assertTrue(out.contains("registry.registerPlugin(file_storage)"), "plugin must be registered")
+        assertFalse(out.contains("file-storage.File"), "raw hyphenated id must not leak into code")
     }
 
     @Test
@@ -118,15 +118,34 @@ class AppGeneratorPluginTest {
     }
 
     @Test
-    fun `theme manager is registered in runtime module`() {
-        AppGenerator().generate(spec(emptyList()), tempDir)
-        val moduleFile = tempDir.resolve("com/example/pluginapp/generated/di/AppModule.kt")
-        assertTrue(moduleFile.toFile().exists(), "AppModule.kt should be generated")
-        val out = moduleFile.toFile().readText()
+    fun `declaring theme wires the runtime controller into AppTheme`() {
+        AppGenerator().generate(
+            spec(listOf(PluginRef(id = "theme", version = "1.0.0"))),
+            tempDir,
+        )
+        val themeFile = tempDir.resolve("com/example/pluginapp/generated/theme/Theme.kt")
+        assertTrue(themeFile.toFile().exists(), "Theme.kt should be generated")
+        val out = themeFile.toFile().readText()
 
         assertTrue(
-            out.contains("com.magec.runtime.theme.ThemeManager()"),
-            "ThemeManager must be a Koin singleton for ThemePlugin — got:\n$out"
+            out.contains("com.magec.runtime.theme.ThemeManager.isDark("),
+            "AppTheme must resolve the runtime preference — got:\n$out"
+        )
+        assertFalse(
+            out.contains("single { com.magec.runtime.theme.ThemeManager() }"),
+            "ThemeManager is an object; no DI registration needed",
+        )
+    }
+
+    @Test
+    fun `without the theme plugin AppTheme keeps the static default`() {
+        AppGenerator().generate(spec(emptyList()), tempDir)
+        val themeFile = tempDir.resolve("com/example/pluginapp/generated/theme/Theme.kt")
+        val out = themeFile.toFile().readText()
+
+        assertFalse(
+            out.contains("ThemeManager.isDark("),
+            "no theme plugin → generated theme must not carry plugin code — got:\n$out"
         )
     }
 

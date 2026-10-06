@@ -1,128 +1,142 @@
 package com.magec.runtime.plugins.i18n
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import android.app.LocaleManager
+import android.content.Context
+import android.os.Build
+import android.os.LocaleList
+import androidx.annotation.RequiresApi
 import androidx.navigation.NavController
+import com.magec.runtime.plugin.ActionResult
 import com.magec.runtime.plugin.MagecPlugin
 import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import org.koin.java.KoinJavaComponent
+import java.util.Locale
+
+/** Puente al API 33+ de idioma por app (`android.app.LocaleManager`). */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+internal object LocaleManagerBridge {
+
+    fun apply(context: Context, languageTag: String) {
+        val manager = context.getSystemService(Context.LOCALE_SERVICE) as? LocaleManager
+            ?: throw IllegalStateException("El servicio de idioma por app no está disponible")
+        manager.applicationLocales = LocaleList.forLanguageTags(languageTag)
+    }
+
+    fun current(context: Context): String? =
+        (context.getSystemService(Context.LOCALE_SERVICE) as? LocaleManager)
+            ?.applicationLocales
+            ?.takeIf { !it.isEmpty }
+            ?.toLanguageTags()
+            ?.substringBefore(',')
+}
 
 /**
- * Plugin de fábrica: Internacionalización.
+ * Plugin de fábrica: idioma por app.
  *
- * Aporta:
- * - Selector de idioma
- * - Soporte para múltiples idiomas
+ * En Android 13+ cambia el idioma de la aplicación de verdad
+ * (`LocaleManager`, persistente y visible en los ajustes del sistema) y la
+ * plataforma recrea la actividad. En versiones anteriores Android no ofrece
+ * esa API sin AppCompat, así que `setLanguage` devuelve un **error honesto**
+ * en lugar de fingir el cambio.
  *
- * Configuración en app.yaml:
+ * Configuración en app.yaml (obligatoria — sin ella el build falla):
  * ```yaml
  * plugins:
- *   - id: "i18n"
+ *   - id: i18n
  *     version: "1.0.0"
- *     source: local
- *     config:
- *       languages: "en,es,fr"
- *       defaultLanguage: "en"
+ *     config: {languages: "es, en"}
  * ```
+ *
+ * Acciones:
+ * - `i18n.setLanguage` (`language`) → `{language}`
+ * - `i18n.getLanguage` → `{language}`
+ * - `i18n.languages` → `{languages}`
+ *
+ * Pantalla: `type: plugin`, `plugin: i18n`, `screen: settings`.
  */
 class I18nPlugin : MagecPlugin {
     override val id = "i18n"
     override val version = "1.0.0"
     override val enabledByDefault = true
 
-    private var config: I18nConfig? = null
+    private var pluginConfig: PluginConfig? = null
+    private var config = I18nConfig()
+
+    override fun configure(config: Map<String, String>) {
+        this.config = I18nConfig.from(config)
+        this.pluginConfig = PluginConfigImpl(config)
+    }
+
+    override fun config(): PluginConfig? = pluginConfig
 
     override fun register(registry: PluginRegistry) {
         registry.registerAction("i18n.setLanguage") { input ->
-            val lang = input.params["language"] as? String
-            if (lang != null) {
-                com.magec.runtime.plugin.ActionResult.Success(mapOf("language" to lang))
-            } else {
-                com.magec.runtime.plugin.ActionResult.Error("Language parameter required")
+            val raw = input.params["language"]?.toString()
+            val normalized = I18nSupport.normalize(raw)
+            when {
+                normalized == null -> ActionResult.Error(
+                    "i18n.setLanguage requires 'language' (p. ej. \"es\", \"en\", \"es-ES\")"
+                )
+
+                !I18nSupport.isSupported(normalized, config.languages) -> ActionResult.Error(
+                    "i18n.setLanguage: '$normalized' no está entre los idiomas configurados " +
+                        "(${config.languages.joinToString(", ")})"
+                )
+
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> ActionResult.Error(
+                    "i18n.setLanguage: cambiar el idioma de la app requiere Android 13+ " +
+                        "(API 33). Este dispositivo no ofrece esa API."
+                )
+
+                else -> setLanguage(normalized).fold(
+                    onSuccess = { ActionResult.Success(mapOf("language" to normalized)) },
+                    onFailure = { error ->
+                        ActionResult.Error(error.message ?: "No se pudo cambiar el idioma")
+                    },
+                )
             }
+        }
+
+        registry.registerAction("i18n.getLanguage") {
+            ActionResult.Success(mapOf("language" to (currentLanguage() ?: "")))
+        }
+
+        registry.registerAction("i18n.languages") {
+            ActionResult.Success(mapOf("languages" to config.languages.joinToString(",")))
         }
     }
 
     override fun screens(): List<PluginScreen> = listOf(
         PluginScreen(
             route = "i18n/settings",
-            label = "Language Settings"
-        ) { navController ->
-            LanguageSettingsScreen(navController)
-        }
+            label = "Idioma",
+        ) { navController: NavController -> I18nSettingsScreen(navController, this) },
     )
 
-    override fun config(): PluginConfig? {
-        return config?.let { PluginConfigImpl(it.values) }
-    }
+    // ─── API usada también por la pantalla ───────────────────────────────
 
-    override fun configure(config: Map<String, String>) {
-        this.config = I18nConfig(
-            languages = config["languages"]
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?: listOf("en", "es"),
-            defaultLanguage = config["defaultLanguage"] ?: "en",
-        )
-    }
-}
+    fun languages(): List<String> = config.languages
 
-data class I18nConfig(
-    val languages: List<String> = listOf("en", "es"),
-    val defaultLanguage: String = "en",
-    val values: Map<String, String> = mapOf(
-        "languages" to languages.joinToString(","),
-        "defaultLanguage" to defaultLanguage
-    )
-)
-
-@Composable
-fun LanguageSettingsScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = "Language settings screen" }
-    ) {
-        Text(
-            text = "Language Settings",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Select Language",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-
-                listOf("English", "Español", "Français").forEach { lang ->
-                    Text(
-                        text = lang,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
-            }
+    /** Idioma actual de la app, o null si usa el del sistema. */
+    fun currentLanguage(): String? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            LocaleManagerBridge.current(context())
+        } else {
+            Locale.getDefault().toLanguageTag()
         }
+
+    /** True si el dispositivo puede cambiar el idioma de la app. */
+    fun canSetLanguage(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    fun setLanguage(normalized: String): Result<Unit> = runCatching {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            "cambiar el idioma de la app requiere Android 13+ (API 33)"
+        }
+        LocaleManagerBridge.apply(context(), normalized)
     }
+
+    private fun context(): Context = KoinJavaComponent.getKoin().get<Context>()
 }

@@ -446,6 +446,7 @@ actions:
 ### Fase C — Hardware y gráficos (6–10 semanas)
 
 - [x] `camera`, `sensors`, `canvas`, `media`, `sound`
+- [x] Plugins de fábrica reales u honestos: `analytics`, `file-storage`, `maps`, `payments`, `theme`, `i18n` (P1.11); `push`/`social-auth`/`chat`/`sync` retirados del catálogo hasta tener FCM/OAuth/backend real (declararlos = error de build)
 - **Entrega:** Dibujar, Movimientos, Música.
 
 ### Fase D — Integración y pulido (2–4 semanas)
@@ -485,6 +486,7 @@ actions:
 | Accesibilidad de componentes nuevos (canvas, reproductor) | Medio | Checklist WCAG del repo + validación automática |
 | Deuda: plugins source git/maven inertes | Medio | Rechazar en validación hasta implementar (ya previsto F5 del roadmap) |
 | Credenciales expuestas del `.aia` | Alto | Rotación inmediata + `secrets` en Magec + backend para Sheets |
+| `push`/`social-auth`/`chat`/`sync` como fachadas | Alto | Resuelto: retirados del catálogo (error de build al declararlos); se implementarán con SDK/servicio real |
 
 ### Decisiones abiertas
 

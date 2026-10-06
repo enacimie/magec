@@ -139,10 +139,55 @@ class SemanticValidatorTest {
     @Test
     fun `known plugin id passes validation`() {
         val spec = baseSpec(
-            plugins = listOf(com.magec.dsl.model.PluginRef(id = "payments", version = "1.0.0")),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "analytics", version = "1.0.0")),
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.none { it.path.contains("plugins") }, "Expected no plugin errors but got: $errors")
+    }
+
+    @Test
+    fun `plugin without its required config is a blocking error`() {
+        val spec = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "payments", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        val error = errors.firstOrNull { it.path.contains("plugins") }
+        assertTrue(error != null, "payments without checkoutUrl must fail the build")
+        assertTrue(error!!.message.contains("checkoutUrl"), "got: ${error.message}")
+    }
+
+    @Test
+    fun `plugin with required config passes`() {
+        val spec = baseSpec(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(
+                    id = "payments",
+                    version = "1.0.0",
+                    config = mapOf("checkoutUrl" to "https://buy.example.com/x"),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.none { it.path.contains("plugins") },
+            "Expected no plugin errors but got: $errors",
+        )
+    }
+
+    @Test
+    fun `unavailable plugin is a blocking error with the reason`() {
+        listOf("push", "social-auth", "chat", "sync").forEach { id ->
+            val spec = baseSpec(
+                plugins = listOf(com.magec.dsl.model.PluginRef(id = id, version = "1.0.0")),
+            )
+            val errors = SemanticValidator(spec).validate()
+            val error = errors.firstOrNull { it.path.contains("plugins") }
+            assertTrue(error != null, "$id must be blocked until a real implementation exists")
+            assertTrue(
+                error!!.message.contains("not available yet") && error.message.contains(id),
+                "got: ${error.message}",
+            )
+        }
     }
 
     @Test

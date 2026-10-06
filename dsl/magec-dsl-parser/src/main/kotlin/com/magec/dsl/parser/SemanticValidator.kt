@@ -411,15 +411,39 @@ class SemanticValidator(private val spec: AppSpec) {
                     )
                 )
             }
-            if (PluginCatalog.find(plugin.id) == null) {
+            val entry = PluginCatalog.find(plugin.id)
+            if (entry == null) {
+                val unavailableReason = PluginCatalog.unavailable[plugin.id]
                 errors.add(
                     ValidationError(
-                        message = "Unknown plugin '${plugin.id}'",
+                        message = if (unavailableReason != null) {
+                            "Plugin '${plugin.id}' is not available yet: $unavailableReason"
+                        } else {
+                            "Unknown plugin '${plugin.id}'"
+                        },
                         path = path,
-                        suggestion = "Known plugins: ${PluginCatalog.ids.joinToString(", ")}. " +
-                            "Plugins are compiled into the app only when declared here.",
+                        suggestion = if (unavailableReason != null) {
+                            "Remove it from plugins:; it will be added back when a real implementation lands (roadmap P1.11)."
+                        } else {
+                            "Known plugins: ${PluginCatalog.ids.joinToString(", ")}. " +
+                                "Plugins are compiled into the app only when declared here."
+                        },
                     )
                 )
+            } else {
+                // Config sin la que el plugin no puede funcionar: error de build,
+                // no éxito falso en runtime.
+                for (key in entry.requiredConfig) {
+                    if (plugin.config[key].isNullOrBlank()) {
+                        errors.add(
+                            ValidationError(
+                                message = "Plugin '${plugin.id}' requires config.$key",
+                                path = "$path.config.$key",
+                                suggestion = "Add '$key' under plugins > ${plugin.id} > config: in app.yaml.",
+                            )
+                        )
+                    }
+                }
             }
             if (plugin.source != PluginSource.AUTO && plugin.source != PluginSource.LOCAL) {
                 errors.add(

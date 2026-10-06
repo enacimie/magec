@@ -1,160 +1,247 @@
 package com.magec.runtime.plugins.file_storage
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Base64
+import androidx.core.content.FileProvider
 import androidx.navigation.NavController
+import com.magec.runtime.plugin.ActionResult
 import com.magec.runtime.plugin.MagecPlugin
 import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.koin.java.KoinJavaComponent
+import java.io.File
 
 /**
- * Plugin de fábrica: Almacenamiento de archivos.
+ * Plugin de fábrica: almacén de ficheros de la app.
  *
- * Aporta:
- * - Subida/descarga de archivos
- * - Galería de imágenes
- * - Integración con S3/Firebase Storage
+ * Guarda los ficheros en el espacio privado (`filesDir/magec_files`) y los
+ * expone con un `FileProvider` (declarado desde el catálogo) para
+ * compartir/exportar. Real: `upload` copia de verdad, `download` devuelve
+ * ruta/URI (y base64 si se pide), `delete` borra y `list` lista el disco.
  *
- * Configuración en app.yaml:
- * ```yaml
- * plugins:
- *   - id: "file-storage"
- *     version: "1.0.0"
- *     source: local
- *     config:
- *       provider: "s3"
- *       bucket: "my-bucket"
- *       maxFileSize: "10485760"
- * ```
+ * Acciones (fuentes: `content://`, `file://` o ruta absoluta):
+ * - `upload` (`source`, `name?`) → `{name, bytes, mimeType}`
+ * - `download` (`name`, `base64?`) → `{name, path, uri, bytes, mimeType, base64?}`
+ * - `delete` (`name`) → `{deleted}`
+ * - `list` → `{count, files}` (JSON)
+ *
+ * Pantalla: `type: plugin`, `plugin: file-storage`, `screen: picker`.
  */
 class FileStoragePlugin : MagecPlugin {
     override val id = "file-storage"
     override val version = "1.0.0"
     override val enabledByDefault = true
 
-    private var config: FileStorageConfig? = null
+    private var pluginConfig: PluginConfig? = null
+
+    override fun configure(config: Map<String, String>) {
+        this.pluginConfig = PluginConfigImpl(config)
+    }
+
+    override fun config(): PluginConfig? = pluginConfig
 
     override fun register(registry: PluginRegistry) {
-        registry.registerAction("fileStorage.upload") { input ->
-            val path = input.params["path"] as? String
-            com.magec.runtime.plugin.ActionResult.Success(mapOf("uploaded" to path))
+        registry.registerAction("file-storage.upload") { input ->
+            val source = (input.params["source"] ?: input.params["path"] ?: input.params["uri"])
+                ?.toString()?.trim()
+            if (source.isNullOrEmpty()) {
+                ActionResult.Error("file-storage.upload requires 'source'")
+            } else {
+                upload(source, input.params["name"]?.toString()).fold(
+                    onSuccess = { info ->
+                        ActionResult.Success(
+                            mapOf(
+                                "name" to info.name,
+                                "bytes" to info.bytes.toString(),
+                                "mimeType" to info.mimeType,
+                            )
+                        )
+                    },
+                    onFailure = { error -> ActionResult.Error(error.message ?: "No se pudo guardar") },
+                )
+            }
         }
 
-        registry.registerAction("fileStorage.download") { input ->
-            val path = input.params["path"] as? String
-            com.magec.runtime.plugin.ActionResult.Success(mapOf("downloaded" to path))
+        registry.registerAction("file-storage.download") { input ->
+            val name = input.params["name"]?.toString()?.trim()
+            if (name.isNullOrEmpty()) {
+                ActionResult.Error("file-storage.download requires 'name'")
+            } else {
+                download(name, base64 = input.params["base64"]?.toString()?.toBooleanStrictOrNull() ?: false).fold(
+                    onSuccess = { result ->
+                        ActionResult.Success(
+                            buildMap {
+                                put("name", result.info.name)
+                                put("path", result.path)
+                                put("uri", result.uri)
+                                put("bytes", result.info.bytes.toString())
+                                put("mimeType", result.info.mimeType)
+                                result.base64?.let { put("base64", it) }
+                            }
+                        )
+                    },
+                    onFailure = { error -> ActionResult.Error(error.message ?: "No se pudo leer el fichero") },
+                )
+            }
         }
 
-        registry.registerAction("fileStorage.delete") { input ->
-            val path = input.params["path"] as? String
-            com.magec.runtime.plugin.ActionResult.Success(mapOf("deleted" to path))
+        registry.registerAction("file-storage.delete") { input ->
+            val name = input.params["name"]?.toString()?.trim()
+            if (name.isNullOrEmpty()) {
+                ActionResult.Error("file-storage.delete requires 'name'")
+            } else {
+                delete(name).fold(
+                    onSuccess = { deleted ->
+                        ActionResult.Success(mapOf("deleted" to deleted))
+                    },
+                    onFailure = { error -> ActionResult.Error(error.message ?: "No se pudo borrar") },
+                )
+            }
+        }
+
+        registry.registerAction("file-storage.list") {
+            ActionResult.Success(
+                mapOf(
+                    "count" to files().size.toString(),
+                    "files" to FileStorageCodec.encode(files()),
+                )
+            )
         }
     }
 
     override fun screens(): List<PluginScreen> = listOf(
         PluginScreen(
             route = "file-storage/picker",
-            label = "File Picker"
-        ) { navController ->
-            FilePickerScreen(navController)
-        }
+            label = "Ficheros",
+        ) { navController: NavController -> FileStoragePickerScreen(navController, this) },
     )
 
-    override fun config(): PluginConfig? {
-        return config?.let { PluginConfigImpl(it.values) }
-    }
+    // ─── API usada también por la pantalla ───────────────────────────────
 
-    override fun configure(config: Map<String, String>) {
-        this.config = FileStorageConfig(
-            provider = config["provider"] ?: "s3",
-            bucket = config["bucket"] ?: "",
-            region = config["region"] ?: "us-east-1",
-            maxFileSize = config["maxFileSize"]?.toLongOrNull() ?: 10 * 1024 * 1024,
-        )
-    }
-}
-
-data class FileStorageConfig(
-    val provider: String = "s3",
-    val bucket: String = "",
-    val region: String = "us-east-1",
-    val maxFileSize: Long = 10 * 1024 * 1024, // 10MB
-    val values: Map<String, String> = mapOf(
-        "provider" to provider,
-        "bucket" to bucket,
-        "region" to region,
-        "maxFileSize" to maxFileSize.toString()
+    data class DownloadResult(
+        val info: StoredFileInfo,
+        val path: String,
+        val uri: String,
+        val base64: String?,
     )
-)
 
-@Composable
-fun FilePickerScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .semantics { contentDescription = "File picker screen" }
-    ) {
-        Text(
-            text = "File Storage",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+    fun files(): List<StoredFileInfo> =
+        storageDir().listFiles()
+            ?.filter { it.isFile }
+            ?.sortedByDescending { it.lastModified() }
+            ?.map { infoOf(it) }
+            .orEmpty()
 
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Upload File",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                Button(
-                    onClick = { /* Pick file */ },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Choose File")
+    suspend fun upload(source: String, name: String? = null): Result<StoredFileInfo> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val context = context()
+                val fileName = FileStorageSupport.sanitizeName(
+                    name ?: FileStorageSupport.nameFromSource(source)
+                ).getOrThrow()
+                val target = File(storageDir(), fileName)
+                val stream = when {
+                    source.startsWith("content://") || source.startsWith("file://") ->
+                        context.contentResolver.openInputStream(Uri.parse(source))
+                    source.startsWith("http://") || source.startsWith("https://") ->
+                        java.net.URL(source).openStream()
+                    source.startsWith("/") -> File(source).inputStream()
+                    else -> throw IllegalArgumentException(
+                        "Fuente no reconocida: '$source' (content://, file://, http(s):// o ruta absoluta)"
+                    )
+                } ?: throw java.io.FileNotFoundException("No se pudo abrir la fuente: $source")
+
+                stream.use { input ->
+                    // Copia a temporal y renombra: un fallo a medias no deja
+                    // un fichero corrupto con el nombre definitivo.
+                    val temp = File(storageDir(), "$fileName.part")
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                    if (target.exists() && !target.delete()) {
+                        temp.delete()
+                        throw java.io.IOException("No se pudo reemplazar '${target.name}'")
+                    }
+                    if (!temp.renameTo(target)) {
+                        temp.delete()
+                        throw java.io.IOException("No se pudo guardar '${target.name}'")
+                    }
                 }
+                infoOf(target)
             }
         }
 
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Recent Files",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                Text(
-                    text = "No files yet",
-                    style = MaterialTheme.typography.bodyMedium
+    suspend fun download(name: String, base64: Boolean = false): Result<DownloadResult> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val fileName = FileStorageSupport.sanitizeName(name).getOrThrow()
+                val file = File(storageDir(), fileName)
+                if (!file.isFile) {
+                    throw java.io.FileNotFoundException("No existe el fichero '$fileName'")
+                }
+                val encoded = if (base64) {
+                    if (file.length() > FileStorageSupport.MAX_BASE64_BYTES) {
+                        throw IllegalArgumentException(
+                            "file-storage.download: '${file.name}' supera " +
+                                "${FileStorageSupport.formatSize(FileStorageSupport.MAX_BASE64_BYTES.toLong())}; " +
+                                "usa 'uri' o 'path' en lugar de base64"
+                        )
+                    }
+                    Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+                } else {
+                    null
+                }
+                DownloadResult(
+                    info = infoOf(file),
+                    path = file.absolutePath,
+                    uri = contentUri(file).toString(),
+                    base64 = encoded,
                 )
             }
         }
+
+    suspend fun delete(name: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        runCatching {
+            val fileName = FileStorageSupport.sanitizeName(name).getOrThrow()
+            val file = File(storageDir(), fileName)
+            if (!file.exists()) false else file.delete()
+        }
     }
+
+    /** URI compartible del fichero (FileProvider declarado en el catálogo). */
+    fun contentUri(file: File): Uri =
+        FileProvider.getUriForFile(context(), "${context().packageName}.magec.files", file)
+
+    fun shareIntent(file: File): Intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = FileStorageSupport.mimeFor(file.name)
+            putExtra(Intent.EXTRA_STREAM, contentUri(file))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+    /** Intent de compartir de un fichero por nombre, o null si no existe. */
+    fun shareIntentFor(name: String): Intent? {
+        val sanitized = FileStorageSupport.sanitizeName(name).getOrNull() ?: return null
+        val file = File(storageDir(), sanitized)
+        return if (file.isFile) shareIntent(file) else null
+    }
+
+    private fun infoOf(file: File): StoredFileInfo = StoredFileInfo(
+        name = file.name,
+        bytes = file.length(),
+        modifiedAt = file.lastModified(),
+        mimeType = FileStorageSupport.mimeFor(file.name),
+    )
+
+    private fun storageDir(): File {
+        val dir = File(context().filesDir, "magec_files")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun context(): Context = KoinJavaComponent.getKoin().get<Context>()
 }

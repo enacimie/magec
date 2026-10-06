@@ -247,6 +247,12 @@ navigation:
     - {label: Sensores, icon: place, route: Sensores}
 ```
 
+Los plugins pueden exigir `config:` obligatoria (`requiredConfig` del
+catálogo: `payments.checkoutUrl`, `i18n.languages`) — declararlos sin ella es
+error de build. Los anunciados sin implementación real (`push`, `social-auth`,
+`chat`, `sync`) están en `PluginCatalog.unavailable` y declararlos es error
+bloqueante con el motivo, nunca un éxito falso.
+
 Validación bloqueante: el plugin debe estar declarado, la pantalla debe existir
 en su catálogo, y los `params` de ruta no se admiten en pantallas de plugin
 (se usa `params:` de la pantalla). Los permisos Android que necesita un plugin
@@ -270,8 +276,8 @@ plugin está declarado.
 | `translate` | — | `text`, `model`, `languages` |
 | `webview-plus` | `browser` | `load`, `evalJs`, `goBack`, `blockHosts` |
 | `alarms` | `reminders` | `schedule`, `cancel`, `cancelAll`, `list`, `notify` |
-| `payments` | `checkout`, `history` | `checkout`, `refund` |
-| `analytics` | `dashboard` | `track`, `screenView` |
+| `payments` | `checkout` | `checkout` |
+| `analytics` | `dashboard` | `track`, `screenView`, `clear` |
 | … | … | … (ver `PluginCatalog` para la lista completa) |
 
 ### Invocar acciones desde app.yaml (`type: call`)

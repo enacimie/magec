@@ -44,11 +44,18 @@ plugins: [{id, version, source: local, config: {k: v}}]
 
 Cada entrada de `plugins:` compila en el APK **solo ese módulo** (gating en
 tiempo de compilación vía `PluginCatalog`). Un id fuera del catálogo es error
-bloqueante. Ids disponibles:
+bloqueante. `push`, `social-auth`, `chat` y `sync` **no están disponibles
+todavía** (necesitan FCM/OAuth/backend): declararlos también es error
+bloqueante, con el motivo. Ids disponibles:
 
 | id | Aporta |
 |----|--------|
-| `payments`, `analytics`, `push`, `maps`, `chat`, `social-auth`, `file-storage`, `sync`, `i18n`, `theme` | Plugin de fábrica con acciones y pantallas (`enabledByDefault`) |
+| `analytics` | Analítica local real: `track/screenView/clear` + pantalla `dashboard` con datos del dispositivo |
+| `file-storage` | Almacén de ficheros app-private: `upload/download/delete/list` + pantalla `picker` (importar/compartir/borrar) |
+| `maps` | Mapas por intents: `search/directions/open` (app de mapas; si no hay, navegador con OpenStreetMap) |
+| `payments` | Pago por pasarela externa: `checkout` abre `config.checkoutUrl` (**obligatoria**); no procesa tarjetas |
+| `i18n` | Idioma por app (Android 13+): `setLanguage/getLanguage/languages` + pantalla `settings`; `config.languages` obligatoria |
+| `theme` | Tema claro/oscuro real: `set/get` + pantalla `settings`; persiste y recompone toda la app |
 | `keyvalue` | Almacén clave→valor persistente (acciones `get/set/remove/clearAll`, pantalla `store`) |
 | `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`) |
 | `sensors` | Acelerómetro/giro/magnético/luz/podómetro (acciones `start/stop/read`, pantalla `live`) |

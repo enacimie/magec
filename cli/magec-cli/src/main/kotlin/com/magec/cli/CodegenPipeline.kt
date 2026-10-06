@@ -253,6 +253,11 @@ class CodegenPipeline(
             appendLine("        android:icon=\"@mipmap/ic_launcher\"")
             appendLine("        android:label=\"${xmlEscape(spec.app.name)}\"")
             appendLine("        android:supportsRtl=\"true\"")
+            // Idioma por app (API 33+): el sistema lista los idiomas
+            // configurados; el archivo se genera más abajo.
+            if (spec.plugins.any { it.id == "i18n" }) {
+                appendLine("        android:localeConfig=\"@xml/magec_locale_config\"")
+            }
             appendLine("        android:theme=\"@style/Theme.Magec\">")
             appendLine()
             appendLine("        <activity")
@@ -285,6 +290,39 @@ class CodegenPipeline(
         val assetsDir = File(projectDir, "assets")
         val resDir = outputDir.resolve("app/src/main/res")
         Files.createDirectories(resDir)
+
+        // Recursos que referencian los manifiestos de plugins (el modo copia
+        // no copia res/ de los módulos, así que se generan aquí cuando el
+        // plugin está declarado; en modo artefacto también se necesitan).
+        if (spec.plugins.any { it.id == "file-storage" }) {
+            val xmlDir = resDir.resolve("xml")
+            Files.createDirectories(xmlDir)
+            val paths = buildString {
+                appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+                appendLine("<paths>")
+                appendLine("    <files-path name=\"magec_files\" path=\"magec_files/\" />")
+                appendLine("</paths>")
+            }
+            Files.writeString(xmlDir.resolve("magec_file_paths.xml"), paths)
+        }
+        val i18nPlugin = spec.plugins.firstOrNull { it.id == "i18n" }
+        if (i18nPlugin != null) {
+            val locales = i18nPlugin.config["languages"].orEmpty()
+                .split(',')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            val xmlDir = resDir.resolve("xml")
+            Files.createDirectories(xmlDir)
+            val localeConfig = buildString {
+                appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+                appendLine("<locale-config xmlns:android=\"http://schemas.android.com/apk/res/android\">")
+                locales.forEach { locale ->
+                    appendLine("    <locale android:name=\"$locale\" />")
+                }
+                appendLine("</locale-config>")
+            }
+            Files.writeString(xmlDir.resolve("magec_locale_config.xml"), localeConfig)
+        }
 
         val iconFile = File(assetsDir, "icon.png")
         if (assetsDir.exists() && iconFile.exists()) {
