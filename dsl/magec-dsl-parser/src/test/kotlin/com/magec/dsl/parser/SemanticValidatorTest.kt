@@ -1401,6 +1401,7 @@ class SemanticValidatorTest {
                     "title" to Field(type = FieldType.TEXT, required = true),
                     "amount" to Field(type = FieldType.INT, optional = true),
                     "done" to Field(type = FieldType.BOOLEAN, optional = true),
+                    "status" to Field(type = FieldType.ENUM, optional = true, values = listOf("Open", "Done")),
                 )
             )
         ),
@@ -1455,6 +1456,78 @@ class SemanticValidatorTest {
         ).validate()
         assertTrue(errors.any { it.message.contains("Search field 'titulo'") }, "got: $errors")
         assertTrue(errors.any { it.message.contains("items.title field 'titol'") }, "got: $errors")
+    }
+
+    @Test
+    fun `search over non text fields is blocking`() {
+        val errors = SemanticValidator(listSpec(search = listOf("amount"))).validate()
+        assertTrue(errors.any { it.message.contains("only text-like fields can be searched") }, "got: $errors")
+    }
+
+    @Test
+    fun `filters only support enum fields with chips or select`() {
+        val textFilter = SemanticValidator(
+            listSpec(
+                filter = listOf(
+                    com.magec.dsl.model.FilterConfig(field = "title", type = com.magec.dsl.model.FilterType.CHIPS)
+                )
+            )
+        ).validate()
+        assertTrue(textFilter.any { it.message.contains("filters only support enum fields") }, "got: $textFilter")
+
+        val dateRange = SemanticValidator(
+            listSpec(
+                filter = listOf(
+                    com.magec.dsl.model.FilterConfig(field = "status", type = com.magec.dsl.model.FilterType.DATE_RANGE)
+                )
+            )
+        ).validate()
+        assertTrue(dateRange.any { it.message.contains("has no UI implementation yet") }, "got: $dateRange")
+    }
+
+    @Test
+    fun `dashboard stat with sum without value is blocking`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("amount" to Field(type = FieldType.INT, optional = true))),
+            ),
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.STAT,
+                            entity = "Task",
+                            label = "Suma",
+                            expression = "sum(tasks, amount)",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires 'value'") }, "got: $errors")
+
+        val unknownExpr = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("amount" to Field(type = FieldType.INT, optional = true))),
+            ),
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.STAT,
+                            entity = "Task",
+                            label = "Raro",
+                            expression = "max(tasks, amount)",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val exprErrors = SemanticValidator(unknownExpr).validate()
+        assertTrue(exprErrors.any { it.message.contains("expression 'max(tasks, amount)' is not supported") }, "got: $exprErrors")
     }
 
     @Test

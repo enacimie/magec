@@ -62,8 +62,6 @@ screens:
     filter:
       - field: category
         type: chips
-      - field: date
-        type: dateRange
     summary:
       total:
         label: Monthly total
@@ -138,6 +136,8 @@ screens:
         value: amount
       - type: stat
         label: Monthly total
+        entity: Expense
+        value: amount
         expression: sum(expenses where date.month == today.month, amount)
       - type: list
         label: Recent

@@ -1251,7 +1251,8 @@ class SemanticValidator(private val spec: AppSpec) {
                 }
 
                 screen.search.forEachIndexed { index, field ->
-                    if (entity.fields[field] == null) {
+                    val f = entity.fields[field]
+                    if (f == null) {
                         errors.add(
                             ValidationError(
                                 message = "Search field '$field' is not a field of '${screen.entity}'",
@@ -1259,16 +1260,45 @@ class SemanticValidator(private val spec: AppSpec) {
                                 suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
                             )
                         )
+                    } else if (f.type != FieldType.TEXT && f.type != FieldType.LONG_TEXT &&
+                        f.type != FieldType.EMAIL && f.type != FieldType.PHONE &&
+                        f.type != FieldType.URL && f.type != FieldType.ENUM
+                    ) {
+                        errors.add(
+                            ValidationError(
+                                message = "Search field '$field' is ${f.type.name.lowercase()}: only text-like fields can be searched",
+                                path = "$path.search[$index]",
+                                suggestion = "Usa text/longText/email/phone/url/enum, o quítalo de search.",
+                            )
+                        )
                     }
                 }
 
                 screen.filter.forEachIndexed { index, filter ->
-                    if (filter.field == null || entity.fields[filter.field] == null) {
-                        errors.add(
+                    val f = entity.fields[filter.field ?: ""]
+                    when {
+                        filter.field == null || f == null -> errors.add(
                             ValidationError(
                                 message = "Filter field '${filter.field}' is not a field of '${screen.entity}'",
                                 path = "$path.filter[$index].field",
                                 suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                            )
+                        )
+                        // La UI emite chips para campos con values; dateRange y
+                        // toggle no tienen UI todavía: rechazo honesto.
+                        f.type != FieldType.ENUM || f.values.isNullOrEmpty() -> errors.add(
+                            ValidationError(
+                                message = "Filter field '${filter.field}' is ${f.type.name.lowercase()}: filters only support enum fields with values (chips)",
+                                path = "$path.filter[$index].field",
+                                suggestion = "Declara el campo como enum con values, o quita el filtro.",
+                            )
+                        )
+                        filter.type != com.magec.dsl.model.FilterType.CHIPS &&
+                            filter.type != com.magec.dsl.model.FilterType.SELECT -> errors.add(
+                            ValidationError(
+                                message = "Filter type '${filter.type.name.lowercase()}' has no UI implementation yet",
+                                path = "$path.filter[$index].type",
+                                suggestion = "Usa chips o select (mismo render), o espera a dateRange/toggle reales.",
                             )
                         )
                     }
@@ -1400,6 +1430,35 @@ class SemanticValidator(private val spec: AppSpec) {
                                 suggestion = "Use a unique label per widget.",
                             )
                         )
+                    }
+                    // El codegen usa `value ?: "amount"` y una expresión
+                    // desconocida cae a count en silencio.
+                    if (widget.type == com.magec.dsl.model.WidgetType.STAT) {
+                        val expression = widget.expression
+                        if (expression != null &&
+                            !expression.contains("count(") &&
+                            !expression.contains("sum(") &&
+                            !expression.contains("avg(")
+                        ) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Widget expression '$expression' is not supported",
+                                    path = "$path.widgets[$index].expression",
+                                    suggestion = "Supported: count(...), sum(..., field), avg(..., field).",
+                                )
+                            )
+                        }
+                        if ((expression?.contains("sum(") == true || expression?.contains("avg(") == true) &&
+                            widget.value == null
+                        ) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Widget with sum/avg requires 'value' (the numeric field to aggregate)",
+                                    path = "$path.widgets[$index].value",
+                                    suggestion = "Add 'value: <numericField>'.",
+                                )
+                            )
+                        }
                     }
                 }
             }

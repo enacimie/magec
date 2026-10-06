@@ -39,6 +39,7 @@ class ScreenGeneratorWizardTest {
                     "title" to Field(type = FieldType.TEXT, required = true),
                     "response" to Field(type = FieldType.TEXT, optional = true),
                     "notes" to Field(type = FieldType.TEXT, optional = true),
+                    "status" to Field(type = FieldType.ENUM, optional = true, values = listOf("A", "B")),
                 )
             )
         ),
@@ -191,6 +192,37 @@ class ScreenGeneratorWizardTest {
         assertTrue(
             screen.contains("viewModel.setFromResult(\"response\", \"concedido\")"),
             "granted branch must write the field — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `enum expanded state is declared outside the conditional steps`() {
+        val spec = spec(
+            mapOf(
+                "TaskWizard" to Screen(
+                    type = ScreenType.WIZARD,
+                    entity = "Task",
+                    steps = linkedMapOf(
+                        "Paso 1" to listOf("title"),
+                        "Paso 2" to listOf("status"),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskWizardScreen.kt")
+
+        val expandedAt = screen.indexOf("var statusExpanded by remember")
+        val scaffoldAt = screen.indexOf("Scaffold(")
+        assertTrue(expandedAt >= 0, "expanded state missing — got:\n$screen")
+        assertTrue(
+            expandedAt < scaffoldAt,
+            "expanded state must live in the unconditional part (before Scaffold) — got:\n$screen",
+        )
+        // Y no se declara dentro del paso (evita el cambio de slot de remember).
+        assertTrue(
+            screen.split("var statusExpanded by remember").size - 1 == 1,
+            "expanded state must be declared exactly once — got:\n$screen",
         )
     }
 }

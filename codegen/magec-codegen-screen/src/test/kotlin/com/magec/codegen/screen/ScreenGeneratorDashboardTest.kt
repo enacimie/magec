@@ -1,0 +1,103 @@
+package com.magec.codegen.screen
+
+import com.magec.dsl.model.AppInfo
+import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.Entity
+import com.magec.dsl.model.Field
+import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.FilterConfig
+import com.magec.dsl.model.FilterType
+import com.magec.dsl.model.Screen
+import com.magec.dsl.model.ScreenType
+import com.magec.dsl.model.Widget
+import com.magec.dsl.model.WidgetType
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * Filtros de list (chip que cicla valores) e `isLoading` del dashboard
+ * (apagado con datos reales, no antes de que lleguen).
+ */
+class ScreenGeneratorDashboardTest {
+
+    @TempDir
+    lateinit var tempDir: Path
+
+    private fun spec(screens: Map<String, Screen>) = AppSpec(
+        app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+        entities = mapOf(
+            "Task" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "amount" to Field(type = FieldType.INT, optional = true),
+                    "status" to Field(type = FieldType.ENUM, optional = true, values = listOf("Open", "Done")),
+                )
+            )
+        ),
+        screens = screens,
+    )
+
+    private fun screenFile(name: String) =
+        tempDir.resolve("com/example/app/generated/screen/$name").toFile().readText()
+
+    @Test
+    fun `filter chip cycles through values and clears at the end`() {
+        val spec = spec(
+            mapOf(
+                "TaskList" to Screen(
+                    type = ScreenType.LIST,
+                    entity = "Task",
+                    filter = listOf(FilterConfig(field = "status", type = FilterType.CHIPS)),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskListScreen.kt")
+
+        assertTrue(screen.contains("val options = listOf(\"Open\", \"Done\")"), "options missing — got:\n$screen")
+        assertTrue(screen.contains("val index = options.indexOf(current)"), "index missing — got:\n$screen")
+        assertTrue(
+            screen.contains("val next = if (index == -1) options.first() else if (index == options.size - 1) options.last() else options[index + 1]"),
+            "cycle missing — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("state.activeFilters[\"status\"]?.let { \": \" + it }"),
+            "active value must show in the label — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `dashboard turns loading off with real data inside each collect`() {
+        val spec = spec(
+            mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(type = WidgetType.STAT, entity = "Task", label = "Tareas", expression = "count(tasks)"),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("StatsViewModel.kt")
+
+        assertTrue(
+            viewModel.contains("_state.update { it.copy(tareas = items.size.toLong()) }"),
+            "stat update missing — got:\n$viewModel",
+        )
+        // isLoading se apaga dentro del collect, después del update con datos.
+        val statUpdateAt = viewModel.indexOf("it.copy(tareas = items.size.toLong())")
+        val loadingOffAt = viewModel.indexOf("it.copy(isLoading = false)")
+        assertTrue(loadingOffAt > statUpdateAt, "loading must turn off after data arrives — got:\n$viewModel")
+        // El apagado inmediato (fuera de collect) ya no existe: la única
+        // aparición es la de dentro del collect.
+        val afterLastCollect = viewModel.substringAfterLast("getAll().collect")
+        assertTrue(
+            afterLastCollect.contains("isLoading = false"),
+            "loading=false must live inside the collect — got:\n$viewModel",
+        )
+    }
+}

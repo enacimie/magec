@@ -114,7 +114,7 @@ fieldName:
 
 ### Screen Properties (by type)
 
-**list**: `entity`, `label`, `sort` ("field asc|desc"), `search` ([fields]), `filter` ([{field, type: chips|select|dateRange|toggle}]), `summary` ({name: {label, expression}}), `items` ({title, subtitle, trailing, image}), `empty` ({icon, title, message}), `actions`
+**list**: `entity`, `label`, `sort` ("field asc|desc"), `search` ([campos text-like]), `filter` ([{field: <enum con values>, type: chips|select}] — `dateRange`/`toggle` sin UI real: bloqueados), `summary` ({name: {label, expression: count/sum/avg con `where` opcional}}), `items` ({title, subtitle, trailing, image}), `empty` ({icon, title, message}), `actions` (un solo `navigate` → FAB)
 
 **detail**: `entity`, `label` (field name for title), `fields` ([field names]), `actions`
 

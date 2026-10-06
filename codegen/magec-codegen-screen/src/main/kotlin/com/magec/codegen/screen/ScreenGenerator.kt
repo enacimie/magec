@@ -281,7 +281,10 @@ class ScreenGenerator : BaseGenerator() {
             filterFun.addStatement("    result = result.filter { item ->")
             val conditions = screen.search.mapNotNull { field ->
                 val f = entity.fields[field]
-                if (f != null && (f.type == FieldType.TEXT || f.type == FieldType.LONG_TEXT || f.type == FieldType.EMAIL || f.type == FieldType.ENUM)) {
+                if (f != null && (f.type == FieldType.TEXT || f.type == FieldType.LONG_TEXT ||
+                        f.type == FieldType.EMAIL || f.type == FieldType.PHONE ||
+                        f.type == FieldType.URL || f.type == FieldType.ENUM)
+                ) {
                     "item.$field?.lowercase()?.contains(query) == true"
                 } else {
                     null
@@ -659,11 +662,12 @@ class ScreenGenerator : BaseGenerator() {
                     } else {
                         loadDataFun.addStatement("        _state.update { it.copy($propName = items.size.toLong()) }")
                     }
+                    loadDataFun.addStatement("        _state.update { it.copy(isLoading = false) }")
                     loadDataFun.addStatement("    }")
                 }
                 WidgetType.LIST -> {
                     loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
-                    loadDataFun.addStatement("        _state.update { it.copy($propName = items.take(${widget.limit ?: 10})) }")
+                    loadDataFun.addStatement("        _state.update { it.copy($propName = items.take(${widget.limit ?: 10}), isLoading = false) }")
                     loadDataFun.addStatement("    }")
                 }
                 WidgetType.CHART -> {
@@ -672,13 +676,14 @@ class ScreenGenerator : BaseGenerator() {
                     loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
                     loadDataFun.addStatement("        val grouped = items.groupBy { it.$groupByField.toString().ifEmpty { \"Unknown\" } }")
                     loadDataFun.addStatement("            .mapValues { (_, group) -> group.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } }")
-                    loadDataFun.addStatement("        _state.update { it.copy($propName = grouped) }")
+                    loadDataFun.addStatement("        _state.update { it.copy($propName = grouped, isLoading = false) }")
                     loadDataFun.addStatement("    }")
                 }
             }
             loadDataFun.addStatement("}")
         }
-        loadDataFun.addStatement("_state.update { it.copy(isLoading = false) }")
+        // isLoading se apaga dentro de cada collect (con datos reales): antes
+        // se apagaba justo tras lanzarlos y la UI salía de loading en vacío.
         classBuilder.addFunction(loadDataFun.build())
     }
 
@@ -877,10 +882,24 @@ class ScreenGenerator : BaseGenerator() {
                 val field = entity?.fields?.get(filter.field)
                 val values = field?.values
                 if (values != null) {
+                    val valuesLiteral = values.joinToString(", ") { kotlinStringLiteral(it) }
                     funBuilder.addStatement("            FilterChip(")
                     funBuilder.addStatement("                selected = state.activeFilters[%S] != null,", filter.field)
-                    funBuilder.addStatement("                onClick = { viewModel.onFilterChanged(%S, state.activeFilters[%S] ?: %S) },", filter.field, filter.field, values.first())
-                    funBuilder.addStatement("                label = { Text(stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(filter.field)}_label)) },")
+                    funBuilder.addStatement(
+                        "                onClick = {",
+                    )
+                    funBuilder.addStatement("                    val options = listOf($valuesLiteral)")
+                    funBuilder.addStatement("                    val current = state.activeFilters[%S]", filter.field)
+                    funBuilder.addStatement("                    val index = options.indexOf(current)")
+                    funBuilder.addStatement(
+                        "                    val next = if (index == -1) options.first() else if (index == options.size - 1) options.last() else options[index + 1]",
+                    )
+                    funBuilder.addStatement("                    viewModel.onFilterChanged(%S, next)", filter.field)
+                    funBuilder.addStatement("                },")
+                    funBuilder.addStatement(
+                        "                label = { Text(stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(filter.field)}_label) + (state.activeFilters[%S]?.let { \": \" + it } ?: \"\")) },",
+                        filter.field,
+                    )
                     funBuilder.addStatement("                modifier = Modifier.semantics { stateDescription = if (state.activeFilters[%S] != null) \"selected\" else \"not selected\" },", filter.field)
                     funBuilder.addStatement("            )")
                 }
@@ -1047,6 +1066,12 @@ class ScreenGenerator : BaseGenerator() {
                 indent = "",
             )
         }
+        val formFieldNames = if (screen.fields.isNotEmpty()) {
+            screen.fieldNames
+        } else {
+            entity?.fields?.entries?.filter { it.value.computed == null }?.map { it.key } ?: emptyList()
+        }
+        emitExpandedStateDeclarations(funBuilder, formFieldNames, entity)
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
@@ -1265,7 +1290,6 @@ class ScreenGenerator : BaseGenerator() {
             }
             FieldType.ENUM -> {
                 val values = field.values ?: emptyList()
-                funBuilder.addStatement("        var ${fieldName}Expanded by remember { mutableStateOf(false) }")
                 funBuilder.addStatement("        ExposedDropdownMenuBox(")
                 funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
                 funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
@@ -1296,7 +1320,6 @@ class ScreenGenerator : BaseGenerator() {
             }
             FieldType.RELATION -> {
                 val prop = relationPropName(fieldName)
-                funBuilder.addStatement("        var ${fieldName}Expanded by remember { mutableStateOf(false) }")
                 funBuilder.addStatement("        val ${fieldName}Options = state.$prop")
                 funBuilder.addStatement("        ExposedDropdownMenuBox(")
                 funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
@@ -2166,6 +2189,11 @@ class ScreenGenerator : BaseGenerator() {
         }
         val totalSteps = stepFields.size.coerceAtLeast(1)
 
+        emitExpandedStateDeclarations(
+            funBuilder,
+            stepFields.values.flatten().distinct(),
+            entity,
+        )
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
         funBuilder.addStatement("}")
@@ -2556,6 +2584,26 @@ class ScreenGenerator : BaseGenerator() {
         val label = action.label ?: action.action?.replaceFirstChar { it.uppercase() } ?: "Ejecutar"
         funBuilder.addStatement("${indent}    Text(%S)", label)
         funBuilder.addStatement("${indent}}")
+    }
+
+
+    /**
+     * Declara el estado de expansión de los dropdowns (ENUM/RELATION) en la
+     * parte incondicional del composable (M12b): dentro de
+     * `if (currentStep == N)` un `remember` cambia de slot al cambiar de paso
+     * y viola el contrato de Compose.
+     */
+    private fun emitExpandedStateDeclarations(
+        funBuilder: FunSpec.Builder,
+        fieldNames: List<String>,
+        entity: Entity?,
+    ) {
+        for (name in fieldNames) {
+            val f = entity?.fields?.get(name) ?: continue
+            if (f.type == FieldType.ENUM || f.type == FieldType.RELATION) {
+                funBuilder.addStatement("var ${name}Expanded by remember { mutableStateOf(false) }")
+            }
+        }
     }
 
     /**
