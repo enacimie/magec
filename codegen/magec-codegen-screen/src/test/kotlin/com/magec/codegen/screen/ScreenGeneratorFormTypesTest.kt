@@ -1,0 +1,134 @@
+package com.magec.codegen.screen
+
+import com.magec.dsl.model.AppInfo
+import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.Entity
+import com.magec.dsl.model.Field
+import com.magec.dsl.model.FieldRef
+import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.Screen
+import com.magec.dsl.model.ScreenType
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * Form con tipos que antes caían en la rama genérica y generaban Kotlin que
+ * no compila (B3): `time`, `location`, `relationList`, `decimal`/`boolean`
+ * opcionales.
+ */
+class ScreenGeneratorFormTypesTest {
+
+    @TempDir
+    lateinit var tempDir: Path
+
+    private fun spec(screens: Map<String, Screen>) = AppSpec(
+        app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+        entities = mapOf(
+            "Task" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "when" to Field(type = FieldType.TIME, optional = true),
+                    "where" to Field(type = FieldType.LOCATION, optional = true),
+                    "tags" to Field(type = FieldType.RELATION_LIST, optional = true),
+                    "ratio" to Field(type = FieldType.DECIMAL, optional = true),
+                    "done" to Field(type = FieldType.BOOLEAN, optional = true),
+                )
+            )
+        ),
+        screens = screens,
+    )
+
+    private fun screenFile(name: String) =
+        tempDir.resolve("com/example/app/generated/screen/$name").toFile().readText()
+
+    @Test
+    fun `time location and relationList render read-only without typed updaters`() {
+        val spec = spec(
+            mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    fields = listOf(
+                        FieldRef.Field("when"),
+                        FieldRef.Field("where"),
+                        FieldRef.Field("tags"),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskFormScreen.kt")
+
+        // Tres campos sin editor dedicado → tres readOnly, sin updaters tipados.
+        assertTrue(
+            screen.split("readOnly = true").size - 1 == 3,
+            "time/location/relationList must render read-only — got:\n$screen",
+        )
+        assertFalse(
+            screen.contains("viewModel.updateWhen(it)"),
+            "LocalTime updater must not receive a raw String — got:\n$screen",
+        )
+        assertFalse(
+            screen.contains("viewModel.updateWhere(it)"),
+            "Location updater must not receive a raw String — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("form.entity.tags?.joinToString(\", \") ?: \"\""),
+            "relationList must render its values — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `nullable decimal and boolean use safe expressions`() {
+        val spec = spec(
+            mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    fields = listOf(
+                        FieldRef.Field("ratio"),
+                        FieldRef.Field("done"),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskFormScreen.kt")
+
+        assertTrue(
+            screen.contains("value = form.entity.ratio?.toString() ?: \"\""),
+            "nullable decimal must not print \"null\" — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("checked = form.entity.done == true"),
+            "nullable boolean switch must compare to true — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("stateDescription = if (form.entity.done == true)"),
+            "nullable boolean stateDescription must compare to true — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `nullable boolean detail row compares to true`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    fields = listOf(FieldRef.Field("done")),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("if (item.data.done == true) stringResource(R.string.common_yes)"),
+            "detail boolean must compare to true — got:\n$screen",
+        )
+    }
+}

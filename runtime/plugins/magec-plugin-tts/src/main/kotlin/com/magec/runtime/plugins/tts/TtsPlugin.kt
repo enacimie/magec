@@ -10,11 +10,13 @@ import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent
 
@@ -62,6 +64,9 @@ class TtsPlugin : MagecPlugin {
 
     private val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Colector de `completed` activo (evita duplicarlo si register corre dos veces). */
+    private var doneCollector: Job? = null
+
     override fun configure(config: Map<String, String>) {
         defaultLanguage = config["language"]?.trim().orEmpty()
         defaultRate = TtsSettings.parseFloat(config["rate"], 1.0f)
@@ -73,9 +78,12 @@ class TtsPlugin : MagecPlugin {
         // Declarar tts calienta el motor al arrancar (init asíncrono nativo)
         // para que el primer `speak` no tenga latencia; las locuciones que
         // terminan de verdad (`onDone` nativo, no `stop()`) alimentan `tts.done`.
-        eventScope.launch {
-            engine.completed.map { text -> mapOf<String, Any?>("text" to text) }.collect { payload ->
-                doneEvents.emit(payload)
+        // Un solo colector: re-registrar no debe emitir cada done por duplicado.
+        if (doneCollector == null) {
+            doneCollector = eventScope.launch {
+                engine.completed.map { text -> mapOf<String, Any?>("text" to text) }.collect { payload ->
+                    doneEvents.emit(payload)
+                }
             }
         }
         registry.registerEvent("tts.done", done)

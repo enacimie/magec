@@ -80,6 +80,12 @@ class MiniAppManager(
      * diálogo del sistema nunca aparecería).
      */
     private val availablePermissions: () -> Set<String> = { emptySet() },
+    /**
+     * Se invoca tras instalar o desinstalar (id). El DI lo conecta con
+     * `MiniAppInterpreter::clearCache` para que las pantallas cacheadas no
+     * queden stale tras un reinstall/uninstall.
+     */
+    private val onInstalled: (String) -> Unit = {},
 ) {
 
     /** Verifica si una mini-app está instalada en disco y registrada. */
@@ -108,7 +114,11 @@ class MiniAppManager(
             throw MiniAppException("Verification failed for $downloadUrl")
         }
 
-        return installVerifiedPackage(packageBytes)
+        // Unzip + validación + escritura son IO pesado: nunca en el hilo
+        // llamante (la UI del store lo invoca desde Main).
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            installVerifiedPackage(packageBytes)
+        }
     }
 
     /**
@@ -131,19 +141,8 @@ class MiniAppManager(
                 throw MiniAppException("Manifest id must not be blank")
             }
 
-            val target = installedDir(manifest.id)
-            if (target.exists()) {
-                target.deleteRecursively()
-            }
-            target.parentFile?.mkdirs()
-            if (!staging.renameTo(target)) {
-                // Fallback cross-device: copiar y borrar staging
-                staging.copyRecursively(target, overwrite = true)
-                staging.deleteRecursively()
-            }
-
             // Las pantallas declaradas en manifest o las presentes en screens/
-            val screensDir = java.io.File(target, "screens")
+            val screensDir = java.io.File(staging, "screens")
             val screens = manifest.screens.ifEmpty {
                 screensDir.listFiles()
                     ?.filter { it.isFile && it.extension == "yaml" }
@@ -153,29 +152,39 @@ class MiniAppManager(
             }
 
             // Capacidades: `uses:` + plugins referenciados por las pantallas
-            // contra los plugins reales del anfitrión. Si falta algo se
-            // deshace la instalación (nada de mini-apps rotas a medias).
+            // contra los plugins reales del anfitrión. Todo se valida contra
+            // `staging`: si algo falla, la versión previamente instalada (si
+            // la había) queda intacta — nunca se pierde lo bueno por un
+            // paquete malo.
             val parsedScreens = parseScreens(screensDir, screens)
             val referenced = MiniAppCapabilities.referencedPlugins(parsedScreens)
             val verdict = MiniAppCapabilities.verify(manifest.uses, referenced, availablePlugins())
             if (verdict.isFailure) {
-                target.deleteRecursively()
                 throw MiniAppException(verdict.exceptionOrNull()?.message ?: "Capacidades no compatibles")
             }
             val eventsVerdict = MiniAppCapabilities.verifyEvents(parsedScreens, availableEvents())
             if (eventsVerdict.isFailure) {
-                target.deleteRecursively()
                 throw MiniAppException(eventsVerdict.exceptionOrNull()?.message ?: "Eventos no válidos")
             }
             val componentsVerdict = MiniAppCapabilities.verifyComponents(parsedScreens, availableComponents())
             if (componentsVerdict.isFailure) {
-                target.deleteRecursively()
                 throw MiniAppException(componentsVerdict.exceptionOrNull()?.message ?: "Componentes no válidos")
             }
             val permissionsVerdict = MiniAppCapabilities.verifyPermissions(parsedScreens, availablePermissions())
             if (permissionsVerdict.isFailure) {
-                target.deleteRecursively()
                 throw MiniAppException(permissionsVerdict.exceptionOrNull()?.message ?: "Permisos no válidos")
+            }
+
+            // Todo válido: reemplazo del destino (rename atómico en el mismo
+            // volumen; copia como fallback cross-device).
+            val target = installedDir(manifest.id)
+            if (target.exists()) {
+                target.deleteRecursively()
+            }
+            target.parentFile?.mkdirs()
+            if (!staging.renameTo(target)) {
+                staging.copyRecursively(target, overwrite = true)
+                staging.deleteRecursively()
             }
 
             val miniApp = MiniApp(
@@ -196,6 +205,7 @@ class MiniAppManager(
                 uses = verdict.getOrThrow().sorted(),
             )
             registry.register(miniApp)
+            onInstalled(manifest.id)
             return miniApp
         } finally {
             if (staging.exists()) staging.deleteRecursively()
@@ -277,6 +287,7 @@ class MiniAppManager(
         if (existed) dir.deleteRecursively()
         val registered = registry.isInstalled(miniAppId)
         registry.unregister(miniAppId)
+        if (existed || registered) onInstalled(miniAppId)
         return existed || registered
     }
 

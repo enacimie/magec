@@ -113,5 +113,7 @@ class MiniAppScreenController(
     }
 
     private fun JsonObject.stringField(field: String): String =
-        this[field]?.jsonPrimitive?.content ?: ""
+        // as? (no jsonPrimitive): un valor no primitivo (array/objeto) en un
+        // registro corrupto debe degradar a "", no tumbar la pantalla.
+        (this[field] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
 }

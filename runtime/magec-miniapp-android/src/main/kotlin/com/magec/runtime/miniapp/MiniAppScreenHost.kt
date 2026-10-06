@@ -208,9 +208,12 @@ private fun MiniAppComponentField(
     currentValue: String,
     onSelect: (String) -> Unit,
 ) {
-    val registry = remember { KoinJavaComponent.getKoin().get<PluginRegistry>() }
+    // Koin puede no estar listo: error honesto en vez de lanzar.
+    val registry = remember {
+        runCatching { KoinJavaComponent.getKoin().get<PluginRegistry>() }.getOrNull()
+    }
     val fullId = ref.fullId()
-    val target = remember(fullId) { registry.getComponent(fullId) }
+    val target = registry?.let { remember(fullId) { it.getComponent(fullId) } }
     if (target == null) {
         Text(
             text = "Component '$fullId' is not available",
@@ -408,9 +411,23 @@ private fun MiniAppEventCollector(
                     ?.coerceIn(0L, 60_000L) ?: 0L
                 val collected = if (throttle > 0) flow.sample(throttle) else flow
                 collected.collect { payload ->
-                    val eventData = payload.mapValues { (_, value) -> value?.toString() ?: "" }
-                    val effects = executor.runEvent(subscription.onEvent, environment(), eventData)
-                    applyEffects(effects.filterNot(onLocal))
+                    // Un evento que falla no puede matar el collect entero
+                    // (las demás suscripciones morirían en silencio).
+                    try {
+                        val eventData = payload.mapValues { (_, value) -> value?.toString() ?: "" }
+                        val effects = executor.runEvent(subscription.onEvent, environment(), eventData)
+                        applyEffects(effects.filterNot(onLocal))
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (t: Throwable) {
+                        applyEffects(
+                            listOf(
+                                MiniAppEffect.Snackbar(
+                                    "Event '$plugin.$event' failed: ${t.message ?: t::class.simpleName}"
+                                )
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -937,8 +954,10 @@ private fun MiniAppPluginScreen(screen: MiniAppScreen, navController: NavControl
         )
 
         else -> {
-            val registry = remember { KoinJavaComponent.getKoin().get<PluginRegistry>() }
-            val target = registry.activeScreen(pluginId, screenId)
+            val registry = remember {
+                runCatching { KoinJavaComponent.getKoin().get<PluginRegistry>() }.getOrNull()
+            }
+            val target = registry?.activeScreen(pluginId, screenId)
             when {
                 target == null -> ErrorScreen(
                     message = "La mini-app necesita el plugin '$pluginId' (pantalla '$screenId') y esta app " +

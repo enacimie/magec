@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Registro central de plugins de fábrica.
@@ -15,13 +16,17 @@ import kotlinx.coroutines.flow.asStateFlow
  * - Estado de activación de cada plugin
  */
 class PluginRegistry {
-    private val plugins = mutableMapOf<String, MagecPlugin>()
-    private val actions = mutableMapOf<String, ActionHandler>()
-    private val components = mutableMapOf<String, PluginComponent>()
-    private val functions = mutableMapOf<String, PluginFunction>()
-    private val validators = mutableMapOf<String, PluginValidator>()
-    private val authProviders = mutableMapOf<String, AuthProvider>()
-    private val dataSources = mutableMapOf<String, DataSource>()
+    // Concurrentes: `register*` corre en el arranque y `dispatchAction`/
+    // `getEvent` se leen desde cualquier hilo (collectors de eventos,
+    // corrutinas de pantallas). Un HashMap plano se corrompe con escrituras
+    // concurrentes.
+    private val plugins = java.util.concurrent.ConcurrentHashMap<String, MagecPlugin>()
+    private val actions = java.util.concurrent.ConcurrentHashMap<String, ActionHandler>()
+    private val components = java.util.concurrent.ConcurrentHashMap<String, PluginComponent>()
+    private val functions = java.util.concurrent.ConcurrentHashMap<String, PluginFunction>()
+    private val validators = java.util.concurrent.ConcurrentHashMap<String, PluginValidator>()
+    private val authProviders = java.util.concurrent.ConcurrentHashMap<String, AuthProvider>()
+    private val dataSources = java.util.concurrent.ConcurrentHashMap<String, DataSource>()
 
     private val _activePlugins = MutableStateFlow<Set<String>>(emptySet())
     val activePlugins: StateFlow<Set<String>> = _activePlugins.asStateFlow()
@@ -34,7 +39,7 @@ class PluginRegistry {
         plugins[plugin.id] = plugin
         plugin.register(this)
         if (plugin.enabledByDefault) {
-            _activePlugins.value = _activePlugins.value + plugin.id
+            _activePlugins.update { it + plugin.id }
         }
     }
 
@@ -43,7 +48,7 @@ class PluginRegistry {
      */
     fun enablePlugin(pluginId: String) {
         if (plugins.containsKey(pluginId)) {
-            _activePlugins.value = _activePlugins.value + pluginId
+            _activePlugins.update { it + pluginId }
         }
     }
 
@@ -51,7 +56,7 @@ class PluginRegistry {
      * Desactiva un plugin en runtime.
      */
     fun disablePlugin(pluginId: String) {
-        _activePlugins.value = _activePlugins.value - pluginId
+        _activePlugins.update { it - pluginId }
     }
 
     /**

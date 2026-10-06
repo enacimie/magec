@@ -183,18 +183,25 @@ class SoundPlugin : MagecPlugin {
             val context = context()
             stopPlayer()
             val player = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                if (source.startsWith("content://") || source.startsWith("http://") || source.startsWith("https://")) {
-                    setDataSource(context, android.net.Uri.parse(source))
-                } else {
-                    setDataSource(source)
+                try {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    if (source.startsWith("content://") || source.startsWith("http://") || source.startsWith("https://")) {
+                        setDataSource(context, android.net.Uri.parse(source))
+                    } else {
+                        setDataSource(source)
+                    }
+                    prepare()
+                } catch (t: Throwable) {
+                    // prepare()/setDataSource fallido no debe filtrar el player:
+                    // aún no está en `mediaPlayer` y nadie lo liberaría.
+                    release()
+                    throw t
                 }
-                prepare()
             }
             mediaPlayer = player
             val duration = player.duration

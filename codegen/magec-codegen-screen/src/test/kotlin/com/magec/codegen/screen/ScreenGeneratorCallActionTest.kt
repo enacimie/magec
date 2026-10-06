@@ -10,6 +10,7 @@ import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.PluginRef
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -272,5 +273,102 @@ class ScreenGeneratorCallActionTest {
 
         assertFalse(screen.contains("snackbarHostState"), "no snackbar without call actions")
         assertFalse(screen.contains("actionScope"), "no coroutine scope without call actions")
+    }
+
+    @Test
+    fun `sibling calls in the same onSuccess declare unique result vars`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "Hola"),
+                            onSuccess = listOf(
+                                Action(
+                                    type = ActionType.CALL,
+                                    plugin = "sound",
+                                    action = "tone",
+                                    params = mapOf("note" to "A4"),
+                                ),
+                                Action(
+                                    type = ActionType.CALL,
+                                    plugin = "sound",
+                                    action = "vibrate",
+                                ),
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        // Dos call hermanos no pueden redeclarar la misma val en el mismo bloque.
+        assertEquals(
+            1,
+            Regex("val pluginResult1 =").findAll(screen).count(),
+            "pluginResult1 must be declared exactly once — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("val pluginResult2 ="),
+            "the second sibling must get its own var — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("snackbarHostState.showSnackbar(pluginResult1.message)"),
+            "first sibling error path missing — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("snackbarHostState.showSnackbar(pluginResult2.message)"),
+            "second sibling error path missing — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `sibling calls in the same onEvent declare unique result vars`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    events = listOf(
+                        com.magec.dsl.model.EventSubscription(
+                            plugin = "tts",
+                            event = "done",
+                            onEvent = listOf(
+                                Action(
+                                    type = ActionType.CALL,
+                                    plugin = "sound",
+                                    action = "tone",
+                                    params = mapOf("note" to "A4"),
+                                ),
+                                Action(
+                                    type = ActionType.CALL,
+                                    plugin = "sound",
+                                    action = "vibrate",
+                                ),
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertEquals(
+            1,
+            Regex("val event0Result0 =").findAll(screen).count(),
+            "event0Result0 must be declared exactly once — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("val event0Result1 ="),
+            "second onEvent call must get its own var — got:\n$screen",
+        )
     }
 }

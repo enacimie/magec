@@ -239,7 +239,7 @@ class OpenAiPlugin : MagecPlugin {
         videoBase64: String? = null,
         videoUrl: String? = null,
         modelOverride: String? = null,
-    ): Result<OpenAiPayloads.ChatReply> = runCatching {
+    ): Result<OpenAiPayloads.ChatReply> = runCatchingCancellable {
         checkApiKey()
         val hasMedia = !imageBase64.isNullOrBlank() || !imageUrl.isNullOrBlank() ||
             !videoBase64.isNullOrBlank() || !videoUrl.isNullOrBlank()
@@ -276,7 +276,7 @@ class OpenAiPlugin : MagecPlugin {
         language: String? = null,
         prompt: String? = null,
         modelOverride: String? = null,
-    ): Result<String> = runCatching {
+    ): Result<String> = runCatchingCancellable {
         checkApiKey()
         val bytes = Base64.decode(audioBase64, Base64.DEFAULT)
         val response = client.post(config.transcriptionsEndpoint) {
@@ -311,7 +311,7 @@ class OpenAiPlugin : MagecPlugin {
         voice: String? = null,
         format: String? = null,
         modelOverride: String? = null,
-    ): Result<Pair<String, String>> = runCatching {
+    ): Result<Pair<String, String>> = runCatchingCancellable {
         checkApiKey()
         val requestedFormat = format?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: "mp3"
         val body = json.encodeToString(
@@ -340,7 +340,7 @@ class OpenAiPlugin : MagecPlugin {
         size: String? = null,
         count: Int = 1,
         modelOverride: String? = null,
-    ): Result<OpenAiPayloads.ImageResult> = runCatching {
+    ): Result<OpenAiPayloads.ImageResult> = runCatchingCancellable {
         checkApiKey()
         val body = json.encodeToString(
             JsonObject.serializer(),
@@ -386,7 +386,7 @@ class OpenAiPlugin : MagecPlugin {
         modelOverride: String? = null,
         pollIntervalMs: Long = 20_000L,
         timeoutMs: Long = 300_000L,
-    ): Result<VideoResult> = runCatching {
+    ): Result<VideoResult> = runCatchingCancellable {
         checkApiKey()
         val model = modelOverride?.takeIf { it.isNotBlank() } ?: config.videoModel
         val submitBody = json.encodeToString(
@@ -430,7 +430,7 @@ class OpenAiPlugin : MagecPlugin {
                     check(!url.isNullOrBlank()) {
                         "OpenRouter: job completed without unsigned_urls (jobId=${submit.jobId})"
                     }
-                    return@runCatching VideoResult(
+                    return@runCatchingCancellable VideoResult(
                         videoUrl = url,
                         jobId = submit.jobId,
                         status = "completed",
@@ -448,7 +448,7 @@ class OpenAiPlugin : MagecPlugin {
                 )
             }
             if (android.os.SystemClock.elapsedRealtime() - startedAt >= timeoutMs) {
-                return@runCatching VideoResult(
+                return@runCatchingCancellable VideoResult(
                     videoUrl = null,
                     jobId = submit.jobId,
                     status = lastStatus,
@@ -491,3 +491,18 @@ class OpenAiPlugin : MagecPlugin {
         else -> "audio/mpeg"
     }
 }
+
+/**
+ * `runCatching` que respeta la cancelación estructurada: una
+ * `CancellationException` se relanza en vez de convertirse en
+ * `Result.failure` (que rompería la cancelación y dejaría trabajo huérfano,
+ * p. ej. el polling de `generateVideo`).
+ */
+private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        Result.failure(t)
+    }

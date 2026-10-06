@@ -268,10 +268,13 @@ class AppGenerator(
                     }
                     funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
                     funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(route.screen)}_title)) }")
+                    // El primer parámetro declarado es el id del registro
+                    // (validado: detail/form admiten exactamente uno).
+                    val recordParam = route.params.keys.first()
                     if (screenDef?.type == ScreenType.DETAIL) {
-                        funBuilder.addStatement("            LaunchedEffect(id) { viewModel.loadItem(id) }")
+                        funBuilder.addStatement("            LaunchedEffect($recordParam) { viewModel.loadItem($recordParam) }")
                     } else if (screenDef?.type == ScreenType.FORM) {
-                        funBuilder.addStatement("            LaunchedEffect(id) { viewModel.loadForEdit(id) }")
+                        funBuilder.addStatement("            LaunchedEffect($recordParam) { viewModel.loadForEdit($recordParam) }")
                     }
                     funBuilder.addStatement("            $screenPkg.$composableName(")
                     funBuilder.addStatement("                viewModel = viewModel,")
@@ -454,7 +457,26 @@ class AppGenerator(
                         // Constructor args mirror ScreenGenerator's per-type
                         // ViewModels: entity-backed ones take their repository,
                         // settings takes the DataStore, web/login/register are
-                        // parameterless.
+                        // parameterless. El dashboard toma un repo por entidad
+                        // distinta usada en sus widgets (no un único get()).
+                        val deps = when (screen.type) {
+                            com.magec.dsl.model.ScreenType.FORM,
+                            com.magec.dsl.model.ScreenType.WIZARD,
+                            -> entity?.fields
+                                ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
+                                ?.mapNotNull { (_, f) ->
+                                    f.relationTo?.let {
+                                        "get<${entityPkg}.${CodegenUtils.repositoryClassName(it)}>()"
+                                    }
+                                }
+                                ?: emptyList()
+                            com.magec.dsl.model.ScreenType.DASHBOARD -> {
+                                val defaultEntity = spec.entities.keys.firstOrNull() ?: "Entity"
+                                screen.widgets.map { it.entity ?: defaultEntity }.distinct()
+                                    .map { "get<${entityPkg}.${CodegenUtils.repositoryClassName(it)}>()" }
+                            }
+                            else -> emptyList()
+                        }
                         val baseArg = when (screen.type) {
                             com.magec.dsl.model.ScreenType.SETTINGS ->
                                 "get<com.magec.runtime.data.SettingsDataStore>()"
@@ -462,19 +484,17 @@ class AppGenerator(
                             com.magec.dsl.model.ScreenType.FORM,
                             com.magec.dsl.model.ScreenType.WIZARD,
                             com.magec.dsl.model.ScreenType.DETAIL,
-                            com.magec.dsl.model.ScreenType.DASHBOARD,
                             -> "get()"
+                            com.magec.dsl.model.ScreenType.DASHBOARD ->
+                                deps.firstOrNull().orEmpty()
                             else -> ""
                         }
-                        val deps = if (screen.type != com.magec.dsl.model.ScreenType.FORM && screen.type != com.magec.dsl.model.ScreenType.WIZARD) emptyList() else entity?.fields
-                            ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
-                            ?.mapNotNull { (_, f) ->
-                                f.relationTo?.let {
-                                    "get<${entityPkg}.${CodegenUtils.repositoryClassName(it)}>()"
-                                }
-                            }
-                            ?: emptyList()
-                        val args = (listOf(baseArg).filter { it.isNotEmpty() } + deps).joinToString(", ")
+                        val extraDeps = if (screen.type == com.magec.dsl.model.ScreenType.DASHBOARD) {
+                            deps.drop(1)
+                        } else {
+                            deps
+                        }
+                        val args = (listOf(baseArg).filter { it.isNotEmpty() } + extraDeps).joinToString(", ")
                         append("    viewModel { $screenPkg.$vmClass($args) }\n")
                     }
                     append("}")
@@ -538,6 +558,7 @@ class AppGenerator(
                         append("                    emptySet<String>()\n")
                         append("                }\n")
                         append("            },\n")
+                        append("            { changedId -> get<com.magec.runtime.miniapp.MiniAppInterpreter>().clearCache(changedId) },\n")
                         append("        )\n")
                         append("    }\n")
                     }

@@ -202,29 +202,46 @@ class MediaPlugin : MagecPlugin {
                     .build()
 
                 val created = MediaPlayer().apply {
-                    setAudioAttributes(attributes)
-                    when (MediaSupport.sourceKind(source)) {
-                        MediaSupport.SourceKind.CONTENT,
-                        MediaSupport.SourceKind.REMOTE,
-                        -> setDataSource(context, Uri.parse(source))
+                    try {
+                        setAudioAttributes(attributes)
+                        when (MediaSupport.sourceKind(source)) {
+                            MediaSupport.SourceKind.CONTENT,
+                            MediaSupport.SourceKind.REMOTE,
+                            -> setDataSource(context, Uri.parse(source))
 
-                        MediaSupport.SourceKind.LOCAL -> setDataSource(source)
+                            MediaSupport.SourceKind.LOCAL -> {
+                                // file://path → path (setDataSource(String) no
+                                // acepta el prefijo del esquema).
+                                val path = if (source.startsWith("file://")) {
+                                    Uri.parse(source).path ?: source.removePrefix("file://")
+                                } else {
+                                    source
+                                }
+                                setDataSource(path)
+                            }
 
-                        MediaSupport.SourceKind.UNKNOWN -> throw IllegalArgumentException(
-                            "Fuente de medios no reconocida: '$source' (usa content://, file://, http(s):// o una ruta absoluta)"
-                        )
+                            MediaSupport.SourceKind.UNKNOWN -> throw IllegalArgumentException(
+                                "Fuente de medios no reconocida: '$source' (usa content://, file://, http(s):// o una ruta absoluta)"
+                            )
+                        }
+                        setOnErrorListener { _, what, extra ->
+                            lastError = "MediaPlayer error ($what/$extra)"
+                            true
+                        }
+                        setOnCompletionListener {
+                            completedEvents.tryEmit(mapOf("source" to source))
+                        }
+                        prepare()
+                        setVolume(config.volume, config.volume)
+                        isLooping = config.loop
+                        videoSurface?.let { surface -> setSurface(surface) }
+                    } catch (t: Throwable) {
+                        // Sin esto, un prepare()/setDataSource fallido deja el
+                        // MediaPlayer nativo (y su sesión) sin liberar: `player`
+                        // aún no apunta a él y releasePlayer() no lo vería.
+                        release()
+                        throw t
                     }
-                    setOnErrorListener { _, what, extra ->
-                        lastError = "MediaPlayer error ($what/$extra)"
-                        true
-                    }
-                    setOnCompletionListener {
-                        completedEvents.tryEmit(mapOf("source" to source))
-                    }
-                    prepare()
-                    setVolume(config.volume, config.volume)
-                    isLooping = config.loop
-                    videoSurface?.let { surface -> setSurface(surface) }
                 }
 
                 player = created

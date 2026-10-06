@@ -305,4 +305,16 @@ class MiniAppInterpreterTest {
         assertTrue(screen.search.isEmpty())
         assertEquals(MiniAppFormLayout.VERTICAL, screen.layout)
     }
+
+    @Test
+    fun `screen id with traversal is rejected`() {
+        writeScreen("home", "type: list")
+
+        // screenId llega de rutas/argumentos: no puede escapar de screens/.
+        listOf("../secret", "..\\secret", "a/b", "..").forEach { evil ->
+            assertThrows(MiniAppException::class.java) {
+                interpreter.load(miniAppId, evil)
+            }
+        }
+    }
 }

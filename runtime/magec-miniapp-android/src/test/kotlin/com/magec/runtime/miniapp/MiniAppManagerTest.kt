@@ -450,6 +450,78 @@ class MiniAppManagerTest {
         assertTrue(host.isInstalled("com.example.events"))
     }
 
+    // ─── Robustez de reinstall (B1/B2) ──────────────────────────────────────
+
+    private fun notesManifest(version: String, uses: List<String> = emptyList()) = """
+        {
+          "id": "com.example.notes",
+          "name": "Notes",
+          "version": "$version",
+          "screens": ["home"],
+          "uses": [${uses.joinToString(",") { "\"$it\"" }}]
+        }
+    """.trimIndent()
+
+    private fun notesPackage(
+        version: String,
+        homeYaml: String = "type: list",
+        uses: List<String> = emptyList(),
+    ): ByteArray = zipOf(
+        mapOf(
+            "manifest.json" to notesManifest(version, uses),
+            "screens/home.yaml" to homeYaml,
+        )
+    )
+
+    @Test
+    fun `failed update keeps the previously installed version intact`() {
+        manager.installVerifiedPackage(notesPackage("1.0.0", "type: list"))
+        assertEquals(
+            "type: list",
+            File(manager.installedDir("com.example.notes"), "screens/home.yaml").readText(),
+        )
+
+        // v2 inválida (usa un plugin que el host no tiene): debe fallar sin
+        // tocar la v1 ya instalada.
+        assertThrows(MiniAppException::class.java) {
+            manager.installVerifiedPackage(notesPackage("2.0.0", "type: detail", uses = listOf("tts")))
+        }
+
+        assertTrue(manager.isInstalled("com.example.notes"), "v1 must survive a failed update")
+        assertEquals(
+            "type: list",
+            File(manager.installedDir("com.example.notes"), "screens/home.yaml").readText(),
+            "v1 content must be untouched",
+        )
+        assertEquals("1.0.0", registry.get("com.example.notes")?.version)
+    }
+
+    @Test
+    fun `successful reinstall replaces content and notifies the change`() {
+        val changed = mutableListOf<String>()
+        val host = MiniAppManager(
+            registry = registry,
+            verifier = verifier,
+            installRoot = installRoot,
+            downloader = { throw IllegalStateException("no download") },
+            availablePlugins = { emptySet() },
+            onInstalled = { changed += it },
+        )
+        host.installVerifiedPackage(notesPackage("1.0.0", "type: list"))
+        host.installVerifiedPackage(notesPackage("1.1.0", "type: detail"))
+
+        assertEquals("1.1.0", registry.get("com.example.notes")?.version)
+        assertEquals(
+            "type: detail",
+            File(host.installedDir("com.example.notes"), "screens/home.yaml").readText(),
+            "reinstall must replace stale content",
+        )
+        assertEquals(listOf("com.example.notes", "com.example.notes"), changed)
+
+        host.uninstall("com.example.notes")
+        assertEquals(3, changed.size, "uninstall must notify too")
+    }
+
     // ─── Permisos runtime (F5) ──────────────────────────────────────────────
 
     private fun permissionPackage(): ByteArray = zipOf(

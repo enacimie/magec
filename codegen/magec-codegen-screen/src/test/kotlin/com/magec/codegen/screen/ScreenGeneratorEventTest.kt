@@ -158,5 +158,54 @@ class ScreenGeneratorEventTest {
             screen.contains("viewModel.setFromResult"),
             "form setStatement must exist for event chains — got:\n$screen"
         )
+        // El ViewModel debe declarar el setter aunque no haya botones call:
+        // los eventos escriben por él (B4).
+        val viewModel = screenFile("TaskFormViewModel.kt")
+        assertTrue(
+            viewModel.contains("fun setFromResult(`field`: String, `value`: Any?)"),
+            "setFromResult must be generated when events write — got:\n$viewModel"
+        )
+        assertTrue(
+            viewModel.contains("\"response\" -> form.entity.copy(response = text.ifBlank { null })"),
+            "event set must copy the field — got:\n$viewModel"
+        )
+    }
+
+    @Test
+    fun `detail event set generates setField without call buttons`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    events = listOf(
+                        EventSubscription(
+                            plugin = "sensors",
+                            event = "motion",
+                            throttleMs = "2000",
+                            onEvent = listOf(
+                                Action(
+                                    type = ActionType.SET,
+                                    field = "response",
+                                    value = "\${event.light}",
+                                ),
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+        val viewModel = screenFile("TaskDetailViewModel.kt")
+
+        assertTrue(
+            screen.contains("viewModel.setField(\"response\""),
+            "detail event set must call setField — got:\n$screen",
+        )
+        assertTrue(
+            viewModel.contains("fun setField(`field`: String, `value`: Any?)"),
+            "setField must be generated when events write — got:\n$viewModel",
+        )
     }
 }

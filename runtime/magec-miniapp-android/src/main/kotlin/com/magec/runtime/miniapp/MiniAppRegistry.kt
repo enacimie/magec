@@ -36,15 +36,31 @@ class FileMiniAppStorage(private val file: java.io.File) : MiniAppStorage {
         return try {
             json.decodeFromString(listSerializer, file.readText())
         } catch (_: Exception) {
-            // Registro corrupto o parcial: se trata como vacío (se
-            // reescribirá en el siguiente save). Nunca lanzar en carga.
+            // Registro corrupto o parcial: se conserva una copia para
+            // diagnóstico y se trata como vacío. Antes se sobrescribía en el
+            // siguiente save sin dejar rastro (pérdida silenciosa total).
+            runCatching {
+                file.copyTo(
+                    java.io.File(file.parentFile, "${file.name}.corrupt.${System.currentTimeMillis()}"),
+                    overwrite = false,
+                )
+            }
             emptyList()
         }
     }
 
     override fun save(miniApps: List<MiniApp>) {
         file.parentFile?.mkdirs()
-        file.writeText(json.encodeToString(listSerializer, miniApps))
+        // Escritura atómica: un crash a mitad no deja un JSON truncado que
+        // la próxima carga descartaría (tmp + rename).
+        val tmp = java.io.File(file.parentFile, "${file.name}.tmp")
+        tmp.writeText(json.encodeToString(listSerializer, miniApps))
+        if (!tmp.renameTo(file)) {
+            // Fallback si el rename falla (volumen distinto no aplica aquí,
+            // pero nunca dejar el tmp huérfano).
+            file.writeText(tmp.readText())
+            tmp.delete()
+        }
     }
 }
 

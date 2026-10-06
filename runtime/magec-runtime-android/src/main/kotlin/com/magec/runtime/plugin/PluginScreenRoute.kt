@@ -28,7 +28,15 @@ fun PluginScreenRoute(
     navController: NavController,
     params: Map<String, String> = emptyMap(),
 ) {
-    val registry = KoinJavaComponent.getKoin().get<PluginRegistry>()
+    // Koin puede no estar listo (preview, test, arranque): un error honesto
+    // en vez de lanzar desde composición.
+    val registry = androidx.compose.runtime.remember {
+        runCatching { KoinJavaComponent.getKoin().get<PluginRegistry>() }.getOrNull()
+    }
+    if (registry == null) {
+        ErrorScreen(message = "PluginRegistry is not available yet (Koin not started).")
+        return
+    }
     val screen = registry.activeScreen(pluginId, screenId)
     when {
         screen == null -> ErrorScreen(

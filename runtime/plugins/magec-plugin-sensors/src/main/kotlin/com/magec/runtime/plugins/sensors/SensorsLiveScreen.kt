@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,12 @@ fun SensorsLiveScreen(navController: NavController, hub: SensorHub) {
         } else {
             warnings.filterNot { it.startsWith("Permiso") } + "Permiso del podómetro denegado"
         }
+    }
+
+    // Al salir de la pantalla los listeners se sueltan: dejarlos registrados
+    // drena batería a tasa `game` de forma indefinida.
+    DisposableEffect(Unit) {
+        onDispose { hub.stop() }
     }
 
     Column(

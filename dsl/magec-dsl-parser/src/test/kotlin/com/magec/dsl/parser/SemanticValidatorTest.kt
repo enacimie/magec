@@ -1058,10 +1058,16 @@ class SemanticValidatorTest {
     }
 
     @Test
-    fun `permission on wizard screens is blocking`() {
-        val spec = permissionSpec(screenType = ScreenType.WIZARD)
+    fun `permission on wizard screens is supported now`() {
+        val base = permissionSpec(screenType = ScreenType.WIZARD)
+        val wizard = base.screens.getValue("NotaDetail")
+        val spec = base.copy(
+            screens = mapOf(
+                "NotaDetail" to wizard.copy(steps = mapOf("Paso 1" to listOf("title")))
+            )
+        )
         val errors = SemanticValidator(spec).validate()
-        assertTrue(errors.any { it.message.contains("not supported on 'wizard'") }, "got: $errors")
+        assertTrue(errors.isEmpty(), "wizard now emits permission buttons — got: $errors")
     }
 
     @Test
@@ -1086,5 +1092,57 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("'plugin'/'action' are only valid") }, "got: $errors")
+    }
+
+    // ─── Rutas parametrizadas (B6) ─────────────────────────────────────
+
+    @Test
+    fun `detail route with more than one param is rejected`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))),
+            ),
+            screens = mapOf(
+                "TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task"),
+            ),
+        ).copy(
+            navigation = com.magec.dsl.model.Navigation(
+                start = "TaskDetail",
+                type = com.magec.dsl.model.NavigationType.STACK,
+                routes = mapOf(
+                    "TaskDetail" to com.magec.dsl.model.RouteConfig(
+                        screen = "TaskDetail",
+                        params = mapOf("id" to "string", "tab" to "string"),
+                    ),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("only loads one record id") }, "got: $errors")
+    }
+
+    @Test
+    fun `detail route with a single non-id param passes`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))),
+            ),
+            screens = mapOf(
+                "TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task"),
+            ),
+        ).copy(
+            navigation = com.magec.dsl.model.Navigation(
+                start = "TaskDetail",
+                type = com.magec.dsl.model.NavigationType.STACK,
+                routes = mapOf(
+                    "TaskDetail" to com.magec.dsl.model.RouteConfig(
+                        screen = "TaskDetail",
+                        params = mapOf("slug" to "string"),
+                    ),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
     }
 }

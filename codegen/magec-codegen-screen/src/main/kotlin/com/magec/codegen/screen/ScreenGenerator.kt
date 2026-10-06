@@ -38,6 +38,15 @@ import java.nio.file.Path
 
 class ScreenGenerator : BaseGenerator() {
 
+    /**
+     * Secuencia de variables de resultado dentro de un árbol de acciones
+     * (B1). Se reinicia al empezar cada árbol (botón, rama de permiso o
+     * suscripción de evento) y se incrementa con cada `call` emitido, de
+     * modo que dos `call` hermanos en el mismo `onSuccess`/`onEvent` no
+     * redeclaren `pluginResultN` en el mismo bloque.
+     */
+    private var resultSeq = 0
+
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
         for ((name, screen) in spec.screens) {
@@ -405,6 +414,14 @@ class ScreenGenerator : BaseGenerator() {
             }
             initFun.addStatement("}")
             classBuilder.addFunction(initFun.build())
+            // Sin esto las opciones de relación nunca se cargaban (dropdown
+            // vacío): el collect queda vivo en viewModelScope y se cancela
+            // con el ViewModel.
+            classBuilder.addFunction(
+                FunSpec.builder("init")
+                    .addStatement("loadRelationOptions()")
+                    .build()
+            )
         }
 
         classBuilder.addFunction(
@@ -439,7 +456,7 @@ class ScreenGenerator : BaseGenerator() {
             }
         }
 
-        if (entity != null && (screenHasCallActions(screen) || screenHasPermissionActions(screen) || screen.fieldComponents.isNotEmpty())) {
+        if (entity != null && (screenHasCallActions(screen) || screenHasPermissionActions(screen) || screenHasEvents(screen) || screen.fieldComponents.isNotEmpty())) {
             val setFun = FunSpec.builder("setFromResult")
                 .addParameter("field", String::class)
                 .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
@@ -552,7 +569,7 @@ class ScreenGenerator : BaseGenerator() {
         )
 
         val setActions = screen.actions.filter { it.type == ActionType.SET }
-        if (setActions.isNotEmpty() || screenHasCallActions(screen) || screenHasPermissionActions(screen) || screen.fieldComponents.isNotEmpty()) {
+        if (setActions.isNotEmpty() || screenHasCallActions(screen) || screenHasPermissionActions(screen) || screenHasEvents(screen) || screen.fieldComponents.isNotEmpty()) {
             val setFun = FunSpec.builder("setField")
                 .addParameter("field", String::class)
                 .addParameter("value", ClassName("kotlin", "Any").copy(nullable = true))
@@ -969,6 +986,23 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
         }
+        if (screenHasPermissionActions(screen)) {
+            emitPermissionStateDeclarations(
+                funBuilder = funBuilder,
+                site = "form screen '$name'",
+                screen = screen,
+                ctx = CallCtx(
+                    entityName = screen.entity,
+                    currencyFields = currencyFields,
+                    itemVar = "state.form?.entity?",
+                    secretsFqn = "${packageName(spec)}.Secrets",
+                ),
+                setStatement = { field, value ->
+                    "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                },
+                indent = "",
+            )
+        }
         if (screenHasEvents(screen)) {
             emitEventSubscriptions(
                 funBuilder = funBuilder,
@@ -1170,8 +1204,13 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.DECIMAL -> {
+                val valueExpr = if (CodegenUtils.isNullable(field)) {
+                    "form.entity.$fieldName?.toString() ?: \"\""
+                } else {
+                    "form.entity.$fieldName.toString()"
+                }
                 funBuilder.addStatement("        MagecOutlinedTextField(")
-                funBuilder.addStatement("            value = form.entity.$fieldName.toString(),")
+                funBuilder.addStatement("            value = $valueExpr,")
                 funBuilder.addStatement("            onValueChange = { $updateMethod(it.toDoubleOrNull() ?: 0.0) },")
                 funBuilder.addStatement("            label = { Text($labelRes) },")
                 funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
@@ -1180,6 +1219,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.BOOLEAN -> {
+                val nullable = CodegenUtils.isNullable(field)
+                val checkedExpr = if (nullable) "form.entity.$fieldName == true" else "form.entity.$fieldName"
                 funBuilder.addStatement("        Row(")
                 funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                 funBuilder.addStatement("            horizontalArrangement = Arrangement.SpaceBetween,")
@@ -1187,10 +1228,10 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        ) {")
                 funBuilder.addStatement("            Text($labelRes)")
                 funBuilder.addStatement("            Switch(")
-                funBuilder.addStatement("                checked = form.entity.$fieldName,")
+                funBuilder.addStatement("                checked = $checkedExpr,")
                 funBuilder.addStatement("                onCheckedChange = { $updateMethod(it) },")
                 funBuilder.addStatement("                modifier = Modifier.semantics {")
-                funBuilder.addStatement("                    stateDescription = if (form.entity.$fieldName) context.getString(R.string.a11y_switch_on, %S) else context.getString(R.string.a11y_switch_off, %S)", label, label)
+                funBuilder.addStatement("                    stateDescription = if ($checkedExpr) context.getString(R.string.a11y_switch_on, %S) else context.getString(R.string.a11y_switch_off, %S)", label, label)
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("            )")
                 funBuilder.addStatement("        }")
@@ -1303,6 +1344,28 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            }")
                 funBuilder.addStatement("        }")
             }
+            FieldType.TIME, FieldType.LOCATION, FieldType.RELATION_LIST -> {
+                // Sin editor dedicado todavía (igual que DATE/DATETIME):
+                // se muestra el valor real en solo lectura en vez de emitir
+                // un onValueChange tipado con String que no compila.
+                val valueExpr = when {
+                    field.type == FieldType.RELATION_LIST && CodegenUtils.isNullable(field) ->
+                        "form.entity.$fieldName?.joinToString(\", \") ?: \"\""
+                    field.type == FieldType.RELATION_LIST ->
+                        "form.entity.$fieldName.joinToString(\", \")"
+                    CodegenUtils.isNullable(field) ->
+                        "form.entity.$fieldName?.toString() ?: \"\""
+                    else ->
+                        "form.entity.$fieldName.toString()"
+                }
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = $valueExpr,")
+                funBuilder.addStatement("            onValueChange = {},")
+                funBuilder.addStatement("            readOnly = true,")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("        )")
+            }
             else -> {
                 funBuilder.addStatement("        MagecOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
@@ -1341,7 +1404,9 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = CurrencyFormatter.format(item.data.$fieldName$nullableSuffix))")
                 }
                 FieldType.BOOLEAN -> {
-                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = if (item.data.$fieldName) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
+                    val nullable = CodegenUtils.isNullable(field)
+                    val checkedExpr = if (nullable) "item.data.$fieldName == true" else "item.data.$fieldName"
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = if ($checkedExpr) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
                 }
                 else -> {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
@@ -1359,6 +1424,25 @@ class ScreenGenerator : BaseGenerator() {
         if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+        }
+        if (screenHasPermissionActions(screen)) {
+            emitPermissionStateDeclarations(
+                funBuilder = funBuilder,
+                site = "detail screen '$name'",
+                screen = screen,
+                ctx = CallCtx(
+                    entityName = screen.entity,
+                    currencyFields = entity?.fields
+                        ?.filter { it.value.type == FieldType.CURRENCY }
+                        ?.keys ?: emptySet(),
+                    itemVar = "item.data",
+                    secretsFqn = "${packageName(spec)}.Secrets",
+                ),
+                setStatement = { field, value ->
+                    "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
+                },
+                indent = "",
+            )
         }
         if (screenHasEvents(screen)) {
             val eventCurrencyFields = entity?.fields
@@ -1479,8 +1563,14 @@ class ScreenGenerator : BaseGenerator() {
                             entityName, currencyFields, "item.data",
                         )
                     }
+                    // El id solo se concatena si la ruta destino lo declara:
+                    // antes toda ruta recibía "/id" y una ruta sin params
+                    // no existía en runtime.
+                    val routeName = action.route ?: ""
+                    val routeHasParams = spec.navigation?.routes?.get(routeName)?.params?.isNotEmpty() == true
+                    val navExpr = if (routeHasParams) "%S + \"/\" + item.data.id" else "%S"
                     funBuilder.addStatement("                    Button(")
-                    funBuilder.addStatement("                        onClick = { onNavigate(%S + \"/\" + item.data.id) },", action.route ?: "")
+                    funBuilder.addStatement("                        onClick = { onNavigate($navExpr) },", routeName)
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     if (enabledIfExpr != null) {
                         funBuilder.addStatement("                        enabled = $enabledIfExpr,")
@@ -1521,8 +1611,21 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                    }")
                 }
                 ActionType.SET -> {
+                    // `=expr` se transpila y `secret.X` se resuelve, igual que
+                    // en las cadenas: antes se guardaba el literal "=today".
+                    val setCtx = CallCtx(
+                        entityName = entityName,
+                        currencyFields = currencyFields,
+                        itemVar = "item.data",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                    )
+                    val setValueExpr = resolveActionValue(
+                        action.value ?: "",
+                        setCtx,
+                        "detail screen '$name' action set value",
+                    )
                     funBuilder.addStatement("                    OutlinedButton(")
-                    funBuilder.addStatement("                        onClick = { viewModel.setField(%S, %S) },", action.field ?: "", action.value ?: "")
+                    funBuilder.addStatement("                        onClick = { viewModel.setField(%S, $setValueExpr) },", action.field ?: "")
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     funBuilder.addStatement("                    ) {")
                     val setIcon = action.icon
@@ -2023,6 +2126,7 @@ class ScreenGenerator : BaseGenerator() {
     private fun generateWizardScreen(spec: AppSpec, name: String, screen: Screen, funBuilder: FunSpec.Builder, entityPkg: String) {
         val entity = spec.entities[screen.entity ?: ""]
         val screenKey = CodegenUtils.snakeCase(name)
+        val currencyFields = screen.entity?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
 
         // Steps: declared order wins; fields not listed go to the final step.
         // (Wizard steps only take plain field names; components live in form/detail.)
@@ -2041,12 +2145,53 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
         funBuilder.addStatement("    if (state.saveSuccess) onNavigate(%S)", "back")
         funBuilder.addStatement("}")
+        if (screenNeedsActionRuntime(screen)) {
+            funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
+            funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+        }
+        if (screenHasPermissionActions(screen)) {
+            emitPermissionStateDeclarations(
+                funBuilder = funBuilder,
+                site = "wizard screen '$name'",
+                screen = screen,
+                ctx = CallCtx(
+                    entityName = screen.entity,
+                    currencyFields = currencyFields,
+                    itemVar = "state.form?.entity?",
+                    secretsFqn = "${packageName(spec)}.Secrets",
+                ),
+                setStatement = { field, value ->
+                    "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                },
+                indent = "",
+            )
+        }
+        if (screenHasEvents(screen)) {
+            emitEventSubscriptions(
+                funBuilder = funBuilder,
+                site = "wizard screen '$name'",
+                screen = screen,
+                ctx = CallCtx(
+                    entityName = screen.entity,
+                    currencyFields = currencyFields,
+                    itemVar = "state.form?.entity?",
+                    secretsFqn = "${packageName(spec)}.Secrets",
+                ),
+                setStatement = { field, value ->
+                    "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                },
+                indent = "",
+            )
+        }
         funBuilder.addStatement("var currentStep by remember { mutableStateOf(0) }")
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
         funBuilder.addStatement("    },")
+        if (screenNeedsActionRuntime(screen)) {
+            funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
+        }
         funBuilder.addStatement(") { padding ->")
         funBuilder.addStatement("    if (form == null) {")
         funBuilder.addStatement("        LoadingScreen()")
@@ -2066,24 +2211,15 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },")
         funBuilder.addStatement("        )")
 
-        // Emit each step; only the active one is composed.
+        // Emit each step; only the active one is composed (including step 0:
+        // antes se quedaba siempre visible y se solapaba con los demás).
         var index = 0
         for ((_, fieldsInStep) in stepFields) {
-            if (index == 0) {
-                funBuilder.addStatement("        // Step 0 is always visible on entry")
-            } else {
-                funBuilder.addStatement("        if (currentStep == $index) {")
+            funBuilder.addStatement("        if (currentStep == $index) {")
+            for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
+                generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
             }
-            if (index != 0) {
-                for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
-                    generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
-                }
-                funBuilder.addStatement("        }")
-            } else {
-                for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
-                    generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
-                }
-            }
+            funBuilder.addStatement("        }")
             index++
         }
 
@@ -2112,6 +2248,48 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                }")
         funBuilder.addStatement("            }")
         funBuilder.addStatement("        }")
+
+        // Acciones del wizard: botones `call` y `requestPermission` (F5),
+        // igual que en form. Antes se descartaban en silencio aunque el
+        // validador las acepta.
+        var wizardPermissionIndex = 0
+        for (wizardAction in screen.actions) {
+            when (wizardAction.type) {
+                ActionType.CALL -> emitCallButton(
+                    funBuilder = funBuilder,
+                    site = "wizard screen '$name' action '${wizardAction.label ?: wizardAction.action}'",
+                    action = wizardAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                    ),
+                    setStatement = { field, value ->
+                        "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                    },
+                    indent = "        ",
+                )
+                ActionType.REQUEST_PERMISSION -> emitPermissionButton(
+                    funBuilder = funBuilder,
+                    site = "wizard screen '$name' action '${wizardAction.label ?: wizardAction.permission}'",
+                    action = wizardAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                    ),
+                    setStatement = { field, value ->
+                        "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                    },
+                    indent = "        ",
+                    index = wizardPermissionIndex++,
+                )
+                else -> Unit
+            }
+        }
+
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
     }
@@ -2276,7 +2454,8 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}Button(")
         funBuilder.addStatement("${indent}    onClick = {")
         funBuilder.addStatement("${indent}        actionScope.launch {")
-        emitPluginCall(funBuilder, site, action, ctx, "$indent            ", setStatement, depth = 0)
+        resultSeq = 0
+        emitPluginCall(funBuilder, site, action, ctx, "$indent            ", setStatement, resultPrefix = "pluginResult")
         funBuilder.addStatement("${indent}        }")
         funBuilder.addStatement("${indent}    },")
         funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
@@ -2292,6 +2471,66 @@ class ScreenGenerator : BaseGenerator() {
         val label = action.label ?: action.action?.replaceFirstChar { it.uppercase() } ?: "Ejecutar"
         funBuilder.addStatement("${indent}    Text(%S)", label)
         funBuilder.addStatement("${indent}}")
+    }
+
+    /**
+     * Declara estado + launcher de cada botón `requestPermission` de la
+     * pantalla en la parte **incondicional** del composable (M12): dentro de
+     * un `when`/`if` condicional, el registro del launcher cambia de slot al
+     * cargar el dato (primera composición no lo registra) y viola el
+     * contrato de `rememberLauncherForActivityResult`.
+     */
+    private fun emitPermissionStateDeclarations(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        screen: Screen,
+        ctx: CallCtx,
+        setStatement: (field: String, valueExpr: String) -> String,
+        indent: String,
+    ) {
+        var index = 0
+        for (action in screen.actions) {
+            if (action.type != ActionType.REQUEST_PERMISSION) continue
+            val entry = KnownPermissions.resolve(action.permission)
+            if (entry == null) {
+                index++
+                continue
+            }
+            val manifest = entry.manifest
+            val grantedVar = "permissionGranted$index"
+            val launcherVar = "permissionLauncher$index"
+            val sdkGuard = if (manifest == "android.permission.POST_NOTIFICATIONS") {
+                "android.os.Build.VERSION.SDK_INT < 33 || "
+            } else {
+                ""
+            }
+            funBuilder.addStatement("${indent}val $grantedVar = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(${sdkGuard}androidx.core.content.ContextCompat.checkSelfPermission(context, \"$manifest\") == android.content.pm.PackageManager.PERMISSION_GRANTED) }")
+            funBuilder.addStatement("${indent}val $launcherVar = androidx.activity.compose.rememberLauncherForActivityResult(contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted: Boolean ->")
+            funBuilder.addStatement("$indent    $grantedVar.value = granted")
+            funBuilder.addStatement("$indent    if (granted) {")
+            emitPermissionBranch(
+                funBuilder = funBuilder,
+                site = "$site action '${action.label ?: manifest}' onSuccess",
+                branch = action.onSuccess,
+                ctx = ctx,
+                setStatement = setStatement,
+                indent = "$indent        ",
+                emptyFallback = null,
+            )
+            funBuilder.addStatement("$indent    } else {")
+            emitPermissionBranch(
+                funBuilder = funBuilder,
+                site = "$site action '${action.label ?: manifest}' onError",
+                branch = action.onError,
+                ctx = ctx,
+                setStatement = setStatement,
+                indent = "$indent        ",
+                emptyFallback = "snackbarHostState.showSnackbar(${kotlinStringLiteral("Permission denied: ${entry.humanName}")})",
+            )
+            funBuilder.addStatement("$indent    }")
+            funBuilder.addStatement("$indent}")
+            index++
+        }
     }
 
     /**
@@ -2325,36 +2564,6 @@ class ScreenGenerator : BaseGenerator() {
         val manifest = entry.manifest
         val grantedVar = "permissionGranted$index"
         val launcherVar = "permissionLauncher$index"
-        val sdkGuard = if (manifest == "android.permission.POST_NOTIFICATIONS") {
-            "android.os.Build.VERSION.SDK_INT < 33 || "
-        } else {
-            ""
-        }
-        funBuilder.addStatement("${indent}val $grantedVar = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(${sdkGuard}androidx.core.content.ContextCompat.checkSelfPermission(context, \"$manifest\") == android.content.pm.PackageManager.PERMISSION_GRANTED) }")
-        funBuilder.addStatement("${indent}val $launcherVar = androidx.activity.compose.rememberLauncherForActivityResult(contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted: Boolean ->")
-        funBuilder.addStatement("$indent    $grantedVar.value = granted")
-        funBuilder.addStatement("$indent    if (granted) {")
-        emitPermissionBranch(
-            funBuilder = funBuilder,
-            site = "$site.onSuccess",
-            branch = action.onSuccess,
-            ctx = ctx,
-            setStatement = setStatement,
-            indent = "$indent        ",
-            emptyFallback = null,
-        )
-        funBuilder.addStatement("$indent    } else {")
-        emitPermissionBranch(
-            funBuilder = funBuilder,
-            site = "$site.onError",
-            branch = action.onError,
-            ctx = ctx,
-            setStatement = setStatement,
-            indent = "$indent        ",
-            emptyFallback = "snackbarHostState.showSnackbar(${kotlinStringLiteral("Permission denied: ${entry.humanName}")})",
-        )
-        funBuilder.addStatement("$indent    }")
-        funBuilder.addStatement("$indent}")
         funBuilder.addStatement("${indent}Button(")
         funBuilder.addStatement("${indent}    onClick = {")
         funBuilder.addStatement("${indent}        if ($grantedVar.value) {")
@@ -2410,7 +2619,8 @@ class ScreenGenerator : BaseGenerator() {
         }
         for (chained in branch) {
             funBuilder.addStatement("${indent}actionScope.launch {")
-            emitChainAction(funBuilder, site, chained, ctx, "$indent    ", setStatement, depth = 0)
+            resultSeq = 0
+            emitChainAction(funBuilder, site, chained, ctx, "$indent    ", setStatement)
             funBuilder.addStatement("${indent}}")
         }
     }
@@ -2423,7 +2633,6 @@ class ScreenGenerator : BaseGenerator() {
         ctx: CallCtx,
         indent: String,
         setStatement: (field: String, valueExpr: String) -> String,
-        depth: Int,
         /** Prefijo de las variables de resultado (evita choques entre cadenas). */
         resultPrefix: String = "pluginResult",
     ) {
@@ -2432,7 +2641,7 @@ class ScreenGenerator : BaseGenerator() {
         val params = action.params.orEmpty().entries.joinToString(", ") { (key, value) ->
             "${kotlinStringLiteral(key)} to ${resolveActionValue(value, ctx, "$site params.$key")}"
         }
-        val resultVar = "$resultPrefix$depth"
+        val resultVar = "$resultPrefix${resultSeq++}"
         funBuilder.addStatement(
             "${indent}val $resultVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()"
         )
@@ -2443,7 +2652,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Success -> {")
         val chainCtx = ctx.copy(resultVar = resultVar)
         for (chainAction in action.onSuccess.orEmpty()) {
-            emitChainAction(funBuilder, "$site.onSuccess", chainAction, chainCtx, "$indent        ", setStatement, depth + 1, resultPrefix)
+            emitChainAction(funBuilder, "$site.onSuccess", chainAction, chainCtx, "$indent        ", setStatement, resultPrefix)
         }
         funBuilder.addStatement("${indent}    }")
         funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Error -> {")
@@ -2452,7 +2661,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar($resultVar.message)")
         } else {
             for (chainAction in errorChain) {
-                emitChainAction(funBuilder, "$site.onError", chainAction, chainCtx, "$indent        ", setStatement, depth + 1, resultPrefix)
+                emitChainAction(funBuilder, "$site.onError", chainAction, chainCtx, "$indent        ", setStatement, resultPrefix)
             }
         }
         funBuilder.addStatement("${indent}    }")
@@ -2488,10 +2697,11 @@ class ScreenGenerator : BaseGenerator() {
             val collected = if (throttle > 0) "$flowVar.sample(${throttle}L)" else flowVar
             funBuilder.addStatement("${indent}        $collected.collect { $eventVar ->")
             val eventCtx = ctx.copy(resultVar = null, eventVar = eventVar)
+            resultSeq = 0
             for (chainAction in subscription.onEvent) {
                 emitChainAction(
                     funBuilder, "$site.events[$index].onEvent", chainAction, eventCtx,
-                    "$indent            ", setStatement, depth = 0, resultPrefix = "event${index}Result",
+                    "$indent            ", setStatement, resultPrefix = "event${index}Result",
                 )
             }
             funBuilder.addStatement("${indent}        }")
@@ -2508,11 +2718,10 @@ class ScreenGenerator : BaseGenerator() {
         ctx: CallCtx,
         indent: String,
         setStatement: (field: String, valueExpr: String) -> String,
-        depth: Int,
         resultPrefix: String = "pluginResult",
     ) {
         when (action.type) {
-            ActionType.CALL -> emitPluginCall(funBuilder, site, action, ctx, indent, setStatement, depth, resultPrefix)
+            ActionType.CALL -> emitPluginCall(funBuilder, site, action, ctx, indent, setStatement, resultPrefix)
             ActionType.SET -> {
                 val field = action.field ?: return
                 val value = action.value ?: ""

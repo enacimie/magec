@@ -153,6 +153,9 @@ class MiniAppRegistryTest {
         val restored = MiniAppRegistry(fileStorage)
 
         assertTrue(restored.getAll().isEmpty())
+        // La corrupción deja una copia para diagnóstico (no pérdida silenciosa).
+        val backups = file.parentFile.listFiles { f -> f.name.startsWith("registry.json.corrupt.") }
+        assertEquals(1, backups?.size, "corrupt file must be preserved for diagnosis")
         // And it recovers on next write
         restored.register(miniApp())
         assertEquals(1, MiniAppRegistry(FileMiniAppStorage(file)).getAll().size)

@@ -69,8 +69,14 @@ class MiniAppInterpreter(
         }
     }
 
-    private fun screenFile(miniAppId: String, screenId: String): java.io.File =
-        java.io.File(screensDir(miniAppId), "$screenId.yaml")
+    private fun screenFile(miniAppId: String, screenId: String): java.io.File {
+        // screenId llega de rutas/argumentos de navegación: se sanea igual
+        // que miniAppId para que no pueda escapar de screens/ (path traversal).
+        if (screenId.isBlank() || screenId.contains('/') || screenId.contains('\\') || screenId == "..") {
+            throw MiniAppException("Invalid screen id: '$screenId'")
+        }
+        return java.io.File(screensDir(miniAppId), "$screenId.yaml")
+    }
 
     private fun screensDir(miniAppId: String): java.io.File {
         val segment = miniAppId.lowercase().replace(Regex("[^a-z0-9._-]"), "_")

@@ -10,7 +10,8 @@ class MediaSupportTest {
     @Test
     fun `source kinds are recognized`() {
         assertEquals(MediaSupport.SourceKind.CONTENT, MediaSupport.sourceKind("content://media/audio/1"))
-        assertEquals(MediaSupport.SourceKind.CONTENT, MediaSupport.sourceKind("file:///sdcard/song.mp3"))
+        // file:// es ruta local (setDataSource(String)), no content-URI.
+        assertEquals(MediaSupport.SourceKind.LOCAL, MediaSupport.sourceKind("file:///sdcard/song.mp3"))
         assertEquals(MediaSupport.SourceKind.REMOTE, MediaSupport.sourceKind("https://x/v.mp4"))
         assertEquals(MediaSupport.SourceKind.REMOTE, MediaSupport.sourceKind("http://x/v.mp4"))
         assertEquals(MediaSupport.SourceKind.LOCAL, MediaSupport.sourceKind("/sdcard/song.mp3"))

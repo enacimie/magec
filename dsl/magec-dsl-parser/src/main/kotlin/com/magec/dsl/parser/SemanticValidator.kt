@@ -58,6 +58,15 @@ class SemanticValidator(private val spec: AppSpec) {
         com.magec.dsl.model.ScreenType.WIZARD,
     )
 
+
+    /** Nombre YAML de una acción ("requestPermission", no "request_permission"). */
+    private fun actionName(action: com.magec.dsl.model.ActionType): String =
+        if (action == com.magec.dsl.model.ActionType.REQUEST_PERMISSION) {
+            "requestPermission"
+        } else {
+            action.name.lowercase()
+        }
+
     private fun validateCallActions(errors: MutableList<ValidationError>) {
         for ((screenName, screen) in spec.screens) {
             val basePath = "app.yaml:screens.$screenName"
@@ -205,7 +214,7 @@ class SemanticValidator(private val spec: AppSpec) {
                     ValidationError(
                         message = "Action type '${action.type?.name?.lowercase() ?: "null"}' is not supported inside onSuccess/onError yet",
                         path = actionPath,
-                        suggestion = "Allowed: ${chainActionTypes.joinToString(", ") { it.name.lowercase() }}.",
+                        suggestion = "Allowed: ${chainActionTypes.joinToString(", ") { actionName(it) }}.",
                     )
                 )
             }
@@ -339,6 +348,7 @@ class SemanticValidator(private val spec: AppSpec) {
     private val eventCapableScreenTypes = setOf(
         com.magec.dsl.model.ScreenType.DETAIL,
         com.magec.dsl.model.ScreenType.FORM,
+        com.magec.dsl.model.ScreenType.WIZARD,
     )
 
     /** Rango de `throttleMs` (0 = cada evento). */
@@ -484,6 +494,7 @@ class SemanticValidator(private val spec: AppSpec) {
     private val permissionCapableScreenTypes = setOf(
         com.magec.dsl.model.ScreenType.DETAIL,
         com.magec.dsl.model.ScreenType.FORM,
+        com.magec.dsl.model.ScreenType.WIZARD,
     )
 
     private fun validatePermissionActions(errors: MutableList<ValidationError>) {
@@ -511,17 +522,18 @@ class SemanticValidator(private val spec: AppSpec) {
                         ValidationError(
                             message = "Actions of type 'requestPermission' are not supported on '${screen.type.name.lowercase()}' screens yet",
                             path = path,
-                            suggestion = "Use them on detail or form screens.",
+                            suggestion = "Use them on detail, form or wizard screens.",
                         )
                     )
                     return@forEachIndexed
                 }
-                if (screen.type == com.magec.dsl.model.ScreenType.FORM &&
+                if ((screen.type == com.magec.dsl.model.ScreenType.FORM ||
+                        screen.type == com.magec.dsl.model.ScreenType.WIZARD) &&
                     (action.visibleIf != null || action.enabledIf != null)
                 ) {
                     errors.add(
                         ValidationError(
-                            message = "'visibleIf'/'enabledIf' on requestPermission actions are not supported on form screens yet",
+                            message = "'visibleIf'/'enabledIf' on requestPermission actions are not supported on form/wizard screens yet",
                             path = path,
                             suggestion = "Remove the condition or use a detail screen action.",
                         )
@@ -617,7 +629,7 @@ class SemanticValidator(private val spec: AppSpec) {
                     ValidationError(
                         message = "Event subscriptions are not supported on '${screen.type.name.lowercase()}' screens yet",
                         path = "$basePath.events",
-                        suggestion = "Use them on detail or form screens.",
+                        suggestion = "Use them on detail, form or wizard screens.",
                     )
                 )
                 continue
@@ -1016,9 +1028,43 @@ class SemanticValidator(private val spec: AppSpec) {
                             ValidationError(
                                 message = "Detail screen '$name' does not support action '${action.type}'",
                                 path = "app.yaml:screens.$name.actions[$i]",
-                                suggestion = "Supported: ${DETAIL_SUPPORTED_ACTIONS.joinToString(", ")}.",
+                                suggestion = "Supported: ${DETAIL_SUPPORTED_ACTIONS.joinToString(", ") { actionName(it) }}.",
                             )
                         )
+                    }
+                }
+            }
+            // Form/wizard solo emiten botones call/requestPermission (el resto
+            // se descartaba en silencio en el codegen).
+            if (screen.type == com.magec.dsl.model.ScreenType.FORM ||
+                screen.type == com.magec.dsl.model.ScreenType.WIZARD
+            ) {
+                for ((i, action) in (screen.actions ?: emptyList()).withIndex()) {
+                    if (action.type !in FORM_SUPPORTED_ACTIONS) {
+                        errors.add(
+                            ValidationError(
+                                message = "'${screen.type.name.lowercase()}' screen '$name' does not support action '${action.type}'",
+                                path = "app.yaml:screens.$name.actions[$i]",
+                                suggestion = "Supported on ${screen.type.name.lowercase()}: " +
+                                    "${FORM_SUPPORTED_ACTIONS.joinToString(", ") { actionName(it) }}. " +
+                                    "Usa un detail para navegación/set, o los botones automáticos de guardar/volver.",
+                            )
+                        )
+                    }
+                }
+                // onSave/onDelete: solo save/delete/back (el codegen ejecuta
+                // save y delete por sí mismo; el resto no tendría efecto).
+                for ((listName, list) in listOf("onSave" to screen.onSave, "onDelete" to screen.onDelete)) {
+                    list.orEmpty().forEachIndexed { index, action ->
+                        if (action.type != null && action.type !in FORM_SAVE_ACTIONS) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'$listName' does not support action '${action.type}'",
+                                    path = "app.yaml:screens.$name.$listName[$index]",
+                                    suggestion = "Supported: ${FORM_SAVE_ACTIONS.joinToString(", ") { actionName(it) }}.",
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -1045,6 +1091,21 @@ class SemanticValidator(private val spec: AppSpec) {
                         path = "app.yaml:navigation.routes.$routeName",
                     )
                 )
+            } else if (route.params.size > 1) {
+                // El NavGraph usa el primer parámetro como id del registro
+                // (loadItem/loadForEdit): más de uno sería ignorado en silencio.
+                val screenType = spec.screens[route.screen]?.type
+                if (screenType == com.magec.dsl.model.ScreenType.DETAIL ||
+                    screenType == com.magec.dsl.model.ScreenType.FORM
+                ) {
+                    errors.add(
+                        ValidationError(
+                            message = "Route '$routeName' declares ${route.params.size} params but '${route.screen}' only loads one record id",
+                            path = "app.yaml:navigation.routes.$routeName.params",
+                            suggestion = "Declare a single param (p. ej. {id: string}); el resto se ignoraría en silencio.",
+                        )
+                    )
+                }
             }
         }
     }
@@ -1196,6 +1257,19 @@ class SemanticValidator(private val spec: AppSpec) {
             com.magec.dsl.model.ActionType.BACK,
             com.magec.dsl.model.ActionType.CALL,
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
+        )
+
+        /** Botones que el codegen emite de verdad en form/wizard. */
+        private val FORM_SUPPORTED_ACTIONS = setOf(
+            com.magec.dsl.model.ActionType.CALL,
+            com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
+        )
+
+        /** Acciones con efecto real en onSave/onDelete (save/delete/back). */
+        private val FORM_SAVE_ACTIONS = setOf(
+            com.magec.dsl.model.ActionType.SAVE,
+            com.magec.dsl.model.ActionType.DELETE,
+            com.magec.dsl.model.ActionType.BACK,
         )
 
         private val FORM_UISTATE_RESERVED = setOf("form", "isSaving", "saveSuccess", "isLoading")

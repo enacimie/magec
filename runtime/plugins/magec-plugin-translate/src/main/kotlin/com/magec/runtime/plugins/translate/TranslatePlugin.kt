@@ -145,7 +145,7 @@ class TranslatePlugin : MagecPlugin {
     // ─── API interna (también testeable desde el plugin) ─────────────────
 
     /** Traduce [text] del idioma [from] al [to], descargando el modelo si falta. */
-    suspend fun translate(text: String, from: String, to: String): Result<TranslatedText> = runCatching {
+    suspend fun translate(text: String, from: String, to: String): Result<TranslatedText> = runCatchingCancellable {
         val translator = translatorFor(from, to)
         translator.downloadModelIfNeeded(conditions()).await()
         TranslatedText(
@@ -158,7 +158,7 @@ class TranslatePlugin : MagecPlugin {
     }
 
     /** Fuerza la descarga del modelo del par (útil antes de ir sin conexión). */
-    suspend fun downloadModel(from: String, to: String): Result<Unit> = runCatching {
+    suspend fun downloadModel(from: String, to: String): Result<Unit> = runCatchingCancellable {
         translatorFor(from, to).downloadModelIfNeeded(conditions()).await()
         Unit
     }.recoverCatching { error ->
@@ -225,3 +225,17 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { conti
         }
     }
 }
+
+/**
+ * `runCatching` que respeta la cancelación estructurada: una
+ * `CancellationException` se relanza en vez de convertirse en
+ * `Result.failure` (la descarga del modelo ML Kit es cancelable).
+ */
+private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        Result.failure(t)
+    }

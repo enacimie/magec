@@ -114,7 +114,14 @@ class AlarmScheduler(private val context: Context) {
             putExtra(AlarmIntents.EXTRA_TITLE, record.title)
             putExtra(AlarmIntents.EXTRA_BODY, record.body)
         }
-        return PendingIntent.getBroadcast(context, requestCode(record.id), intent, flags)
+        // FLAG_IMMUTABLE es obligatorio desde API 31 (obligatorio, no opcional):
+        // sin él setExactAndAllowWhileIdle lanza IllegalArgumentException.
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode(record.id),
+            intent,
+            flags or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun requestCode(id: String): Int = id.hashCode()

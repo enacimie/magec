@@ -1,0 +1,102 @@
+package com.magec.codegen.app
+
+import com.magec.dsl.model.AppInfo
+import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.Entity
+import com.magec.dsl.model.Field
+import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.Navigation
+import com.magec.dsl.model.NavigationType
+import com.magec.dsl.model.RouteConfig
+import com.magec.dsl.model.Screen
+import com.magec.dsl.model.ScreenType
+import com.magec.dsl.model.Widget
+import com.magec.dsl.model.WidgetType
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/**
+ * DI de dashboard multi-entidad (B5) y rutas parametrizadas que no se
+ * llaman `id` (B6).
+ */
+class AppGeneratorDashboardAndRoutesTest {
+
+    @TempDir
+    lateinit var tempDir: Path
+
+    private fun spec(screens: Map<String, Screen>, navigation: Navigation?) = AppSpec(
+        app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+        entities = mapOf(
+            "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))),
+            "Note" to Entity(fields = mapOf("body" to Field(type = FieldType.TEXT, required = true))),
+        ),
+        screens = screens,
+        navigation = navigation,
+    )
+
+    private fun file(path: String) = tempDir.resolve(path).toFile().readText()
+
+    @Test
+    fun `dashboard viewmodel gets one repository per entity`() {
+        val spec = spec(
+            mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(type = WidgetType.STAT, entity = "Task", label = "Tareas"),
+                        Widget(type = WidgetType.STAT, entity = "Note", label = "Notas"),
+                    ),
+                )
+            ),
+            navigation = null,
+        )
+        AppGenerator().generate(spec, tempDir)
+        val module = file("com/example/app/generated/di/AppModule.kt")
+
+        assertTrue(
+            module.contains("get<com.example.app.generated.entity.TaskRepository>()"),
+            "Task repo missing in dashboard DI — got:\n$module",
+        )
+        assertTrue(
+            module.contains("get<com.example.app.generated.entity.NoteRepository>()"),
+            "Note repo missing in dashboard DI — got:\n$module",
+        )
+    }
+
+    @Test
+    fun `route param not named id drives loadItem`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task"),
+            ),
+            navigation = Navigation(
+                start = "TaskDetail",
+                type = NavigationType.STACK,
+                routes = mapOf(
+                    "TaskDetail" to RouteConfig(
+                        screen = "TaskDetail",
+                        params = mapOf("slug" to "string"),
+                    )
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val navGraph = file("com/example/app/generated/nav/NavGraph.kt")
+
+        assertTrue(
+            navGraph.contains("val slug = backStackEntry.arguments?.getString(\"slug\")"),
+            "param binding missing — got:\n$navGraph",
+        )
+        assertTrue(
+            navGraph.contains("LaunchedEffect(slug) { viewModel.loadItem(slug) }"),
+            "loadItem must use the declared param — got:\n$navGraph",
+        )
+        assertFalse(
+            navGraph.contains("LaunchedEffect(id)"),
+            "hardcoded 'id' must be gone — got:\n$navGraph",
+        )
+    }
+}

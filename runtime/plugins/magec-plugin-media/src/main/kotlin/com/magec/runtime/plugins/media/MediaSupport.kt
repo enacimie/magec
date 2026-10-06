@@ -15,7 +15,10 @@ object MediaSupport {
 
     fun sourceKind(source: String): SourceKind = when {
         source.startsWith("content://") -> SourceKind.CONTENT
-        source.startsWith("file://") -> SourceKind.CONTENT
+        // Un file:// es una ruta local con esquema: setDataSource(Context, Uri)
+        // no lo resuelve por ContentResolver (fallaría en prepare()); se pasa
+        // como ruta sin esquema.
+        source.startsWith("file://") -> SourceKind.LOCAL
         source.startsWith("http://") || source.startsWith("https://") -> SourceKind.REMOTE
         source.startsWith("/") -> SourceKind.LOCAL
         else -> SourceKind.UNKNOWN

@@ -90,6 +90,19 @@ class EntityGenerator : BaseGenerator() {
                     FieldType.BOOLEAN -> if (default == "true") "true" else "false"
                     FieldType.CURRENCY -> "${default.toLongOrNull() ?: 0L}L"
                     FieldType.INT -> (default.toIntOrNull() ?: 0).toString()
+                    FieldType.DECIMAL -> {
+                        // Un default "3.14" emitido como "3.14" (String) no
+                        // compila asignado a Double.
+                        val parsed = default.toDoubleOrNull()
+                        if (parsed == null) "0.0" else parsed.toString()
+                    }
+                    FieldType.LOCATION ->
+                        // Location(lat, lng) exige coordenadas: sin literal
+                        // útil el default se ignora (null si nullable, 0,0
+                        // como origen neutro si no).
+                        if (isNullable(field)) "null" else "com.magec.runtime.model.Location(0.0, 0.0)"
+                    FieldType.RELATION_LIST ->
+                        if (isNullable(field)) "null" else "emptyList()"
                     else -> kotlinLiteral(default)
                 }
                 paramBuilder.defaultValue(init)

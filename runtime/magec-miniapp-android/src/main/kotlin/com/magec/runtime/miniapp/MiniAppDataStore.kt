@@ -40,7 +40,7 @@ class MiniAppDataStore(
 
     /** Obtiene un registro por id (campo `id`). */
     fun get(miniAppId: String, entity: String, id: String): JsonObject? =
-        list(miniAppId, entity).find { it["id"]?.jsonPrimitive?.content == id }
+        list(miniAppId, entity).find { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == id }
 
     /**
      * Guarda (crea o actualiza) un registro.
@@ -57,10 +57,11 @@ class MiniAppDataStore(
                 put("id", kotlinx.serialization.json.JsonPrimitive(UUID.randomUUID().toString()))
             }
         }
-        val id = withId["id"]!!.jsonPrimitive.content
+        val id = (withId["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+            ?: throw IllegalArgumentException("Record id must be a JSON string")
 
         val records = list(miniAppId, entity).toMutableList()
-        val index = records.indexOfFirst { it["id"]?.jsonPrimitive?.content == id }
+        val index = records.indexOfFirst { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == id }
         if (index >= 0) records[index] = withId else records.add(withId)
 
         writeAll(miniAppId, entity, records)
@@ -70,7 +71,7 @@ class MiniAppDataStore(
     /** Elimina un registro por id. Devuelve `true` si existía. */
     fun delete(miniAppId: String, entity: String, id: String): Boolean {
         val records = list(miniAppId, entity).toMutableList()
-        val removed = records.removeAll { it["id"]?.jsonPrimitive?.content == id }
+        val removed = records.removeAll { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == id }
         if (removed) writeAll(miniAppId, entity, records)
         return removed
     }
