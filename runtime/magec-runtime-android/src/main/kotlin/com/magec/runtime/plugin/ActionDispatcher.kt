@@ -16,11 +16,7 @@ sealed class AppAction {
     data class SetField(val field: String, val value: Any?) : AppAction()
     data class OpenUrl(val url: String) : AppAction()
     data class Share(val data: String) : AppAction()
-    data class Logout(val confirm: String? = null) : AppAction()
     data class ShowSnackbar(val message: String) : AppAction()
-    data class ShowDialog(val title: String, val message: String) : AppAction()
-    object Refresh : AppAction()
-    object SubmitForm : AppAction()
 }
 
 data class ActionContext(
@@ -65,11 +61,7 @@ class ActionDispatcher private constructor(
     var onSetField: ((String, Any?) -> Unit)? = null
     var onOpenUrl: ((String) -> Unit)? = null
     var onShare: ((String) -> Unit)? = null
-    var onLogout: ((String?) -> Unit)? = null
     var onShowSnackbar: ((String) -> Unit)? = null
-    var onShowDialog: ((String, String) -> Unit)? = null
-    var onRefresh: (() -> Unit)? = null
-    var onSubmitForm: (() -> Unit)? = null
 
     /** Resultado de cada `CallPlugin` (clave: plugin y acción corta). */
     var onCallResult: ((plugin: String, action: String, result: ActionResult) -> Unit)? = null
@@ -101,11 +93,7 @@ class ActionDispatcher private constructor(
             is AppAction.SetField -> onSetField?.invoke(action.field, action.value)
             is AppAction.OpenUrl -> onOpenUrl?.invoke(action.url)
             is AppAction.Share -> onShare?.invoke(action.data)
-            is AppAction.Logout -> onLogout?.invoke(action.confirm)
             is AppAction.ShowSnackbar -> onShowSnackbar?.invoke(action.message)
-            is AppAction.ShowDialog -> onShowDialog?.invoke(action.title, action.message)
-            is AppAction.Refresh -> onRefresh?.invoke()
-            is AppAction.SubmitForm -> onSubmitForm?.invoke()
         }
     }
 
