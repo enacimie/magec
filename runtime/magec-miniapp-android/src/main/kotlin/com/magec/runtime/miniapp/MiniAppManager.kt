@@ -110,13 +110,13 @@ class MiniAppManager(
             throw MiniAppException("Download failed: ${e.message}", e)
         }
 
-        if (!verifier.verify(packageBytes, expectedHash, signatureBase64, publicKeyPem)) {
-            throw MiniAppException("Verification failed for $downloadUrl")
-        }
-
-        // Unzip + validación + escritura son IO pesado: nunca en el hilo
+        // Unzip + verificación (SHA-256 + ECDSA sobre el paquete entero) +
+        // validación + escritura son IO/CPU pesado: nunca en el hilo
         // llamante (la UI del store lo invoca desde Main).
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (!verifier.verify(packageBytes, expectedHash, signatureBase64, publicKeyPem)) {
+                throw MiniAppException("Verification failed for $downloadUrl")
+            }
             installVerifiedPackage(packageBytes)
         }
     }
@@ -124,6 +124,9 @@ class MiniAppManager(
     /**
      * Instala un paquete ya verificado (útil para tests o instalación
      * desde caché local). Valida el manifest y las rutas del ZIP.
+     *
+     * Hace IO de disco de forma bloqueante: no llamar desde Main
+     * (usar [install] o un dispatcher IO).
      */
     fun installVerifiedPackage(packageBytes: ByteArray): MiniApp {
         val staging = java.io.File(installRoot, ".staging-${System.nanoTime()}")
@@ -223,6 +226,9 @@ class MiniAppManager(
      * Instala paquetes empaquetados en el APK (confianza: van firmados dentro
      * del propio APK, no necesitan hash externo). Si ya está instalada la
      * misma versión, se salta. Los fallos se devuelven en el informe.
+     *
+     * Hace IO de disco de forma bloqueante: no llamar desde Main (el
+     * arranque generado lo invoca en un scope IO).
      */
     fun installBundled(packages: List<BundledMiniApp>): BundledInstallReport {
         val installed = mutableListOf<MiniApp>()
@@ -280,6 +286,8 @@ class MiniAppManager(
     /**
      * Desinstala una mini-app: elimina el directorio y la desregistra.
      * Devuelve `true` si había algo que desinstalar.
+     *
+     * Hace IO de disco de forma bloqueante: no llamar desde Main.
      */
     fun uninstall(miniAppId: String): Boolean {
         val dir = installedDir(miniAppId)

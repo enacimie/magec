@@ -1,6 +1,8 @@
 package com.magec.runtime.miniapp
 
+import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -335,8 +337,37 @@ class MiniAppManagerTest {
     }
 
     @Test
-    fun `install fails on hash mismatch`() = runBlocking {
+    fun `install verifies and unpacks off the caller thread`() = runBlocking {
         val pkg = validPackage()
+        val hash = verifier.calculateHash(pkg)
+        val signature = sign(pkg)
+        var callerThread: Thread? = null
+        var workerThread: Thread? = null
+        val downloading = MiniAppManager(
+            registry, verifier, installRoot,
+            downloader = { pkg },
+            // availablePlugins corre dentro de installVerifiedPackage: si
+            // el trabajo pesado escapara al hilo llamante, ambos hilos
+            // coincidirían y el test fallaría.
+            availablePlugins = { workerThread = Thread.currentThread(); emptySet() },
+        )
+        val caller = newSingleThreadContext("m1-caller")
+        try {
+            withContext(caller) {
+                callerThread = Thread.currentThread()
+                downloading.install("https://store.example/notes.zip", hash, signature, publicKeyPem)
+            }
+        } finally {
+            caller.close()
+        }
+        assertTrue(
+            workerThread != null && workerThread != callerThread,
+            "verify+unpack must leave the caller thread (caller=$callerThread, worker=$workerThread)",
+        )
+    }
+
+    @Test
+    fun `install fails on hash mismatch`() = runBlocking {        val pkg = validPackage()
         val signature = sign(pkg)
         val downloading = MiniAppManager(
             registry, verifier, installRoot,
