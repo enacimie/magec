@@ -1061,10 +1061,20 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("                            },")
         }
         funBuilder.addStatement("                            modifier = Modifier")
-        val detailRoute = spec.navigation?.routes?.entries?.firstOrNull {
+        val detailRouteEntry = spec.navigation?.routes?.entries?.firstOrNull {
             spec.screens[it.value.screen]?.type == ScreenType.DETAIL && spec.screens[it.value.screen]?.entity == screen.entity
-        }?.key ?: (screen.entity ?: "item") + "Detail"
-        funBuilder.addStatement("                                .clickable { onNavigate(%S + \"/\" + item.id) }", detailRoute)
+        }
+        val detailRoute = detailRouteEntry?.key ?: (screen.entity ?: "item") + "Detail"
+        // El tap solo existe si el destino declara exactamente el id: sin
+        // params la ruta no tiene placeholder y navegar a "ruta/id" no
+        // matchea ningún destino (crash de NavController); sin detail con
+        // params la lista es plana, sin affordance falsa.
+        val detailTakesId = detailRouteEntry?.value?.params?.size == 1 &&
+            spec.screens[detailRouteEntry.value.screen]?.type == ScreenType.DETAIL &&
+            spec.screens[detailRouteEntry.value.screen]?.entity == screen.entity
+        if (detailTakesId) {
+            funBuilder.addStatement("                                .clickable { onNavigate(%S + \"/\" + item.id) }", detailRoute)
+        }
         funBuilder.addStatement("                                .semantics(mergeDescendants = true) { contentDescription = $titleExpr },")
         funBuilder.addStatement("                        )")
 

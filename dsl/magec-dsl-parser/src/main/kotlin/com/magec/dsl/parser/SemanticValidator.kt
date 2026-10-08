@@ -1739,6 +1739,19 @@ class SemanticValidator(private val spec: AppSpec) {
                         )
                     )
                 }
+            } else if (route.params.isEmpty() &&
+                spec.screens[route.screen]?.type == com.magec.dsl.model.ScreenType.DETAIL
+            ) {
+                // Un detail sin params nunca carga su registro (el NavGraph
+                // solo emite loadItem en rutas parametrizadas) y el tap de
+                // la lista ("ruta/id") no matchearía ningún destino.
+                errors.add(
+                    ValidationError(
+                        message = "Route '$routeName' targets detail screen '${route.screen}' but declares no params",
+                        path = "app.yaml:navigation.routes.$routeName.params",
+                        suggestion = "Declare a single param (p. ej. {id: string}); sin él el detail nunca carga y el tap de la lista falla.",
+                    )
+                )
             }
         }
     }

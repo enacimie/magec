@@ -10,6 +10,9 @@ import com.magec.dsl.model.Entity
 import com.magec.dsl.model.Field
 import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.Navigation
+import com.magec.dsl.model.NavigationType
+import com.magec.dsl.model.RouteConfig
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -1627,6 +1630,37 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("requires 'relationTo'") }, "got: $errors")
+    }
+
+    @Test
+    fun `detail route without params is blocking but form route without is fine`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(
+                    fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))
+                )
+            ),
+            screens = mapOf(
+                "TaskList" to Screen(type = ScreenType.LIST, entity = "Task"),
+                "TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task"),
+                "TaskForm" to Screen(type = ScreenType.FORM, entity = "Task"),
+            ),
+        ).copy(
+            navigation = Navigation(
+                start = "TaskList",
+                type = NavigationType.STACK,
+                routes = mapOf(
+                    "TaskDetail" to RouteConfig(screen = "TaskDetail"),
+                    "TaskForm" to RouteConfig(screen = "TaskForm"),
+                ),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("declares no params") }, "got: $errors")
+        assertTrue(
+            errors.none { it.path.contains("TaskForm") },
+            "form without params is create-mode and stays valid — got: $errors",
+        )
     }
 
     @Test
