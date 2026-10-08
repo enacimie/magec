@@ -1629,6 +1629,28 @@ class SemanticValidatorTest {
         assertTrue(errors.any { it.message.contains("requires 'relationTo'") }, "got: $errors")
     }
 
+    @Test
+    fun `default on location and relationList is blocking`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Place" to Entity(
+                    fields = mapOf(
+                        "pos" to Field(type = FieldType.LOCATION, optional = true, default = "0,0"),
+                        "tags" to Field(
+                            type = FieldType.RELATION_LIST,
+                            optional = true,
+                            relationTo = "Place",
+                            default = "[]",
+                        ),
+                    )
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("does not support 'default'") }, "got: $errors")
+        assertEquals(2, errors.count { it.message.contains("does not support 'default'") }, "got: $errors")
+    }
+
     // ─── Settings y login/register (DSL-8/10) ──────────────────────────
 
     @Test

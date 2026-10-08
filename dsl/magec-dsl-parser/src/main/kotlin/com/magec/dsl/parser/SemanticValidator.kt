@@ -1533,6 +1533,20 @@ class SemanticValidator(private val spec: AppSpec) {
                         )
                     )
                 }
+                if (field.type == FieldType.LOCATION || field.type == FieldType.RELATION_LIST) {
+                    // El codegen no tiene literal útil para estos tipos: el
+                    // default se sustituía en silencio por un valor neutro
+                    // (0,0 / emptyList). Rechazo explícito, cero-stubs.
+                    if (field.default != null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Field '$fieldName' of type ${field.type.name.lowercase()} does not support 'default' (it was silently ignored)",
+                                path = "app.yaml:entities.$name.fields.$fieldName",
+                                suggestion = "Remove 'default'; the field starts empty (or 0,0 for a required location).",
+                            )
+                        )
+                    }
+                }
                 if (field.type == FieldType.RELATION || field.type == FieldType.RELATION_LIST) {
                     // Sin relationTo el codegen genera un dropdown que nunca
                     // carga opciones (relationTo ?: continue): muerto.
