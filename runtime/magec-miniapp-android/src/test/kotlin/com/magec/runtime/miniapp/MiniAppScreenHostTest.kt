@@ -95,6 +95,12 @@ class MiniAppScreenHostTest {
             screen: draw
             """.trimIndent()
         )
+        File(screensDir, "web-bad.yaml").writeText(
+            """
+            type: web
+            url: "file:///etc/passwd"
+            """.trimIndent()
+        )
         // El intérprete sanea el id igual que el manager: carpeta con puntos.
         interpreter = MiniAppInterpreter(installRoot)
         dataStore = MiniAppDataStore(installRoot)
@@ -242,8 +248,17 @@ class MiniAppScreenHostTest {
     }
 
     @Test
-    fun `event plugin work runs off the main thread`() {
-        val saved = dataStore.save(
+    fun `web screen with a non-http url shows an honest error`() {
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "web-bad", controller, executor)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("solo admite http(s)", substring = true).assertExists()
+    }
+
+    @Test
+    fun `event plugin work runs off the main thread`() {        val saved = dataStore.save(
             miniAppId,
             "notes",
             buildJsonObject {

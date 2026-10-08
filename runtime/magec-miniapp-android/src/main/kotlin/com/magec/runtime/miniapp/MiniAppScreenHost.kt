@@ -896,6 +896,16 @@ private fun MiniAppDashboardScreen(
 }
 
 /**
+ * Puerta de esquemas del WebView (mini-apps y navegación interna): solo
+ * http(s). Todo lo demás (`file:`, `javascript:`, `intent:`, `data:`…)
+ * se rechaza, con o sin `://`.
+ */
+internal fun isWebUrlAllowed(url: String): Boolean {
+    val scheme = url.trim().substringBefore("://", "").substringBefore(":").lowercase()
+    return scheme == "http" || scheme == "https"
+}
+
+/**
  * Pantalla `type: web`: WebView real con JavaScript y navegación atrás.
  */
 @Composable
@@ -909,8 +919,7 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
     }
     // Solo http(s): un file:///javascript:/intent: de un paquete de terceros
     // no debe cargarse en el WebView del anfitrión.
-    val scheme = url.substringBefore("://", "").lowercase()
-    if (scheme != "http" && scheme != "https") {
+    if (!isWebUrlAllowed(url)) {
         ErrorScreen(
             message = "La pantalla web solo admite http(s): '$url'. " +
                 "Esquemas como file://, javascript: o intent: están bloqueados por seguridad."
@@ -951,9 +960,10 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
                         view: WebView?,
                         request: android.webkit.WebResourceRequest?,
                     ): Boolean {
+                        // Cancela (true) todo lo que no sea http(s): la
+                        // navegación interna no puede escapar a otros esquemas.
                         val target = request?.url?.toString() ?: return false
-                        val targetScheme = target.substringBefore("://", "").lowercase()
-                        return targetScheme != "http" && targetScheme != "https"
+                        return !isWebUrlAllowed(target)
                     }
                 }
                 webView = this
