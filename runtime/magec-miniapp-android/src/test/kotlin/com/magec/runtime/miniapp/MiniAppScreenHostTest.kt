@@ -240,6 +240,51 @@ class MiniAppScreenHostTest {
             updated?.toString()?.contains("42") == true,
         )
     }
+
+    @Test
+    fun `event plugin work runs off the main thread`() {
+        val saved = dataStore.save(
+            miniAppId,
+            "notes",
+            buildJsonObject {
+                put("title", "Hilo")
+            },
+        )
+        val recordId = (saved["id"] as kotlinx.serialization.json.JsonPrimitive).content
+        File(tempFolder.root, "installed/$miniAppId/screens/detail-events-thread.yaml").writeText(
+            """
+            type: detail
+            entity: notes
+            fields: [title]
+            events:
+              - plugin: sensors
+                event: motion
+                onEvent:
+                  - {type: call, plugin: test, action: probe}
+            """.trimIndent()
+        )
+        val flow = kotlinx.coroutines.flow.MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 4)
+        registry.registerEvent("sensors.motion", flow)
+        var pluginThread: Thread? = null
+        val probing = MiniAppActionExecutor(controller) { _, _ ->
+            pluginThread = Thread.currentThread()
+            ActionResult.Success(emptyMap())
+        }
+
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "detail-events-thread", controller, probing, recordId = recordId)
+        }
+        composeRule.waitForIdle()
+
+        flow.tryEmit(mapOf("light" to 1))
+        composeRule.waitUntil(timeoutMillis = 5_000) { pluginThread != null }
+
+        val mainThread = android.os.Looper.getMainLooper().thread
+        assertTrue(
+            "plugin work must run off Main — ran on: ${pluginThread?.name}",
+            pluginThread != null && pluginThread != mainThread,
+        )
+    }
 }
 
 /** Componente de prueba: un botón que emite `select` con un color. */
