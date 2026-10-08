@@ -55,6 +55,16 @@ interface MagecPlugin {
      * Se puede cambiar en runtime.
      */
     val enabledByDefault: Boolean get() = true
+
+    /**
+     * Libera recursos nativos (hilos, conexiones, motores).
+     *
+     * El registro lo invoca vía [PluginRegistry.teardown]; la
+     * implementación por defecto no hace nada. Debe ser idempotente y
+     * no lanzar: el registro aísla los fallos por plugin de todos modos.
+     * Tras el teardown el plugin sigue utilizable (los lazy se recrean).
+     */
+    fun onTeardown() {}
 }
 
 /**

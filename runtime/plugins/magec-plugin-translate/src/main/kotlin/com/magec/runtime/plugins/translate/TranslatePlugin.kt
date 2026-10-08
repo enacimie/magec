@@ -62,6 +62,15 @@ class TranslatePlugin : MagecPlugin {
         this.pluginConfig = PluginConfigImpl(config)
     }
 
+    override fun onTeardown() {
+        // El Translator retiene el cliente del modelo descargado: se
+        // cierra y se rearma al siguiente uso (mismo patrón que al
+        // cambiar de par de idiomas).
+        lastTranslator?.close()
+        lastTranslator = null
+        lastPairKey = null
+    }
+
     override fun config(): PluginConfig? = pluginConfig
 
     override fun screens(): List<PluginScreen> = emptyList()

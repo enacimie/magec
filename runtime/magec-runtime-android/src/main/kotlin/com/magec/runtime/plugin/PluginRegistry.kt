@@ -75,6 +75,23 @@ class PluginRegistry {
     fun registeredPlugins(): Map<String, MagecPlugin> = plugins.toMap()
 
     /**
+     * Libera los recursos de todos los plugins registrados.
+     *
+     * Cada plugin corre aislado: el que falle no impide al resto y su
+     * motivo se devuelve en la lista (vacía si todo fue bien). Nunca
+     * lanza. Idempotente: los plugins recrean sus lazy al reutilizarse.
+     */
+    fun teardown(): List<String> {
+        val failures = mutableListOf<String>()
+        for (plugin in plugins.values) {
+            runCatching { plugin.onTeardown() }.onFailure { error ->
+                failures += "${plugin.id}: ${error.message ?: error.javaClass.simpleName}"
+            }
+        }
+        return failures
+    }
+
+    /**
      * Ids de los plugins compilados en esta app (registrados).
      *
      * Es la lista contra la que se verifican las mini-apps: una mini-app

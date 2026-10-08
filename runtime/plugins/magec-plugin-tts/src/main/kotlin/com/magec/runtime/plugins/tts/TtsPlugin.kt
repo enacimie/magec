@@ -51,9 +51,23 @@ class TtsPlugin : MagecPlugin {
     private var defaultRate: Float = 1.0f
     private var defaultPitch: Float = 1.0f
 
-    private val engine: TtsEngine by lazy {
+    private var engineHolder: Lazy<TtsEngine> = lazy {
         val context = KoinJavaComponent.getKoin().get<Context>()
         TtsEngine(context)
+    }
+    private val engine: TtsEngine get() = engineHolder.value
+
+    override fun onTeardown() {
+        // Sin uso no hay motor que apagar (crearlo para apagarlo ataría
+        // un servicio para nada); tras apagar, el lazy se rearma para
+        // que el plugin siga utilizable.
+        if (engineHolder.isInitialized()) {
+            runCatching { engineHolder.value.shutdown() }
+            engineHolder = lazy {
+                val context = KoinJavaComponent.getKoin().get<Context>()
+                TtsEngine(context)
+            }
+        }
     }
 
     /** Eventos `tts.done` pendientes de coleccionar (capacidad acotada). */

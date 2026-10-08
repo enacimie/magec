@@ -71,13 +71,27 @@ class OpenAiPlugin : MagecPlugin {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    private val client: HttpClient by lazy {
+    private var clientHolder: Lazy<HttpClient> = lazy { createClient() }
+
+    /** Cliente compartido; visible para tests del ciclo de vida. */
+    internal val client: HttpClient get() = clientHolder.value
+
+    private fun createClient(): HttpClient =
         HttpClient(OkHttp) {
             install(HttpTimeout) {
                 requestTimeoutMillis = 120_000
                 connectTimeoutMillis = 15_000
                 socketTimeoutMillis = 120_000
             }
+        }
+
+    override fun onTeardown() {
+        // Sin uso no hay cliente que cerrar (crearlo para cerrarlo
+        // levantaría hilos para nada); tras cerrar, el lazy se rearma
+        // para que el plugin siga utilizable.
+        if (clientHolder.isInitialized()) {
+            runCatching { clientHolder.value.close() }
+            clientHolder = lazy { createClient() }
         }
     }
 
