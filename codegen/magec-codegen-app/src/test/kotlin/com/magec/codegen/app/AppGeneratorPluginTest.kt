@@ -118,6 +118,32 @@ class AppGeneratorPluginTest {
     }
 
     @Test
+    fun `teardown is wired on destroy when plugins are declared`() {
+        AppGenerator().generate(
+            spec(listOf(PluginRef(id = "tts", version = "1.0.0", source = PluginSource.LOCAL))),
+            tempDir,
+        )
+        val out = tempDir.resolve("com/example/pluginapp/generated/MainActivity.kt").toFile().readText()
+
+        assertTrue(out.contains("override fun onDestroy"), "onDestroy missing — got:\n$out")
+        assertTrue(out.contains("if (isFinishing)"), "rotation must not tear plugins down — got:\n$out")
+        assertTrue(
+            out.contains("com.magec.runtime.plugin.PluginRegistry>()"),
+            "registry lookup missing — got:\n$out",
+        )
+        assertTrue(out.contains(".teardown()"), "teardown call missing — got:\n$out")
+    }
+
+    @Test
+    fun `no teardown wiring without plugins or miniapps`() {
+        AppGenerator().generate(spec(emptyList()), tempDir)
+        val out = tempDir.resolve("com/example/pluginapp/generated/MainActivity.kt").toFile().readText()
+
+        assertFalse(out.contains("onDestroy"), "no plugins → no lifecycle code — got:\n$out")
+        assertFalse(out.contains("teardown"), "no plugins → no teardown reference — got:\n$out")
+    }
+
+    @Test
     fun `declaring theme wires the runtime controller into AppTheme`() {
         AppGenerator().generate(
             spec(listOf(PluginRef(id = "theme", version = "1.0.0"))),

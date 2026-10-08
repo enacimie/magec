@@ -178,6 +178,25 @@ class AppGenerator(
 
         classBuilder.addFunction(onCreateFun.build())
 
+        // Cierre del ciclo de vida (hook M11/B14): al destruirse la
+        // Activity porque termina (no por rotación), los plugins liberan
+        // sus recursos nativos. Solo se emite si hay plugins que cerrar;
+        // sin ellos sería código muerto en el APK.
+        if (spec.codePlugins.isNotEmpty() || spec.hasMiniApps) {
+            val onDestroyFun = FunSpec.builder("onDestroy")
+                .addModifiers(KModifier.OVERRIDE)
+                .addStatement("if (isFinishing) {")
+                .addStatement("    runCatching {")
+                .addStatement("        val failures = org.koin.java.KoinJavaComponent.getKoin()")
+                .addStatement("            .get<com.magec.runtime.plugin.PluginRegistry>()")
+                .addStatement("            .teardown()")
+                .addStatement("        failures.forEach { failure -> android.util.Log.w(%S, failure) }", "Magec")
+                .addStatement("    }")
+                .addStatement("}")
+                .addStatement("super.onDestroy()")
+            classBuilder.addFunction(onDestroyFun.build())
+        }
+
         val file = CodegenUtils.buildFileSpec(pkg, "MainActivity") {
             addAppImports()
             addType(classBuilder.build())
