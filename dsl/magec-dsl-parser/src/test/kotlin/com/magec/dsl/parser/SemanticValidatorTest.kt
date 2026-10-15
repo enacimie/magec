@@ -740,6 +740,47 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `sound level without throttle is blocking`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "sound",
+                    event = "level",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                    ),
+                )
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "sound", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("requires 'throttleMs'") }, "got: $errors")
+    }
+
+    @Test
+    fun `valid sound level subscription passes`() {
+        val spec = detailWithEvents(
+            listOf(
+                com.magec.dsl.model.EventSubscription(
+                    plugin = "sound",
+                    event = "level",
+                    throttleMs = "200",
+                    onEvent = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.SET,
+                            field = "response",
+                            value = "\${event.db}",
+                        )
+                    ),
+                )
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "sound", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "got: $errors")
+    }
+
+    @Test
     fun `bad throttle values are blocking`() {
         listOf("pronto", "-5", "99999").forEach { bad ->
             val spec = detailWithEvents(

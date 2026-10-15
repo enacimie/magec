@@ -31,6 +31,7 @@ honesto (snackbar); todo lo demás funciona sin clave.
 | Movimientos | `Movimiento` + `PartidaDetail` + `Sensores` | `sensors.start/stop/read`, evento `sensors.motion` con `throttleMs`, `sound.tone`, `tts.speak` |
 | Memoria (juego) | `Marcas` + `Memoria` (`arcade/arena`) | `arcade.deal` (20 cartas), volteo por toque, lógica de parejas en el motor; eventos `match`/`mismatch`/`win` (sonido + puntos persistidos) |
 | Laberinto (juego) | `Laberinto` (`arcade/arena`) + `LaberintoDetail` | `arcade.loadLayout` + `spawn`, `sensors.motion` → `arcade.setVelocity` (tilt drive), `collide` (sonido) y `goal` (fanfarria + TTS) |
+| Soplo (juego) | `SoploDetail` | `sound.monitor` + evento `sound.level` (dB en vivo; base para control por soplo/respiración: `level` → `arcade.setVelocity`) |
 | Relatos | `Relatos` + `RelatoForm` | `speech.listen`, `openai.converse`, `tts.speak`, persistencia local Room |
 | Ajustes | `Ajustes` (settings) + `Idioma` + `Tema` + `Datos` + `Foto` | DataStore, `i18n`, `theme`, `keyvalue`, `camera/capture` |
 

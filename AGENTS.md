@@ -70,7 +70,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla) |
 | `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo), `transcribe`, `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
 | `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
-| `sound` | Tonos sintetizados + ficheros/URL + vibración (acciones `tone/play/stop/vibrate`, pantalla `pad`) |
+| `sound` | Synthesized tones + files/URLs + vibration + mic level input (actions `tone/play/stop/vibrate/monitor/stopMonitor`, screen `pad`, event `level`; `monitor` needs `RECORD_AUDIO` via `requestPermission: microphone`) |
 | `camera` | Foto con la cámara del sistema y conversión a base64 (acciones `toBase64/info`, pantalla `capture`) |
 | `media` | Reproductor audio/vídeo con `MediaPlayer`: `play/pause/resume/stop/seek/state` (pantalla `player`; vídeo con `params: {source: …}`) |
 | `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
@@ -228,7 +228,7 @@ screens:
     entity: Nota
     events:
       - plugin: sensors          # id del catálogo + declarado en plugins:
-        event: motion            # evento del catálogo (tts.done, sensors.motion/shake, media.completed, arcade.tick/touch/collide/goal/match/mismatch/win)
+        event: motion            # evento del catálogo (tts.done, sensors.motion/shake, media.completed, sound.level, arcade.tick/touch/collide/goal/match/mismatch/win)
         throttleMs: "2000"       # muestreo: intervalo mínimo entre ejecuciones (0 = cada evento)
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}

@@ -457,6 +457,7 @@ actions:
 - [x] `camera`, `sensors`, `canvas`, `media`, `sound`
 - [x] Plugins de fábrica reales u honestos: `analytics`, `file-storage`, `maps`, `payments`, `theme`, `i18n` (P1.11); `push`/`social-auth`/`chat`/`sync` retirados del catálogo hasta tener FCM/OAuth/backend real (declararlos = error de build)
 - [x] Generic 2D engine `arcade` (2026-10-15): 1000×1000 arena, sprites with velocity, edge-triggered collisions, goal sprites, memory dealing/matching in-engine; actions `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip`, screen `arena`, events `tick/touch/collide/goal/match/mismatch/win`; 22 pure-logic tests. Sensors as game inputs: `motion` → `setVelocity` (with `scale`), new `shake` event, extra readings (proximity, pressure, humidity, temperature). Played end-to-end in `examples/puntal/` (Memoria, Laberinto).
+- [x] Microphone level input (2026-10-15): `sound.monitor`/`stopMonitor` + `sound.level` event (`{rms, peak, db}` at `intervalMs`; RECORD_AUDIO with honest error without it; OS mic indicator while capturing; teardown stops capture). Pure level math tested; `level` requires `throttleMs >= 100`. Demo in `examples/puntal/` (Soplo: live dB).
 - **Entrega:** Dibujar, Movimientos, Música.
 
 ### Fase D — Integración y pulido (2–4 semanas)

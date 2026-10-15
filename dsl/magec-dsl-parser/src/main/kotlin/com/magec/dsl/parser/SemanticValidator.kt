@@ -376,7 +376,7 @@ class SemanticValidator(private val spec: AppSpec) {
     private val throttleRange = 0L..60_000L
 
     /** `sensors.motion` exige muestreo: sin él la cadena correría a ritmo de sensor. */
-    private val throttledEvents = setOf("sensors.motion")
+    private val throttledEvents = setOf("sensors.motion", "sound.level")
 
     // ─── Componentes embebidos (F4) ──────────────────────────────────────
 

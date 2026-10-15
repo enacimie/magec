@@ -648,6 +648,10 @@ screens:
         label: Laberinto
         icon: play
         route: LaberintoDetail
+      - type: navigate
+        label: Soplo
+        icon: play
+        route: SoploDetail
     events:
       - plugin: sensors
         event: motion
@@ -659,6 +663,37 @@ screens:
     type: plugin
     plugin: sensors
     screen: live
+
+  # ── Soplo (mic level as game input: blow to play) ──
+  SoploDetail:
+    type: detail
+    entity: Partida
+    label: nombre
+    fields:
+      - nombre
+      - lectura
+      - estado
+    actions:
+      - type: requestPermission
+        label: Permitir micrófono
+        permission: microphone
+        onSuccess:
+          - type: call
+            plugin: sound
+            action: monitor
+            params:
+              intervalMs: "200"
+      - type: call
+        label: Parar micro
+        icon: stop
+        plugin: sound
+        action: stopMonitor
+    events:
+      - plugin: sound
+        event: level
+        throttleMs: "200"
+        onEvent:
+          - {type: set, field: lectura, value: "${event.db}"}
 
   # ── Memoria (arcade: memory pairs with match logic in the engine) ──
   Memoria:
@@ -997,6 +1032,7 @@ navigation:
     PartidaDetail: {screen: PartidaDetail, params: {id: string}}
     Laberinto: {screen: Laberinto}
     LaberintoDetail: {screen: LaberintoDetail, params: {id: string}}
+    SoploDetail: {screen: SoploDetail, params: {id: string}}
     Sensores: {screen: Sensores}
     Relatos: {screen: Relatos}
     RelatoForm: {screen: RelatoForm}
