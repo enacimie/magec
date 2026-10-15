@@ -594,6 +594,22 @@ class SemanticValidatorTest {
         )
     }
 
+    @Test
+    fun `showDialog without message is rejected`() {
+        val spec = detailWithCall(
+            callWrappingIf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.SHOW_DIALOG,
+                    title = "Aviso",
+                )
+            )
+        )
+        assertTrue(
+            SemanticValidator(spec).validate().any { it.message.contains("'showDialog' requires 'message'") },
+            "missing message must fail",
+        )
+    }
+
     /** Wraps an `if` as the onSuccess of a real `call` (if is chain-only). */
     private fun callWrappingIf(ifAction: com.magec.dsl.model.Action) =
         com.magec.dsl.model.Action(

@@ -212,9 +212,13 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   computed/summaries/widgets de dashboard/params de pantalla plugin: error
   bloqueante de validación.
 - Cadena (`onSuccess`/`onError`) admite: `call` (anidado), `set`, `navigate`,
-  `back`, `openUrl`, `share`, `showSnackbar`, `if`. Cadenas anidadas: hasta 6
-  niveles (`call` → `call` → `set`); los callbacks solo se permiten en acciones
-  `call` (son las únicas asíncronas con `${result.x}`).
+  `back`, `openUrl`, `share`, `showSnackbar`, `showDialog`, `if`. Cadenas
+  anidadas: hasta 6 niveles (`call` → `call` → `set`); los callbacks solo se
+  permiten en acciones `call` (son las únicas asíncronas con `${result.x}`).
+- `showDialog` opens a modal `AlertDialog` (title optional, `message`
+  required); usable as a detail/form/wizard button and inside chains/events.
+  The dismiss button is "OK". Example:
+  `{type: showDialog, label: Ayuda, title: "Cómo usar", message: "Inclina el teléfono…"}`.
 - Conditional `if` (chain-only): `left`/`op`/`right` plus `then`/`else`
   branches. `left` and `right` accept a literal, `=SEL`, `${result.x}` or
   `${event.x}`; `op` is one of `eq, neq, gt, gte, lt, lte, contains, startsWith,

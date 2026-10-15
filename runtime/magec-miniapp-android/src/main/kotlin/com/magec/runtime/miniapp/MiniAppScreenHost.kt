@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -91,6 +93,7 @@ fun MiniAppScreenHost(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    var miniDialog by remember { mutableStateOf<MiniAppEffect.Dialog?>(null) }
 
     // Efectos genéricos; SetField/RecordUpdated los aplica la pantalla.
     val applyEffects: (List<MiniAppEffect>) -> Unit = { effects ->
@@ -102,6 +105,8 @@ fun MiniAppScreenHost(
                 is MiniAppEffect.Snackbar -> scope.launch {
                     snackbarHostState.showSnackbar(effect.message)
                 }
+
+                is MiniAppEffect.Dialog -> miniDialog = effect
 
                 is MiniAppEffect.OpenUrl -> runCatching {
                     context.startActivity(
@@ -155,6 +160,17 @@ fun MiniAppScreenHost(
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+
+    miniDialog?.let { dialog ->
+        AlertDialog(
+            onDismissRequest = { miniDialog = null },
+            confirmButton = {
+                TextButton(onClick = { miniDialog = null }) { Text("OK") }
+            },
+            title = { if (dialog.title.isNotEmpty()) Text(dialog.title) },
+            text = { Text(dialog.message) },
         )
     }
 }

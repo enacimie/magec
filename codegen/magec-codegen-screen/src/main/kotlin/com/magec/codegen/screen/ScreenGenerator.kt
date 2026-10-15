@@ -1105,6 +1105,9 @@ class ScreenGenerator : BaseGenerator() {
         if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+            if (screenHasDialogActions(screen)) {
+                emitDialogStateAndHost(funBuilder, "")
+            }
         }
         if (screenHasPermissionActions(screen)) {
             emitPermissionStateDeclarations(
@@ -1261,6 +1264,19 @@ class ScreenGenerator : BaseGenerator() {
                     setStatement = { field, value ->
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
                     },
+                    indent = "        ",
+                )
+                ActionType.SHOW_DIALOG -> emitDialogButton(
+                    funBuilder = funBuilder,
+                    site = "form screen '$name' action '${formAction.label ?: "showDialog"}'",
+                    action = formAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
+                    ),
                     indent = "        ",
                 )
                 ActionType.REQUEST_PERMISSION -> emitPermissionButton(
@@ -1559,6 +1575,9 @@ class ScreenGenerator : BaseGenerator() {
         if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+            if (screenHasDialogActions(screen)) {
+                emitDialogStateAndHost(funBuilder, "")
+            }
         }
         if (screenHasPermissionActions(screen)) {
             emitPermissionStateDeclarations(
@@ -1834,6 +1853,19 @@ class ScreenGenerator : BaseGenerator() {
                         enabledExpr = enabledIfExpr,
                     )
                 }
+                ActionType.SHOW_DIALOG -> emitDialogButton(
+                    funBuilder = funBuilder,
+                    site = "detail screen '$name' action '${action.label ?: "showDialog"}'",
+                    action = action,
+                    ctx = CallCtx(
+                        entityName = entityName,
+                        currencyFields = currencyFields,
+                        itemVar = "item.data",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
+                    ),
+                    indent = "                    ",
+                )
                 ActionType.REQUEST_PERMISSION -> {
                     val enabledIfExpr = action.enabledIf?.let {
                         expandSettingsPlaceholders(
@@ -2322,6 +2354,9 @@ class ScreenGenerator : BaseGenerator() {
         if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
+            if (screenHasDialogActions(screen)) {
+                emitDialogStateAndHost(funBuilder, "")
+            }
         }
         if (screenHasPermissionActions(screen)) {
             emitPermissionStateDeclarations(
@@ -2450,6 +2485,19 @@ class ScreenGenerator : BaseGenerator() {
                     setStatement = { field, value ->
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
                     },
+                    indent = "        ",
+                )
+                ActionType.SHOW_DIALOG -> emitDialogButton(
+                    funBuilder = funBuilder,
+                    site = "wizard screen '$name' action '${wizardAction.label ?: "showDialog"}'",
+                    action = wizardAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
+                    ),
                     indent = "        ",
                 )
                 ActionType.REQUEST_PERMISSION -> emitPermissionButton(
@@ -2601,7 +2649,8 @@ class ScreenGenerator : BaseGenerator() {
      * informan errores por snackbar y lanzan corrutinas).
      */
     private fun screenNeedsActionRuntime(screen: Screen): Boolean =
-        screenHasCallActions(screen) || screenHasPermissionActions(screen) || screenHasEvents(screen)
+        screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
+            screenHasEvents(screen) || screenHasDialogActions(screen)
 
     /** True si el form/wizard tiene campos con required/min/max que validar. */
     private fun formHasValidation(spec: AppSpec, screen: Screen): Boolean {
@@ -3161,6 +3210,76 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
+    /** True when the screen (buttons, chains or events) opens a modal dialog. */
+    private fun screenHasDialogActions(screen: Screen): Boolean {
+        fun has(actions: List<Action>?): Boolean = actions.orEmpty().any { a ->
+            a.type == ActionType.SHOW_DIALOG ||
+                has(a.onSuccess) || has(a.onError) || has(a.thenActions) || has(a.elseActions)
+        }
+        return has(screen.actions) || screen.events.any { has(it.onEvent) }
+    }
+
+    /**
+     * Dialog state + host. Emitted once per action-runtime screen: `showDialog`
+     * actions set the state, and the `AlertDialog` re-renders on recomposition.
+     * Fully qualified Material 3 names (no new imports).
+     */
+    private fun emitDialogStateAndHost(funBuilder: FunSpec.Builder, indent: String) {
+        funBuilder.addStatement("${indent}var dialogTitle by remember { mutableStateOf<String?>(null) }")
+        funBuilder.addStatement("${indent}var dialogMessage by remember { mutableStateOf<String?>(null) }")
+        funBuilder.addStatement("${indent}val dialogMsg = dialogMessage")
+        funBuilder.addStatement("${indent}if (dialogMsg != null) {")
+        funBuilder.addStatement("${indent}    androidx.compose.material3.AlertDialog(")
+        funBuilder.addStatement("${indent}        onDismissRequest = { dialogMessage = null },")
+        funBuilder.addStatement("${indent}        confirmButton = {")
+        funBuilder.addStatement("${indent}            androidx.compose.material3.TextButton(onClick = { dialogMessage = null }) {")
+        funBuilder.addStatement("${indent}                Text(%S)", "OK")
+        funBuilder.addStatement("${indent}            }")
+        funBuilder.addStatement("${indent}        },")
+        funBuilder.addStatement("${indent}        title = { Text(dialogTitle ?: \"\") },")
+        funBuilder.addStatement("${indent}        text = { Text(dialogMsg) },")
+        funBuilder.addStatement("${indent}    )")
+        funBuilder.addStatement("${indent}}")
+    }
+
+    /** Assigns the dialog state from a `showDialog` action (button or chain). */
+    private fun emitDialogOpen(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        action: Action,
+        ctx: CallCtx,
+        indent: String,
+    ) {
+        val message = resolveActionString(action.message ?: "", ctx, "$site.message")
+        val title = action.title?.let { resolveActionString(it, ctx, "$site.title") }
+            ?: kotlinStringLiteral("")
+        funBuilder.addStatement("${indent}dialogTitle = $title")
+        funBuilder.addStatement("${indent}dialogMessage = $message")
+    }
+
+    /** `showDialog` button (detail/form/wizard actions). */
+    private fun emitDialogButton(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        action: Action,
+        ctx: CallCtx,
+        indent: String,
+    ) {
+        funBuilder.addStatement("${indent}OutlinedButton(")
+        funBuilder.addStatement("${indent}    onClick = {")
+        emitDialogOpen(funBuilder, site, action, ctx, "$indent        ")
+        funBuilder.addStatement("${indent}    },")
+        funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        funBuilder.addStatement("${indent}) {")
+        val icon = action.icon
+        if (icon != null) {
+            funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+            funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
+        }
+        funBuilder.addStatement("${indent}    Text(%S)", action.label ?: "Aviso")
+        funBuilder.addStatement("${indent}}")
+    }
+
     /** Acción dentro de onSuccess/onError (un nivel; validado en SemanticValidator). */
     private fun emitChainAction(
         funBuilder: FunSpec.Builder,
@@ -3201,6 +3320,9 @@ class ScreenGenerator : BaseGenerator() {
             ActionType.SHOW_SNACKBAR -> {
                 val message = resolveActionString(action.message ?: "", ctx, "$site.message")
                 funBuilder.addStatement("${indent}snackbarHostState.showSnackbar($message)")
+            }
+            ActionType.SHOW_DIALOG -> {
+                emitDialogOpen(funBuilder, site, action, ctx, indent)
             }
             ActionType.IF -> {
                 val op = action.op?.trim().orEmpty()

@@ -285,6 +285,33 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `showDialog emits an AlertDialog host and a button that opens it`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.SHOW_DIALOG,
+                            label = "Ayuda",
+                            title = "Aviso",
+                            message = "Pulsa Guardar para terminar",
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(screen.contains("androidx.compose.material3.AlertDialog("), "dialog host missing — got:\n$screen")
+        assertTrue(screen.contains("var dialogMessage by remember"), "dialog state missing — got:\n$screen")
+        assertTrue(screen.contains("dialogMessage = (\"Pulsa Guardar para terminar\")"), "open action missing — got:\n$screen")
+        assertTrue(screen.contains("dialogTitle = (\"Aviso\")"), "title missing — got:\n$screen")
+    }
+
+    @Test
     fun `secret references in params become generated constants`() {
         val spec = spec(
             screens = mapOf(

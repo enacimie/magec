@@ -40,6 +40,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validatePlugins(errors)
         validatePluginScreens(errors)
         validateCallActions(errors)
+        validateDialogActions(errors)
         validateEventSubscriptions(errors)
         validateFieldComponents(errors)
         validatePermissionActions(errors)
@@ -65,6 +66,7 @@ class SemanticValidator(private val spec: AppSpec) {
         com.magec.dsl.model.ActionType.OPEN_URL,
         com.magec.dsl.model.ActionType.SHARE,
         com.magec.dsl.model.ActionType.SHOW_SNACKBAR,
+        com.magec.dsl.model.ActionType.SHOW_DIALOG,
         com.magec.dsl.model.ActionType.IF,
     )
 
@@ -96,6 +98,7 @@ class SemanticValidator(private val spec: AppSpec) {
         com.magec.dsl.model.ActionType.OPEN_URL -> "openUrl"
         com.magec.dsl.model.ActionType.SHARE -> "share"
         com.magec.dsl.model.ActionType.SHOW_SNACKBAR -> "showSnackbar"
+        com.magec.dsl.model.ActionType.SHOW_DIALOG -> "showDialog"
         com.magec.dsl.model.ActionType.REQUEST_PERMISSION -> "requestPermission"
         com.magec.dsl.model.ActionType.IF -> "if"
     }
@@ -224,6 +227,38 @@ class SemanticValidator(private val spec: AppSpec) {
                     suggestion = "Available actions of '$pluginId': ${entry.actions.joinToString(", ")}.",
                 )
             )
+        }
+    }
+
+    /**
+     * `showDialog` needs a `message` (the body text); a title and a dismiss
+     * label are optional. Walks buttons, chains and event subscriptions.
+     */
+    private fun validateDialogActions(errors: MutableList<ValidationError>) {
+        fun walk(action: com.magec.dsl.model.Action, path: String) {
+            if (action.type == com.magec.dsl.model.ActionType.SHOW_DIALOG && action.message.isNullOrBlank()) {
+                errors.add(
+                    ValidationError(
+                        message = "'showDialog' requires 'message'",
+                        path = path,
+                        suggestion = "Example: {type: showDialog, title: \"Aviso\", message: \"Texto del aviso\"}",
+                    )
+                )
+            }
+            action.onSuccess?.forEachIndexed { i, a -> walk(a, "$path.onSuccess[$i]") }
+            action.onError?.forEachIndexed { i, a -> walk(a, "$path.onError[$i]") }
+            action.thenActions?.forEachIndexed { i, a -> walk(a, "$path.then[$i]") }
+            action.elseActions?.forEachIndexed { i, a -> walk(a, "$path.else[$i]") }
+        }
+        for ((screenName, screen) in spec.screens) {
+            screen.actions?.forEachIndexed { i, a ->
+                walk(a, "app.yaml:screens.$screenName.actions[$i]")
+            }
+            screen.events.forEachIndexed { i, sub ->
+                sub.onEvent.forEachIndexed { j, a ->
+                    walk(a, "app.yaml:screens.$screenName.events[$i].onEvent[$j]")
+                }
+            }
         }
     }
 
@@ -2169,12 +2204,14 @@ class SemanticValidator(private val spec: AppSpec) {
             com.magec.dsl.model.ActionType.SET,
             com.magec.dsl.model.ActionType.BACK,
             com.magec.dsl.model.ActionType.CALL,
+            com.magec.dsl.model.ActionType.SHOW_DIALOG,
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 
         /** Botones que el codegen emite de verdad en form/wizard. */
         private val FORM_SUPPORTED_ACTIONS = setOf(
             com.magec.dsl.model.ActionType.CALL,
+            com.magec.dsl.model.ActionType.SHOW_DIALOG,
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 

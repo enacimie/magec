@@ -19,7 +19,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | TableViewer color grid (Init/SetData/SetStyle/ShowTable/Click) | ✅ | `palette/swatches` (better) |
 | Slider (brush width) | ⚠️ | Plain `int` field, no slider widget |
 | UrsAI2SideBar2 ×5 (Hide/AfterClosing, 3 sidebars) | ⚠️ | `bottomTabs`; drawer is a blocking error (no swipe drawer) |
-| Notifier ShowAlert/ShowChooseDialog/AfterChoosing | ⚠️ | `showSnackbar` + `confirm:` + detail screens (no modal dialogs) |
+| Notifier ShowAlert/ShowChooseDialog/AfterChoosing | ⚠️ | ShowAlert → `showDialog` (modal `AlertDialog`); ShowChooseDialog still a `confirm:`/detail-screen flow (choice results need screen results, see G4) |
 | Form labels `item.id != null ? …` | ✅ | Evaluated live since 2026-10-15 |
 
 ## 2. Voice, AI, language (Screen1 assistant + Relatos)
@@ -101,7 +101,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | G4 | Plugin screens return no values (photo → card face) | Small–Medium | Open — result-returning plugin screens |
 | G5 | 18-game hub needs N browser screens | Small | Open — param-driven browser or menu screen |
 | G6 | No swipe drawer (sidebars → tabs) | Small | Open — drawer UI or accept tabs |
-| G7 | No modal dialogs (alert/choose) | Small | Open — accept snackbar/confirm/screens |
+| G7 | No modal dialogs (alert/choose) | Small | Partly closed — `showDialog` alert done; choose dialog needs screen results (G4) |
 | G8 | No slider widget, no BeforeSpeaking, no spontaneous JS bridge | Trivial | Open — widgets/events backlog |
 
 ## Verdict counts

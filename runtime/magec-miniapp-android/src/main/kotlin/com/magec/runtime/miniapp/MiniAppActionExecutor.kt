@@ -12,6 +12,7 @@ sealed interface MiniAppEffect {
     data class Navigate(val route: String) : MiniAppEffect
     data object Back : MiniAppEffect
     data class Snackbar(val message: String) : MiniAppEffect
+    data class Dialog(val title: String, val message: String) : MiniAppEffect
     data class OpenUrl(val url: String) : MiniAppEffect
     data class Share(val text: String) : MiniAppEffect
 }
@@ -124,6 +125,17 @@ class MiniAppActionExecutor(
                     )
                 )
                 MiniAppActionType.IF -> ifAction(action, environment, result, depth, event)
+                MiniAppActionType.SHOW_DIALOG -> {
+                    val message = MiniAppActionParams.resolve(action.message.orEmpty(), environment.fields, result, event)
+                    if (message.isBlank()) {
+                        missing("showDialog", "message")
+                    } else {
+                        val title = action.title?.let {
+                            MiniAppActionParams.resolve(it, environment.fields, result, event)
+                        } ?: ""
+                        listOf(MiniAppEffect.Dialog(title, message))
+                    }
+                }
                 // Defensa: el host intercepta `requestPermission` con el
                 // diálogo del sistema y ejecuta las ramas; aquí no hay
                 // launcher posible (verificado en la instalación).

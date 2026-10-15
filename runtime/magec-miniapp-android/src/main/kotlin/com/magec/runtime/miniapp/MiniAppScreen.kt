@@ -82,6 +82,8 @@ data class MiniAppAction(
     val route: String? = null,
     /** `showSnackbar`: texto. */
     val message: String? = null,
+    /** `showDialog`: optional title. */
+    val title: String? = null,
     /** `call`: plugin del anfitrión. */
     val plugin: String? = null,
     /** `call`: acción del plugin. */
@@ -126,6 +128,8 @@ enum class MiniAppActionType {
     @SerialName("openUrl") OPEN_URL,
     @SerialName("share") SHARE,
     @SerialName("showSnackbar") SNACKBAR,
+    /** Modal alert dialog (`title` optional + `message`). */
+    @SerialName("showDialog") SHOW_DIALOG,
     /** Diálogo real del sistema (`permission` + ramas granted/denied). */
     @SerialName("requestPermission") REQUEST_PERMISSION,
     /** Conditional: `left`/`op`/`right` + `then`/`else` branches. */

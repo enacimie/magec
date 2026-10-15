@@ -239,6 +239,20 @@ class MiniAppActionExecutorTest {
     }
 
     @Test
+    fun `showDialog produces a Dialog effect and requires a message`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM)
+        val ok = MiniAppAction(type = MiniAppActionType.SHOW_DIALOG, title = "Aviso", message = "Hola")
+        val effects = executor().run(ok, MiniAppActionExecutor.Environment(miniAppId, screen))
+        val dialog = effects.filterIsInstance<MiniAppEffect.Dialog>().singleOrNull()
+        assertEquals("Aviso", dialog?.title)
+        assertEquals("Hola", dialog?.message)
+
+        val missing = MiniAppAction(type = MiniAppActionType.SHOW_DIALOG)
+        val missingEffects = executor().run(missing, MiniAppActionExecutor.Environment(miniAppId, screen))
+        assertTrue(missingEffects.any { it is MiniAppEffect.Snackbar }, "got: $missingEffects")
+    }
+
+    @Test
     fun `set on a detail record persists through the controller`() = runBlocking {
         val screen = MiniAppScreen(type = MiniAppScreenType.DETAIL, entity = "notes", fields = listOf(MiniAppField.Field("title")))
         val saved = dataStore.save(

@@ -692,6 +692,11 @@ screens:
         action: speak
         params:
           text: "=estado"
+      - type: showDialog
+        label: Ayuda
+        icon: info
+        title: Cómo usar los movimientos
+        message: "Inclina el teléfono hacia un lado. Si te pasas del umbral, Puntal te avisará por voz."
       - type: navigate
         label: Laberinto
         icon: play

@@ -49,6 +49,7 @@ enum class ActionType {
     @SerialName("openUrl") OPEN_URL,
     @SerialName("share") SHARE,
     @SerialName("showSnackbar") SHOW_SNACKBAR,
+    @SerialName("showDialog") SHOW_DIALOG,
     @SerialName("requestPermission") REQUEST_PERMISSION,
     @SerialName("if") IF,
 }
