@@ -87,4 +87,61 @@ class AlarmsSupportTest {
         )
         assertEquals(AlarmsConfig(), AlarmsConfig.from(mapOf("defaultMinutes" to "-3", "channelName" to "  ")))
     }
+
+    @Test
+    fun `date plus time schedules in device zone`() {
+        val zone = java.time.ZoneId.systemDefault()
+        fun epoch(date: String, time: String): Long =
+            java.time.LocalDate.parse(date).atTime(java.time.LocalTime.parse(time))
+                .atZone(zone).toInstant().toEpochMilli()
+
+        val triggerAt = AlarmSupport.parseSchedule(
+            mapOf("date" to "2024-06-15", "time" to "08:30"),
+            now,
+        ).getOrThrow()
+        assertEquals(epoch("2024-06-15", "08:30"), triggerAt)
+
+        // Sin hora: 09:00. Con segundos: también vale.
+        assertEquals(
+            epoch("2024-06-15", "09:00"),
+            AlarmSupport.parseSchedule(mapOf("date" to "2024-06-15"), now).getOrThrow(),
+        )
+        assertEquals(
+            epoch("2024-06-15", "08:30:45"),
+            AlarmSupport.parseSchedule(
+                mapOf("date" to "2024-06-15", "time" to "08:30:45"),
+                now,
+            ).getOrThrow(),
+        )
+    }
+
+    @Test
+    fun `date time has lowest precedence and honest errors`() {
+        // Precedencia: inMs > inMinutes > atEpochMs > date+time.
+        val explicit = now + 120_000
+        assertEquals(
+            explicit,
+            AlarmSupport.parseSchedule(
+                mapOf("atEpochMs" to explicit, "date" to "2024-06-15", "time" to "08:30"),
+                now,
+            ).getOrThrow(),
+        )
+
+        val badDate = AlarmSupport.parseSchedule(mapOf("date" to "15/06/2030"), now)
+        assertTrue(badDate.isFailure)
+        assertTrue(badDate.exceptionOrNull()!!.message!!.contains("YYYY-MM-DD"))
+
+        val badTime = AlarmSupport.parseSchedule(mapOf("date" to "2024-06-15", "time" to "mañana"), now)
+        assertTrue(badTime.isFailure)
+        assertTrue(badTime.exceptionOrNull()!!.message!!.contains("HH:MM"))
+
+        val lonelyTime = AlarmSupport.parseSchedule(mapOf("time" to "08:30"), now)
+        assertTrue(lonelyTime.isFailure)
+        assertTrue(lonelyTime.exceptionOrNull()!!.message!!.contains("sin 'date'"))
+
+        // Fecha pasada: error de pasado, no programación silenciosa.
+        val past = AlarmSupport.parseSchedule(mapOf("date" to "2020-01-01", "time" to "08:30"), now)
+        assertTrue(past.isFailure)
+        assertTrue(past.exceptionOrNull()!!.message!!.contains("pasado"))
+    }
 }

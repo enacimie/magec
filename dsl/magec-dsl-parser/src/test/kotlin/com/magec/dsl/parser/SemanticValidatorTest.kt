@@ -1743,4 +1743,150 @@ class SemanticValidatorTest {
         assertTrue(errors.any { it.message.contains("'nope' which is not a setting") }, "got: $errors")
         assertTrue(errors.any { it.message.contains("invisible: sync") }, "got: $errors")
     }
+
+    @Test
+    fun `known setting in call params passes validation`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Nota" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))
+            ),
+            screens = mapOf(
+                "NotaForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Nota",
+                    fields = listOf(FieldRef.Field("title")),
+                    actions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "=title", "language" to "=settings.idioma"),
+                        ),
+                    ),
+                ),
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0")),
+        ).copy(
+            settings = mapOf("idioma" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.TEXT))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.none { it.message.contains("setting", ignoreCase = true) }, "got: $errors")
+    }
+
+    @Test
+    fun `unknown setting in call params is a blocking error`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Nota" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))
+            ),
+            screens = mapOf(
+                "NotaForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Nota",
+                    fields = listOf(FieldRef.Field("title")),
+                    actions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("language" to "=settings.otro"),
+                        ),
+                    ),
+                ),
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0")),
+        ).copy(
+            settings = mapOf("idioma" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.TEXT))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("Unknown setting 'otro'") }, "got: $errors")
+        assertTrue(errors.any { it.suggestion?.contains("idioma") == true }, "got: $errors")
+    }
+
+    @Test
+    fun `settings ref in computed field is blocked`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Nota" to Entity(
+                    fields = mapOf(
+                        "amount" to Field(type = FieldType.INT),
+                        "total" to Field(type = FieldType.INT, computed = "amount + settings.amount"),
+                    )
+                )
+            ),
+        ).copy(
+            settings = mapOf("amount" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.INT))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported in computed fields") }, "got: $errors")
+    }
+
+    @Test
+    fun `settings ref in summary expression is blocked`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Expense" to Entity(fields = mapOf("amount" to Field(type = FieldType.CURRENCY)))
+            ),
+            screens = mapOf(
+                "Home" to Screen(
+                    type = ScreenType.LIST,
+                    entity = "Expense",
+                    summary = mapOf(
+                        "big" to com.magec.dsl.model.SummaryConfig(
+                            expression = "sum(expenses where amount > settings.amount, amount)"
+                        )
+                    ),
+                ),
+            ),
+        ).copy(
+            settings = mapOf("amount" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.CURRENCY))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported in summary expressions") }, "got: $errors")
+    }
+
+    @Test
+    fun `settings ref in dashboard widget expression is blocked`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Expense" to Entity(fields = mapOf("amount" to Field(type = FieldType.CURRENCY)))
+            ),
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.STAT,
+                            entity = "Expense",
+                            label = "Total",
+                            expression = "count(expenses where amount > settings.amount)",
+                        )
+                    ),
+                ),
+            ),
+        ).copy(
+            settings = mapOf("amount" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.CURRENCY))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported in dashboard widget expressions") }, "got: $errors")
+    }
+
+    @Test
+    fun `settings ref in plugin screen params is blocked`() {
+        val spec = baseSpec(
+            screens = mapOf(
+                "Lienzo" to Screen(
+                    type = ScreenType.PLUGIN,
+                    plugin = "canvas",
+                    screen = "draw",
+                    params = mapOf("color" to "=settings.color"),
+                ),
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "canvas", version = "1.0.0")),
+        ).copy(
+            settings = mapOf("color" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.TEXT))
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("not supported in plugin screen params") }, "got: $errors")
+    }
 }

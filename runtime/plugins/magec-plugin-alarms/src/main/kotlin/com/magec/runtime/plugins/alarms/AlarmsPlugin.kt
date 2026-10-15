@@ -32,8 +32,9 @@ import org.koin.java.KoinJavaComponent
  * ```
  *
  * Acciones:
- * - `alarms.schedule` (`title`, `body?`, `inMs?` | `inMinutes?` | `atEpochMs?`)
- *   → `{id, triggerAt, when, exact}`
+ * - `alarms.schedule` (`title`, `body?`, `inMs?` | `inMinutes?` | `atEpochMs?` | `date?`+`time?`)
+ *   → `{id, triggerAt, when, exact}` (`date` = YYYY-MM-DD de un campo `date`,
+ *   `time` = HH:MM 24 h de un campo `time`, 09:00 por defecto)
  * - `alarms.cancel` (`id`) → `{cancelled}`
  * - `alarms.cancelAll` → `{cancelledCount}`
  * - `alarms.list` → `{count, alarms}` (JSON)
@@ -63,7 +64,8 @@ class AlarmsPlugin : MagecPlugin {
                 ActionResult.Error("alarms.schedule requires 'title'")
             } else {
                 val ps = input.params.toMutableMap()
-                val hasExplicit = ps["inMs"] != null || ps["inMinutes"] != null || ps["atEpochMs"] != null
+                val hasExplicit = ps["inMs"] != null || ps["inMinutes"] != null || ps["atEpochMs"] != null ||
+                    !(ps["date"]?.toString()?.trim().isNullOrEmpty())
                 if (!hasExplicit && config.defaultMinutes != null) {
                     ps["inMinutes"] = config.defaultMinutes
                 }

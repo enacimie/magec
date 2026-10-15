@@ -33,6 +33,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validateNavigation(errors)
         validateRules(errors)
         validateSecrets(errors)
+        validateSettingsRefs(errors)
         validateComputedFields(errors)
         validateAppId(errors)
         validateIdentifiers(errors)
@@ -1931,6 +1932,145 @@ class SemanticValidator(private val spec: AppSpec) {
         }
 
         for (node in graph.keys) visit(node, mutableListOf())
+    }
+
+    /**
+     * Hojas `settings.<hoja>` en un SEL crudo (sin `=`). Como
+     * [extractFieldRefs], los literales de string no cuentan.
+     */
+    private fun extractSettingsRefs(expression: String): List<String> {
+        val withoutStrings = expression
+            .replace(Regex("\"([^\"\\\\]|\\\\.)*\""), " ")
+            .replace(Regex("'([^'\\\\]|\\\\.)*'"), " ")
+        return Regex("settings\\.([A-Za-z][A-Za-z0-9_]*)")
+            .findAll(withoutStrings)
+            .map { it.groupValues[1] }
+            .toList()
+    }
+
+    /**
+     * `settings.*` en SEL: válido en acciones de pantallas detail/form/
+     * wizard (el codegen lee el valor vivo del DataStore), bloqueante si la
+     * hoja no existe o si se usa donde no hay snapshot (computed, summaries
+     * y widgets de dashboard corren en ViewModel/entidad, sin composable).
+     */
+    private fun validateSettingsRefs(errors: MutableList<ValidationError>) {
+        fun checkSel(value: String?, path: String, screenType: com.magec.dsl.model.ScreenType, screenName: String, selMarker: Boolean) {
+            if (value == null) return
+            // value/message/url/data/params llevan `=` cuando son SEL; las
+            // condiciones visibleIf/enabledIf siempre son SEL.
+            if (selMarker && !value.startsWith("=")) return
+            val expression = if (selMarker) value.removePrefix("=") else value
+            for (leaf in extractSettingsRefs(expression)) {
+                val known = spec.settings.keys.firstOrNull { it.equals(leaf, ignoreCase = true) }
+                when {
+                    screenType !in callCapableScreenTypes -> errors.add(
+                        ValidationError(
+                            message = "'settings.$leaf' is not supported on '${screenType.name.lowercase()}' screens yet",
+                            path = path,
+                            suggestion = "Use settings.* in detail, form or wizard actions (screen '$screenName' is ${screenType.name.lowercase()}).",
+                        )
+                    )
+                    known == null -> errors.add(
+                        ValidationError(
+                            message = "Unknown setting '$leaf'",
+                            path = path,
+                            suggestion = if (spec.settings.isEmpty()) {
+                                "No settings declared; add them under top-level 'settings:' first."
+                            } else {
+                                "Declared settings: ${spec.settings.keys.joinToString(", ")}."
+                            },
+                        )
+                    )
+                }
+            }
+        }
+        fun walkAction(
+            action: com.magec.dsl.model.Action,
+            path: String,
+            screenType: com.magec.dsl.model.ScreenType,
+            screenName: String,
+        ) {
+            checkSel(action.value, "$path.value", screenType, screenName, true)
+            checkSel(action.message, "$path.message", screenType, screenName, true)
+            checkSel(action.url, "$path.url", screenType, screenName, true)
+            checkSel(action.data, "$path.data", screenType, screenName, true)
+            action.params?.forEach { (key, value) -> checkSel(value, "$path.params.$key", screenType, screenName, true) }
+            checkSel(action.visibleIf, "$path.visibleIf", screenType, screenName, false)
+            checkSel(action.enabledIf, "$path.enabledIf", screenType, screenName, false)
+            action.onSuccess?.forEachIndexed { index, nested -> walkAction(nested, "$path.onSuccess[$index]", screenType, screenName) }
+            action.onError?.forEachIndexed { index, nested -> walkAction(nested, "$path.onError[$index]", screenType, screenName) }
+        }
+        for ((screenName, screen) in spec.screens) {
+            val basePath = "app.yaml:screens.$screenName"
+            screen.actions.forEachIndexed { index, action ->
+                walkAction(action, "$basePath.actions[$index]", screen.type, screenName)
+            }
+            for ((listName, list) in listOf("onSave" to screen.onSave, "onDelete" to screen.onDelete)) {
+                list.orEmpty().forEachIndexed { index, action ->
+                    walkAction(action, "$basePath.$listName[$index]", screen.type, screenName)
+                }
+            }
+            screen.events.forEachIndexed { index, subscription ->
+                subscription.onEvent.forEachIndexed { eventIndex, action ->
+                    walkAction(action, "$basePath.events[$index].onEvent[$eventIndex]", screen.type, screenName)
+                }
+            }
+            // Los params de pantallas `type: plugin` son estáticos (viajan
+            // literales al plugin): un `settings.*` llegaría como texto.
+            screen.params?.forEach { (key, value) ->
+                if (value.startsWith("=") && extractSettingsRefs(value.removePrefix("=")).isNotEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "'settings.*' is not supported in plugin screen params yet (screen '$screenName')",
+                            path = "$basePath.params.$key",
+                            suggestion = "Plugin screen params are static; use settings.* in detail, form or wizard actions.",
+                        )
+                    )
+                }
+            }
+        }
+        for ((entityName, entity) in spec.entities) {
+            for ((fieldName, field) in entity.fields) {
+                val computed = field.computed ?: continue
+                if (extractSettingsRefs(computed).isNotEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "'settings.*' is not supported in computed fields yet (entity '$entityName', field '$fieldName')",
+                            path = "app.yaml:entities.$entityName.fields.$fieldName",
+                            suggestion = "Use settings.* in detail, form or wizard actions, where it reads the live value.",
+                        )
+                    )
+                }
+            }
+        }
+        for ((screenName, screen) in spec.screens) {
+            for ((summaryKey, summaryConfig) in screen.summary) {
+                if (extractSettingsRefs(summaryConfig.expression).isNotEmpty()) {
+                    errors.add(
+                        ValidationError(
+                            message = "'settings.*' is not supported in summary expressions yet (screen '$screenName', summary '$summaryKey')",
+                            path = "app.yaml:screens.$screenName.summary.$summaryKey.expression",
+                            suggestion = "Filter by entity fields; settings.* works in detail, form or wizard actions.",
+                        )
+                    )
+                }
+            }
+            if (screen.type == com.magec.dsl.model.ScreenType.DASHBOARD) {
+                screen.widgets.forEachIndexed { index, widget ->
+                    val widgetExpression = widget.expression
+                    if (widgetExpression != null && extractSettingsRefs(widgetExpression).isNotEmpty()) {
+                        errors.add(
+                            ValidationError(
+                                message = "'settings.*' is not supported in dashboard widget expressions yet (screen '$screenName')",
+                                path = "app.yaml:screens.$screenName.widgets[$index].expression",
+                                suggestion = "Aggregate by entity fields; settings.* works in detail, form or wizard actions.",
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun extractFieldRefs(expression: String): List<String> {

@@ -10,6 +10,8 @@ import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.PluginRef
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
+import com.magec.dsl.model.Setting
+import com.magec.dsl.model.SettingType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -370,5 +372,81 @@ class ScreenGeneratorCallActionTest {
             screen.contains("val event0Result1 ="),
             "second onEvent call must get its own var — got:\n$screen",
         )
+    }
+
+    @Test
+    fun `detail call with settings param emits snapshot and reads live value`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            label = "Leer",
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf(
+                                "text" to "=title",
+                                "language" to "=settings.voice",
+                            ),
+                        )
+                    ),
+                )
+            )
+        ).copy(
+            settings = mapOf(
+                "voice" to Setting(type = SettingType.TEXT, default = "es-ES"),
+                "loud" to Setting(type = SettingType.BOOLEAN, default = "true"),
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains(
+                "val setting_voice by org.koin.java.KoinJavaComponent.getKoin()" +
+                    ".get<com.magec.runtime.data.SettingsDataStore>()" +
+                    ".getString(\"voice\", \"es-ES\").collectAsStateWithLifecycle(initialValue = \"es-ES\")"
+            ),
+            "must emit a reactive snapshot for the referenced setting — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("\"language\" to (setting_voice)"),
+            "param must read the snapshot — got:\n$screen",
+        )
+        assertFalse(
+            screen.contains("setting_loud"),
+            "unreferenced settings must not emit code — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `detail call without settings refs emits no snapshot`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            label = "Leer",
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "=title"),
+                        )
+                    ),
+                )
+            )
+        ).copy(
+            settings = mapOf("voice" to Setting(type = SettingType.TEXT, default = "es-ES"))
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertFalse(screen.contains("setting_"), "no snapshot without settings refs — got:\n$screen")
+        assertFalse(screen.contains("SettingsDataStore"), "no DataStore read without settings refs")
     }
 }

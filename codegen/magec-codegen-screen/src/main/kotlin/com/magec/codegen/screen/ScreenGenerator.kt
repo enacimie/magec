@@ -876,6 +876,9 @@ class ScreenGenerator : BaseGenerator() {
 
         funBuilder.addStatement("val state by viewModel.state.collectAsStateWithLifecycle()")
         funBuilder.addStatement("val context = LocalContext.current")
+        // Snapshots reactivos de los ajustes usados por los SEL de la
+        // pantalla (`settings.<hoja>` → `setting_<hoja>`).
+        emitSettingsSnapshots(spec, screen, funBuilder)
 
         when (screen.type) {
             ScreenType.LIST -> generateListScreen(spec, name, screen, funBuilder, entityPkg)
@@ -1113,6 +1116,7 @@ class ScreenGenerator : BaseGenerator() {
                     currencyFields = currencyFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
+                    settings = spec.settings,
                 ),
                 setStatement = { field, value ->
                     "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -1130,6 +1134,7 @@ class ScreenGenerator : BaseGenerator() {
                     currencyFields = currencyFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
+                    settings = spec.settings,
                 ),
                 setStatement = { field, value ->
                     "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -1251,6 +1256,7 @@ class ScreenGenerator : BaseGenerator() {
                         currencyFields = currencyFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
                     ),
                     setStatement = { field, value ->
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -1266,6 +1272,7 @@ class ScreenGenerator : BaseGenerator() {
                         currencyFields = currencyFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
                     ),
                     setStatement = { field, value ->
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -1565,6 +1572,7 @@ class ScreenGenerator : BaseGenerator() {
                         ?.keys ?: emptySet(),
                     itemVar = "item.data",
                     secretsFqn = "${packageName(spec)}.Secrets",
+                    settings = spec.settings,
                 ),
                 setStatement = { field, value ->
                     "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
@@ -1585,6 +1593,7 @@ class ScreenGenerator : BaseGenerator() {
                     currencyFields = eventCurrencyFields,
                     itemVar = "item.data",
                     secretsFqn = "${packageName(spec)}.Secrets",
+                    settings = spec.settings,
                 ),
                 setStatement = { field, value ->
                     "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
@@ -1672,10 +1681,15 @@ class ScreenGenerator : BaseGenerator() {
             val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
 
             val visibleIfExpr = action.visibleIf?.let {
-                SelHelper.transpileConditionStrict(
-                    it,
-                    site = "detail screen '$name' action '${action.label ?: action.type}' visibleIf",
-                    entityName, currencyFields, "item.data",
+                expandSettingsPlaceholders(
+                    SelHelper.transpileConditionStrict(
+                        it,
+                        site = "detail screen '$name' action '${action.label ?: action.type}' visibleIf",
+                        entityName, currencyFields, "item.data",
+                        settingsPlaceholders = true,
+                    ),
+                    spec.settings,
+                    "detail screen '$name' action '${action.label ?: action.type}' visibleIf",
                 )
             }
             if (visibleIfExpr != null) {
@@ -1685,10 +1699,15 @@ class ScreenGenerator : BaseGenerator() {
             when (action.type) {
                 ActionType.NAVIGATE -> {
                     val enabledIfExpr = action.enabledIf?.let {
-                        SelHelper.transpileConditionStrict(
-                            it,
-                            site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
-                            entityName, currencyFields, "item.data",
+                        expandSettingsPlaceholders(
+                            SelHelper.transpileConditionStrict(
+                                it,
+                                site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
+                                entityName, currencyFields, "item.data",
+                                settingsPlaceholders = true,
+                            ),
+                            spec.settings,
+                            "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                         )
                     }
                     // El id solo se concatena si la ruta destino lo declara:
@@ -1715,10 +1734,15 @@ class ScreenGenerator : BaseGenerator() {
                 }
                 ActionType.DELETE -> {
                     val enabledIfExpr = action.enabledIf?.let {
-                        SelHelper.transpileConditionStrict(
-                            it,
-                            site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
-                            entityName, currencyFields, "item.data",
+                        expandSettingsPlaceholders(
+                            SelHelper.transpileConditionStrict(
+                                it,
+                                site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
+                                entityName, currencyFields, "item.data",
+                                settingsPlaceholders = true,
+                            ),
+                            spec.settings,
+                            "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                         )
                     }
                     funBuilder.addStatement("                    OutlinedButton(")
@@ -1746,6 +1770,7 @@ class ScreenGenerator : BaseGenerator() {
                         currencyFields = currencyFields,
                         itemVar = "item.data",
                         secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
                     )
                     val setValueExpr = resolveActionValue(
                         action.value ?: "",
@@ -1776,10 +1801,15 @@ class ScreenGenerator : BaseGenerator() {
                 }
                 ActionType.CALL -> {
                     val enabledIfExpr = action.enabledIf?.let {
-                        SelHelper.transpileConditionStrict(
-                            it,
-                            site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
-                            entityName, currencyFields, "item.data",
+                        expandSettingsPlaceholders(
+                            SelHelper.transpileConditionStrict(
+                                it,
+                                site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
+                                entityName, currencyFields, "item.data",
+                                settingsPlaceholders = true,
+                            ),
+                            spec.settings,
+                            "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                         )
                     }
                     emitCallButton(
@@ -1791,6 +1821,7 @@ class ScreenGenerator : BaseGenerator() {
                             currencyFields = currencyFields,
                             itemVar = "item.data",
                             secretsFqn = "${packageName(spec)}.Secrets",
+                            settings = spec.settings,
                         ),
                         setStatement = { field, value ->
                             "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
@@ -1801,10 +1832,15 @@ class ScreenGenerator : BaseGenerator() {
                 }
                 ActionType.REQUEST_PERMISSION -> {
                     val enabledIfExpr = action.enabledIf?.let {
-                        SelHelper.transpileConditionStrict(
-                            it,
-                            site = "detail screen '$name' action '${action.label ?: action.permission}' enabledIf",
-                            entityName, currencyFields, "item.data",
+                        expandSettingsPlaceholders(
+                            SelHelper.transpileConditionStrict(
+                                it,
+                                site = "detail screen '$name' action '${action.label ?: action.permission}' enabledIf",
+                                entityName, currencyFields, "item.data",
+                                settingsPlaceholders = true,
+                            ),
+                            spec.settings,
+                            "detail screen '$name' action '${action.label ?: action.permission}' enabledIf",
                         )
                     }
                     emitPermissionButton(
@@ -1816,6 +1852,7 @@ class ScreenGenerator : BaseGenerator() {
                             currencyFields = currencyFields,
                             itemVar = "item.data",
                             secretsFqn = "${packageName(spec)}.Secrets",
+                            settings = spec.settings,
                         ),
                         setStatement = { field, value ->
                             "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
@@ -2292,6 +2329,7 @@ class ScreenGenerator : BaseGenerator() {
                     currencyFields = currencyFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
+                    settings = spec.settings,
                 ),
                 setStatement = { field, value ->
                     "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -2309,6 +2347,7 @@ class ScreenGenerator : BaseGenerator() {
                     currencyFields = currencyFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
+                    settings = spec.settings,
                 ),
                 setStatement = { field, value ->
                     "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -2402,6 +2441,7 @@ class ScreenGenerator : BaseGenerator() {
                         currencyFields = currencyFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
                     ),
                     setStatement = { field, value ->
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -2417,6 +2457,7 @@ class ScreenGenerator : BaseGenerator() {
                         currencyFields = currencyFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
                     ),
                     setStatement = { field, value ->
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -2534,6 +2575,8 @@ class ScreenGenerator : BaseGenerator() {
         val itemVar: String,
         /** FQN del objeto generado con los secretos de build (F6). */
         val secretsFqn: String,
+        /** Ajustes declarados: `settings.<hoja>` se lee del DataStore. */
+        val settings: Map<String, com.magec.dsl.model.Setting>,
         /** Variable `pluginResultN` en cuyo ámbito se resuelven `${result.x}`. */
         val resultVar: String? = null,
         /** Variable `eventN` en cuyo ámbito se resuelven `${event.x}` (F3). */
@@ -2583,16 +2626,131 @@ class ScreenGenerator : BaseGenerator() {
         }
         if (raw.startsWith("=")) {
             val expression = raw.removePrefix("=")
+            // `settings.<hoja>` se transpila a placeholder y se sustituye
+            // por la lectura del snapshot `setting_<hoja>` emitido al inicio
+            // del composable (reactivo, válido también en onClick).
             val transpiled = SelHelper.transpileStrict(
                 expression,
                 site = site,
                 entityName = ctx.entityName,
                 currencyFields = ctx.currencyFields,
                 itemVar = ctx.itemVar,
+                settingsPlaceholders = true,
             )
-            return "($transpiled)"
+            return "(" + expandSettingsPlaceholders(transpiled, ctx.settings, site) + ")"
         }
         return expandTemplates(raw, ctx.resultVar, ctx.eventVar)
+    }
+
+    /**
+     * Hojas `settings.<hoja>` referenciadas por un SEL crudo (sin `=`).
+     * Los literales de string no cuentan (`"settings.x"` no es una lectura).
+     */
+    private fun collectSettingsRefsFromSel(expression: String): List<String> {
+        val withoutStrings = expression
+            .replace(Regex("\"([^\"\\\\]|\\\\.)*\""), " ")
+            .replace(Regex("'([^'\\\\]|\\\\.)*'"), " ")
+        return Regex("settings\\.([A-Za-z][A-Za-z0-9_]*)")
+            .findAll(withoutStrings)
+            .map { it.groupValues[1] }
+            .toList()
+    }
+
+    /**
+     * Sustituye cada `__SETTING_X__` por la lectura del snapshot
+     * `setting_<clave declarada>`. Falla alto si la hoja no existe (el
+     * validador la rechaza antes con mejor mensaje).
+     */
+    private fun expandSettingsPlaceholders(
+        transpiled: String,
+        settings: Map<String, com.magec.dsl.model.Setting>,
+        site: String,
+    ): String {
+        if ("__SETTING_" !in transpiled) return transpiled
+        var out = transpiled
+        for (match in Regex("__SETTING_([A-Z0-9_]+)__").findAll(transpiled)) {
+            val shadow = match.groupValues[1]
+            val defKey = settings.keys.firstOrNull { it.equals(shadow, ignoreCase = true) }
+                ?: error("$site: unknown setting '$shadow' (declared: ${settings.keys.joinToString(", ").ifEmpty { "(none)" }})")
+            out = out.replace(match.value, "setting_$defKey")
+        }
+        return out
+    }
+
+    /**
+     * Ajustes usados por los SEL de una pantalla (acciones, cadenas,
+     * condiciones y eventos), en orden de aparición y sin duplicados.
+     * Solo cuentan las hojas declaradas: las desconocidas las rechaza el
+     * validador y [expandSettingsPlaceholders] falla alto.
+     */
+    private fun screenSettingsRefs(
+        spec: AppSpec,
+        screen: com.magec.dsl.model.Screen,
+    ): List<String> {
+        val seen = LinkedHashSet<String>()
+        fun scanSel(raw: String?, selMarker: Boolean) {
+            if (raw == null) return
+            // value/message/url/data/params llevan `=` cuando son SEL; las
+            // condiciones visibleIf/enabledIf siempre son SEL.
+            val expression = if (selMarker) {
+                if (!raw.startsWith("=")) return
+                raw.removePrefix("=")
+            } else {
+                raw
+            }
+            for (leaf in collectSettingsRefsFromSel(expression)) {
+                spec.settings.keys.firstOrNull { it.equals(leaf, ignoreCase = true) }?.let { seen.add(it) }
+            }
+        }
+        fun scanAction(action: com.magec.dsl.model.Action) {
+            scanSel(action.value, true)
+            scanSel(action.message, true)
+            scanSel(action.url, true)
+            scanSel(action.data, true)
+            action.params?.values?.forEach { scanSel(it, true) }
+            scanSel(action.visibleIf, false)
+            scanSel(action.enabledIf, false)
+            action.onSuccess?.forEach { scanAction(it) }
+            action.onError?.forEach { scanAction(it) }
+        }
+        screen.actions.forEach { scanAction(it) }
+        screen.events.forEach { subscription ->
+            subscription.onEvent.forEach { scanAction(it) }
+        }
+        return seen.toList()
+    }
+
+    /**
+     * Emite un snapshot reactivo por ajuste usado (`val setting_<clave> by
+     * DataStore…collectAsStateWithLifecycle`), tras `val context`. Sin
+     * referencias no se emite nada (cero código muerto).
+     */
+    private fun emitSettingsSnapshots(
+        spec: AppSpec,
+        screen: com.magec.dsl.model.Screen,
+        funBuilder: FunSpec.Builder,
+    ) {
+        for (key in screenSettingsRefs(spec, screen)) {
+            val setting = spec.settings.getValue(key)
+            val getter = when (setting.type) {
+                SettingType.BOOLEAN -> "getBoolean"
+                SettingType.INT -> "getInt"
+                SettingType.CURRENCY -> "getLong"
+                else -> "getString"
+            }
+            val defaultValue = when (setting.type) {
+                SettingType.BOOLEAN -> (setting.default?.toBooleanStrictOrNull() ?: false).toString()
+                SettingType.INT -> (setting.default?.toIntOrNull() ?: 0).toString()
+                SettingType.CURRENCY -> "${setting.default?.toLongOrNull() ?: 0L}L"
+                else -> kotlinStringLiteral(setting.default ?: "")
+            }
+            funBuilder.addStatement(
+                "val setting_$key by org.koin.java.KoinJavaComponent.getKoin()" +
+                    ".get<com.magec.runtime.data.SettingsDataStore>()" +
+                    ".$getter(%S, $defaultValue).collectAsStateWithLifecycle(initialValue = $defaultValue)",
+                key,
+            )
+        }
     }
 
     /** Expresión Kotlin `String` (con `?.toString()` defensivo) a partir de un valor. */
