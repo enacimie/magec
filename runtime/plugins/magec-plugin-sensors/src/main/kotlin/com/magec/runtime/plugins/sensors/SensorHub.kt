@@ -9,7 +9,9 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.roundToInt
@@ -33,9 +35,14 @@ class SensorHub(context: Context, private val config: SensorConfig) {
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running.asStateFlow()
 
+    /** Shake gestures (debounced in [ShakeDetector]; drops when nobody listens). */
+    private val _shake = MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 16)
+    val shake: SharedFlow<Map<String, Any?>> = _shake
+
     private val accelFilter = MotionFilter(config.smoothingWindow)
     private val gyroFilter = MotionFilter(config.smoothingWindow)
     private val magFilter = MotionFilter(config.smoothingWindow)
+    private val shakeDetector = ShakeDetector(config.shakeThreshold, config.shakeDebounceMs)
 
     /** Últimas muestras crudas, para el cálculo de orientación. */
     private var lastAccel: FloatArray? = null
@@ -46,7 +53,14 @@ class SensorHub(context: Context, private val config: SensorConfig) {
             when (event.sensor.type) {
                 Sensor.TYPE_ACCELEROMETER -> {
                     lastAccel = event.values.copyOf()
-                    val smoothed = accelFilter.smooth(event.values.toList())
+                    val raw = event.values.toList()
+                    // Shake runs on RAW samples (smoothing would dull the gesture).
+                    if (raw.size >= 3) {
+                        shakeDetector.sample(raw[0], raw[1], raw[2], System.currentTimeMillis())?.let { strength ->
+                            _shake.tryEmit(mapOf("strength" to strength))
+                        }
+                    }
+                    val smoothed = accelFilter.smooth(raw)
                     _snapshot.value = _snapshot.value.copy(
                         accelerometer = smoothed,
                         orientation = orientationOf(),
@@ -65,6 +79,18 @@ class SensorHub(context: Context, private val config: SensorConfig) {
                 }
                 Sensor.TYPE_LIGHT -> {
                     _snapshot.value = _snapshot.value.copy(light = event.values.firstOrNull())
+                }
+                Sensor.TYPE_PROXIMITY -> {
+                    _snapshot.value = _snapshot.value.copy(proximity = event.values.firstOrNull())
+                }
+                Sensor.TYPE_PRESSURE -> {
+                    _snapshot.value = _snapshot.value.copy(pressure = event.values.firstOrNull())
+                }
+                Sensor.TYPE_RELATIVE_HUMIDITY -> {
+                    _snapshot.value = _snapshot.value.copy(humidity = event.values.firstOrNull())
+                }
+                Sensor.TYPE_AMBIENT_TEMPERATURE -> {
+                    _snapshot.value = _snapshot.value.copy(temperature = event.values.firstOrNull())
                 }
                 Sensor.TYPE_STEP_COUNTER -> {
                     _snapshot.value = _snapshot.value.copy(steps = event.values.firstOrNull()?.roundToInt())
@@ -113,6 +139,10 @@ class SensorHub(context: Context, private val config: SensorConfig) {
         register(Sensor.TYPE_GYROSCOPE, "giroscopio")
         register(Sensor.TYPE_MAGNETIC_FIELD, "campo magnético")
         register(Sensor.TYPE_LIGHT, "luz")
+        register(Sensor.TYPE_PROXIMITY, "proximidad")
+        register(Sensor.TYPE_PRESSURE, "presión")
+        register(Sensor.TYPE_RELATIVE_HUMIDITY, "humedad")
+        register(Sensor.TYPE_AMBIENT_TEMPERATURE, "temperatura")
 
         if (hasStepSensor && stepsPermissionGranted) {
             sm.registerListener(listener, sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER), config.delayMicros)
@@ -129,6 +159,7 @@ class SensorHub(context: Context, private val config: SensorConfig) {
         accelFilter.reset()
         gyroFilter.reset()
         magFilter.reset()
+        shakeDetector.reset()
         _running.value = false
     }
 

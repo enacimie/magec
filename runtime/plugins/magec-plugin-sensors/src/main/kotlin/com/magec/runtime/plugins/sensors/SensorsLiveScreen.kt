@@ -130,6 +130,10 @@ fun SensorsLiveScreen(navController: NavController, hub: SensorHub) {
             SensorFormat.axis(snapshot.orientation, decimals = 1),
         )
         SensorRow("Luz (lx)", SensorFormat.single(snapshot.light, decimals = 0))
+        SensorRow("Proximidad (cm)", SensorFormat.single(snapshot.proximity, decimals = 1))
+        SensorRow("Presión (hPa)", SensorFormat.single(snapshot.pressure, decimals = 1))
+        SensorRow("Humedad (%HR)", SensorFormat.single(snapshot.humidity, decimals = 0))
+        SensorRow("Temperatura (°C)", SensorFormat.single(snapshot.temperature, decimals = 1))
         SensorRow("Pasos", SensorFormat.steps(snapshot.steps))
     }
 }

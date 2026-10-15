@@ -13,29 +13,34 @@ import kotlinx.coroutines.flow.map
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: sensores del dispositivo.
+ * Factory plugin: device sensors as inputs (games, immersive and
+ * therapeutic apps).
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: sensors
  *     version: "1.0.0"
  *     config:
  *       rate: "game"      # ui | normal | game | fastest
- *       smoothing: "5"    # ventana de media móvil (1-50)
+ *       smoothing: "5"    # moving-average window (1-50)
+ *       shakeThreshold: "12"   # m/s² above gravity (2-30)
+ *       shakeDebounceMs: "800" # ms between shakes (200-5000)
  * ```
  *
- * Acciones:
+ * Actions:
  * - `sensors.start` → `{running, warnings[]}`
  * - `sensors.stop` → `{running: false}`
- * - `sensors.read` → lecturas actuales (accelerometerX…, azimuth…, light, steps)
+ * - `sensors.read` → current readings (accelerometerX…, azimuth…,
+ *   light, steps, proximity, pressure, humidity, temperature)
  *
- * Pantalla: `type: plugin`, `plugin: sensors`, `screen: live`.
+ * Screen: `type: plugin`, `plugin: sensors`, `screen: live`.
  *
- * Eventos: `sensors.motion` → mismas claves que `sensors.read`. Solo emite
- * cuando los sensores están en marcha (requiere `sensors.start` previo); el
- * valor inicial vacío nunca se emite. El muestreo (`throttleMs`) se aplica
- * al suscribirse, no aquí.
+ * Events: `sensors.motion` → same keys as `sensors.read` (only while
+ * running; requires a prior `sensors.start`; the initial empty value is
+ * never emitted. Sampling (`throttleMs`) applies at subscription, not here.
+ * - `sensors.shake` → `{strength}` on shake gestures (engine-debounced,
+ *   no `throttleMs` needed).
  */
 class SensorsPlugin : MagecPlugin {
     override val id = "sensors"
@@ -51,7 +56,12 @@ class SensorsPlugin : MagecPlugin {
     }
 
     override fun configure(config: Map<String, String>) {
-        sensorConfig = SensorConfig.from(rate = config["rate"], smoothing = config["smoothing"])
+        sensorConfig = SensorConfig.from(
+            rate = config["rate"],
+            smoothing = config["smoothing"],
+            shakeThreshold = config["shakeThreshold"],
+            shakeDebounceMs = config["shakeDebounceMs"],
+        )
         this.config = PluginConfigImpl(config)
     }
 
@@ -62,6 +72,7 @@ class SensorsPlugin : MagecPlugin {
                 .filter { it != SensorSnapshot() }
                 .map { SensorFormat.asActionMap(it) },
         )
+        registry.registerEvent("sensors.shake", hub.shake)
 
         registry.registerAction("sensors.start") {
             val warnings = hub.start()

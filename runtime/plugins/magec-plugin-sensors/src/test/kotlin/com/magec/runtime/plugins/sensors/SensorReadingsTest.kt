@@ -36,6 +36,10 @@ class SensorReadingsTest {
             orientation = listOf(90f, 10f, -5f),
             light = 42f,
             steps = 7,
+            proximity = 5f,
+            pressure = 1013f,
+            humidity = 55f,
+            temperature = 21.5f,
         )
         val map = SensorFormat.asActionMap(snapshot)
         assertEquals(1f, map["accelerometerX"])
@@ -44,6 +48,10 @@ class SensorReadingsTest {
         assertEquals(90f, map["azimuth"])
         assertEquals(42f, map["light"])
         assertEquals(7, map["steps"])
+        assertEquals(5f, map["proximity"])
+        assertEquals(1013f, map["pressure"])
+        assertEquals(55f, map["humidity"])
+        assertEquals(21.5f, map["temperature"])
         assertEquals(null, map["gyroscopeX"])
     }
 

@@ -14,6 +14,11 @@ data class SensorSnapshot(
     val steps: Int? = null,
     /** azimuth, pitch, roll en grados (de accelerometer + magneticField). */
     val orientation: List<Float>? = null,
+    /** Environmental inputs for immersive apps (null when the device lacks them). */
+    val proximity: Float? = null,
+    val pressure: Float? = null,
+    val humidity: Float? = null,
+    val temperature: Float? = null,
 )
 
 /**
@@ -48,6 +53,10 @@ object SensorFormat {
         "roll" to snapshot.orientation?.getOrNull(2),
         "light" to snapshot.light,
         "steps" to snapshot.steps,
+        "proximity" to snapshot.proximity,
+        "pressure" to snapshot.pressure,
+        "humidity" to snapshot.humidity,
+        "temperature" to snapshot.temperature,
     )
 }
 
@@ -57,6 +66,10 @@ object SensorFormat {
 data class SensorConfig(
     val delayMicros: Int,
     val smoothingWindow: Int,
+    /** Shake strength threshold in m/s² above gravity (2..30). */
+    val shakeThreshold: Float = 12f,
+    /** Minimum ms between shake events (200..5000). */
+    val shakeDebounceMs: Long = 800L,
 ) {
     companion object {
         /** Mapea `rate:` de app.yaml a la constante de SensorManager. */
@@ -71,7 +84,22 @@ data class SensorConfig(
         fun smoothingFor(raw: String?): Int =
             (raw?.trim()?.toIntOrNull() ?: 5).coerceIn(1, 50)
 
-        fun from(rate: String?, smoothing: String?): SensorConfig =
-            SensorConfig(delayMicros = delayFor(rate), smoothingWindow = smoothingFor(smoothing))
+        fun shakeThresholdFor(raw: String?): Float =
+            (raw?.trim()?.toFloatOrNull() ?: 12f).coerceIn(2f, 30f)
+
+        fun shakeDebounceFor(raw: String?): Long =
+            (raw?.trim()?.toLongOrNull() ?: 800L).coerceIn(200L, 5000L)
+
+        fun from(
+            rate: String?,
+            smoothing: String?,
+            shakeThreshold: String? = null,
+            shakeDebounceMs: String? = null,
+        ): SensorConfig = SensorConfig(
+            delayMicros = delayFor(rate),
+            smoothingWindow = smoothingFor(smoothing),
+            shakeThreshold = shakeThresholdFor(shakeThreshold),
+            shakeDebounceMs = shakeDebounceFor(shakeDebounceMs),
+        )
     }
 }

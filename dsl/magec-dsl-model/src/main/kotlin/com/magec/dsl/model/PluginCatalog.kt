@@ -104,7 +104,7 @@ object PluginCatalog {
         Entry("sensors", "magec-plugin-sensors", "plugins/magec-plugin-sensors", "sensors", "SensorsPlugin", Kind.CODE_PLUGIN,
             actions = listOf("start", "stop", "read"),
             screens = listOf("live"),
-            events = listOf("motion"),
+            events = listOf("motion", "shake"),
             permissions = listOf("android.permission.ACTIVITY_RECOGNITION")),
         Entry("canvas", "magec-plugin-canvas", "plugins/magec-plugin-canvas", "canvas", "CanvasPlugin", Kind.CODE_PLUGIN,
             actions = listOf("clear", "undo", "setColor", "toBase64"),
@@ -167,6 +167,12 @@ object PluginCatalog {
 
                 Entry("palette", "magec-plugin-palette", "plugins/magec-plugin-palette", "palette", "PalettePlugin", Kind.CODE_PLUGIN,
             components = listOf(ComponentEntry("swatches", props = listOf("field", "colors", "columns", "selected")))),
+
+        // ─── Generic 2D engine (Puntal mini-games) ──────────────────────────
+        Entry("arcade", "magec-plugin-arcade", "plugins/magec-plugin-arcade", "arcade", "ArcadePlugin", Kind.CODE_PLUGIN,
+            actions = listOf("spawn", "move", "setVelocity", "remove", "reset", "loadLayout", "deal", "flip"),
+            screens = listOf("arena"),
+            events = listOf("tick", "touch", "collide", "goal", "match", "mismatch", "win")),
 
 Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )
