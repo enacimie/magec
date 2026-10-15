@@ -41,6 +41,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validatePluginScreens(errors)
         validateCallActions(errors)
         validateDialogActions(errors)
+        validateChooseActions(errors)
         validateNavigateParams(errors)
         validateEventSubscriptions(errors)
         validateFieldComponents(errors)
@@ -100,6 +101,7 @@ class SemanticValidator(private val spec: AppSpec) {
         com.magec.dsl.model.ActionType.SHARE -> "share"
         com.magec.dsl.model.ActionType.SHOW_SNACKBAR -> "showSnackbar"
         com.magec.dsl.model.ActionType.SHOW_DIALOG -> "showDialog"
+        com.magec.dsl.model.ActionType.SHOW_CHOOSE -> "showChoose"
         com.magec.dsl.model.ActionType.REQUEST_PERMISSION -> "requestPermission"
         com.magec.dsl.model.ActionType.IF -> "if"
     }
@@ -341,6 +343,42 @@ class SemanticValidator(private val spec: AppSpec) {
                 sub.onEvent.forEachIndexed { j, a ->
                     walk(a, "app.yaml:screens.$screenName.events[$i].onEvent[$j]", entity)
                 }
+            }
+        }
+    }
+
+    /**
+     * `showChoose` (button-only): requires a `message` and exactly two
+     * non-empty `options`; its `then`/`else` branches are validated as chains.
+     */
+    private fun validateChooseActions(errors: MutableList<ValidationError>) {
+        val declared = spec.plugins.map { it.id }.toSet()
+        for ((screenName, screen) in spec.screens) {
+            val entity = screen.entity?.let { spec.entities[it] }
+            screen.actions?.forEachIndexed { i, action ->
+                if (action.type != com.magec.dsl.model.ActionType.SHOW_CHOOSE) return@forEachIndexed
+                val path = "app.yaml:screens.$screenName.actions[$i]"
+                val options = action.options
+                if (options == null || options.size != 2 || options.any { it.isBlank() }) {
+                    errors.add(
+                        ValidationError(
+                            message = "'showChoose' requires exactly two non-empty 'options'",
+                            path = path,
+                            suggestion = "Example: {type: showChoose, message: \"…\", options: [\"Sí\", \"No\"], then: [...], else: [...]}",
+                        )
+                    )
+                }
+                if (action.message.isNullOrBlank()) {
+                    errors.add(
+                        ValidationError(
+                            message = "'showChoose' requires 'message'",
+                            path = path,
+                            suggestion = "The message is the question shown above the two buttons.",
+                        )
+                    )
+                }
+                validateChain(action.thenActions, "$path.then", screen, entity, declared, errors, depth = 1, allowResult = false)
+                validateChain(action.elseActions, "$path.else", screen, entity, declared, errors, depth = 1, allowResult = false)
             }
         }
     }
@@ -2308,6 +2346,7 @@ class SemanticValidator(private val spec: AppSpec) {
             com.magec.dsl.model.ActionType.BACK,
             com.magec.dsl.model.ActionType.CALL,
             com.magec.dsl.model.ActionType.SHOW_DIALOG,
+            com.magec.dsl.model.ActionType.SHOW_CHOOSE,
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 
@@ -2315,6 +2354,7 @@ class SemanticValidator(private val spec: AppSpec) {
         private val FORM_SUPPORTED_ACTIONS = setOf(
             com.magec.dsl.model.ActionType.CALL,
             com.magec.dsl.model.ActionType.SHOW_DIALOG,
+            com.magec.dsl.model.ActionType.SHOW_CHOOSE,
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 

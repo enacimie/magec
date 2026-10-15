@@ -237,6 +237,10 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   required); usable as a detail/form/wizard button and inside chains/events.
   The dismiss button is "OK". Example:
   `{type: showDialog, label: Ayuda, title: "Cómo usar", message: "Inclina el teléfono…"}`.
+- `showChoose` (button-only) opens a two-button `AlertDialog`: `options: [A, B]`
+  (exactly two, ordered), `message` required, `title` optional. Choosing A runs
+  `then`, B runs `else`; both are chains. Example:
+  `{type: showChoose, label: Reiniciar, message: "¿Seguro?", options: ["Sí", "No"], then: [...], else: [...]}`.
 - Conditional `if` (chain-only): `left`/`op`/`right` plus `then`/`else`
   branches. `left` and `right` accept a literal, `=SEL`, `${result.x}` or
   `${event.x}`; `op` is one of `eq, neq, gt, gte, lt, lte, contains, startsWith,

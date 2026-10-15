@@ -1251,6 +1251,7 @@ class ScreenGenerator : BaseGenerator() {
         // Acciones del formulario: botones `call` y `requestPermission` (F5).
         // `visibleIf`/`enabledIf` están bloqueados en validación (igual que call).
         var formPermissionIndex = 0
+        var formChooseIndex = 0
         for (formAction in screen.actions) {
             when (formAction.type) {
                 ActionType.CALL -> emitCallButton(
@@ -1281,6 +1282,23 @@ class ScreenGenerator : BaseGenerator() {
                         settings = spec.settings,
                     ),
                     indent = "        ",
+                )
+                ActionType.SHOW_CHOOSE -> emitChooseButton(
+                    funBuilder = funBuilder,
+                    site = "form screen '$name' action '${formAction.label ?: "showChoose"}'",
+                    action = formAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
+                    ),
+                    setStatement = { field, value ->
+                        "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                    },
+                    indent = "        ",
+                    index = formChooseIndex++,
                 )
                 ActionType.REQUEST_PERMISSION -> emitPermissionButton(
                     funBuilder = funBuilder,
@@ -1742,6 +1760,7 @@ class ScreenGenerator : BaseGenerator() {
         // Índice propio para las variables del botón de permiso
         // (permissionGrantedN/permissionLauncherN) de esta pantalla.
         var permissionButtonIndex = 0
+        var detailChooseIndex = 0
         for (action in screen.actions) {
             val entityName = screen.entity
             val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
@@ -1916,6 +1935,23 @@ class ScreenGenerator : BaseGenerator() {
                         settings = spec.settings,
                     ),
                     indent = "                    ",
+                )
+                ActionType.SHOW_CHOOSE -> emitChooseButton(
+                    funBuilder = funBuilder,
+                    site = "detail screen '$name' action '${action.label ?: "showChoose"}'",
+                    action = action,
+                    ctx = CallCtx(
+                        entityName = entityName,
+                        currencyFields = currencyFields,
+                        itemVar = "item.data",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
+                    ),
+                    setStatement = { field, value ->
+                        "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
+                    },
+                    indent = "                    ",
+                    index = detailChooseIndex++,
                 )
                 ActionType.REQUEST_PERMISSION -> {
                     val enabledIfExpr = action.enabledIf?.let {
@@ -2523,6 +2559,7 @@ class ScreenGenerator : BaseGenerator() {
         // igual que en form. Antes se descartaban en silencio aunque el
         // validador las acepta.
         var wizardPermissionIndex = 0
+        var wizardChooseIndex = 0
         for (wizardAction in screen.actions) {
             when (wizardAction.type) {
                 ActionType.CALL -> emitCallButton(
@@ -2553,6 +2590,23 @@ class ScreenGenerator : BaseGenerator() {
                         settings = spec.settings,
                     ),
                     indent = "        ",
+                )
+                ActionType.SHOW_CHOOSE -> emitChooseButton(
+                    funBuilder = funBuilder,
+                    site = "wizard screen '$name' action '${wizardAction.label ?: "showChoose"}'",
+                    action = wizardAction,
+                    ctx = CallCtx(
+                        entityName = screen.entity,
+                        currencyFields = currencyFields,
+                        itemVar = "state.form?.entity?",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
+                    ),
+                    setStatement = { field, value ->
+                        "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+                    },
+                    indent = "        ",
+                    index = wizardChooseIndex++,
                 )
                 ActionType.REQUEST_PERMISSION -> emitPermissionButton(
                     funBuilder = funBuilder,
@@ -2704,7 +2758,7 @@ class ScreenGenerator : BaseGenerator() {
      */
     private fun screenNeedsActionRuntime(screen: Screen): Boolean =
         screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
-            screenHasEvents(screen) || screenHasDialogActions(screen)
+            screenHasEvents(screen) || screenHasDialogActions(screen) || screenHasChooseActions(screen)
 
     /** True si el form/wizard tiene campos con required/min/max que validar. */
     private fun formHasValidation(spec: AppSpec, screen: Screen): Boolean {
@@ -3393,6 +3447,65 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("    }")
             funBuilder.addStatement("}")
         }
+    }
+
+    /** True when the screen (buttons) opens a choose dialog. */
+    private fun screenHasChooseActions(screen: Screen): Boolean =
+        screen.actions.orEmpty().any { it.type == ActionType.SHOW_CHOOSE }
+
+    /**
+     * `showChoose` button: a self-contained `AlertDialog` with two buttons,
+     * each running its branch in `actionScope`. The dialog state is local to
+     * the composable (`remember`), so several choose actions can coexist.
+     */
+    private fun emitChooseButton(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        action: Action,
+        ctx: CallCtx,
+        setStatement: (field: String, valueExpr: String) -> String,
+        indent: String,
+        index: Int,
+    ) {
+        val options = action.options.orEmpty()
+        val varName = "showChoose$index"
+        val titleExpr = action.title?.let { resolveActionString(it, ctx, "$site.title") } ?: kotlinStringLiteral("")
+        val messageExpr = resolveActionString(action.message ?: "", ctx, "$site.message")
+        val optionExpr = { i: Int ->
+            options.getOrNull(i)?.let { resolveActionString(it, ctx, "$site.options[$i]") } ?: kotlinStringLiteral("")
+        }
+        funBuilder.addStatement("${indent}var $varName by remember { mutableStateOf(false) }")
+        funBuilder.addStatement("${indent}if ($varName) {")
+        funBuilder.addStatement("${indent}    androidx.compose.material3.AlertDialog(")
+        funBuilder.addStatement("${indent}        onDismissRequest = { $varName = false },")
+        funBuilder.addStatement("${indent}        title = { Text($titleExpr) },")
+        funBuilder.addStatement("${indent}        text = { Text($messageExpr) },")
+        for ((branchIndex, branch) in listOf(action.thenActions, action.elseActions).withIndex()) {
+            val slot = if (branchIndex == 0) "confirmButton" else "dismissButton"
+            funBuilder.addStatement("${indent}        $slot = {")
+            funBuilder.addStatement("${indent}            androidx.compose.material3.TextButton(onClick = {")
+            funBuilder.addStatement("${indent}                $varName = false")
+            funBuilder.addStatement("${indent}                actionScope.launch {")
+            for (chained in branch.orEmpty()) {
+                emitChainAction(funBuilder, "$site.${if (branchIndex == 0) "then" else "else"}", chained, ctx, "$indent                    ", setStatement)
+            }
+            funBuilder.addStatement("${indent}                }")
+            funBuilder.addStatement("${indent}            }) { Text(${optionExpr(branchIndex)}) }")
+            funBuilder.addStatement("${indent}        },")
+        }
+        funBuilder.addStatement("${indent}    )")
+        funBuilder.addStatement("${indent}}")
+        funBuilder.addStatement("${indent}OutlinedButton(")
+        funBuilder.addStatement("${indent}    onClick = { $varName = true },")
+        funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        funBuilder.addStatement("${indent}) {")
+        val icon = action.icon
+        if (icon != null) {
+            funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
+            funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
+        }
+        funBuilder.addStatement("${indent}    Text(%S)", action.label ?: "Elegir")
+        funBuilder.addStatement("${indent}}")
     }
 
     /** Acción dentro de onSuccess/onError (un nivel; validado en SemanticValidator). */

@@ -843,6 +843,7 @@
             "refresh",
             "showSnackbar",
             "showDialog",
+            "showChoose",
             "requestPermission",
             "if"
           ]
@@ -942,6 +943,15 @@
         },
         "resultField": {
           "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cancelable": {
+          "type": "boolean"
         },
         "then": {
           "oneOf": [

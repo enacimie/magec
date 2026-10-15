@@ -346,6 +346,38 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `showChoose emits a two-button dialog with its branches`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.SHOW_CHOOSE,
+                            label = "Elegir",
+                            title = "Confirmar",
+                            message = "¿Seguro?",
+                            options = listOf("Sí", "No"),
+                            thenActions = listOf(Action(type = ActionType.SET, field = "response", value = "si")),
+                            elseActions = listOf(Action(type = ActionType.SHOW_SNACKBAR, message = "no")),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(screen.contains("var showChoose0 by remember"), "choose state missing — got:\n$screen")
+        assertTrue(screen.contains("androidx.compose.material3.AlertDialog("), "dialog missing")
+        assertTrue(screen.contains("confirmButton = {"), "confirm button missing")
+        assertTrue(screen.contains("dismissButton = {"), "dismiss button missing")
+        assertTrue(screen.contains("viewModel.setField(\"response\", \"si\")"), "then branch missing — got:\n$screen")
+        assertTrue(screen.contains("snackbarHostState.showSnackbar((\"no\")"), "else branch missing — got:\n$screen")
+    }
+
+    @Test
     fun `showDialog emits an AlertDialog host and a button that opens it`() {
         val spec = spec(
             mapOf(

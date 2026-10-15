@@ -41,6 +41,13 @@ data class Action(
      * the value the plugin screen returns (see `PluginResults`).
      */
     val resultField: String? = null,
+    /**
+     * `showChoose`: exactly two option labels. The first maps to `then` and the
+     * second to `else`.
+     */
+    val options: List<String>? = null,
+    /** `showChoose`: whether tapping outside / Back dismisses without choosing. */
+    val cancelable: Boolean? = null,
 )
 
 @Serializable
@@ -55,6 +62,7 @@ enum class ActionType {
     @SerialName("share") SHARE,
     @SerialName("showSnackbar") SHOW_SNACKBAR,
     @SerialName("showDialog") SHOW_DIALOG,
+    @SerialName("showChoose") SHOW_CHOOSE,
     @SerialName("requestPermission") REQUEST_PERMISSION,
     @SerialName("if") IF,
 }

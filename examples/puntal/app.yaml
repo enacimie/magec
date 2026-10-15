@@ -933,6 +933,17 @@ screens:
         icon: refresh
         plugin: arcade
         action: reset
+      - type: showChoose
+        label: Reiniciar con confirmación
+        icon: refresh
+        title: Confirmar
+        message: "¿Quieres reiniciar el tablero de la memoria?"
+        options: ["Sí, reiniciar", "No"]
+        then:
+          - {type: call, plugin: arcade, action: reset}
+          - {type: showSnackbar, message: "Tablero reiniciado"}
+        else:
+          - {type: showSnackbar, message: "Sin cambios"}
       - type: navigate
         label: Editar
         icon: edit

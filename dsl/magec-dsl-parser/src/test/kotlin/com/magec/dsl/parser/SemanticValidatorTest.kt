@@ -736,6 +736,49 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `showChoose requires exactly two options and a message`() {
+        fun specWith(action: com.magec.dsl.model.Action) = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("response" to Field(type = FieldType.TEXT, optional = true)))),
+            screens = mapOf("TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task", actions = listOf(action))),
+        )
+
+        val ok = specWith(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.SHOW_CHOOSE,
+                message = "¿Seguro?",
+                options = listOf("Sí", "No"),
+                thenActions = listOf(
+                    com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.SET, field = "response", value = "si")
+                ),
+            )
+        )
+        assertTrue(SemanticValidator(ok).validate().isEmpty(), "valid showChoose must pass")
+
+        val oneOption = specWith(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.SHOW_CHOOSE,
+                message = "¿Seguro?",
+                options = listOf("Sí"),
+            )
+        )
+        assertTrue(
+            SemanticValidator(oneOption).validate().any { it.message.contains("exactly two non-empty 'options'") },
+            "one option must fail",
+        )
+
+        val noMessage = specWith(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.SHOW_CHOOSE,
+                options = listOf("Sí", "No"),
+            )
+        )
+        assertTrue(
+            SemanticValidator(noMessage).validate().any { it.message.contains("'showChoose' requires 'message'") },
+            "missing message must fail",
+        )
+    }
+
+    @Test
     fun `showDialog without message is rejected`() {
         val spec = detailWithCall(
             callWrappingIf(
