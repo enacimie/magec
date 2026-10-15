@@ -118,6 +118,36 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `detail call with explicit empty onError swallows errors silently`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            label = "Sondear",
+                            plugin = "http",
+                            action = "get",
+                            params = mapOf("url" to "https://example.com/status"),
+                            onError = emptyList(),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(screen.contains("is com.magec.runtime.plugin.ActionResult.Error -> {"))
+        assertFalse(
+            screen.contains("snackbarHostState.showSnackbar(pluginResult0.message)"),
+            "explicit empty onError must not emit the default snackbar — got:\n$screen",
+        )
+    }
+
+    @Test
     fun `form call reads fields from form state and chains into setFromResult`() {
         val spec = spec(
             mapOf(

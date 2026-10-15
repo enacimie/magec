@@ -175,6 +175,10 @@ object PluginCatalog {
             screens = listOf("arena"),
             events = listOf("tick", "touch", "collide", "goal", "match", "mismatch", "win")),
 
+        // ─── Periodic tick source (Clock.Timer equivalent) ──────────────────
+        Entry("timer", "magec-plugin-timer", "plugins/magec-plugin-timer", "timer", "TimerPlugin", Kind.CODE_PLUGIN,
+            events = listOf("tick")),
+
 Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", null, Kind.CAPABILITY),
     )
 

@@ -2949,7 +2949,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = ctx,
                 setStatement = setStatement,
                 indent = "$indent        ",
-                emptyFallback = null,
+                nullFallback = null,
             )
             funBuilder.addStatement("$indent    } else {")
             emitPermissionBranch(
@@ -2959,7 +2959,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = ctx,
                 setStatement = setStatement,
                 indent = "$indent        ",
-                emptyFallback = "snackbarHostState.showSnackbar(${kotlinStringLiteral("Permission denied: ${entry.humanName}")})",
+                nullFallback = "snackbarHostState.showSnackbar(${kotlinStringLiteral("Permission denied: ${entry.humanName}")})",
             )
             funBuilder.addStatement("$indent    }")
             funBuilder.addStatement("$indent}")
@@ -2975,7 +2975,8 @@ class ScreenGenerator : BaseGenerator() {
      *   concedido: el tap ejecuta `onSuccess` directamente).
      * - `POST_NOTIFICATIONS` no existe antes de API 33: allí se trata como
      *   concedido (el sistema no tiene diálogo que mostrar).
-     * - Sin `onError`, la denegación informa por snackbar (nunca silencio).
+     * - `onError` ausente: la denegación informa por snackbar. `onError: []`
+     *   explícito la silencia (mismo criterio que en `call`).
      * - Todo con nombres totalmente cualificados (sin imports nuevos).
      */
     private fun emitPermissionButton(
@@ -3008,7 +3009,7 @@ class ScreenGenerator : BaseGenerator() {
             ctx = ctx,
             setStatement = setStatement,
             indent = "${indent}            ",
-            emptyFallback = null,
+            nullFallback = null,
         )
         funBuilder.addStatement("${indent}        } else {")
         funBuilder.addStatement("${indent}            $launcherVar.launch(\"$manifest\")")
@@ -3032,7 +3033,11 @@ class ScreenGenerator : BaseGenerator() {
     /**
      * Una rama granted/denied: cada acción encadenada en su propio
      * `actionScope.launch` (las cadenas con `call` o snackbar son suspend).
-     * Rama vacía sin fallback = no se emite nada (permitido en granted).
+     *
+     * Distinción honesta de `null` vs lista vacía:
+     * - `branch == null` (clave ausente) → ejecuta [nullFallback] si lo hay
+     *   (por ejemplo el snackbar de denegación), si no, nada.
+     * - `branch` vacía (`onError: []`) → silencio deliberado.
      */
     private fun emitPermissionBranch(
         funBuilder: FunSpec.Builder,
@@ -3041,12 +3046,12 @@ class ScreenGenerator : BaseGenerator() {
         ctx: CallCtx,
         setStatement: (field: String, valueExpr: String) -> String,
         indent: String,
-        emptyFallback: String?,
+        nullFallback: String?,
     ) {
-        if (branch.isNullOrEmpty()) {
-            if (emptyFallback != null) {
+        if (branch == null) {
+            if (nullFallback != null) {
                 funBuilder.addStatement("${indent}actionScope.launch {")
-                funBuilder.addStatement("$indent    $emptyFallback")
+                funBuilder.addStatement("$indent    $nullFallback")
                 funBuilder.addStatement("${indent}}")
             }
             return
@@ -3090,8 +3095,10 @@ class ScreenGenerator : BaseGenerator() {
         }
         funBuilder.addStatement("${indent}    }")
         funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Error -> {")
-        val errorChain = action.onError.orEmpty()
-        if (errorChain.isEmpty()) {
+        // `onError` absent (null) → snackbar por defecto; `onError: []` explícito
+        // → silencio deliberado (fallo transitivo de sondeo no debe spamear).
+        val errorChain = action.onError
+        if (errorChain == null) {
             funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar($resultVar.message)")
         } else {
             for (chainAction in errorChain) {

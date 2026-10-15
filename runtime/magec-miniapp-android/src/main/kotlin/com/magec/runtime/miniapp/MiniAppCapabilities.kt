@@ -55,7 +55,7 @@ object MiniAppCapabilities {
 
     private fun actionPlugins(action: MiniAppAction): List<String> {
         val own = listOfNotNull(action.plugin?.trim()?.takeIf(String::isNotEmpty))
-        return own + action.onSuccess.flatMap(::actionPlugins) + action.onError.flatMap(::actionPlugins)
+        return own + action.onSuccess.flatMap(::actionPlugins) + action.onError.orEmpty().flatMap(::actionPlugins)
     }
 
     /**
@@ -186,7 +186,7 @@ object MiniAppCapabilities {
                     return@forEach
                 }
                 if (action.onSuccess.any(::containsPermissionRequest) ||
-                    action.onError.any(::containsPermissionRequest)
+                    action.onError.orEmpty().any(::containsPermissionRequest)
                 ) {
                     problems += "$where: requestPermission no se puede anidar dentro de cadenas (solo como botón)"
                 }
@@ -203,7 +203,7 @@ object MiniAppCapabilities {
     private fun containsPermissionRequest(action: MiniAppAction): Boolean =
         action.type == MiniAppActionType.REQUEST_PERMISSION ||
             action.onSuccess.any(::containsPermissionRequest) ||
-            action.onError.any(::containsPermissionRequest)
+            action.onError.orEmpty().any(::containsPermissionRequest)
 
     /**
      * Valida los componentes embebidos `fields:` en la instalación.

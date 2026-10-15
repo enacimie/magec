@@ -155,12 +155,13 @@ class MiniAppActionExecutor(
             is ActionResult.Success ->
                 run(action.onSuccess, environment, outcome, depth + 1, event)
 
-            is ActionResult.Error ->
-                if (action.onError.isNotEmpty()) {
-                    run(action.onError, environment, outcome, depth + 1, event)
-                } else {
-                    listOf(MiniAppEffect.Snackbar(outcome.message))
-                }
+            is ActionResult.Error -> {
+                // `onError` ausente (`null`) → snackbar por defecto;
+                // `onError: []` explícito → silencio deliberado.
+                val onError = action.onError
+                if (onError == null) listOf(MiniAppEffect.Snackbar(outcome.message))
+                else run(onError, environment, outcome, depth + 1, event)
+            }
         }
     }
 

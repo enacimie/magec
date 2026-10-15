@@ -76,7 +76,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 |---|---|---|
 | Canvas TouchDown/Dragged/DrawLine/DrawPoint/Clear | ✅ | `canvas/draw` screen |
 | CanvasBase64/CameraBase64/ImageBase64 | ✅ | `canvas.toBase64`, `camera.toBase64` |
-| image2image.php POST + getImage.php poll + Clock.Timer | ⚠️ | `http.post/get` real; polling is manual (no timer primitive) |
+| image2image.php POST + getImage.php poll + Clock.Timer | ✅ | `http.post/get` + `timer.tick` event (subscription `throttleMs` = pace) |
 | Voice prompt (ScSpeechRecognizer + prompt global) | ✅ | `speech.listen` → param |
 
 ## 7. Reminders, stories, settings, persistence
@@ -88,25 +88,25 @@ with adaptation or verbose YAML) · ❌ Gap.
 | Spreadsheet AddSheet/AddRow (service-account JSON in assets) | ✅ | Replaced by Room + REST export (documented decision; rotate the credential) |
 | TinyDB Get/Store/ClearTag (settings, pasos, alarmasDict) | ✅ | `keyvalue` + DataStore + Room |
 | Theme colors (colorPrincipal/Botones/Texto…), foto, langs | ✅ | `theme` + `i18n` + `camera` + `settings` screen |
-| Clock.Timer periodic tasks (polling, alarm checks, date display) | ❌ | No generic timer (see gaps) |
+| Clock.Timer periodic tasks (polling, alarm checks, date display) | ✅ | `timer.tick` event + `call` chains (`onError: []` for quiet polling) |
 | Photo capture → memory face without manual steps | ⚠️ | Plugin screens return no values (manual URI paste) |
 
 ## 8. Gaps (honest, ordered)
 
-| # | Gap | Severity | Fix sketch |
+| # | Gap | Severity | Status |
 |---|---|---|---|
-| G1 | No periodic timer (`Clock.Timer`): polling, checks | Medium | `timer` event or periodic-worker action |
-| G2 | No conditionals in chains (tilt thresholds) | Medium | Semantic events pattern (as arcade does) or guarded actions |
-| G3 | No string ops (split/concat URLs for Piped search→play) | Small–Medium | `http` `prefix`/template extraction |
-| G4 | Plugin screens return no values (photo → card face) | Small–Medium | Result-returning plugin screens |
-| G5 | 18-game hub needs N browser screens | Small | Param-driven browser or menu screen |
-| G6 | No swipe drawer (sidebars → tabs) | Small | Drawer UI or accept tabs |
-| G7 | No modal dialogs (alert/choose) | Small | Accept snackbar/confirm/screens |
-| G8 | No slider widget, no BeforeSpeaking, no spontaneous JS bridge | Trivial | Widgets/events backlog |
+| G1 | ~~No periodic timer (`Clock.Timer`)~~ | Medium | ✅ Closed — `timer` plugin (`timer.tick`) |
+| G2 | No conditionals in chains (tilt thresholds) | Medium | Open — semantic events pattern (as arcade does) or guarded actions |
+| G3 | No string ops (split/concat URLs for Piped search→play) | Small–Medium | Open — `http` `prefix`/template extraction |
+| G4 | Plugin screens return no values (photo → card face) | Small–Medium | Open — result-returning plugin screens |
+| G5 | 18-game hub needs N browser screens | Small | Open — param-driven browser or menu screen |
+| G6 | No swipe drawer (sidebars → tabs) | Small | Open — drawer UI or accept tabs |
+| G7 | No modal dialogs (alert/choose) | Small | Open — accept snackbar/confirm/screens |
+| G8 | No slider widget, no BeforeSpeaking, no spontaneous JS bridge | Trivial | Open — widgets/events backlog |
 
 ## Verdict counts
 
-- ✅ Covered: ~85% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence).
-- ⚠️ Partial (adaptation/verbose): sidebars→tabs, dialogs→screens, manual polling, multi-URL hub, photo plumbing.
-- ❌ Real gaps: G1 timer, G2 chain conditionals, G3 string ops (+3 trivial).
+- ✅ Covered: ~88% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers).
+- ⚠️ Partial (adaptation/verbose): sidebars→tabs, dialogs→screens, multi-URL hub, photo plumbing.
+- ❌ Real gaps: G2 chain conditionals, G3 string ops (+4 trivial/partials).
 - Blockers before release: rotate the OpenAI keys + the Google service-account credential (in the `.aia`, out of this repo); on-device validation.

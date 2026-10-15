@@ -316,14 +316,12 @@ private fun MiniAppPermissionButton(
             runBranch(action.onSuccess)
         } else {
             runBranch(
-                action.onError.ifEmpty {
-                    listOf(
-                        MiniAppAction(
-                            type = MiniAppActionType.SNACKBAR,
-                            message = "Permission denied: ${entry.humanName}",
-                        )
+                action.onError ?: listOf(
+                    MiniAppAction(
+                        type = MiniAppActionType.SNACKBAR,
+                        message = "Permission denied: ${entry.humanName}",
                     )
-                }
+                )
             )
         }
     }

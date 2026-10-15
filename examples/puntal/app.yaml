@@ -189,6 +189,7 @@ plugins:
   - {id: sound, version: "1.0.0"}
   - {id: media, version: "1.0.0"}
   - {id: alarms, version: "1.0.0", config: {channelName: "Puntal"}}
+  - {id: timer, version: "1.0.0"}
   - {id: arcade, version: "1.0.0"}
   - {id: webview-plus, version: "1.0.0"}
   - {id: palette, version: "1.0.0"}
@@ -565,6 +566,20 @@ screens:
         label: Borrar
         icon: delete
         confirm: "¿Borrar este dibujo?"
+    events:
+      - plugin: timer
+        event: tick
+        throttleMs: "5000"
+        onEvent:
+          - type: call
+            plugin: http
+            action: get
+            params:
+              url: "https://eduardonacimiento.com/puntal/laberinto/IA/getImage.php"
+              jsonpath: "$.url"
+            onSuccess:
+              - {type: set, field: resultado, value: "${result.value}"}
+            onError: []
 
   # ── Movimiento (sensores + sonido + voz) ──
   Movimiento:

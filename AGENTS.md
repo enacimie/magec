@@ -78,6 +78,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
 | `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail (escribe en el campo de `props.field`) |
 | `arcade` | Minimal 2D engine (1000×1000 arena): `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip` (photo sprites via `image`/`faceImages`/`backImage`: URLs, content, files, assets; screen `arena` with `params: {tickMs, background}`; events `tick/touch/collide/goal/match/mismatch/win`) |
+| `timer` | Tic periódico compartido (equivalente a `Clock.Timer`): evento `tick` (`{t}` ms epoch); el ritmo lo marca el `throttleMs` de la suscripción; corre solo mientras hay suscriptores |
 | `miniapps` | Capacidad: runtime de mini-apps — acciones `call` a los plugins del anfitrión, pantallas `type: plugin`, `uses:` verificado al instalar, WebView real; paquetes en `assets/miniapps/`. Ver «Mini-apps» abajo |
 
 ```yaml
@@ -197,7 +198,7 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   onSuccess:               # ${result.<clave>} del ActionResult.Success
     - {type: set, field: spoken, value: "${result.text}"}
   onError:                 # si se omite → snackbar con el mensaje de error
-    - {type: back}
+    - {type: back}         # `onError: []` explícito → se traga el error en silencio
 ```
 
 - En `params` y valores de cadena: literal, `=expresión SEL`, o
@@ -215,6 +216,10 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
 - En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
   form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
 - `onSuccess`/`onError` en acciones que no son `call` es error de validación.
+- `onError` ausente → snackbar con el mensaje del plugin. `onError: []`
+  explícito → silencio deliberado (útil para sondeos periódicos, donde un
+  fallo transitorio no debe spamear al usuario). Mismo criterio en acciones
+  `requestPermission` para la rama denegada.
 
 ### Plugin events (`events:`, F3)
 
@@ -228,7 +233,7 @@ screens:
     entity: Nota
     events:
       - plugin: sensors          # id del catálogo + declarado en plugins:
-        event: motion            # evento del catálogo (tts.done, sensors.motion/shake, media.completed, sound.level, arcade.tick/touch/collide/goal/match/mismatch/win)
+        event: motion            # evento del catálogo (tts.done, sensors.motion/shake, media.completed, sound.level, timer.tick, arcade.tick/touch/collide/goal/match/mismatch/win)
         throttleMs: "2000"       # muestreo: intervalo mínimo entre ejecuciones (0 = cada evento)
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}
@@ -277,7 +282,8 @@ screens:
   solicitable, p. ej. `android.permission.CAMERA`).
 - Si ya está concedido, el tap ejecuta `onSuccess` sin pedir de nuevo;
   `POST_NOTIFICATIONS` en API < 33 se trata como concedido (no hay diálogo).
-- Sin `onError` → snackbar `Permission denied: <permiso>` (nunca silencio).
+- Sin `onError` → snackbar `Permission denied: <permiso>` (nunca silencio);
+  con `onError: []` explícito la denegación se silencia.
 - Permiso de instalación (`INTERNET`, …), permiso desconocido, permiso sin
   declarar en `use:`/plugins, pantalla no detail/form, o `${result.x}` en
   las ramas (el permiso no produce mapa): todo es error bloqueante.

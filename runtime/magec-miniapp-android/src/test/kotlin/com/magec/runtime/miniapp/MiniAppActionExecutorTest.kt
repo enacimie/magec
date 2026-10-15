@@ -176,6 +176,24 @@ class MiniAppActionExecutorTest {
     }
 
     @Test
+    fun `call error with explicit empty onError is swallowed silently`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM)
+        val action = MiniAppAction(
+            type = MiniAppActionType.CALL,
+            plugin = "http",
+            action = "get",
+            onError = emptyList(),
+        )
+
+        val effects = executor(outcome = { ActionResult.Error("timeout") }).run(
+            action,
+            MiniAppActionExecutor.Environment(miniAppId, screen),
+        )
+
+        assertTrue(effects.isEmpty(), "explicit empty onError must produce no effects — got: $effects")
+    }
+
+    @Test
     fun `set on a detail record persists through the controller`() = runBlocking {
         val screen = MiniAppScreen(type = MiniAppScreenType.DETAIL, entity = "notes", fields = listOf(MiniAppField.Field("title")))
         val saved = dataStore.save(

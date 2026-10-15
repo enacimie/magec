@@ -100,8 +100,11 @@ data class MiniAppAction(
     val confirm: String? = null,
     /** Éxito de `call` / concedido de `requestPermission`. */
     val onSuccess: List<MiniAppAction> = emptyList(),
-    /** Fallo de `call` (snackbar por defecto) / denegado de `requestPermission` (snackbar por defecto). */
-    val onError: List<MiniAppAction> = emptyList(),
+    /**
+     * Fallo de `call` / denegado de `requestPermission`.
+     * Ausente (`null`): snackbar por defecto. Lista vacía: silencio deliberado.
+     */
+    val onError: List<MiniAppAction>? = null,
 )
 
 @Serializable
