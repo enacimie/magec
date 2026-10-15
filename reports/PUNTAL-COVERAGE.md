@@ -101,12 +101,12 @@ with adaptation or verbose YAML) · ❌ Gap.
 | G4 | ~~Plugin screens return no values (photo → card face)~~ | Small–Medium | ✅ Closed — `PluginResults` + `navigate` `resultField` (camera returns a URI) |
 | G5 | ~~18-game hub needs N browser screens~~ | Small | ✅ Closed — parameterized plugin screen + dynamic `navigate` params |
 | G6 | ~~No swipe drawer (sidebars → tabs)~~ | Small | ✅ Closed — `type: drawer` (real `ModalNavigationDrawer`) |
-| G7 | No modal dialogs (alert/choose) | Small | Partly closed — `showDialog` alert done; choose dialog needs screen results (G4) |
+| G7 | No modal dialogs (alert/choose) | Small | Alert done (`showDialog`); choose dialog still via `confirm:` / detail screens |
 | G8 | ~~No slider widget, no BeforeSpeaking, no spontaneous JS bridge~~ | Trivial | ✅ Closed — form `widget: slider`, `tts.beforeSpeaking`, `webview-plus.webViewString` |
 
 ## Verdict counts
 
-- ✅ Covered: ~93% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers, string/URL work, full Piped search→play and chain conditionals).
-- ⚠️ Partial (adaptation/verbose): choose-dialog→`confirm:`/screens.
-- ❌ Real gaps: G1–G8 all closed; remaining are on-device validation and secret rotation.
+- ✅ Covered: ~95% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, timers, string/URL work, Piped search→play, chain conditionals, plugin-screen I/O, drawer, slider, TTS/JS events).
+- ⚠️ Partial (adaptation): choose-dialog → `confirm:` / detail screens (G7's remaining half).
+- ❌ Real gaps: G1–G6 and G8 closed; G7 is the alert done + choose pending.
 - Blockers before release: rotate the OpenAI keys + the Google service-account credential (in the `.aia`, out of this repo); on-device validation.
