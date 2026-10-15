@@ -285,6 +285,67 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `detail navigate with params builds an encoded query string`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.NAVIGATE,
+                            label = "Jugar",
+                            route = "Navegador",
+                            params = mapOf("url" to "=title"),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("onNavigate(\"Navegador?\" + \"url=\" + android.net.Uri.encode(((item.data.title))?.toString() ?: \"\"))"),
+            "navigate params must build an encoded query — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `navigate resultField emits a PluginResults observer`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.NAVIGATE,
+                            label = "Foto",
+                            route = "Foto",
+                            resultField = "response",
+                        )
+                    ),
+                ),
+                "Foto" to Screen(type = ScreenType.PLUGIN, plugin = "camera", screen = "capture"),
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("com.magec.runtime.plugin.PluginResults.flow.collect"),
+            "result observer missing — got:\n$screen",
+        )
+        assertTrue(screen.contains("results[\"camera/capture\"]"), "observer must key on the plugin route")
+        assertTrue(screen.contains("viewModel.setField(\"response\", value)"), "observer must store into the field")
+        assertTrue(
+            screen.contains("com.magec.runtime.plugin.PluginResults.clear(\"camera/capture\")"),
+            "observer must consume the value",
+        )
+    }
+
+    @Test
     fun `showDialog emits an AlertDialog host and a button that opens it`() {
         val spec = spec(
             mapOf(

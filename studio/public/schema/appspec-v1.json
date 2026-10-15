@@ -937,6 +937,9 @@
         "right": {
           "type": "string"
         },
+        "resultField": {
+          "type": "string"
+        },
         "then": {
           "oneOf": [
             {

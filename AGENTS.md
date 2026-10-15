@@ -139,6 +139,23 @@ screens:
     screen: live
 ```
 
+- A plugin screen that declares `params:` is registered with an **optional
+  query-arg route** (`Name?k={k}`): the declared values become the
+  `navArgument` defaults, and a `navigate` action can pass **dynamic** values:
+  ```yaml
+  - type: navigate
+    label: Jugar
+    route: JuegoWeb
+    params: {url: "=url"}      # literal, =SEL, ${result.x}, ${event.x}
+  ```
+  Keys must match the target screen's declared params (blocking error
+  otherwise).
+- **Plugin screen results**: a `navigate` action may declare
+  `resultField: <field>`. The target plugin screen publishes a value under its
+  canonical route (`<pluginId>/<screenId>`, e.g. `camera/capture`) through
+  `com.magec.runtime.plugin.PluginResults`; the caller stores it into the field
+  and consumes it. Example: `{type: navigate, route: Foto, resultField: imagen}`.
+
 ### Widget Properties (dashboard)
 
 ```yaml

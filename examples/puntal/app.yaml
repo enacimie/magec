@@ -120,6 +120,23 @@ entities:
         required: true
         label: URL del audio
 
+  Juego:
+    label: Juego
+    pluralLabel: Juegos
+    fields:
+      nombre:
+        type: text
+        required: true
+        label: Nombre
+      url:
+        type: url
+        required: true
+        label: Dirección web
+      categoria:
+        type: text
+        optional: true
+        label: Categoría
+
   Relato:
     label: Relato
     pluralLabel: Relatos
@@ -170,6 +187,10 @@ entities:
         type: text
         optional: true
         label: Detalle
+      imagen:
+        type: image
+        optional: true
+        label: Foto de la carta
 
 plugins:
   - {id: keyvalue, version: "1.0.0", config: {namespace: "puntal"}}
@@ -397,8 +418,63 @@ screens:
         onEvent:
           - {type: showSnackbar, message: "Terminó: ${event.source}"}
 
-  # ── Juegos web y videollamada (WebView real) ──
+  # ── Juegos web (hub dinámico) y videollamada (WebView real) ──
   Juegos:
+    type: list
+    entity: Juego
+    label: Juegos
+    sort: nombre asc
+    search:
+      - nombre
+      - categoria
+    items:
+      title: nombre
+      subtitle: categoria
+    empty:
+      icon: inbox
+      title: Sin juegos
+      message: Añade tu primer juego con el botón +
+    actions:
+      - {type: navigate, label: Añadir, icon: add, route: JuegoForm}
+
+  JuegoForm:
+    type: form
+    entity: Juego
+    label: >
+      item.id != null ? "Editar juego" : "Nuevo juego"
+    fields:
+      - nombre
+      - url
+      - categoria
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  JuegoDetail:
+    type: detail
+    entity: Juego
+    label: nombre
+    fields:
+      - nombre
+      - categoria
+      - url
+    actions:
+      # Dynamic plugin-screen param: the browser opens whatever URL the
+      # record holds (one screen instead of one per game).
+      - type: navigate
+        label: Jugar
+        icon: play
+        route: JuegoWeb
+        params:
+          url: "=url"
+      - {type: navigate, label: Editar, icon: edit, route: JuegoForm}
+      - type: delete
+        label: Borrar
+        icon: delete
+        confirm: "¿Borrar este juego?"
+
+  # Generic browser screen: `url` is a default, overridden at navigation time.
+  JuegoWeb:
     type: plugin
     plugin: webview-plus
     screen: browser
@@ -831,11 +907,19 @@ screens:
       - juego
       - puntos
       - detalle
+      - imagen
     actions:
       - type: navigate
         label: Abrir arena
         icon: play
         route: Memoria
+      # Capture a photo and store the returned content URI in `imagen`
+      # (plugin screen result via resultField).
+      - type: navigate
+        label: Usar mi foto
+        icon: account
+        route: Foto
+        resultField: imagen
       - type: call
         label: Reiniciar tablero
         icon: refresh
@@ -1087,6 +1171,9 @@ navigation:
     CancionForm: {screen: CancionForm}
     CancionDetail: {screen: CancionDetail, params: {id: string}}
     Videollamada: {screen: Videollamada}
+    JuegoWeb: {screen: JuegoWeb}
+    JuegoForm: {screen: JuegoForm}
+    JuegoDetail: {screen: JuegoDetail, params: {id: string}}
     AlarmaForm: {screen: AlarmaForm}
     AlarmaDetail: {screen: AlarmaDetail, params: {id: string}}
     AvisosSistema: {screen: AvisosSistema}

@@ -1109,6 +1109,9 @@ class ScreenGenerator : BaseGenerator() {
                 emitDialogStateAndHost(funBuilder, "")
             }
         }
+        emitResultObservers(funBuilder, spec, screen) { field, value ->
+            "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+        }
         if (screenHasPermissionActions(screen)) {
             emitPermissionStateDeclarations(
                 funBuilder = funBuilder,
@@ -1579,6 +1582,9 @@ class ScreenGenerator : BaseGenerator() {
                 emitDialogStateAndHost(funBuilder, "")
             }
         }
+        emitResultObservers(funBuilder, spec, screen) { field, value ->
+            "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
+        }
         if (screenHasPermissionActions(screen)) {
             emitPermissionStateDeclarations(
                 funBuilder = funBuilder,
@@ -1733,14 +1739,22 @@ class ScreenGenerator : BaseGenerator() {
                             "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                         )
                     }
-                    // El id solo se concatena si la ruta destino lo declara:
-                    // antes toda ruta recibía "/id" y una ruta sin params
-                    // no existía en runtime.
+                    // The record id is only appended when the target route
+                    // declares it: a route without params does not exist at
+                    // runtime with "/id".
                     val routeName = action.route ?: ""
                     val routeHasParams = spec.navigation?.routes?.get(routeName)?.params?.isNotEmpty() == true
-                    val navExpr = if (routeHasParams) "%S + \"/\" + item.data.id" else "%S"
+                    val navCtx = CallCtx(
+                        entityName = entityName,
+                        currencyFields = currencyFields,
+                        itemVar = "item.data",
+                        secretsFqn = "${packageName(spec)}.Secrets",
+                        settings = spec.settings,
+                    )
+                    val navExpr = navigateParamsExpr(action, navCtx, "detail screen '$name' action '${action.label ?: action.type}'")
+                        ?: if (routeHasParams) "${kotlinStringLiteral(routeName)} + \"/\" + item.data.id" else kotlinStringLiteral(routeName)
                     funBuilder.addStatement("                    Button(")
-                    funBuilder.addStatement("                        onClick = { onNavigate($navExpr) },", routeName)
+                    funBuilder.addStatement("                        onClick = { onNavigate($navExpr) },")
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     if (enabledIfExpr != null) {
                         funBuilder.addStatement("                        enabled = $enabledIfExpr,")
@@ -2358,6 +2372,9 @@ class ScreenGenerator : BaseGenerator() {
                 emitDialogStateAndHost(funBuilder, "")
             }
         }
+        emitResultObservers(funBuilder, spec, screen) { field, value ->
+            "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
+        }
         if (screenHasPermissionActions(screen)) {
             emitPermissionStateDeclarations(
                 funBuilder = funBuilder,
@@ -2864,6 +2881,20 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
+    /**
+     * Kotlin expression for `onNavigate` with dynamic plugin-screen params:
+     * `"Route?k=" + Uri.encode(value) + "&k2=" + …`. Returns null when the
+     * action carries no params (the caller keeps the plain route / record id).
+     */
+    private fun navigateParamsExpr(action: Action, ctx: CallCtx, site: String): String? {
+        val params = action.params.orEmpty()
+        if (params.isEmpty()) return null
+        val parts = params.entries.joinToString(" + \"&\" + ") { (key, value) ->
+            "${kotlinStringLiteral("$key=")} + android.net.Uri.encode(${resolveActionString(value, ctx, "$site.params.$key")})"
+        }
+        return "${kotlinStringLiteral("${action.route ?: ""}?")} + $parts"
+    }
+
     /** Expresión Kotlin `String` (con `?.toString()` defensivo) a partir de un valor. */
     private fun resolveActionString(raw: String, ctx: CallCtx, site: String): String =
         "(${resolveActionValue(raw, ctx, site)})?.toString() ?: \"\""
@@ -3280,6 +3311,53 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}}")
     }
 
+    /** (plugin-route, field) pairs from `navigate` actions that expect a result. */
+    private fun screenResultObservers(spec: AppSpec, screen: Screen): List<Pair<String, String>> {
+        val out = LinkedHashMap<String, String>()
+        fun walk(actions: List<Action>?) {
+            actions.orEmpty().forEach { a ->
+                if (a.type == ActionType.NAVIGATE && a.resultField != null) {
+                    val target = a.route?.let { spec.screens[it] }
+                    if (target != null && target.type == ScreenType.PLUGIN) {
+                        val key = "${target.plugin}/${target.screen}"
+                        out[key] = a.resultField!!
+                    }
+                }
+                walk(a.onSuccess)
+                walk(a.onError)
+                walk(a.thenActions)
+                walk(a.elseActions)
+            }
+        }
+        walk(screen.actions)
+        screen.events.forEach { walk(it.onEvent) }
+        return out.entries.map { it.key to it.value }
+    }
+
+    /**
+     * Observes [com.magec.runtime.plugin.PluginResults] for every plugin screen
+     * a `navigate` action expects a result from, storing the value in the field
+     * and consuming it. The plugin screen writes under its canonical route
+     * (`<pluginId>/<screenId>`), e.g. `camera/capture`.
+     */
+    private fun emitResultObservers(
+        funBuilder: FunSpec.Builder,
+        spec: AppSpec,
+        screen: Screen,
+        setStatement: (field: String, valueExpr: String) -> String,
+    ) {
+        for ((key, field) in screenResultObservers(spec, screen)) {
+            funBuilder.addStatement("LaunchedEffect(${kotlinStringLiteral("magec_result_$key")}) {")
+            funBuilder.addStatement("    com.magec.runtime.plugin.PluginResults.flow.collect { results ->")
+            funBuilder.addStatement("        results[${kotlinStringLiteral(key)}]?.let { value ->")
+            funBuilder.addStatement("            ${setStatement(field, "value")}")
+            funBuilder.addStatement("            com.magec.runtime.plugin.PluginResults.clear(${kotlinStringLiteral(key)})")
+            funBuilder.addStatement("        }")
+            funBuilder.addStatement("    }")
+            funBuilder.addStatement("}")
+        }
+    }
+
     /** Acción dentro de onSuccess/onError (un nivel; validado en SemanticValidator). */
     private fun emitChainAction(
         funBuilder: FunSpec.Builder,
@@ -3298,7 +3376,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("$indent${setStatement(field, resolveActionValue(value, ctx, "$site.value"))}")
             }
             ActionType.NAVIGATE -> {
-                funBuilder.addStatement("${indent}onNavigate(${kotlinStringLiteral(action.route ?: "")})")
+                val navExpr = navigateParamsExpr(action, ctx, site)
+                    ?: kotlinStringLiteral(action.route ?: "")
+                funBuilder.addStatement("${indent}onNavigate($navExpr)")
             }
             ActionType.BACK -> funBuilder.addStatement("${indent}onNavigate(\"back\")")
             ActionType.OPEN_URL -> {

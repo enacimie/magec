@@ -265,6 +265,10 @@ class AppGenerator(
 
         for ((screenName, screen) in spec.screens) {
             if (screenName in parameterizedScreens) continue
+            if (screen.type == ScreenType.PLUGIN && screen.params.isNotEmpty()) {
+                funBuilder.emitParameterizedPluginScreen(screenName, screen)
+                continue
+            }
             funBuilder.addStatement("        composable(%S) {", screenName)
             funBuilder.emitScreenBody(screenName, screen, screenPkg, navigateLambda)
             funBuilder.addStatement("        }")
@@ -374,6 +378,40 @@ class AppGenerator(
         }
         file.writeTo(outputDir)
         return listOf(outputPath(outputDir, pkg, "NavGraph.kt"))
+    }
+
+    /**
+     * A `type: plugin` screen that declares `params:` is registered with an
+     * optional query-arg route (`Name?k={k}`), so a `navigate` action can pass
+     * dynamic values (`params: {k: "=field"}`) while a plain navigation keeps
+     * the declared defaults.
+     */
+    private fun FunSpec.Builder.emitParameterizedPluginScreen(
+        screenName: String,
+        screenDef: com.magec.dsl.model.Screen,
+    ) {
+        val keys = screenDef.params.keys.toList()
+        val pattern = "$screenName?" + keys.joinToString("&") { "$it={$it}" }
+        addStatement("        composable(")
+        addStatement("            route = %S,", pattern)
+        addStatement("            arguments = listOf(")
+        for (key in keys) {
+            addStatement("                androidx.navigation.navArgument(%S) { defaultValue = %S },", key, screenDef.params[key] ?: "")
+        }
+        addStatement("            ),")
+        addStatement("        ) { entry ->")
+        addStatement("            val pluginParams = mapOf(")
+        for (key in keys) {
+            addStatement("                %S to (entry.arguments?.getString(%S) ?: %S),", key, key, screenDef.params[key] ?: "")
+        }
+        addStatement("            )")
+        addStatement("            com.magec.runtime.plugin.PluginScreenRoute(")
+        addStatement("                pluginId = %S,", screenDef.plugin ?: "")
+        addStatement("                screenId = %S,", screenDef.screen ?: screenName)
+        addStatement("                navController = navController,")
+        addStatement("                params = pluginParams,")
+        addStatement("            )")
+        addStatement("        }")
     }
 
     /**

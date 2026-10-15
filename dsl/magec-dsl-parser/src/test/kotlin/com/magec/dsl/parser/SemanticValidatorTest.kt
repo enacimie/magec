@@ -595,6 +595,110 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `navigate params to a plugin screen are accepted and unknown keys rejected`() {
+        fun specWithNav(navAction: com.magec.dsl.model.Action) = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "webview-plus", version = "1.0.0")),
+            entities = mapOf(
+                "Juego" to Entity(
+                    fields = mapOf("url" to Field(type = FieldType.URL, optional = true))
+                )
+            ),
+            screens = mapOf(
+                "JuegoDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Juego",
+                    actions = listOf(navAction),
+                ),
+                "Navegador" to Screen(
+                    type = ScreenType.PLUGIN,
+                    plugin = "webview-plus",
+                    screen = "browser",
+                    params = mapOf("url" to "https://example.com/"),
+                ),
+            ),
+        )
+
+        val ok = specWithNav(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.NAVIGATE,
+                route = "Navegador",
+                params = mapOf("url" to "=url"),
+            )
+        )
+        assertTrue(SemanticValidator(ok).validate().isEmpty(), "valid nav params must pass")
+
+        val unknown = specWithNav(
+            com.magec.dsl.model.Action(
+                type = com.magec.dsl.model.ActionType.NAVIGATE,
+                route = "Navegador",
+                params = mapOf("nope" to "x"),
+            )
+        )
+        assertTrue(
+            SemanticValidator(unknown).validate().any { it.message.contains("Unknown params nope") },
+            "unknown param key must fail",
+        )
+
+        val notPlugin = baseSpec(
+            entities = mapOf("Juego" to Entity(fields = mapOf("url" to Field(type = FieldType.URL, optional = true)))),
+            screens = mapOf(
+                "JuegoDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Juego",
+                    actions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.NAVIGATE,
+                            route = "Otro",
+                            params = mapOf("url" to "=url"),
+                        )
+                    ),
+                ),
+                "Otro" to Screen(type = ScreenType.DETAIL, entity = "Juego"),
+            ),
+        )
+        assertTrue(
+            SemanticValidator(notPlugin).validate().any { it.message.contains("only supported for 'type: plugin'") },
+            "nav params to a non-plugin screen must fail",
+        )
+    }
+
+    @Test
+    fun `navigate resultField must target a plugin screen and a known field`() {
+        fun specWith(resultField: String?) = baseSpec(
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "camera", version = "1.0.0")),
+            entities = mapOf(
+                "Marca" to Entity(
+                    fields = mapOf("imagen" to Field(type = FieldType.IMAGE, optional = true))
+                )
+            ),
+            screens = mapOf(
+                "MarcaDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Marca",
+                    actions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.NAVIGATE,
+                            route = "Foto",
+                            resultField = resultField,
+                        )
+                    ),
+                ),
+                "Foto" to Screen(
+                    type = ScreenType.PLUGIN,
+                    plugin = "camera",
+                    screen = "capture",
+                ),
+            ),
+        )
+
+        assertTrue(SemanticValidator(specWith("imagen")).validate().isEmpty(), "known field must pass")
+        assertTrue(
+            SemanticValidator(specWith("nope")).validate().any { it.message.contains("'resultField' targets unknown field 'nope'") },
+            "unknown field must fail",
+        )
+    }
+
+    @Test
     fun `showDialog without message is rejected`() {
         val spec = detailWithCall(
             callWrappingIf(

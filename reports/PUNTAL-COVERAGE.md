@@ -55,7 +55,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | Maze: canvas DrawPoint rendering, Ball physics, goal | ✅ | `arcade.loadLayout/spawn`, velocity, `collide`+`goal` |
 | Maze layout from laberinto.php / memory from memoria.php | ✅ | `loadLayout{json}` (+`http.get` composition; contract documented) |
 | Tilt labyrinth (sensor ball) | ✅ | `Laberinto` screen |
-| 18 web games (own ai2 games + 2048/hextris/pacman…) | ⚠️ | One `browser` screen per URL (verbose but real); no multi-URL hub |
+| 18 web games (own ai2 games + 2048/hextris/pacman…) | ✅ | One parameterized `browser` screen; `navigate` passes `params: {url: "=url"}` dynamically |
 | Jitsi rooms ×3 (kavin/calyx/systemli) | ✅ | `browser` + camera/mic `use:` |
 | VideoCall/JuegosWeb permissions (AskForPermission/GrantPermission) | ✅ | `requestPermission` + WebRTC manifest |
 | FaceWebViewer WebViewStringChange (JS→native bridge) | ⚠️ | `evalJs` covers on-demand reads; no spontaneous page→native events |
@@ -89,7 +89,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | TinyDB Get/Store/ClearTag (settings, pasos, alarmasDict) | ✅ | `keyvalue` + DataStore + Room |
 | Theme colors (colorPrincipal/Botones/Texto…), foto, langs | ✅ | `theme` + `i18n` + `camera` + `settings` screen |
 | Clock.Timer periodic tasks (polling, alarm checks, date display) | ✅ | `timer.tick` event + `call` chains (`onError: []` for quiet polling) |
-| Photo capture → memory face without manual steps | ⚠️ | Plugin screens return no values (manual URI paste) |
+| Photo capture → memory face without manual steps | ✅ | Plugin screen result (`PluginResults` + `navigate` `resultField`): the camera returns the content URI into `imagen` |
 
 ## 8. Gaps (honest, ordered)
 
@@ -98,8 +98,8 @@ with adaptation or verbose YAML) · ❌ Gap.
 | G1 | ~~No periodic timer (`Clock.Timer`)~~ | Medium | ✅ Closed — `timer` plugin (`timer.tick`) |
 | G2 | ~~No conditionals in chains (tilt thresholds)~~ | Medium | ✅ Closed — `if` chain action (`left`/`op`/`right` + `then`/`else`) |
 | G3 | ~~No string ops (split/concat URLs for Piped search→play)~~ | Small–Medium | ✅ Closed — `text` plugin + JSONPath filters/wildcards |
-| G4 | Plugin screens return no values (photo → card face) | Small–Medium | Open — result-returning plugin screens |
-| G5 | 18-game hub needs N browser screens | Small | Open — param-driven browser or menu screen |
+| G4 | ~~Plugin screens return no values (photo → card face)~~ | Small–Medium | ✅ Closed — `PluginResults` + `navigate` `resultField` (camera returns a URI) |
+| G5 | ~~18-game hub needs N browser screens~~ | Small | ✅ Closed — parameterized plugin screen + dynamic `navigate` params |
 | G6 | No swipe drawer (sidebars → tabs) | Small | Open — drawer UI or accept tabs |
 | G7 | No modal dialogs (alert/choose) | Small | Partly closed — `showDialog` alert done; choose dialog needs screen results (G4) |
 | G8 | No slider widget, no BeforeSpeaking, no spontaneous JS bridge | Trivial | Open — widgets/events backlog |
@@ -107,6 +107,6 @@ with adaptation or verbose YAML) · ❌ Gap.
 ## Verdict counts
 
 - ✅ Covered: ~93% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers, string/URL work, full Piped search→play and chain conditionals).
-- ⚠️ Partial (adaptation/verbose): sidebars→tabs, dialogs→screens, multi-URL hub, photo plumbing.
-- ❌ Real gaps: none of the three original (G1/G2/G3 closed); remaining are partials/trivial (G4–G8).
+- ⚠️ Partial (adaptation/verbose): sidebars→tabs, choose-dialog→`confirm:`/screens, JS bridge.
+- ❌ Real gaps: none of the original three (G1–G3) and G4/G5 closed; remaining are G6 (drawer) and trivial G8 items.
 - Blockers before release: rotate the OpenAI keys + the Google service-account credential (in the `.aia`, out of this repo); on-device validation.

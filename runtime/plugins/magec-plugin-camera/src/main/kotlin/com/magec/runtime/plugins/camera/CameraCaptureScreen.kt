@@ -203,6 +203,22 @@ fun CameraCaptureScreen(
                     .semantics { contentDescription = "Hacer foto" },
             ) { Text("Hacer foto") }
 
+            val currentSource = source
+            if (currentSource != null) {
+                Button(
+                    onClick = {
+                        // Return the capture to the caller screen (navigate
+                        // action with `resultField`).
+                        com.magec.runtime.plugin.PluginResults.put("camera/capture", currentSource)
+                        navController.popBackStack()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = "Usar esta foto" },
+                ) { Text("Usar esta foto") }
+            }
+
             Text(
                 text = infoText,
                 style = MaterialTheme.typography.bodyMedium,

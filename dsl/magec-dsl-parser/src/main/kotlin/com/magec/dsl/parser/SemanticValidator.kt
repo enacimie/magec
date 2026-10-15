@@ -41,6 +41,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validatePluginScreens(errors)
         validateCallActions(errors)
         validateDialogActions(errors)
+        validateNavigateParams(errors)
         validateEventSubscriptions(errors)
         validateFieldComponents(errors)
         validatePermissionActions(errors)
@@ -257,6 +258,88 @@ class SemanticValidator(private val spec: AppSpec) {
             screen.events.forEachIndexed { i, sub ->
                 sub.onEvent.forEachIndexed { j, a ->
                     walk(a, "app.yaml:screens.$screenName.events[$i].onEvent[$j]")
+                }
+            }
+        }
+    }
+
+    /**
+     * `navigate` actions may carry `params` only to a `type: plugin` screen
+     * that declares those keys (dynamic plugin-screen params). Anything else
+     * is a blocking error instead of silently dropping the values.
+     */
+    private fun validateNavigateParams(errors: MutableList<ValidationError>) {
+        fun walk(action: com.magec.dsl.model.Action, path: String, entity: com.magec.dsl.model.Entity?) {
+            val params = action.params
+            val isNavigate = action.type == com.magec.dsl.model.ActionType.NAVIGATE
+            if (action.resultField != null && !isNavigate) {
+                errors.add(
+                    ValidationError(
+                        message = "'resultField' is only valid on 'navigate' actions",
+                        path = path,
+                        suggestion = "Use resultField on a navigate action that targets a plugin screen.",
+                    )
+                )
+            }
+            if (isNavigate && (!params.isNullOrEmpty() || action.resultField != null)) {
+                val route = action.route
+                val target = route?.let { spec.screens[it] }
+                when {
+                    target == null -> errors.add(
+                        ValidationError(
+                            message = "'navigate' params target '$route' is not a declared screen",
+                            path = path,
+                            suggestion = "Point the route at a screen declared in app.yaml.",
+                        )
+                    )
+                    target.type != com.magec.dsl.model.ScreenType.PLUGIN -> errors.add(
+                        ValidationError(
+                            message = "'navigate' params are only supported for 'type: plugin' screens ('$route' is ${target.type?.name?.lowercase()})",
+                            path = path,
+                            suggestion = "Remove the params or target a plugin screen that declares them.",
+                        )
+                    )
+                    else -> {
+                        val unknown = params.orEmpty().keys - target.params.keys
+                        if (unknown.isNotEmpty()) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Unknown params ${unknown.joinToString(", ")} for plugin screen '$route'",
+                                    path = path,
+                                    suggestion = "Declared params of '$route': ${target.params.keys.joinToString(", ").ifEmpty { "(none)" }}.",
+                                )
+                            )
+                        }
+                        val field = action.resultField
+                        if (field != null && (entity == null || entity.fields[field] == null)) {
+                            errors.add(
+                                ValidationError(
+                                    message = "'resultField' targets unknown field '$field'",
+                                    path = path,
+                                    suggestion = if (entity == null) {
+                                        "The screen has no entity; the returned value cannot be stored."
+                                    } else {
+                                        "Fields of '${spec.screens[route]?.entity}': ${entity.fields.keys.joinToString(", ")}."
+                                    },
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            action.onSuccess?.forEachIndexed { i, a -> walk(a, "$path.onSuccess[$i]", entity) }
+            action.onError?.forEachIndexed { i, a -> walk(a, "$path.onError[$i]", entity) }
+            action.thenActions?.forEachIndexed { i, a -> walk(a, "$path.then[$i]", entity) }
+            action.elseActions?.forEachIndexed { i, a -> walk(a, "$path.else[$i]", entity) }
+        }
+        for ((screenName, screen) in spec.screens) {
+            val entity = screen.entity?.let { spec.entities[it] }
+            screen.actions?.forEachIndexed { i, a ->
+                walk(a, "app.yaml:screens.$screenName.actions[$i]", entity)
+            }
+            screen.events.forEachIndexed { i, sub ->
+                sub.onEvent.forEachIndexed { j, a ->
+                    walk(a, "app.yaml:screens.$screenName.events[$i].onEvent[$j]", entity)
                 }
             }
         }

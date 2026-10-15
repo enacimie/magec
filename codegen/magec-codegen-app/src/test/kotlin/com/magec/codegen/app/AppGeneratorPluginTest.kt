@@ -45,6 +45,40 @@ class AppGeneratorPluginTest {
     }
 
     @Test
+    fun `plugin screen with params gets a parameterized route with defaults`() {
+        val spec = AppSpec(
+            app = AppInfo(
+                name = "App",
+                id = "com.example.app",
+                version = "1.0.0",
+                versionCode = 1,
+            ),
+            plugins = listOf(PluginRef(id = "webview-plus", version = "1.0.0")),
+            screens = mapOf(
+                "Home" to Screen(type = ScreenType.LIST, entity = null),
+                "Navegador" to Screen(
+                    type = ScreenType.PLUGIN,
+                    plugin = "webview-plus",
+                    screen = "browser",
+                    params = mapOf("url" to "https://example.com/"),
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val nav = tempDir.resolve("com/example/app/generated/nav/NavGraph.kt").toFile().readText()
+
+        assertTrue(
+            nav.contains("\"Navegador?url={url}\""),
+            "plugin screen must get a query-arg route — got:\n$nav",
+        )
+        assertTrue(
+            nav.contains("navArgument(\"url\") { defaultValue = \"https://example.com/\" }"),
+            "declared param must become the navArgument default — got:\n$nav",
+        )
+        assertTrue(nav.contains("params = pluginParams,"), "route args must reach PluginScreenRoute")
+    }
+
+    @Test
     fun `hyphenated plugin id generates valid package and class`() {
         val out = generateMagecApp(
             spec(
@@ -254,7 +288,11 @@ class AppGeneratorPluginTest {
         assertTrue(nav.contains("com.magec.runtime.plugin.PluginScreenRoute("), "PluginScreenRoute missing — got:\n$nav")
         assertTrue(nav.contains("pluginId = \"sensors\""))
         assertTrue(nav.contains("screenId = \"live\""))
-        assertTrue(nav.contains("params = mapOf(\"mode\" to \"full\")"))
+        assertTrue(nav.contains("params = pluginParams,"), "declared params must be passed through — got:\n$nav")
+        assertTrue(
+            nav.contains("navArgument(\"mode\") { defaultValue = \"full\" }"),
+            "declared param must become the navArgument default — got:\n$nav",
+        )
         assertFalse(nav.contains("SensoresViewModel"), "plugin screens have no generated ViewModel")
         assertFalse(nav.contains("SensoresScreen("), "plugin screens have no generated composable")
     }

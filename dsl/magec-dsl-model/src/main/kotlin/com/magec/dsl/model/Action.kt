@@ -36,6 +36,11 @@ data class Action(
     @SerialName("then") val thenActions: List<Action>? = null,
     /** `if`: actions when the condition does not hold. */
     @SerialName("else") val elseActions: List<Action>? = null,
+    /**
+     * `navigate` to a plugin screen: field of the current entity that receives
+     * the value the plugin screen returns (see `PluginResults`).
+     */
+    val resultField: String? = null,
 )
 
 @Serializable
