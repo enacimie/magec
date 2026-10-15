@@ -29,7 +29,7 @@ honesto (snackbar); todo lo demás funciona sin clave.
 | Recordatorios | `Avisos` + `AlarmaDetail` + `AvisosSistema` | `alarms.schedule` con **`date`+`time`** (nuevo: fecha/hora de los campos del form), `cancel`, `notify`, permiso `notifications` |
 | Dibujar | `Dibujos` + `Lienzo` (`canvas/draw`) + `DibujoDetail` | `palette` embebida, `canvas.setColor/toBase64`, `http.post` a `image2image.php`, `http.get` a `getImage.php` |
 | Movimientos | `Movimiento` + `PartidaDetail` + `Sensores` | `sensors.start/stop/read`, evento `sensors.motion` con `throttleMs`, `sound.tone`, `tts.speak` |
-| Memoria (juego) | `Marcas` + `Memoria` (`arcade/arena`) | `arcade.deal` (20 cartas), volteo por toque, lógica de parejas en el motor; eventos `match`/`mismatch`/`win` (sonido + puntos persistidos) |
+| Memoria (juego) | `Marcas` + `Memoria` (`arcade/arena`) | `arcade.deal` (20 cartas con fotos, `faceImages`+`backImage`), volteo por toque, lógica de parejas en el motor; eventos `match`/`mismatch`/`win` (sonido + puntos persistidos). Cambia las fotos por las tuyas (cámara/galería vía `content://`, ficheros o `assets/`) para memoria terapéutica personalizada |
 | Laberinto (juego) | `Laberinto` (`arcade/arena`) + `LaberintoDetail` | `arcade.loadLayout` + `spawn`, `sensors.motion` → `arcade.setVelocity` (tilt drive), `collide` (sonido) y `goal` (fanfarria + TTS) |
 | Soplo (juego) | `SoploDetail` | `sound.monitor` + evento `sound.level` (dB en vivo; base para control por soplo/respiración: `level` → `arcade.setVelocity`) |
 | Relatos | `Relatos` + `RelatoForm` | `speech.listen`, `openai.converse`, `tts.speak`, persistencia local Room |

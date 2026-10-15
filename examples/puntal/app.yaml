@@ -740,6 +740,8 @@ screens:
           rows: "4"
           cols: "5"
           faces: "Sol,Luna,Perro,Gato,Flor,Pez,Ave,Arbol,Casa,Coche"
+          faceImages: "https://picsum.photos/seed/puntal-sol/300/300,https://picsum.photos/seed/puntal-luna/300/300,https://picsum.photos/seed/puntal-perro/300/300,https://picsum.photos/seed/puntal-gato/300/300,https://picsum.photos/seed/puntal-flor/300/300,https://picsum.photos/seed/puntal-pez/300/300,https://picsum.photos/seed/puntal-ave/300/300,https://picsum.photos/seed/puntal-arbol/300/300,https://picsum.photos/seed/puntal-casa/300/300,https://picsum.photos/seed/puntal-coche/300/300"
+          backImage: "https://picsum.photos/seed/puntal-dorso/300/300"
         onSuccess:
           - {type: navigate, route: Memoria}
       - type: call

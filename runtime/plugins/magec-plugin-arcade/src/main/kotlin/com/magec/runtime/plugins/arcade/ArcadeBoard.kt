@@ -37,6 +37,12 @@ data class Sprite(
     val face: String = "",
     val faceUp: Boolean = false,
     val matched: Boolean = false,
+    /** Display image source (photo, URL…); "" = flat color + label. */
+    val image: String = "",
+    /** Face-up image source for memory cards ("" = face color + label). */
+    val faceImage: String = "",
+    /** Load failure reported by the arena (null = ok or not attempted). */
+    val imageError: String? = null,
 )
 
 /** An ongoing memory game (null = no game). */
@@ -161,6 +167,7 @@ class ArcadeBoard {
         tag: String = "",
         solid: Boolean = false,
         goal: Boolean = false,
+        image: String = "",
         vx: Double = 0.0,
         vy: Double = 0.0,
     ): Result<Sprite> {
@@ -178,7 +185,7 @@ class ArcadeBoard {
             y = clamp(y, 0.0, ARENA_SIZE - h),
             w = w, h = h,
             colorArgb = colorArgb,
-            label = label, tag = tag, solid = solid, goal = goal, vx = vx, vy = vy,
+            label = label, tag = tag, solid = solid, goal = goal, image = image, vx = vx, vy = vy,
         )
         val next = sprites().toMutableMap()
         next[id] = sprite
@@ -224,6 +231,24 @@ class ArcadeBoard {
         overlaps = overlaps.filter { it.first != id && it.second != id }.toMutableSet()
         update(next, memory())
         return true
+    }
+
+    /** Records an image load failure for a sprite (shown in the arena status). */
+    fun noteImageError(id: String, message: String) {
+        val current = sprites()[id] ?: return
+        if (current.imageError != null) return
+        val next = sprites().toMutableMap()
+        next[id] = current.copy(imageError = message)
+        update(next, memory())
+    }
+
+    /** Clears a previous image load failure (successful load). */
+    fun clearImageError(id: String) {
+        val current = sprites()[id] ?: return
+        if (current.imageError == null) return
+        val next = sprites().toMutableMap()
+        next[id] = current.copy(imageError = null)
+        update(next, memory())
     }
 
     /** Empties the board (sprites, game and overlaps). */
@@ -319,8 +344,10 @@ class ArcadeBoard {
 
     /**
      * Deals a grid of pairs (`faces` = faces, each dealt twice, shuffled).
-     * Starts from scratch: empties the board before dealing. `seed` only
-     * exists for deterministic tests.
+     * Starts from scratch: empties the board before dealing. `faceImages`
+     * (same count as `faces`, empty = colored labels) gives each face a
+     * photo; `backImage` is shown face-down. `seed` only exists for
+     * deterministic tests.
      */
     fun deal(
         rows: Int,
@@ -328,6 +355,8 @@ class ArcadeBoard {
         faces: List<String>,
         backArgb: Int,
         seed: Long? = null,
+        faceImages: List<String>? = null,
+        backImage: String = "",
     ): Result<Pair<Int, Int>> {
         if (rows !in 1..10 || cols !in 1..10) {
             return Result.failure(IllegalArgumentException("arcade.deal: 'rows' and 'cols' between 1 and 10"))
@@ -343,12 +372,24 @@ class ArcadeBoard {
                 )
             )
         }
+        val images = faceImages?.map { it.trim() }
+        if (images != null && images.size != clean.size) {
+            return Result.failure(
+                IllegalArgumentException(
+                    "arcade.deal: 'faceImages' (${images.size}) must match 'faces' (${clean.size})"
+                )
+            )
+        }
+        if (images != null && images.any { it.isEmpty() }) {
+            return Result.failure(IllegalArgumentException("arcade.deal: 'faceImages' has empty entries"))
+        }
         val rng = if (seed != null) Random(seed) else Random.Default
         val deck = (clean + clean).shuffled(rng)
         val cw = ARENA_SIZE / cols
         val ch = ARENA_SIZE / rows
         val pad = minOf(cw, ch) * 0.06
         val next = LinkedHashMap<String, Sprite>()
+        val faceToImage = clean.indices.associate { clean[it] to (images?.get(it) ?: "") }
         deck.forEachIndexed { index, face ->
             val r = index / cols
             val c = index % cols
@@ -364,6 +405,8 @@ class ArcadeBoard {
                 tag = "carta",
                 isCard = true,
                 face = face,
+                image = backImage,
+                faceImage = faceToImage.getValue(face),
             )
         }
         overlaps = mutableSetOf()
@@ -451,7 +494,7 @@ class ArcadeBoard {
 
     /**
      * Replaces the board with a JSON array:
-     * `[{"id","x","y","w","h","color"?,"label"?,"tag"?,"solid"?,"goal"?}]`.
+     * `[{"id","x","y","w","h","color"?,"label"?,"tag"?,"solid"?,"goal"?,"image"?}]`.
      * Everything is validated before touching the board (never half-applied).
      */
     fun loadLayout(jsonText: String): Result<Int> {
@@ -465,6 +508,7 @@ class ArcadeBoard {
         data class Parsed(
             val id: String, val x: Double, val y: Double, val w: Double, val h: Double,
             val colorArgb: Int, val label: String, val tag: String, val solid: Boolean, val goal: Boolean,
+            val image: String,
         )
         val parsed = mutableListOf<Parsed>()
         val seen = mutableSetOf<String>()
@@ -499,6 +543,7 @@ class ArcadeBoard {
                     string("label", false) ?: "",
                     string("tag", false) ?: "",
                     solid, goal,
+                    string("image", false) ?: "",
                 )
             )
         }
@@ -511,7 +556,7 @@ class ArcadeBoard {
                 y = p.y.coerceIn(0.0, ARENA_SIZE - p.h),
                 w = p.w, h = p.h,
                 colorArgb = p.colorArgb,
-                label = p.label, tag = p.tag, solid = p.solid, goal = p.goal,
+                label = p.label, tag = p.tag, solid = p.solid, goal = p.goal, image = p.image,
             )
         }
         update(next, null)

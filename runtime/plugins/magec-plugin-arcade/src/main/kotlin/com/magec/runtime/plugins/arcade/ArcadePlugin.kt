@@ -36,16 +36,18 @@ data class ArcadeChannels(
  *
  * Actions:
  * - `arcade.spawn` (`sprite`, `x`, `y`, `w`, `h`, `color`, `label?`,
- *   `tag?`, `solid?`, `goal?`, `vx?`, `vy?`) → `{sprite, x, y, replaced}`
+ *   `tag?`, `solid?`, `goal?`, `image?`, `vx?`, `vy?`) → `{sprite, x, y, replaced}`
+ *   (`image`: photo/URL/asset drawn over the color)
  * - `arcade.move` (`sprite`, `x`, `y`) → `{sprite, x, y}`
  * - `arcade.setVelocity` (`sprite`, `vx?`, `vy?`, `scale?`) → `{sprite, vx, vy}`
  *   (`scale` multiplies: ideal to map `sensors.motion`)
  * - `arcade.remove` (`sprite`) → `{removed}`
  * - `arcade.reset` → `{cleared: true}`
  * - `arcade.loadLayout` (`json`: array
- *   `[{id,x,y,w,h,color?,label?,tag?,solid?,goal?}]`) → `{sprites}` (replaces the
+ *   `[{id,x,y,w,h,color?,label?,tag?,solid?,goal?,image?}]`) → `{sprites}` (replaces the
  *   board; composable with `http.get` via `json: "${result.body}"`)
  * - `arcade.deal` (`rows`, `cols`, comma-separated `faces`, `back?`,
+ *   `faceImages?` (one photo per face, no commas inside URLs), `backImage?`,
  *   `seed?` tests only) → `{cards, pairs}` (deals memory from scratch)
  * - `arcade.flip` (`sprite`) → flips through to the outcome (750 ms on
  *   miss): `{sprite, face, matched}` | `{matched, a, b, face, matches,
@@ -118,6 +120,7 @@ class ArcadePlugin : MagecPlugin {
                     tag = p.string("tag") ?: "",
                     solid = p.bool("solid") ?: false,
                     goal = p.bool("goal") ?: false,
+                    image = p.string("image") ?: "",
                     vx = p.double("vx") ?: 0.0,
                     vy = p.double("vy") ?: 0.0,
                 ).fold(
@@ -208,7 +211,8 @@ class ArcadePlugin : MagecPlugin {
             } else {
                 val back = ArcadeColors.parseArgb(p.string("back") ?: "#9E9E9E")
                     ?: return@registerAction ActionResult.Error("arcade.deal: 'back' is not #RRGGBB")
-                board.deal(rows, cols, faces, back, p.long("seed")).fold(
+                val faceImages = p.string("faceImages")?.split(",")?.map { it.trim() }
+                board.deal(rows, cols, faces, back, p.long("seed"), faceImages, p.string("backImage") ?: "").fold(
                     onSuccess = { (cards, pairs) ->
                         ActionResult.Success(mapOf("cards" to cards, "pairs" to pairs))
                     },

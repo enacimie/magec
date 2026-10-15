@@ -304,4 +304,70 @@ class ArcadeBoardTest {
         val cardHit = b.tap(card.x + 1, card.y + 1)
         assertTrue(cardHit is TapHit.Card)
     }
+
+    // ─── Images ─────────────────────────────────────────────────────────
+
+    @Test
+    fun `spawn and layout carry image sources`() {
+        val b = board()
+        val sprite = b.spawn(
+            "foto", 0.0, 0.0, 100.0, 100.0, 0xFF000000.toInt(), image = "content://media/1"
+        ).getOrThrow()
+        assertEquals("content://media/1", sprite.image)
+
+        val count = b.loadLayout(
+            """[{"id":"a","x":0,"y":0,"w":10,"h":10,"image":"https://example.com/a.png"}]"""
+        ).getOrThrow()
+        assertEquals(1, count)
+        assertEquals("https://example.com/a.png", b.snapshot.value.sprites.getValue("a").image)
+    }
+
+    @Test
+    fun `deal assigns face and back photos`() {
+        val b = board()
+        b.deal(
+            rows = 1, cols = 4,
+            faces = listOf("Sol", "Luna"),
+            backArgb = ArcadeColors.parseArgb("#9E9E9E")!!,
+            seed = 5,
+            faceImages = listOf("https://example.com/sol.png", "https://example.com/luna.png"),
+            backImage = "https://example.com/dorso.png",
+        ).getOrThrow()
+        val cards = b.snapshot.value.sprites.values
+        assertEquals(4, cards.size)
+        assertTrue(cards.all { it.image == "https://example.com/dorso.png" })
+        val byFace = cards.groupBy { it.face }
+        assertTrue(byFace.getValue("Sol").all { it.faceImage == "https://example.com/sol.png" })
+        assertTrue(byFace.getValue("Luna").all { it.faceImage == "https://example.com/luna.png" })
+    }
+
+    @Test
+    fun `deal rejects mismatched or empty face images`() {
+        val b = board()
+        val back = ArcadeColors.parseArgb("#9E9E9E")!!
+        assertTrue(
+            b.deal(1, 4, listOf("Sol", "Luna"), back, seed = 5, faceImages = listOf("solo-una")).isFailure,
+            "count must match faces",
+        )
+        assertTrue(
+            b.deal(1, 4, listOf("Sol", "Luna"), back, seed = 5, faceImages = listOf("a", " ")).isFailure,
+            "no blank entries",
+        )
+        assertTrue(b.snapshot.value.sprites.isEmpty(), "failed deal touches nothing")
+    }
+
+    @Test
+    fun `image errors are recorded and cleared`() {
+        val b = board()
+        spawnBall(b)
+        b.noteImageError("bola", "HTTP 404")
+        assertEquals("HTTP 404", b.snapshot.value.sprites.getValue("bola").imageError)
+        b.noteImageError("fantasma", "HTTP 404")
+        b.clearImageError("bola")
+        assertNull(b.snapshot.value.sprites.getValue("bola").imageError)
+        spawnBall(b, id = "otra")
+        b.noteImageError("otra", "x")
+        b.reset()
+        assertTrue(b.snapshot.value.sprites.isEmpty())
+    }
 }
