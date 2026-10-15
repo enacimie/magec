@@ -81,7 +81,7 @@ class SelTranspilerTest {
     @Test
     fun `transpiles ternary`() {
         val result = transpile("item.id != null ? \"Edit\" : \"New\"", "Expense")
-        assertEquals("((it.item.id != null) ? \"Edit\" : \"New\")", result)
+        assertEquals("(if ((it.id != null)) \"Edit\" else \"New\")", result)
     }
 
     @Test
@@ -183,7 +183,7 @@ class SelTranspilerTest {
     @Test
     fun `transpiles safe navigation`() {
         val result = transpile("item?.name", "Expense")
-        assertEquals("it.item?.name", result)
+        assertEquals("it?.name", result)
     }
 
     @Test
@@ -266,5 +266,29 @@ class SelTranspilerTest {
             "(item.hours != null && ((item.hours + 1) > 3))",
             transpileNullable("hours + 1 > 3", setOf("hours")),
         )
+    }
+
+    @Test
+    fun `explicit item root resolves to the bound scope`() {
+        assertEquals(
+            "(item.id != null)",
+            transpileWithItemVar("item.id != null", "Task", "item"),
+        )
+        assertEquals(
+            "(state.form?.entity.title != null)",
+            transpileWithItemVar("item.title != null", "Task", "state.form?.entity"),
+        )
+    }
+
+    @Test
+    fun `bare item keeps field access`() {
+        // An entity may literally have a field called "item".
+        assertEquals("(it.item != null)", transpile("item != null", "Task"))
+    }
+
+    private fun transpileWithItemVar(input: String, entityName: String?, itemVar: String): String {
+        val expr = SelParser(input).parse()
+        val context = SelTranspiler.SelContext(entityName = entityName)
+        return SelTranspiler(currentEntity = entityName, context = context, itemVar = itemVar).transpile(expr)
     }
 }

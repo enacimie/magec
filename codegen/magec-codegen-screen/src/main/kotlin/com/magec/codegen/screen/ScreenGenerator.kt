@@ -1152,7 +1152,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        funBuilder.addStatement("            title = { Text(${formTitleExpr(spec, screen, name, screen.entity, currencyFields, screenKey)}) },")
         funBuilder.addStatement("            navigationIcon = {")
         funBuilder.addStatement("                IconButton(")
         funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
@@ -2359,7 +2359,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
-        funBuilder.addStatement("        TopAppBar(title = { Text(stringResource(R.string.screen_${screenKey}_title)) })")
+        funBuilder.addStatement("        TopAppBar(title = { Text(${formTitleExpr(spec, screen, name, screen.entity, currencyFields, screenKey)}) })")
         funBuilder.addStatement("    },")
         if (screenNeedsActionRuntime(screen)) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
@@ -2618,6 +2618,53 @@ class ScreenGenerator : BaseGenerator() {
         return "\"$escaped\""
     }
 
+    /**
+     * Whether a form/wizard label reads as SEL. A trailing "?" is prose
+     * ("¿Cómo te llamas?", "Who's there?"), never a ternary (which ends in
+     * its last branch): without this guard every Spanish question-label
+     * would fail the build.
+     */
+    private fun looksLikeSelLabel(label: String): Boolean {
+        if (label.contains("item.") || label.contains("settings.")) return true
+        if (!label.contains("?")) return false
+        return !label.trimEnd().endsWith("?")
+    }
+
+    /**
+     * Title expression for form/wizard TopAppBar. A label that looks like SEL
+     * (`item.id != null ? "Edit" : "New"`, documented in AGENTS.md) evaluates
+     * against the live record; anything else stays a string resource (also
+     * the fallback while the form loads). Invalid SEL fails the build
+     * loudly with its site instead of silently showing a wrong title.
+     */
+    private fun formTitleExpr(
+        spec: AppSpec,
+        screen: com.magec.dsl.model.Screen,
+        name: String,
+        entityName: String?,
+        currencyFields: Set<String>,
+        screenKey: String,
+    ): String {
+        val label = screen.label
+        if (label == null || !looksLikeSelLabel(label)) {
+            return "stringResource(R.string.screen_${screenKey}_title)"
+        }
+        val site = "form screen '$name' label"
+        val transpiled = expandSettingsPlaceholders(
+            SelHelper.transpileStrict(
+                label,
+                site = site,
+                entityName = entityName,
+                currencyFields = currencyFields,
+                itemVar = "item",
+                settingsPlaceholders = true,
+            ),
+            spec.settings,
+            site,
+        )
+        return "state.form?.entity?.let { item -> ($transpiled) } ?: stringResource(R.string.screen_${screenKey}_title)"
+    }
+
     /** Expresión Kotlin `Any?` a partir de un valor de acción. */
     private fun resolveActionValue(raw: String, ctx: CallCtx, site: String): String {
         // F6: `secret.NAME` → constante generada en build (nunca en el YAML).
@@ -2716,6 +2763,11 @@ class ScreenGenerator : BaseGenerator() {
         screen.actions.forEach { scanAction(it) }
         screen.events.forEach { subscription ->
             subscription.onEvent.forEach { scanAction(it) }
+        }
+        // SEL labels share the same snapshots (same heuristic as the title).
+        val label = screen.label
+        if (label != null && looksLikeSelLabel(label)) {
+            scanSel(label, false)
         }
         return seen.toList()
     }

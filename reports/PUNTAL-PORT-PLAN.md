@@ -512,7 +512,7 @@ actions:
 
 ### Residuales detectados el 2026-10-15 (no bloquean el APK; pendientes de tanda propia)
 
-1. `label:` SEL en formularios (`item.id != null ? "Editar" : "Nuevo"`) se sustituye en silencio por el nombre humanizado de la pantalla (`ResourceGenerator.kt:123-127`). Opciones: evaluarlo en el composable o rechazarlo en validación.
+1. ~~`label:` SEL en formularios (`item.id != null ? "Editar" : "Nuevo"`) se sustituye en silencio por el nombre humanizado de la pantalla (`ResourceGenerator.kt:123-127`). Opciones: evaluarlo en el composable o rechazarlo en validación.~~ ✅ Closed 2026-10-15: SEL labels evaluate against the live record (`state.form?.entity?.let { item -> … }` with resource fallback while loading; forms and wizards). Required two transpiler fixes: root `item` now resolves to the bound scope (two old tests enshrined `it.item.id`; bare `item` keeps field access), and ternary now emits `if/else` — the old `? :` output was never valid Kotlin anywhere. Prose labels ending in "?" stay resources.
 2. `params:` de pantallas `type: plugin` viajan literales al plugin (`AppGenerator.kt:395-400`): un `=SEL` llega como texto. `settings.*` ahí es error bloqueante desde hoy; el resto de `=SEL` sigue literal (pre-existente).
 3. ~~Minijuegos jugables (memoria, laberinto con física): requieren pantallas Kotlin a medida; fuera del YAML por diseño (ver decisión 1).~~ ✅ Closed 2026-10-15 with the generic `arcade` plugin (see Phase C).
 4. Contributor workflow: in artifact mode the generated app compiles against mavenLocal AARs, so a changed/new plugin module must be republished (`:runtime:plugins:magec-plugin-X:publishToMavenLocal`) before `magec build`, or the APK silently embeds the old bytecode. Copy mode always uses fresh dev-checkout sources.

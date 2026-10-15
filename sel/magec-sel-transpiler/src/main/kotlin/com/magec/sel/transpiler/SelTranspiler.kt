@@ -48,7 +48,7 @@ class SelTranspiler(
     )
 
     fun transpile(expr: Expr): String = when (expr) {
-        is Expr.Ternary -> "(${transpile(expr.condition)} ? ${transpile(expr.trueExpr)} : ${transpile(expr.falseExpr)})"
+        is Expr.Ternary -> "(if (${transpile(expr.condition)}) ${transpile(expr.trueExpr)} else ${transpile(expr.falseExpr)})"
         is Expr.NullCoalesce -> "(${transpile(expr.left)} ?: ${transpile(expr.right)})"
         is Expr.Logical -> {
             val op = when (expr.operator) {
@@ -280,6 +280,15 @@ class SelTranspiler(
                     }
                     first.name == "state" -> "state"
                     first.name.lowercase() in context.knownCollections -> first.name
+                    // The documented implicit scope: `item.id` means the
+                    // current record, i.e. whatever the caller bound as
+                    // itemVar (inside predicates: the `it` element). A bare
+                    // `item` with no further segments keeps the old field
+                    // access (an entity may literally have a field "item").
+                    first.name == "item" && segments.size > 1 -> {
+                        val scope = if (queryDepth > 0) "it" else itemVar
+                        if (scope.isEmpty()) first.name else scope
+                    }
                     else -> {
                         val entityName = context.entityName ?: currentEntity
                         if (entityName != null) {

@@ -173,4 +173,58 @@ class ScreenGeneratorFormTypesTest {
             "inline validation message missing — got:\n$screen",
         )
     }
+
+    @Test
+    fun `sel label evaluates against the live record`() {
+        val spec = spec(
+            mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    label = "item.id != null ? \"Edit task\" : \"New task\"",
+                    fields = listOf(FieldRef.Field("title")),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskFormScreen.kt")
+
+        assertTrue(
+            screen.contains("state.form?.entity?.let { item -> ((if ((item.id != null)) \"Edit task\" else \"New task\")) }"),
+            "title must evaluate the SEL label — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `plain and prose labels stay resource based`() {
+        val spec = spec(
+            mapOf(
+                "AForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    label = "Nueva tarea",
+                    fields = listOf(FieldRef.Field("title")),
+                ),
+                "BForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    label = "¿Cómo te llamas?",
+                    fields = listOf(FieldRef.Field("title")),
+                ),
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+
+        for (name in listOf("AFormScreen.kt", "BFormScreen.kt")) {
+            val screen = screenFile(name)
+            assertTrue(
+                screen.contains("stringResource(R.string.screen_"),
+                "literal label must stay a resource — got:\n$screen",
+            )
+            assertFalse(
+                screen.contains("?.let { item ->"),
+                "literal label must not evaluate SEL — got:\n$screen",
+            )
+        }
+    }
 }
