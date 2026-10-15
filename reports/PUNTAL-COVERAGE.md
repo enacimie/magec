@@ -17,7 +17,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | ButtonIcons ×10 (58× SetMaterialButtonIcons) | ✅ | Native `icon:` catalog |
 | LabelPlus.SetClickable, clickable Image | ✅ | Buttons / list items (adaptation) |
 | TableViewer color grid (Init/SetData/SetStyle/ShowTable/Click) | ✅ | `palette/swatches` (better) |
-| Slider (brush width) | ⚠️ | Plain `int` field, no slider widget |
+| Slider (brush width) | ✅ | `widget: slider` on a numeric field (Material 3 `Slider`, `min`/`max`) |
 | UrsAI2SideBar2 ×5 (Hide/AfterClosing, 3 sidebars) | ✅ | `type: drawer` (real `ModalNavigationDrawer`); Puntal keeps `bottomTabs` for accessibility |
 | Notifier ShowAlert/ShowChooseDialog/AfterChoosing | ⚠️ | ShowAlert → `showDialog` (modal `AlertDialog`); ShowChooseDialog still a `confirm:`/detail-screen flow (choice results need screen results, see G4) |
 | Form labels `item.id != null ? …` | ✅ | Evaluated live since 2026-10-15 |
@@ -30,7 +30,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | Translator1/2 RequestTranslation/GotTranslation, lang_in/lang_out swap | ✅ | `translate.text` (+`model`); `examples/puntal` Asistente |
 | ChatBot1/2 Converse/GotResponse (GPT-4o-mini + GPT-4o interview) | ✅ | `openai.converse` (+`reset`, history, system prompt) |
 | TextToSpeech Speak/Stop + AfterSpeaking (+`tts.done`) | ✅ | `tts.speak/stop`, `done` event |
-| TextToSpeech BeforeSpeaking | ❌ | No pre-speech event (minor: speaking indicator state) |
+| TextToSpeech BeforeSpeaking | ✅ | `tts.beforeSpeaking` event (`{text}`, native `onStart`) |
 | Speech-to-chat-to-speech chain (TalkBtn) | ✅ | Nested `call` chains (E2E in `Asistente`) |
 | `settings.idiomaEntrada` driving STT/translate | ✅ | `=settings.*` snapshots since 2026-10-15 |
 
@@ -58,7 +58,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | 18 web games (own ai2 games + 2048/hextris/pacman…) | ✅ | One parameterized `browser` screen; `navigate` passes `params: {url: "=url"}` dynamically |
 | Jitsi rooms ×3 (kavin/calyx/systemli) | ✅ | `browser` + camera/mic `use:` |
 | VideoCall/JuegosWeb permissions (AskForPermission/GrantPermission) | ✅ | `requestPermission` + WebRTC manifest |
-| FaceWebViewer WebViewStringChange (JS→native bridge) | ⚠️ | `evalJs` covers on-demand reads; no spontaneous page→native events |
+| FaceWebViewer WebViewStringChange (JS→native bridge) | ✅ | `webview-plus.webViewString` event; pages call `window.Magec.setWebViewString(v)` (or `window.AppInventor`) |
 | Game select via start value (juegoActual) | ✅ | Separate arena screens + deal/load buttons |
 
 ## 5. Media (Musica)
@@ -102,11 +102,11 @@ with adaptation or verbose YAML) · ❌ Gap.
 | G5 | ~~18-game hub needs N browser screens~~ | Small | ✅ Closed — parameterized plugin screen + dynamic `navigate` params |
 | G6 | ~~No swipe drawer (sidebars → tabs)~~ | Small | ✅ Closed — `type: drawer` (real `ModalNavigationDrawer`) |
 | G7 | No modal dialogs (alert/choose) | Small | Partly closed — `showDialog` alert done; choose dialog needs screen results (G4) |
-| G8 | No slider widget, no BeforeSpeaking, no spontaneous JS bridge | Trivial | Open — widgets/events backlog |
+| G8 | ~~No slider widget, no BeforeSpeaking, no spontaneous JS bridge~~ | Trivial | ✅ Closed — form `widget: slider`, `tts.beforeSpeaking`, `webview-plus.webViewString` |
 
 ## Verdict counts
 
 - ✅ Covered: ~93% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers, string/URL work, full Piped search→play and chain conditionals).
-- ⚠️ Partial (adaptation/verbose): choose-dialog→`confirm:`/screens, spontaneous JS bridge.
-- ❌ Real gaps: G1–G6 closed; remaining are the trivial G8 items (form slider, `BeforeSpeaking`, JS bridge).
+- ⚠️ Partial (adaptation/verbose): choose-dialog→`confirm:`/screens.
+- ❌ Real gaps: G1–G8 all closed; remaining are on-device validation and secret rotation.
 - Blockers before release: rotate the OpenAI keys + the Google service-account credential (in the `.aia`, out of this repo); on-device validation.

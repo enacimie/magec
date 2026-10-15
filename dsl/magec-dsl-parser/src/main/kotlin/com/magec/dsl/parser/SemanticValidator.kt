@@ -1695,6 +1695,26 @@ class SemanticValidator(private val spec: AppSpec) {
     private fun validateEntities(errors: MutableList<ValidationError>) {
         for ((name, entity) in spec.entities) {
             for ((fieldName, field) in entity.fields) {
+                if (field.widget != null && field.widget != "slider") {
+                    errors.add(
+                        ValidationError(
+                            message = "Unknown widget '${field.widget}' on field '$fieldName'",
+                            path = "app.yaml:entities.$name.fields.$fieldName",
+                            suggestion = "Supported widgets: slider (numeric fields).",
+                        )
+                    )
+                }
+                if (field.widget == "slider" &&
+                    field.type !in setOf(FieldType.INT, FieldType.DECIMAL, FieldType.CURRENCY)
+                ) {
+                    errors.add(
+                        ValidationError(
+                            message = "widget 'slider' requires a numeric field (int/decimal/currency); '$fieldName' is ${field.type.name.lowercase()}",
+                            path = "app.yaml:entities.$name.fields.$fieldName",
+                            suggestion = "Change the field type or remove the widget.",
+                        )
+                    )
+                }
                 if (field.type == FieldType.ENUM && field.values.isNullOrEmpty()) {
                     errors.add(
                         ValidationError(

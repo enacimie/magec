@@ -76,10 +76,19 @@ class TtsPlugin : MagecPlugin {
     /** Locuciones terminadas, como flujo para el registro de eventos (F3). */
     val done: SharedFlow<Map<String, Any?>> = doneEvents.asSharedFlow()
 
+    /** `tts.beforeSpeaking` payloads waiting to be collected (bounded). */
+    private val startEvents = MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 8)
+
+    /** Utterances that just started, as a flow for the event registry. */
+    val beforeSpeaking: SharedFlow<Map<String, Any?>> = startEvents.asSharedFlow()
+
     private val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Colector de `completed` activo (evita duplicarlo si register corre dos veces). */
     private var doneCollector: Job? = null
+
+    /** Active `started` collector (avoids duplicating it if register runs twice). */
+    private var startCollector: Job? = null
 
     override fun configure(config: Map<String, String>) {
         defaultLanguage = config["language"]?.trim().orEmpty()
@@ -101,6 +110,15 @@ class TtsPlugin : MagecPlugin {
             }
         }
         registry.registerEvent("tts.done", done)
+
+        if (startCollector == null) {
+            startCollector = eventScope.launch {
+                engine.started.map { text -> mapOf<String, Any?>("text" to text) }.collect { payload ->
+                    startEvents.emit(payload)
+                }
+            }
+        }
+        registry.registerEvent("tts.beforeSpeaking", beforeSpeaking)
 
         registry.registerAction("tts.speak") { input ->
             val text = input.params["text"] as? String

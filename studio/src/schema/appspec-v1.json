@@ -433,6 +433,9 @@
           "type": "string",
           "description": "Target entity for relation fields"
         },
+        "widget": {
+          "type": "string"
+        },
         "computed": {
           "type": "string",
           "description": "SEL expression for computed field"

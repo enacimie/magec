@@ -21,6 +21,11 @@ data class Field(
     val values: List<String>? = null,
     val relationTo: String? = null,
     val computed: String? = null,
+    /**
+     * Optional UI hint. `"slider"` renders a numeric field as a `Slider`
+     * (uses `min`/`max`, defaulting to 0..100) instead of a text input.
+     */
+    val widget: String? = null,
 )
 
 @Serializable

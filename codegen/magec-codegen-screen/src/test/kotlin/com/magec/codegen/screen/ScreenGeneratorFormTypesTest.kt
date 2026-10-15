@@ -46,6 +46,39 @@ class ScreenGeneratorFormTypesTest {
         tempDir.resolve("com/example/app/generated/screen/$name").toFile().readText()
 
     @Test
+    fun `slider widget renders a Slider bound to the numeric field`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Task" to Entity(
+                    fields = mapOf(
+                        "level" to Field(
+                            type = FieldType.INT,
+                            required = true,
+                            min = "1",
+                            max = "10",
+                            widget = "slider",
+                        )
+                    )
+                )
+            ),
+            screens = mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    fields = listOf(FieldRef.Field("level")),
+                )
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val form = screenFile("TaskFormScreen.kt")
+
+        assertTrue(form.contains("androidx.compose.material3.Slider("), "slider missing — got:\n$form")
+        assertTrue(form.contains("valueRange = 1.0f..10.0f"), "valueRange missing — got:\n$form")
+        assertTrue(form.contains("onValueChange = { viewModel.updateLevel(it.toInt()) }"), "binding missing — got:\n$form")
+    }
+
+    @Test
     fun `time location and relationList render read-only without typed updaters`() {
         val spec = spec(
             mapOf(

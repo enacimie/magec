@@ -64,7 +64,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `i18n` | Idioma por app (Android 13+): `setLanguage/getLanguage/languages` + pantalla `settings`; `config.languages` obligatoria |
 | `theme` | Tema claro/oscuro real: `set/get` + pantalla `settings`; persiste y recompone toda la app |
 | `keyvalue` | Almacén clave→valor persistente (acciones `get/set/remove/clearAll`, pantalla `store`) |
-| `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`) |
+| `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`; eventos `done` y `beforeSpeaking`, ambos `{text}`) |
 | `sensors` | Accelerometer/gyro/magnetic/light/pedometer/proximity/pressure/humidity/temperature (actions `start/stop/read`, screen `live`, events `motion` + `shake`; `config: {rate, smoothing, shakeThreshold, shakeDebounceMs}`) |
 | `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla). JSONPath admite `.campo`, `[n]`, `[*]` y filtros `[?(@.campo=='valor')]` / `[?(@.campo!=false)]` (devuelven array: encadena `[0]` para el primero) |
@@ -75,7 +75,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `media` | Reproductor audio/vídeo con `MediaPlayer`: `play/pause/resume/stop/seek/state` (pantalla `player`; vídeo con `params: {source: …}`) |
 | `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
 | `text` | Operaciones de cadena puras (todas devuelven `{value}`): `trim/upper/lower/after/before/afterLast/beforeLast/replace/replaceRegex/substring/length/contains/startsWith/endsWith/matches/isBlank/orDefault/urlEncode/urlDecode/extract` |
-| `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`) |
+| `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`; evento `webViewString` desde `window.Magec.setWebViewString(v)`) |
 | `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
 | `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail (escribe en el campo de `props.field`) |
 | `arcade` | Minimal 2D engine (1000×1000 arena): `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip` (photo sprites via `image`/`faceImages`/`backImage`: URLs, content, files, assets; screen `arena` with `params: {tickMs, background}`; events `tick/touch/collide/goal/match/mismatch/win`) |
@@ -109,6 +109,7 @@ fieldName:
   values: [A, B, C]      # for enum
   relationTo: EntityName  # for relation
   computed: "expr"        # SEL expression (field becomes read-only getter)
+  widget: slider          # numeric fields: Material 3 Slider (uses min/max, default 0..100)
 ```
 
 ### Screen Types
@@ -272,7 +273,7 @@ screens:
     entity: Nota
     events:
       - plugin: sensors          # id del catálogo + declarado en plugins:
-        event: motion            # evento del catálogo (tts.done, sensors.motion/shake, media.completed, sound.level, timer.tick, arcade.tick/touch/collide/goal/match/mismatch/win)
+        event: motion            # evento del catálogo (tts.done/beforeSpeaking, sensors.motion/shake, media.completed, sound.level, timer.tick, webview-plus.webViewString, arcade.tick/touch/collide/goal/match/mismatch/win)
         throttleMs: "2000"       # muestreo: intervalo mínimo entre ejecuciones (0 = cada evento)
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}

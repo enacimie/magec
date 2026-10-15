@@ -699,6 +699,43 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `widget slider is accepted on numeric fields and rejected otherwise`() {
+        val ok = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(
+                    fields = mapOf(
+                        "level" to Field(type = FieldType.INT, min = "1", max = "10", widget = "slider")
+                    )
+                )
+            ),
+            screens = mapOf("TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task")),
+        )
+        assertTrue(SemanticValidator(ok).validate().isEmpty(), "slider on int must pass")
+
+        val unknown = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("level" to Field(type = FieldType.INT, widget = "wheel")))
+            ),
+            screens = mapOf("TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task")),
+        )
+        assertTrue(
+            SemanticValidator(unknown).validate().any { it.message.contains("Unknown widget 'wheel'") },
+            "unknown widget must fail",
+        )
+
+        val onText = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, widget = "slider")))
+            ),
+            screens = mapOf("TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task")),
+        )
+        assertTrue(
+            SemanticValidator(onText).validate().any { it.message.contains("widget 'slider' requires a numeric field") },
+            "slider on text must fail",
+        )
+    }
+
+    @Test
     fun `showDialog without message is rejected`() {
         val spec = detailWithCall(
             callWrappingIf(

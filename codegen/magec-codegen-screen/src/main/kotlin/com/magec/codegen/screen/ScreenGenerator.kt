@@ -1307,10 +1307,47 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("}")
     }
 
+    /** `widget: slider`: a Material 3 Slider bound to a numeric field. */
+    private fun emitSliderField(
+        funBuilder: FunSpec.Builder,
+        fieldName: String,
+        field: Field,
+        updateMethod: String,
+        labelRes: String,
+        label: String,
+    ) {
+        val min = field.min?.toDoubleOrNull() ?: 0.0
+        val max = field.max?.toDoubleOrNull() ?: 100.0
+        val valueExpr = when (field.type) {
+            FieldType.INT -> "(form.entity.$fieldName ?: 0).toFloat()"
+            FieldType.DECIMAL -> "(form.entity.$fieldName ?: 0.0).toFloat()"
+            else -> "(form.entity.$fieldName ?: 0L).toFloat()"
+        }
+        val onValue = when (field.type) {
+            FieldType.INT -> "$updateMethod(it.toInt())"
+            FieldType.DECIMAL -> "$updateMethod(it)"
+            else -> "$updateMethod(it.toLong())"
+        }
+        funBuilder.addStatement("        Text($labelRes)")
+        funBuilder.addStatement("        androidx.compose.material3.Slider(")
+        funBuilder.addStatement("            value = $valueExpr,")
+        funBuilder.addStatement("            onValueChange = { $onValue },")
+        funBuilder.addStatement("            valueRange = ${min}f..${max}f,")
+        funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+        funBuilder.addStatement("        )")
+    }
+
     private fun generateFormField(funBuilder: FunSpec.Builder, fieldName: String, field: Field, entity: Entity?, entityName: String) {
         val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
         val updateMethod = "viewModel.update${fieldName.replaceFirstChar { it.uppercase() }}"
         val labelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_label)"
+
+        // `widget: slider` on a numeric field renders a Slider (min..max,
+        // default 0..100) instead of a text input.
+        if (field.widget == "slider" && field.type in setOf(FieldType.INT, FieldType.DECIMAL, FieldType.CURRENCY)) {
+            emitSliderField(funBuilder, fieldName, field, updateMethod, labelRes, label)
+            return
+        }
 
         when (field.type) {
             FieldType.TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL -> {

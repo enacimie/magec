@@ -38,6 +38,13 @@ class TtsEngine(context: Context) {
     private val _completed = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val completed: SharedFlow<String> = _completed.asSharedFlow()
 
+    /**
+     * Texts whose utterance actually started (`onStart` native) — the App
+     * Inventor `BeforeSpeaking` equivalent. Emitted right before audio begins.
+     */
+    private val _started = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val started: SharedFlow<String> = _started.asSharedFlow()
+
     private var engine: TextToSpeech? = null
 
     /** Último texto aceptado por [speak]; usado por los callbacks del motor. */
@@ -48,7 +55,11 @@ class TtsEngine(context: Context) {
             if (result == TextToSpeech.SUCCESS) {
                 engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
-                        _status.value = TtsStatus.Speaking(requestedText.orEmpty())
+                        val text = requestedText
+                        _status.value = TtsStatus.Speaking(text.orEmpty())
+                        if (!text.isNullOrBlank()) {
+                            _started.tryEmit(text)
+                        }
                     }
 
                     override fun onDone(utteranceId: String?) {

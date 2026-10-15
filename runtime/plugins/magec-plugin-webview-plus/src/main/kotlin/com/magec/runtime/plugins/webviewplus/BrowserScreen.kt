@@ -294,6 +294,11 @@ fun BrowserScreen(
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = config.jsEnabled
                             settings.domStorageEnabled = config.domStorage
+                            // JS → native bridge: a page can push a value to
+                            // the host via window.Magec.setWebViewString(...)
+                            // (App Inventor's WebViewStringChange equivalent).
+                            addJavascriptInterface(MagecJsBridge(plugin), "Magec")
+                            addJavascriptInterface(MagecJsBridge(plugin), "AppInventor")
                             settings.setSupportZoom(config.zoom)
                             settings.builtInZoomControls = config.zoom
                             settings.displayZoomControls = false
@@ -432,5 +437,20 @@ fun BrowserScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * JavaScript bridge exposed to loaded pages as `window.Magec` and
+ * `window.AppInventor` (the latter for App Inventor compatibility).
+ *
+ * A page calls `window.Magec.setWebViewString(value)` to push a value to the
+ * host, which turns it into a `webview-plus.webViewString` event.
+ */
+internal class MagecJsBridge(private val plugin: WebViewPlusPlugin) {
+
+    @android.webkit.JavascriptInterface
+    fun setWebViewString(value: String) {
+        plugin.onWebViewString(value)
     }
 }

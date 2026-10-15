@@ -8,6 +8,9 @@ import com.magec.runtime.plugin.PluginConfig
 import com.magec.runtime.plugin.PluginConfigImpl
 import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * Plugin de fábrica: navegador embebido avanzado.
@@ -55,6 +58,21 @@ class WebViewPlusPlugin : MagecPlugin {
 
     @Volatile
     private var activeSession: BrowserSession? = null
+
+    /** `webview-plus.webViewString` payloads waiting to be collected. */
+    private val webViewStringEvents = MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 8)
+
+    /**
+     * Values pushed by the page through `window.Magec.setWebViewString(...)`
+     * (App Inventor's `WebViewStringChange` equivalent), as a flow for the
+     * event registry.
+     */
+    val webViewString: SharedFlow<Map<String, Any?>> = webViewStringEvents.asSharedFlow()
+
+    /** Called from the WebView JS bridge; emits a `webViewString` event. */
+    fun onWebViewString(value: String) {
+        webViewStringEvents.tryEmit(mapOf("value" to value))
+    }
 
     override fun configure(config: Map<String, String>) {
         this.config = BrowserConfig.from(config)
@@ -122,6 +140,8 @@ class WebViewPlusPlugin : MagecPlugin {
                 }
             }
         }
+
+        registry.registerEvent("webview-plus.webViewString", webViewString)
     }
 
     override fun screens(): List<PluginScreen> = listOf(
