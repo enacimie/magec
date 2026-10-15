@@ -65,7 +65,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `theme` | Tema claro/oscuro real: `set/get` + pantalla `settings`; persiste y recompone toda la app |
 | `keyvalue` | Almacén clave→valor persistente (acciones `get/set/remove/clearAll`, pantalla `store`) |
 | `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`) |
-| `sensors` | Acelerómetro/giro/magnético/luz/podómetro (acciones `start/stop/read`, pantalla `live`) |
+| `sensors` | Accelerometer/gyro/magnetic/light/pedometer/proximity/pressure/humidity/temperature (actions `start/stop/read`, screen `live`, events `motion` + `shake`; `config: {rate, smoothing, shakeThreshold, shakeDebounceMs}`) |
 | `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla) |
 | `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo), `transcribe`, `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
@@ -77,6 +77,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`) |
 | `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
 | `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail (escribe en el campo de `props.field`) |
+| `arcade` | Minimal 2D engine (1000×1000 arena): `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip` (screen `arena` with `params: {tickMs, background}`; events `tick/touch/collide/goal/match/mismatch/win`) |
 | `miniapps` | Capacidad: runtime de mini-apps — acciones `call` a los plugins del anfitrión, pantallas `type: plugin`, `uses:` verificado al instalar, WebView real; paquetes en `assets/miniapps/`. Ver «Mini-apps» abajo |
 
 ```yaml
@@ -201,6 +202,12 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
 
 - En `params` y valores de cadena: literal, `=expresión SEL`, o
   `${result.<clave>}` (esto último solo dentro de `onSuccess`/`onError`).
+- `=settings.<clave>` lee el valor vivo del ajuste (DataStore, reactivo):
+  p. ej. `params: {language: "=settings.idiomaEntrada"}`. Vale en acciones
+  de pantallas detail/form/wizard (params, `value`, `message`, `url`, `data`,
+  `visibleIf`/`enabledIf`, cadenas y eventos). Hoja inexistente, o uso en
+  computed/summaries/widgets de dashboard/params de pantalla plugin: error
+  bloqueante de validación.
 - Cadena (`onSuccess`/`onError`) admite: `call` (anidado), `set`, `navigate`,
   `back`, `openUrl`, `share`, `showSnackbar`. Cadenas anidadas: hasta 4 niveles
   (`call` → `call` → `set`); los callbacks solo se permiten en acciones `call`
@@ -221,7 +228,7 @@ screens:
     entity: Nota
     events:
       - plugin: sensors          # id del catálogo + declarado en plugins:
-        event: motion            # evento del catálogo (tts.done, sensors.motion, media.completed)
+        event: motion            # evento del catálogo (tts.done, sensors.motion/shake, media.completed, arcade.tick/touch/collide/goal/match/mismatch/win)
         throttleMs: "2000"       # muestreo: intervalo mínimo entre ejecuciones (0 = cada evento)
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}

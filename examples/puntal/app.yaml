@@ -1,0 +1,1006 @@
+schema: "1.0"
+
+app:
+  name: Puntal
+  id: com.eduardonacimiento.puntal
+  version: 2.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+  description: Equivalencia Puntal en Magec — asistente por voz, música, juegos, avisos, dibujo e historias
+  category: education
+
+theme:
+  primary: "#3F51B5"
+  secondary: "#FF4081"
+  surface: "#FFFFFF"
+  darkMode: system
+  rounding: large
+
+use:
+  - internet
+  - camera
+  - microphone
+  - notifications
+  - alarms
+
+secrets:
+  - OPENAI_API_KEY
+
+settings:
+  nombre:
+    type: text
+    default: ""
+    label: Tu nombre
+  idiomaEntrada:
+    type: enum
+    values: [es-ES, en-US]
+    default: es-ES
+    label: Idioma de voz
+  idiomaTraduccion:
+    type: enum
+    values: [es, en]
+    default: en
+    label: Idioma de traducción
+
+entities:
+  Consulta:
+    label: Consulta
+    pluralLabel: Consultas
+    fields:
+      pregunta:
+        type: text
+        required: true
+        label: Pregunta
+      respuesta:
+        type: longText
+        optional: true
+        label: Respuesta
+
+  Alarma:
+    label: Aviso
+    pluralLabel: Avisos
+    fields:
+      nombre:
+        type: text
+        required: true
+        label: Nombre
+      dia:
+        type: date
+        required: true
+        label: Día
+      hora:
+        type: time
+        required: true
+        label: Hora
+      alarmaId:
+        type: text
+        optional: true
+        label: Id del sistema
+      activa:
+        type: boolean
+        default: "true"
+        label: Activa
+
+  Dibujo:
+    label: Dibujo
+    pluralLabel: Dibujos
+    fields:
+      titulo:
+        type: text
+        required: true
+        label: Título
+      color:
+        type: text
+        default: "#3F51B5"
+        label: Color
+      descripcion:
+        type: longText
+        optional: true
+        label: Descripción
+      resultado:
+        type: longText
+        optional: true
+        label: Resultado de la IA
+
+  Cancion:
+    label: Canción
+    pluralLabel: Música
+    fields:
+      titulo:
+        type: text
+        required: true
+        label: Título
+      artista:
+        type: text
+        optional: true
+        label: Artista
+      url:
+        type: url
+        required: true
+        label: URL del audio
+
+  Relato:
+    label: Relato
+    pluralLabel: Relatos
+    fields:
+      titulo:
+        type: text
+        required: true
+        label: Título
+      texto:
+        type: longText
+        optional: true
+        label: Historia
+      analisis:
+        type: longText
+        optional: true
+        label: Análisis de la IA
+
+  Partida:
+    label: Partida
+    pluralLabel: Movimiento
+    fields:
+      nombre:
+        type: text
+        required: true
+        label: Nombre
+      lectura:
+        type: text
+        optional: true
+        label: Lectura del sensor
+      estado:
+        type: text
+        default: "En espera"
+        label: Estado
+
+  Marca:
+    label: Marca
+    pluralLabel: Marcas
+    fields:
+      juego:
+        type: text
+        required: true
+        label: Juego
+      puntos:
+        type: int
+        default: 0
+        label: Puntos
+      detalle:
+        type: text
+        optional: true
+        label: Detalle
+
+plugins:
+  - {id: keyvalue, version: "1.0.0", config: {namespace: "puntal"}}
+  - {id: tts, version: "1.0.0", config: {language: "es-ES"}}
+  - {id: speech, version: "1.0.0", config: {language: "es-ES"}}
+  - {id: translate, version: "1.0.0", config: {from: "es", to: "en"}}
+  - id: openai
+    version: "1.0.0"
+    config:
+      apiKey: secret.OPENAI_API_KEY
+      model: gpt-4o-mini
+      system: "Eres Puntal, un asistente amable y paciente para personas mayores. Responde en español, con frases cortas y claras."
+  - {id: http, version: "1.0.0", config: {timeoutMs: "30000"}}
+  - {id: camera, version: "1.0.0"}
+  - {id: canvas, version: "1.0.0"}
+  - {id: sensors, version: "1.0.0"}
+  - {id: sound, version: "1.0.0"}
+  - {id: media, version: "1.0.0"}
+  - {id: alarms, version: "1.0.0", config: {channelName: "Puntal"}}
+  - {id: arcade, version: "1.0.0"}
+  - {id: webview-plus, version: "1.0.0"}
+  - {id: palette, version: "1.0.0"}
+  - {id: i18n, version: "1.0.0", config: {languages: "es, en"}}
+  - {id: theme, version: "1.0.0"}
+
+screens:
+  Inicio:
+    type: dashboard
+    label: Puntal
+    widgets:
+      - type: stat
+        entity: Consulta
+        label: Consultas
+        expression: count(consultas)
+      - type: stat
+        entity: Alarma
+        label: Avisos
+        expression: count(alarmas)
+      - type: stat
+        entity: Marca
+        label: Marcas
+        expression: count(marcas)
+      - type: list
+        entity: Alarma
+        label: Próximos avisos
+        limit: 5
+        sort: dia asc
+
+  # ── Asistente (Screen1: voz → chat → voz, con traducción) ──
+  Asistente:
+    type: form
+    entity: Consulta
+    label: Asistente
+    fields:
+      - pregunta
+      - respuesta
+    actions:
+      - type: call
+        label: Dictar
+        plugin: speech
+        action: listen
+        params:
+          language: "=settings.idiomaEntrada"
+        onSuccess:
+          - {type: set, field: pregunta, value: "${result.text}"}
+      - type: call
+        label: Preguntar
+        icon: send
+        plugin: openai
+        action: converse
+        params:
+          message: "=pregunta"
+        onSuccess:
+          - {type: set, field: respuesta, value: "${result.reply}"}
+          - type: call
+            plugin: tts
+            action: speak
+            params:
+              text: "${result.reply}"
+      - type: call
+        label: Traducir respuesta
+        plugin: translate
+        action: text
+        params:
+          text: "=respuesta"
+          to: "=settings.idiomaTraduccion"
+        onSuccess:
+          - {type: set, field: respuesta, value: "${result.text}"}
+      - type: call
+        label: Leer
+        icon: play
+        plugin: tts
+        action: speak
+        params:
+          text: "=respuesta"
+    events:
+      - plugin: tts
+        event: done
+        onEvent:
+          - {type: showSnackbar, message: "Terminó: ${event.text}"}
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  ChatLibre:
+    type: plugin
+    plugin: openai
+    screen: chat
+
+  # ── Música (búsqueda + reproductor) ──
+  Musica:
+    type: list
+    entity: Cancion
+    label: Música
+    sort: titulo asc
+    search:
+      - titulo
+      - artista
+    items:
+      title: titulo
+      subtitle: artista
+    empty:
+      icon: inbox
+      title: Sin canciones
+      message: Añade tu primera canción con el botón +
+    actions:
+      - {type: navigate, label: Añadir, icon: add, route: CancionForm}
+
+  CancionForm:
+    type: form
+    entity: Cancion
+    label: >
+      item.id != null ? "Editar canción" : "Nueva canción"
+    fields:
+      - titulo
+      - artista
+      - url
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  CancionDetail:
+    type: detail
+    entity: Cancion
+    label: titulo
+    fields:
+      - titulo
+      - artista
+      - url
+    actions:
+      - type: call
+        label: Sonar
+        icon: play
+        plugin: media
+        action: play
+        params:
+          source: "=url"
+        onSuccess:
+          - {type: showSnackbar, message: "Sonando: ${result.source}"}
+      - type: call
+        label: Pausar
+        icon: pause
+        plugin: media
+        action: pause
+      - type: call
+        label: Parar
+        icon: stop
+        plugin: media
+        action: stop
+      - type: call
+        label: Buscar en Piped
+        icon: search
+        plugin: http
+        action: get
+        params:
+          url: "https://pipedapi.kavin.rocks/search?q=pasodoble&filter=videos"
+          jsonpath: "$.items[0].url"
+        onSuccess:
+          - {type: showSnackbar, message: "Primera coincidencia: ${result.value}"}
+      - type: navigate
+        label: Editar
+        icon: edit
+        route: CancionForm
+      - type: delete
+        label: Borrar
+        icon: delete
+        confirm: "¿Borrar esta canción?"
+    events:
+      - plugin: media
+        event: completed
+        onEvent:
+          - {type: showSnackbar, message: "Terminó: ${event.source}"}
+
+  # ── Juegos web y videollamada (WebView real) ──
+  Juegos:
+    type: plugin
+    plugin: webview-plus
+    screen: browser
+    params:
+      url: "https://2048game.com/"
+
+  Videollamada:
+    type: plugin
+    plugin: webview-plus
+    screen: browser
+    params:
+      url: "https://meet.jit.si/Puntal2026"
+
+  # ── Avisos (Recordatorios: fecha+hora → alarma real) ──
+  Avisos:
+    type: list
+    entity: Alarma
+    label: Avisos
+    sort: dia asc
+    search:
+      - nombre
+    items:
+      title: nombre
+      subtitle: hora
+    empty:
+      icon: inbox
+      title: Sin avisos
+      message: Crea tu primer recordatorio con el botón +
+    actions:
+      - {type: navigate, label: Nuevo, icon: add, route: AlarmaForm}
+
+  AlarmaForm:
+    type: form
+    entity: Alarma
+    label: >
+      item.id != null ? "Editar aviso" : "Nuevo aviso"
+    fields:
+      - nombre
+      - dia
+      - hora
+      - activa
+    actions:
+      - type: requestPermission
+        label: Permitir avisos
+        permission: notifications
+        onSuccess:
+          - {type: showSnackbar, message: "Avisos permitidos"}
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  AlarmaDetail:
+    type: detail
+    entity: Alarma
+    label: nombre
+    fields:
+      - nombre
+      - dia
+      - hora
+      - activa
+    actions:
+      - type: call
+        label: Programar aviso
+        icon: schedule
+        plugin: alarms
+        action: schedule
+        params:
+          title: "=nombre"
+          date: "=dia"
+          time: "=hora"
+        onSuccess:
+          - {type: set, field: alarmaId, value: "${result.id}"}
+          - {type: showSnackbar, message: "Aviso ${result.when}"}
+      - type: call
+        label: Cancelar aviso
+        plugin: alarms
+        action: cancel
+        params:
+          id: "=alarmaId"
+        onSuccess:
+          - {type: showSnackbar, message: "Aviso cancelado"}
+      - type: call
+        label: Avisar ahora
+        icon: notifications
+        plugin: alarms
+        action: notify
+        params:
+          title: "=nombre"
+      - type: navigate
+        label: Videollamada
+        icon: phone
+        route: Videollamada
+      - type: navigate
+        label: Editar
+        icon: edit
+        route: AlarmaForm
+      - type: delete
+        label: Borrar
+        icon: delete
+        confirm: "¿Borrar este aviso?"
+
+  AvisosSistema:
+    type: plugin
+    plugin: alarms
+    screen: reminders
+
+  # ── Dibujar (lienzo + foto + IA) ──
+  Dibujos:
+    type: list
+    entity: Dibujo
+    label: Dibujos
+    sort: titulo asc
+    search:
+      - titulo
+    items:
+      title: titulo
+      subtitle: descripcion
+    empty:
+      icon: inbox
+      title: Sin dibujos
+      message: Crea tu primer dibujo con el botón +
+    actions:
+      - {type: navigate, label: Nuevo, icon: add, route: DibujoForm}
+
+  DibujoForm:
+    type: form
+    entity: Dibujo
+    label: >
+      item.id != null ? "Editar dibujo" : "Nuevo dibujo"
+    fields:
+      - titulo
+      - component: {plugin: palette, component: swatches, props: {field: color, columns: "6"}}
+      - descripcion
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  Lienzo:
+    type: plugin
+    plugin: canvas
+    screen: draw
+
+  Foto:
+    type: plugin
+    plugin: camera
+    screen: capture
+    params:
+      maxSize: "768"
+      quality: "85"
+
+  DibujoDetail:
+    type: detail
+    entity: Dibujo
+    label: titulo
+    fields:
+      - titulo
+      - color
+      - descripcion
+      - resultado
+    actions:
+      - type: call
+        label: Aplicar color
+        plugin: canvas
+        action: setColor
+        params:
+          color: "=color"
+      - type: call
+        label: Enviar a la IA
+        icon: send
+        plugin: canvas
+        action: toBase64
+        onSuccess:
+          - type: call
+            plugin: http
+            action: post
+            params:
+              url: "https://eduardonacimiento.com/puntal/laberinto/IA/image2image.php"
+              body: "${result.base64}"
+              jsonpath: "$.url"
+            onSuccess:
+              - {type: set, field: resultado, value: "${result.value}"}
+              - {type: showSnackbar, message: "IA respondió (${result.status})"}
+      - type: call
+        label: Comprobar resultado
+        icon: refresh
+        plugin: http
+        action: get
+        params:
+          url: "https://eduardonacimiento.com/puntal/laberinto/IA/getImage.php"
+          jsonpath: "$.url"
+        onSuccess:
+          - {type: set, field: resultado, value: "${result.value}"}
+      - type: navigate
+        label: Editar
+        icon: edit
+        route: DibujoForm
+      - type: delete
+        label: Borrar
+        icon: delete
+        confirm: "¿Borrar este dibujo?"
+
+  # ── Movimiento (sensores + sonido + voz) ──
+  Movimiento:
+    type: list
+    entity: Partida
+    label: Movimiento
+    sort: nombre asc
+    items:
+      title: nombre
+      subtitle: estado
+    empty:
+      icon: inbox
+      title: Sin partidas
+      message: Crea tu primera partida con el botón +
+    actions:
+      - {type: navigate, label: Nueva, icon: add, route: PartidaForm}
+
+  PartidaForm:
+    type: form
+    entity: Partida
+    label: >
+      item.id != null ? "Editar partida" : "Nueva partida"
+    fields:
+      - nombre
+      - estado
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  PartidaDetail:
+    type: detail
+    entity: Partida
+    label: nombre
+    fields:
+      - nombre
+      - lectura
+      - estado
+    actions:
+      - type: call
+        label: Iniciar sensores
+        icon: play
+        plugin: sensors
+        action: start
+      - type: call
+        label: Parar sensores
+        icon: stop
+        plugin: sensors
+        action: stop
+      - type: call
+        label: Leer sensor
+        icon: refresh
+        plugin: sensors
+        action: read
+        onSuccess:
+          - {type: set, field: lectura, value: "${result.accelerometerX}"}
+      - type: call
+        label: Bien
+        icon: check
+        plugin: sound
+        action: tone
+        params:
+          note: "A4"
+          durationMs: "400"
+      - type: call
+        label: Mal
+        icon: close
+        plugin: sound
+        action: tone
+        params:
+          note: "C3"
+          durationMs: "400"
+          waveform: "sawtooth"
+      - type: call
+        label: Leer estado
+        icon: play
+        plugin: tts
+        action: speak
+        params:
+          text: "=estado"
+      - type: navigate
+        label: Laberinto
+        icon: play
+        route: LaberintoDetail
+    events:
+      - plugin: sensors
+        event: motion
+        throttleMs: "500"
+        onEvent:
+          - {type: set, field: lectura, value: "${event.accelerometerX}"}
+
+  Sensores:
+    type: plugin
+    plugin: sensors
+    screen: live
+
+  # ── Memoria (arcade: memory pairs with match logic in the engine) ──
+  Memoria:
+    type: plugin
+    plugin: arcade
+    screen: arena
+    params:
+      tickMs: "500"
+      background: "#FFFFFF"
+
+  Marcas:
+    type: list
+    entity: Marca
+    label: Marcas
+    sort: juego asc
+    search:
+      - juego
+    items:
+      title: juego
+      subtitle: detalle
+    empty:
+      icon: inbox
+      title: Sin marcas
+      message: Juega tu primera partida con el botón +
+    actions:
+      - {type: navigate, label: Nueva, icon: add, route: MarcaForm}
+
+  MarcaForm:
+    type: form
+    entity: Marca
+    label: >
+      item.id != null ? "Editar marca" : "Nueva marca"
+    fields:
+      - juego
+      - puntos
+      - detalle
+    actions:
+      - type: call
+        label: Repartir memoria
+        icon: play
+        plugin: arcade
+        action: deal
+        params:
+          rows: "4"
+          cols: "5"
+          faces: "Sol,Luna,Perro,Gato,Flor,Pez,Ave,Arbol,Casa,Coche"
+        onSuccess:
+          - {type: navigate, route: Memoria}
+      - type: call
+        label: Reiniciar tablero
+        icon: refresh
+        plugin: arcade
+        action: reset
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  MarcaDetail:
+    type: detail
+    entity: Marca
+    label: juego
+    fields:
+      - juego
+      - puntos
+      - detalle
+    actions:
+      - type: navigate
+        label: Abrir arena
+        icon: play
+        route: Memoria
+      - type: call
+        label: Reiniciar tablero
+        icon: refresh
+        plugin: arcade
+        action: reset
+      - type: navigate
+        label: Editar
+        icon: edit
+        route: MarcaForm
+      - type: delete
+        label: Borrar
+        icon: delete
+        confirm: "¿Borrar esta marca?"
+    events:
+      - plugin: arcade
+        event: match
+        onEvent:
+          - type: call
+            plugin: sound
+            action: tone
+            params: {note: "A4", durationMs: "300"}
+      - plugin: arcade
+        event: mismatch
+        onEvent:
+          - type: call
+            plugin: sound
+            action: tone
+            params: {note: "C3", durationMs: "300", waveform: "sawtooth"}
+      - plugin: arcade
+        event: win
+        onEvent:
+          - {type: set, field: puntos, value: "${event.moves}"}
+          - {type: showSnackbar, message: "¡Memoria completada en ${event.moves} intentos!"}
+
+  # ── Laberinto (arcade + motion sensors drive the ball) ──
+  Laberinto:
+    type: plugin
+    plugin: arcade
+    screen: arena
+    params:
+      tickMs: "100"
+
+  LaberintoDetail:
+    type: detail
+    entity: Partida
+    label: nombre
+    fields:
+      - nombre
+      - lectura
+      - estado
+    actions:
+      - type: call
+        label: Cargar laberinto
+        icon: play
+        plugin: arcade
+        action: loadLayout
+        params:
+          json: >
+            [{"id":"muro-n","x":0,"y":0,"w":1000,"h":40,"color":"#333333","tag":"muro","solid":true},
+             {"id":"muro-s","x":0,"y":960,"w":1000,"h":40,"color":"#333333","tag":"muro","solid":true},
+             {"id":"muro-o","x":0,"y":0,"w":40,"h":1000,"color":"#333333","tag":"muro","solid":true},
+             {"id":"muro-e","x":960,"y":0,"w":40,"h":1000,"color":"#333333","tag":"muro","solid":true},
+             {"id":"muro-1","x":200,"y":200,"w":40,"h":600,"color":"#333333","tag":"muro","solid":true},
+             {"id":"muro-2","x":200,"y":200,"w":600,"h":40,"color":"#333333","tag":"muro","solid":true},
+             {"id":"meta","x":820,"y":820,"w":140,"h":140,"color":"#4CAF50","label":"META","tag":"meta","goal":true}]
+        onSuccess:
+          - type: call
+            plugin: arcade
+            action: spawn
+            params: {sprite: "bola", x: "80", y: "80", w: "60", h: "60", color: "#FF0000", tag: "bola"}
+            onSuccess:
+              - type: call
+                plugin: sensors
+                action: start
+      - type: call
+        label: Parar sensores
+        icon: stop
+        plugin: sensors
+        action: stop
+      - type: call
+        label: Reiniciar
+        icon: refresh
+        plugin: arcade
+        action: reset
+      - type: navigate
+        label: Abrir arena
+        icon: play
+        route: Laberinto
+    events:
+      - plugin: sensors
+        event: motion
+        throttleMs: "200"
+        onEvent:
+          - type: call
+            plugin: arcade
+            action: setVelocity
+            params:
+              sprite: "bola"
+              vx: "${event.accelerometerX}"
+              vy: "${event.accelerometerY}"
+              scale: "60"
+      - plugin: arcade
+        event: collide
+        onEvent:
+          - type: call
+            plugin: sound
+            action: tone
+            params: {note: "C3", durationMs: "150"}
+      - plugin: arcade
+        event: goal
+        onEvent:
+          - type: call
+            plugin: sound
+            action: tone
+            params: {note: "A4", durationMs: "500"}
+          - type: call
+            plugin: tts
+            action: speak
+            params: {text: "¡Meta alcanzada!"}
+          - {type: set, field: estado, value: "¡Meta alcanzada!"}
+
+  # ── Relatos (entrevista con IA + dictado + voz) ──
+  Relatos:
+    type: list
+    entity: Relato
+    label: Relatos
+    sort: titulo asc
+    search:
+      - titulo
+    items:
+      title: titulo
+      subtitle: texto
+    empty:
+      icon: inbox
+      title: Sin relatos
+      message: Graba tu primera historia con el botón +
+    actions:
+      - {type: navigate, label: Nuevo, icon: add, route: RelatoForm}
+
+  RelatoForm:
+    type: form
+    entity: Relato
+    label: >
+      item.id != null ? "Editar relato" : "Nuevo relato"
+    fields:
+      - titulo
+      - texto
+    actions:
+      - type: call
+        label: Dictar
+        plugin: speech
+        action: listen
+        params:
+          language: "=settings.idiomaEntrada"
+        onSuccess:
+          - {type: set, field: texto, value: "${result.text}"}
+      - type: call
+        label: Entrevistar con IA
+        icon: send
+        plugin: openai
+        action: converse
+        params:
+          message: "=texto"
+        onSuccess:
+          - {type: set, field: analisis, value: "${result.reply}"}
+          - type: call
+            plugin: tts
+            action: speak
+            params:
+              text: "${result.reply}"
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  RelatoDetail:
+    type: detail
+    entity: Relato
+    label: titulo
+    fields:
+      - titulo
+      - texto
+      - analisis
+    actions:
+      - type: call
+        label: Leer historia
+        icon: play
+        plugin: tts
+        action: speak
+        params:
+          text: "=texto"
+      - type: call
+        label: Reiniciar charla
+        icon: refresh
+        plugin: openai
+        action: reset
+        onSuccess:
+          - {type: showSnackbar, message: "Charla reiniciada"}
+      - type: navigate
+        label: Editar
+        icon: edit
+        route: RelatoForm
+      - type: delete
+        label: Borrar
+        icon: delete
+        confirm: "¿Borrar este relato?"
+
+  # ── Ajustes (preferencias + idioma + tema + datos) ──
+  Ajustes:
+    type: settings
+    label: Ajustes
+    sections:
+      - title: Perfil
+        fields:
+          - nombre
+      - title: Idiomas
+        fields:
+          - idiomaEntrada
+          - idiomaTraduccion
+
+  Idioma:
+    type: plugin
+    plugin: i18n
+    screen: settings
+
+  Tema:
+    type: plugin
+    plugin: theme
+    screen: settings
+
+  Datos:
+    type: plugin
+    plugin: keyvalue
+    screen: store
+
+navigation:
+  start: Inicio
+  type: bottomTabs
+  tabs:
+    - {label: Asistente, icon: send, route: Asistente}
+    - {label: Música, icon: play, route: Musica}
+    - {label: Juegos, icon: list, route: Juegos}
+    - {label: Memoria, icon: star, route: Marcas}
+    - {label: Movimiento, icon: timeline, route: Movimiento}
+    - {label: Avisos, icon: notifications, route: Avisos}
+    - {label: Ajustes, icon: settings, route: Ajustes}
+  routes:
+    Inicio: {screen: Inicio}
+    ChatLibre: {screen: ChatLibre}
+    CancionForm: {screen: CancionForm}
+    CancionDetail: {screen: CancionDetail, params: {id: string}}
+    Videollamada: {screen: Videollamada}
+    AlarmaForm: {screen: AlarmaForm}
+    AlarmaDetail: {screen: AlarmaDetail, params: {id: string}}
+    AvisosSistema: {screen: AvisosSistema}
+    Dibujos: {screen: Dibujos}
+    DibujoForm: {screen: DibujoForm}
+    DibujoDetail: {screen: DibujoDetail, params: {id: string}}
+    Lienzo: {screen: Lienzo}
+    Foto: {screen: Foto}
+    Memoria: {screen: Memoria}
+    Marcas: {screen: Marcas}
+    MarcaForm: {screen: MarcaForm}
+    MarcaDetail: {screen: MarcaDetail, params: {id: string}}
+    Movimiento: {screen: Movimiento}
+    PartidaForm: {screen: PartidaForm}
+    PartidaDetail: {screen: PartidaDetail, params: {id: string}}
+    Laberinto: {screen: Laberinto}
+    LaberintoDetail: {screen: LaberintoDetail, params: {id: string}}
+    Sensores: {screen: Sensores}
+    Relatos: {screen: Relatos}
+    RelatoForm: {screen: RelatoForm}
+    RelatoDetail: {screen: RelatoDetail, params: {id: string}}
+    Idioma: {screen: Idioma}
+    Tema: {screen: Tema}
+    Datos: {screen: Datos}

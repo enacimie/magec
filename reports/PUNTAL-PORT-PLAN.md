@@ -456,15 +456,19 @@ actions:
 
 - [x] `camera`, `sensors`, `canvas`, `media`, `sound`
 - [x] Plugins de fábrica reales u honestos: `analytics`, `file-storage`, `maps`, `payments`, `theme`, `i18n` (P1.11); `push`/`social-auth`/`chat`/`sync` retirados del catálogo hasta tener FCM/OAuth/backend real (declararlos = error de build)
+- [x] Generic 2D engine `arcade` (2026-10-15): 1000×1000 arena, sprites with velocity, edge-triggered collisions, goal sprites, memory dealing/matching in-engine; actions `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip`, screen `arena`, events `tick/touch/collide/goal/match/mismatch/win`; 22 pure-logic tests. Sensors as game inputs: `motion` → `setVelocity` (with `scale`), new `shake` event, extra readings (proximity, pressure, humidity, temperature). Played end-to-end in `examples/puntal/` (Memoria, Laberinto).
 - **Entrega:** Dibujar, Movimientos, Música.
 
 ### Fase D — Integración y pulido (2–4 semanas)
 
 - [x] Puente mini-apps ↔ capacidades: actions/`call`, `type: plugin`, `uses:` verificado, WebView real, instalación empaquetada (ejemplo `dibujo-ia`)
-- [ ] Backend REST/sheet para Relatos
+- [x] Relatos sin Sheets: entidad Room local + exportación vía `http.post` con contrato documentado (`examples/puntal/README.md`); el endpoint lo pone el backend del usuario, igual que sus PHP
 - [~] WebRTC en `webview-plus` (permisos + autoplay + pantalla completa; probar Jitsi en dispositivo)
-- [ ] i18n/theme runtime (los plugins actuales son fachadas: ver P1.11 del roadmap)
-- [ ] Pipeline `validation/validate.sh` por plugin (TalkBack, contraste, VLM)
+- [x] i18n/theme runtime: reales desde P1.11 (verificado E2E en el roadmap); la nota anterior que los llamaba fachadas estaba obsoleta
+- [ ] Pipeline `validation/validate.sh` por plugin (TalkBack, contraste, VLM — requiere dispositivo)
+- [x] `alarms.schedule` acepta `date`+`time` (YYYY-MM-DD de campos `date`, HH:MM de campos `time`, 09:00 por defecto, zona del dispositivo) con tests (2026-10-15)
+- [x] `=settings.<clave>` en acciones de detail/form/wizard (params, `value`, `message`, condiciones y cadenas): snapshot reactivo del DataStore; hojas inexistentes y usos fuera de pantallas (computed, summaries, widgets, params de plugin) son error bloqueante, con tests (2026-10-15)
+- [x] App de equivalencia `examples/puntal/` (2026-10-15): 6 entidades, 16 plugins, 30 pantallas; `magec build` genera APK debug (verificado). Ejerce asistente voz→IA→voz, Música, Juegos, Jitsi, Avisos con fecha/hora, Dibujo con IA, sensores+sonido, Relatos y Ajustes. El build cazó 2 bugs reales del codegen (ya corregidos con tests)
 
 ### Criterios de aceptación globales
 
@@ -500,10 +504,17 @@ actions:
 
 ### Decisiones abiertas
 
-1. ¿Gráficos de juegos como `canvas` genérico o como pantallas Kotlin del plugin `puntal-games`? (Recomendado: encapsular cada juego en el plugin.)
+1. ~~¿Gráficos de juegos como `canvas` genérico o como pantallas Kotlin del plugin `puntal-games`? (Recomendado: encapsular cada juego en el plugin.)~~ ✅ Decided 2026-10-15: generic `arcade` engine (reusable primitives + in-engine match logic so YAML stays branch-free); game-specific Kotlin only if a future game outgrows it.
 2. ¿Relatos con `sheet` o backend REST? (Recomendado: backend REST + sync.)
 3. ¿Mantener la pantalla `SideBar` demo? (Recomendado: descartar.)
 4. ¿Reintroducir `custom` como `type: plugin` (F7) o usar solo `PluginScreen` sin integración declarativa?
+
+### Residuales detectados el 2026-10-15 (no bloquean el APK; pendientes de tanda propia)
+
+1. `label:` SEL en formularios (`item.id != null ? "Editar" : "Nuevo"`) se sustituye en silencio por el nombre humanizado de la pantalla (`ResourceGenerator.kt:123-127`). Opciones: evaluarlo en el composable o rechazarlo en validación.
+2. `params:` de pantallas `type: plugin` viajan literales al plugin (`AppGenerator.kt:395-400`): un `=SEL` llega como texto. `settings.*` ahí es error bloqueante desde hoy; el resto de `=SEL` sigue literal (pre-existente).
+3. ~~Minijuegos jugables (memoria, laberinto con física): requieren pantallas Kotlin a medida; fuera del YAML por diseño (ver decisión 1).~~ ✅ Closed 2026-10-15 with the generic `arcade` plugin (see Phase C).
+4. Contributor workflow: in artifact mode the generated app compiles against mavenLocal AARs, so a changed/new plugin module must be republished (`:runtime:plugins:magec-plugin-X:publishToMavenLocal`) before `magec build`, or the APK silently embeds the old bytecode. Copy mode always uses fresh dev-checkout sources.
 
 ### Alternativa al port
 
