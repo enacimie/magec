@@ -7,6 +7,14 @@
 
 ---
 
+## Estado de ejecución
+
+Ver `reports/PUNTAL-COVERAGE.md` para la matriz viva de cobertura y los huecos
+restantes. Cerrado hasta ahora: plugins de sensores/juegos/avisos/arcade/timer/
+text, eventos asíncronos, `call` con cadenas, `settings.*` reactivo, SEL con
+`item` raíz y ternario, sprites con foto, nivel de micro, JSONPath con filtros,
+y la app de equivalencia `examples/puntal/` (compila APK).
+
 ## TL;DR
 
 - **Hoy no es posible un port completo**: Magec 0.3.0 es un framework declarativo CRUD/UI; Puntal es una app event-driven basada en hardware y extensiones.

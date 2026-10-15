@@ -183,6 +183,7 @@ plugins:
       model: gpt-4o-mini
       system: "Eres Puntal, un asistente amable y paciente para personas mayores. Responde en español, con frases cortas y claras."
   - {id: http, version: "1.0.0", config: {timeoutMs: "30000"}}
+  - {id: text, version: "1.0.0"}
   - {id: camera, version: "1.0.0"}
   - {id: canvas, version: "1.0.0"}
   - {id: sensors, version: "1.0.0"}
@@ -341,15 +342,47 @@ screens:
         plugin: media
         action: stop
       - type: call
-        label: Buscar en Piped
+        label: Buscar y sonar en Piped
         icon: search
-        plugin: http
-        action: get
+        plugin: text
+        action: urlEncode
         params:
-          url: "https://pipedapi.kavin.rocks/search?q=pasodoble&filter=videos"
-          jsonpath: "$.items[0].url"
+          text: "=titulo"
         onSuccess:
-          - {type: showSnackbar, message: "Primera coincidencia: ${result.value}"}
+          - type: call
+            plugin: http
+            action: get
+            params:
+              url: "https://pipedapi.kavin.rocks/search?filter=music_songs&q=${result.value}"
+              jsonpath: "$.items[0].url"
+            onSuccess:
+              - type: call
+                plugin: text
+                action: after
+                params:
+                  text: "${result.value}"
+                  delimiter: "="
+                onSuccess:
+                  - type: call
+                    plugin: http
+                    action: get
+                    params:
+                      url: "https://pipedapi.kavin.rocks/streams/${result.value}"
+                      jsonpath: "$.videoStreams[?(@.videoOnly==false)][0].url"
+                    onSuccess:
+                      - type: call
+                        plugin: media
+                        action: play
+                        params:
+                          source: "${result.value}"
+                        onSuccess:
+                          - {type: showSnackbar, message: "Sonando"}
+                        onError:
+                          - {type: showSnackbar, message: "No se pudo reproducir el audio"}
+                    onError:
+                      - {type: showSnackbar, message: "El servidor no devolvió un stream"}
+            onError:
+              - {type: showSnackbar, message: "Sin resultados en Piped"}
       - type: navigate
         label: Editar
         icon: edit

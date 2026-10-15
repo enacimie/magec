@@ -65,7 +65,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 
 | Required (evidence) | Verdict | Magec equivalent |
 |---|---|---|
-| Piped search + streams + JsonUtils (GetValue/GetObjectByIndex/ArrayLength) | ⚠️ | `http.get` + JSONPath works; full search→play blocked (video-id split needs string ops) |
+| Piped search + streams + JsonUtils (GetValue/GetObjectByIndex/ArrayLength) | ✅ | `http.get` + JSONPath (`.field`, `[n]`, `[*]`, filters `[?(@.x=='y')]`) + `text.after`/`urlEncode` in a `call` chain → `media.play` (full search→play) |
 | FastVideoPlayer (Init/SetVideoSource/Play/Stop/Completed) | ✅ | `media.*` + `completed` event; video via SurfaceView |
 | Next/listen history (MotrarSiguiente, escuchadas, currenturl) | ✅ | Entity CRUD + detail actions |
 | Sound Play/Vibrate (ok/fail feedback) | ✅ | `sound.tone/play/vibrate`, `pad` screen |
@@ -97,7 +97,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 |---|---|---|---|
 | G1 | ~~No periodic timer (`Clock.Timer`)~~ | Medium | ✅ Closed — `timer` plugin (`timer.tick`) |
 | G2 | No conditionals in chains (tilt thresholds) | Medium | Open — semantic events pattern (as arcade does) or guarded actions |
-| G3 | No string ops (split/concat URLs for Piped search→play) | Small–Medium | Open — `http` `prefix`/template extraction |
+| G3 | ~~No string ops (split/concat URLs for Piped search→play)~~ | Small–Medium | ✅ Closed — `text` plugin + JSONPath filters/wildcards |
 | G4 | Plugin screens return no values (photo → card face) | Small–Medium | Open — result-returning plugin screens |
 | G5 | 18-game hub needs N browser screens | Small | Open — param-driven browser or menu screen |
 | G6 | No swipe drawer (sidebars → tabs) | Small | Open — drawer UI or accept tabs |
@@ -106,7 +106,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 
 ## Verdict counts
 
-- ✅ Covered: ~88% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers).
+- ✅ Covered: ~90% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers, string/URL work and full Piped search→play).
 - ⚠️ Partial (adaptation/verbose): sidebars→tabs, dialogs→screens, multi-URL hub, photo plumbing.
-- ❌ Real gaps: G2 chain conditionals, G3 string ops (+4 trivial/partials).
+- ❌ Real gaps: G2 chain conditionals (+4 trivial/partials).
 - Blockers before release: rotate the OpenAI keys + the Google service-account credential (in the `.aia`, out of this repo); on-device validation.

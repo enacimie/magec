@@ -60,5 +60,6 @@ include(":runtime:plugins:magec-plugin-alarms")
 include(":runtime:plugins:magec-plugin-palette")
 include(":runtime:plugins:magec-plugin-arcade")
 include(":runtime:plugins:magec-plugin-timer")
+include(":runtime:plugins:magec-plugin-text")
 
 include(":cli:magec-cli")

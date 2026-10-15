@@ -35,7 +35,7 @@ object MiniAppActionParams {
         result: ActionResult?,
         event: Map<String, String>? = null,
     ): String = when {
-        raw.startsWith("=") -> fields[raw.substring(1).trim()] ?: ""
+        raw.length > 1 && raw.startsWith("=") -> fields[raw.substring(1).trim()] ?: ""
         raw.contains("\${") -> {
             val withResult = RESULT_TEMPLATE.replace(raw) { match ->
                 resultValue(result, match.groupValues[1])

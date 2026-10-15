@@ -67,13 +67,14 @@ bloqueante, con el motivo. Ids disponibles:
 | `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`) |
 | `sensors` | Accelerometer/gyro/magnetic/light/pedometer/proximity/pressure/humidity/temperature (actions `start/stop/read`, screen `live`, events `motion` + `shake`; `config: {rate, smoothing, shakeThreshold, shakeDebounceMs}`) |
 | `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
-| `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla) |
+| `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla). JSONPath admite `.campo`, `[n]`, `[*]` y filtros `[?(@.campo=='valor')]` / `[?(@.campo!=false)]` (devuelven array: encadena `[0]` para el primero) |
 | `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo), `transcribe`, `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
 | `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
 | `sound` | Synthesized tones + files/URLs + vibration + mic level input (actions `tone/play/stop/vibrate/monitor/stopMonitor`, screen `pad`, event `level`; `monitor` needs `RECORD_AUDIO` via `requestPermission: microphone`) |
 | `camera` | Foto con la cámara del sistema y conversión a base64 (acciones `toBase64/info`, pantalla `capture`) |
 | `media` | Reproductor audio/vídeo con `MediaPlayer`: `play/pause/resume/stop/seek/state` (pantalla `player`; vídeo con `params: {source: …}`) |
 | `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
+| `text` | Operaciones de cadena puras (todas devuelven `{value}`): `trim/upper/lower/after/before/afterLast/beforeLast/replace/replaceRegex/substring/length/contains/startsWith/endsWith/matches/isBlank/orDefault/urlEncode/urlDecode/extract` |
 | `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`) |
 | `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
 | `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail (escribe en el campo de `props.field`) |
@@ -203,6 +204,7 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
 
 - En `params` y valores de cadena: literal, `=expresión SEL`, o
   `${result.<clave>}` (esto último solo dentro de `onSuccess`/`onError`).
+  Un `=` suelto (`"="`) es literal: el prefijo SEL exige contenido.
 - `=settings.<clave>` lee el valor vivo del ajuste (DataStore, reactivo):
   p. ej. `params: {language: "=settings.idiomaEntrada"}`. Vale en acciones
   de pantallas detail/form/wizard (params, `value`, `message`, `url`, `data`,
@@ -210,7 +212,7 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   computed/summaries/widgets de dashboard/params de pantalla plugin: error
   bloqueante de validación.
 - Cadena (`onSuccess`/`onError`) admite: `call` (anidado), `set`, `navigate`,
-  `back`, `openUrl`, `share`, `showSnackbar`. Cadenas anidadas: hasta 4 niveles
+  `back`, `openUrl`, `share`, `showSnackbar`. Cadenas anidadas: hasta 6 niveles
   (`call` → `call` → `set`); los callbacks solo se permiten en acciones `call`
   (son las únicas asíncronas con `${result.x}`).
 - En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
@@ -246,7 +248,7 @@ screens:
 - `${event.<clave>}` funciona como `${result.<clave>}` pero con los datos del
   evento (mismas claves que las acciones: `sensors.motion` = `sensors.read`);
   dentro de llamadas anidadas convive con el `${result.x}` más interno.
-- `onEvent` admite lo mismo que una cadena `call` (hasta 4 niveles); vacío es
+- `onEvent` admite lo mismo que una cadena `call` (hasta 6 niveles); vacío es
   error de validación.
 - `sensors.motion` exige `throttleMs >= 100` (los sensores emiten a decenas de
   Hz; sin muestreo la cadena correría sin parar). `media.completed` solo se
@@ -348,7 +350,7 @@ Pantallas: `type: list|detail|form|wizard|dashboard|settings|web|plugin`.
 - `actions:` → `call` (a un plugin del anfitrión), `set`, `navigate` (ruta
   relativa a la mini-app), `back`, `openUrl`, `share`, `showSnackbar`.
   Params: literal, `=campo` (formulario o registro) y `${result.clave}` en
-  cadenas `call` → `call` → `set` (hasta 4 niveles).
+  cadenas `call` → `call` → `set` (hasta 6 niveles).
 
 Los paquetes en `assets/miniapps/*.zip` se instalan al arrancar (confianza:
 viajan dentro del APK). La instalación desde red (store) exige hash SHA-256 +

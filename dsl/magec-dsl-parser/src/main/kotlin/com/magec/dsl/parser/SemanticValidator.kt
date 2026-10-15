@@ -1959,7 +1959,7 @@ class SemanticValidator(private val spec: AppSpec) {
             if (value == null) return
             // value/message/url/data/params llevan `=` cuando son SEL; las
             // condiciones visibleIf/enabledIf siempre son SEL.
-            if (selMarker && !value.startsWith("=")) return
+            if (selMarker && !(value.length > 1 && value.startsWith("="))) return
             val expression = if (selMarker) value.removePrefix("=") else value
             for (leaf in extractSettingsRefs(expression)) {
                 val known = spec.settings.keys.firstOrNull { it.equals(leaf, ignoreCase = true) }
@@ -2019,7 +2019,7 @@ class SemanticValidator(private val spec: AppSpec) {
             // Los params de pantallas `type: plugin` son estáticos (viajan
             // literales al plugin): un `settings.*` llegaría como texto.
             screen.params?.forEach { (key, value) ->
-                if (value.startsWith("=") && extractSettingsRefs(value.removePrefix("=")).isNotEmpty()) {
+                if (value.length > 1 && value.startsWith("=") && extractSettingsRefs(value.removePrefix("=")).isNotEmpty()) {
                     errors.add(
                         ValidationError(
                             message = "'settings.*' is not supported in plugin screen params yet (screen '$screenName')",
@@ -2092,10 +2092,11 @@ class SemanticValidator(private val spec: AppSpec) {
     companion object {
         /**
          * Profundidad máxima de las cadenas `onSuccess`/`onError` anidadas.
-         * Cuatro niveles cubren los flujos reales (p. ej. foto → base64 →
-         * IA → guardar) sin generar código imposible de leer.
+         * Seis niveles cubren las orquestaciones reales (p. ej. codificar →
+         * buscar → extraer id → pedir streams → reproducir) sin generar
+         * código imposible de leer.
          */
-        const val MAX_CHAIN_DEPTH = 4
+        const val MAX_CHAIN_DEPTH = 6
 
         /** Kotlin words that cannot be used as plain identifiers in the
          *  positions Magec emits (class names, properties, functions). */

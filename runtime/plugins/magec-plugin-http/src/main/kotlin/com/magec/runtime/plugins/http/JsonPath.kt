@@ -8,17 +8,31 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Extractor JSONPath mínimo (subconjunto): `$.a.b[0].c`.
+ * Minimal JSONPath extractor (subset): `$.a.b[0].c`, `$.list[*].id` and
+ * `$.items[?(@.kind=='song')][0].url`.
  *
- * Lógica pura y sin dependencias de Android — testeable en JVM. No soporta
- * filtros ni comodines; si se necesita más, se expande aquí con tests.
+ * Pure JVM logic with no Android dependency. Supported selectors:
+ * - `.field` — object member.
+ * - `[n]` — array index.
+ * - `[*]` — every array element (yields an array; combine with `[0]` to pick
+ *   the first, e.g. `$.items[*].url` is the list of urls).
+ * - `[?(@.field==literal)]` / `[?(@.field!=literal)]` — filtering an array by
+ *   member equality. Literals: `'text'`/`"text"`, numbers and `true`/`false`.
+ *   The filter yields an array too, so `[?(@.videoOnly==false)][0].url` picks
+ *   the first non-video-only stream url.
+ *
+ * Anything else fails loudly instead of guessing.
  */
 object JsonPath {
 
     sealed class Token {
         data class Field(val name: String) : Token()
         data class Index(val index: Int) : Token()
+        object Wildcard : Token()
+        data class Filter(val field: String, val op: FilterOp, val value: JsonPrimitive) : Token()
     }
+
+    enum class FilterOp { EQ, NEQ }
 
     /** Convierte "a.b[0].c" (sin el `$` inicial) en tokens. */
     fun tokenize(path: String): List<Token> {
@@ -41,10 +55,7 @@ object JsonPath {
                     flushField()
                     val end = path.indexOf(']', i)
                     require(end > i) { "JSONPath: missing ']' in '$path'" }
-                    val indexText = path.substring(i + 1, end).trim()
-                    val index = indexText.toIntOrNull()
-                        ?: throw IllegalArgumentException("JSONPath: unsupported selector '[$indexText]' in '$path'")
-                    tokens.add(Token.Index(index))
+                    tokens.add(parseSelector(path.substring(i + 1, end).trim(), path))
                     i = end
                 }
                 else -> current.append(c)
@@ -53,6 +64,54 @@ object JsonPath {
         }
         flushField()
         return tokens
+    }
+
+    private fun parseSelector(selector: String, path: String): Token {
+        if (selector.isEmpty()) {
+            throw IllegalArgumentException("JSONPath: empty selector '[]' in '$path'")
+        }
+        if (selector == "*") return Token.Wildcard
+        selector.toIntOrNull()?.let { return Token.Index(it) }
+        if (selector.startsWith("?(") && selector.endsWith(")")) {
+            return parseFilter(selector.substring(2, selector.length - 1).trim(), path)
+        }
+        throw IllegalArgumentException("JSONPath: unsupported selector '[$selector]' in '$path'")
+    }
+
+    private fun parseFilter(expression: String, path: String): Token {
+        val op = when {
+            "==" in expression -> FilterOp.EQ to "=="
+            "!=" in expression -> FilterOp.NEQ to "!="
+            else -> throw IllegalArgumentException(
+                "JSONPath: filter needs == or != in '[$expression]' ('$path')"
+            )
+        }
+        val (filterOp, symbol) = op
+        val left = expression.substringBefore(symbol).trim()
+        val right = expression.substringAfter(symbol).trim()
+        require(left.startsWith("@.")) {
+            "JSONPath: filter left side must be '@.field', got '$left' ('$path')"
+        }
+        val field = left.removePrefix("@.").trim()
+        require(field.isNotEmpty()) { "JSONPath: filter field is empty in '$path'" }
+        return Token.Filter(field, filterOp, parseLiteral(right, path))
+    }
+
+    private fun parseLiteral(raw: String, path: String): JsonPrimitive {
+        if (raw.length >= 2 && ((raw.startsWith("'") && raw.endsWith("'")) ||
+                (raw.startsWith("\"") && raw.endsWith("\"")))
+        ) {
+            return JsonPrimitive(raw.substring(1, raw.length - 1))
+        }
+        return when (raw) {
+            "true" -> JsonPrimitive(true)
+            "false" -> JsonPrimitive(false)
+            else -> raw.toLongOrNull()?.let { JsonPrimitive(it) }
+                ?: raw.toDoubleOrNull()?.let { JsonPrimitive(it) }
+                ?: throw IllegalArgumentException(
+                    "JSONPath: unsupported literal '$raw' in '$path' (quote strings with '…')"
+                )
+        }
     }
 
     /**
@@ -73,9 +132,21 @@ object JsonPath {
             current = when (token) {
                 is Token.Field -> (current as? JsonObject)?.get(token.name) ?: return null
                 is Token.Index -> (current as? JsonArray)?.getOrNull(token.index) ?: return null
+                is Token.Wildcard -> current as? JsonArray ?: return null
+                is Token.Filter -> (current as? JsonArray)?.let { array ->
+                    JsonArray(array.filter { matches(it, token) })
+                } ?: return null
             }
         }
         return current
+    }
+
+    private fun matches(element: JsonElement, filter: Token.Filter): Boolean {
+        val prim = (element as? JsonObject)?.get(filter.field) as? JsonPrimitive ?: return false
+        val expected = filter.value
+        val equals = if (expected.isString) prim.isString && prim.content == expected.content
+        else prim.content == expected.content
+        return if (filter.op == FilterOp.EQ) equals else !equals
     }
 
     /** Parsea [body] y extrae el camino; error legible si el body no es JSON. */

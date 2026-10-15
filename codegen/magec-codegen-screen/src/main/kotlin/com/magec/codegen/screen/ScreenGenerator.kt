@@ -2671,7 +2671,9 @@ class ScreenGenerator : BaseGenerator() {
         if (raw.startsWith("secret.")) {
             return "${ctx.secretsFqn}.${raw.removePrefix("secret.")}"
         }
-        if (raw.startsWith("=")) {
+        // Un `=` suelto es un literal (no hay expresión SEL detrás); el prefijo
+        // SEL exige contenido.
+        if (raw.length > 1 && raw.startsWith("=")) {
             val expression = raw.removePrefix("=")
             // `settings.<hoja>` se transpila a placeholder y se sustituye
             // por la lectura del snapshot `setting_<hoja>` emitido al inicio
@@ -2740,7 +2742,7 @@ class ScreenGenerator : BaseGenerator() {
             // value/message/url/data/params llevan `=` cuando son SEL; las
             // condiciones visibleIf/enabledIf siempre son SEL.
             val expression = if (selMarker) {
-                if (!raw.startsWith("=")) return
+                if (raw.length <= 1 || !raw.startsWith("=")) return
                 raw.removePrefix("=")
             } else {
                 raw

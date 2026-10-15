@@ -62,10 +62,55 @@ class JsonPathTest {
     }
 
     @Test
+    fun `wildcard yields every element and composes with index and field`() {
+        assertEquals("""["x","y","z"]""", JsonPath.scalar(JsonPath.extract(json, "$.list[*]")))
+        assertEquals("x", JsonPath.scalar(JsonPath.extract(json, "$.list[*][0]")))
+        assertEquals("y", JsonPath.scalar(JsonPath.extract(json, "$.list[*][1]")))
+    }
+
+    @Test
+    fun `filters an array by member equality`() {
+        val piped = Json.parseToJsonElement(
+            """
+            {
+              "videoStreams": [
+                {"videoOnly": true, "url": "https://only.example/1"},
+                {"videoOnly": false, "url": "https://play.example/2"},
+                {"videoOnly": false, "url": "https://play.example/3"}
+              ],
+              "relatedStreams": [
+                {"type": "channel", "url": "/c/x"},
+                {"type": "stream", "url": "/watch?v=abc"}
+              ]
+            }
+            """.trimIndent()
+        )
+        // First non-video-only stream.
+        assertEquals(
+            "https://play.example/2",
+            JsonPath.scalar(JsonPath.extract(piped, "$.videoStreams[?(@.videoOnly==false)][0].url")),
+        )
+        // Related stream that is a real stream.
+        assertEquals(
+            "/watch?v=abc",
+            JsonPath.scalar(JsonPath.extract(piped, "$.relatedStreams[?(@.type=='stream')][0].url")),
+        )
+        // Negative filter.
+        assertEquals(
+            "https://only.example/1",
+            JsonPath.scalar(JsonPath.extract(piped, "$.videoStreams[?(@.videoOnly!=false)][0].url")),
+        )
+        // No match -> null.
+        assertNull(JsonPath.extract(piped, "$.relatedStreams[?(@.type=='live')][0].url"))
+    }
+
+    @Test
     fun `invalid paths fail loudly`() {
         assertThrows(IllegalArgumentException::class.java) { JsonPath.extract(json, "url") }
         assertThrows(IllegalArgumentException::class.java) { JsonPath.extract(json, "$.a[x]") }
         assertThrows(IllegalArgumentException::class.java) { JsonPath.extract(json, "$.a[0") }
+        assertThrows(IllegalArgumentException::class.java) { JsonPath.extract(json, "$.a[?(@.b)]") }
+        assertThrows(IllegalArgumentException::class.java) { JsonPath.extract(json, "$.a[?(b==1)]") }
     }
 
     @Test

@@ -215,6 +215,31 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `a lone equals sign is a literal, not SEL`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            plugin = "text",
+                            action = "after",
+                            params = mapOf("text" to "=title", "delimiter" to "="),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(screen.contains("\"delimiter\" to \"=\""), "lone '=' must stay literal — got:\n$screen")
+        assertTrue(screen.contains("\"text\" to (item.data.title)"), "real SEL still transpiles — got:\n$screen")
+    }
+
+    @Test
     fun `secret references in params become generated constants`() {
         val spec = spec(
             screens = mapOf(
