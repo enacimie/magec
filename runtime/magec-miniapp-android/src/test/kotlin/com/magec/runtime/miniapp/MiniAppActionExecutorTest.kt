@@ -194,6 +194,51 @@ class MiniAppActionExecutorTest {
     }
 
     @Test
+    fun `if runs the then branch when the condition holds`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf(MiniAppField.Field("status")))
+        val action = MiniAppAction(
+            type = MiniAppActionType.IF,
+            left = "10",
+            op = "gt",
+            right = "5",
+            thenActions = listOf(MiniAppAction(type = MiniAppActionType.SET, field = "status", value = "alto")),
+            elseActions = listOf(MiniAppAction(type = MiniAppActionType.SET, field = "status", value = "bajo")),
+        )
+
+        val effects = executor().run(action, MiniAppActionExecutor.Environment(miniAppId, screen))
+
+        assertTrue(effects.any { it is MiniAppEffect.SetField && it.value == "alto" }, "got: $effects")
+        assertTrue(effects.none { it is MiniAppEffect.SetField && it.value == "bajo" })
+    }
+
+    @Test
+    fun `if runs the else branch when the condition fails`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf(MiniAppField.Field("status")))
+        val action = MiniAppAction(
+            type = MiniAppActionType.IF,
+            left = "2",
+            op = "gt",
+            right = "5",
+            thenActions = listOf(MiniAppAction(type = MiniAppActionType.SET, field = "status", value = "alto")),
+            elseActions = listOf(MiniAppAction(type = MiniAppActionType.SET, field = "status", value = "bajo")),
+        )
+
+        val effects = executor().run(action, MiniAppActionExecutor.Environment(miniAppId, screen))
+
+        assertTrue(effects.any { it is MiniAppEffect.SetField && it.value == "bajo" }, "got: $effects")
+    }
+
+    @Test
+    fun `if with an unknown operator reports a snackbar`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM)
+        val action = MiniAppAction(type = MiniAppActionType.IF, left = "1", op = "bogus", right = "2")
+
+        val effects = executor().run(action, MiniAppActionExecutor.Environment(miniAppId, screen))
+
+        assertTrue(effects.any { it is MiniAppEffect.Snackbar }, "got: $effects")
+    }
+
+    @Test
     fun `set on a detail record persists through the controller`() = runBlocking {
         val screen = MiniAppScreen(type = MiniAppScreenType.DETAIL, entity = "notes", fields = listOf(MiniAppField.Field("title")))
         val saved = dataStore.save(
@@ -269,7 +314,7 @@ class MiniAppActionExecutorTest {
             type = MiniAppActionType.CALL,
             plugin = "tts",
             action = "speak",
-            onSuccess = if (level < 6) listOf(nested(level + 1)) else emptyList(),
+            onSuccess = if (level < 8) listOf(nested(level + 1)) else emptyList(),
         )
 
         val effects = executor().run(

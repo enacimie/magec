@@ -121,7 +121,7 @@ class TextPlugin : MagecPlugin {
     private fun value(v: Int): Any? = v
     private fun value(v: Boolean): Any? = v
 
-    /** Acceso tipado a los params con errores legibles. */
+    /** Typed access to params with readable errors. */
     private class Params(private val raw: Map<String, Any?>) {
         fun optional(key: String): String = raw[key]?.toString() ?: ""
 

@@ -706,6 +706,23 @@ screens:
         throttleMs: "500"
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}
+          - type: if
+            left: "${event.accelerometerX}"
+            op: gt
+            right: "5"
+            then:
+              - type: call
+                plugin: tts
+                action: speak
+                params:
+                  text: "¡Muy bien! Has inclinado lo suficiente"
+              - {type: set, field: estado, value: "resuelto"}
+            else:
+              - type: call
+                plugin: tts
+                action: speak
+                params:
+                  text: "Sigue intentándolo"
 
   Sensores:
     type: plugin

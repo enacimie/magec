@@ -55,7 +55,10 @@ object MiniAppCapabilities {
 
     private fun actionPlugins(action: MiniAppAction): List<String> {
         val own = listOfNotNull(action.plugin?.trim()?.takeIf(String::isNotEmpty))
-        return own + action.onSuccess.flatMap(::actionPlugins) + action.onError.orEmpty().flatMap(::actionPlugins)
+        return own + action.onSuccess.flatMap(::actionPlugins) +
+            action.onError.orEmpty().flatMap(::actionPlugins) +
+            action.thenActions.orEmpty().flatMap(::actionPlugins) +
+            action.elseActions.orEmpty().flatMap(::actionPlugins)
     }
 
     /**
@@ -203,7 +206,9 @@ object MiniAppCapabilities {
     private fun containsPermissionRequest(action: MiniAppAction): Boolean =
         action.type == MiniAppActionType.REQUEST_PERMISSION ||
             action.onSuccess.any(::containsPermissionRequest) ||
-            action.onError.orEmpty().any(::containsPermissionRequest)
+            action.onError.orEmpty().any(::containsPermissionRequest) ||
+            action.thenActions.orEmpty().any(::containsPermissionRequest) ||
+            action.elseActions.orEmpty().any(::containsPermissionRequest)
 
     /**
      * Valida los componentes embebidos `fields:` en la instalación.

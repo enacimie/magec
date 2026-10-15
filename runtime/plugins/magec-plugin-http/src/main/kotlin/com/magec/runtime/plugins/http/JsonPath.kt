@@ -34,7 +34,7 @@ object JsonPath {
 
     enum class FilterOp { EQ, NEQ }
 
-    /** Convierte "a.b[0].c" (sin el `$` inicial) en tokens. */
+    /** Turns "a.b[0].c" (without the leading `$`) into tokens. */
     fun tokenize(path: String): List<Token> {
         val tokens = mutableListOf<Token>()
         val current = StringBuilder()
@@ -115,8 +115,8 @@ object JsonPath {
     }
 
     /**
-     * Extrae el nodo apuntado por [path] (`$` o `$.a[0].b`). Devuelve null si
-     * el camino no existe en [root].
+     * Extracts the node pointed to by [path] (`$` or `$.a[0].b`). Returns null
+     * when the path does not exist in [root].
      */
     fun extract(root: JsonElement, path: String): JsonElement? {
         val trimmed = path.trim()
@@ -149,7 +149,7 @@ object JsonPath {
         return if (filter.op == FilterOp.EQ) equals else !equals
     }
 
-    /** Parsea [body] y extrae el camino; error legible si el body no es JSON. */
+    /** Parses [body] and extracts the path; readable error if the body is not JSON. */
     fun extractFromText(body: String, path: String): JsonElement? {
         val root = try {
             Json.parseToJsonElement(body)
@@ -159,7 +159,7 @@ object JsonPath {
         return extract(root, path)
     }
 
-    /** Representación escalar de un nodo (primitivos → contenido; objetos → JSON). */
+    /** Scalar representation of a node (primitives → content; objects → JSON). */
     fun scalar(element: JsonElement?): String = when (element) {
         null, JsonNull -> ""
         is JsonPrimitive -> element.content

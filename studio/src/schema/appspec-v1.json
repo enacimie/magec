@@ -840,7 +840,8 @@
             "refresh",
             "showSnackbar",
             "showDialog",
-            "requestPermission"
+            "requestPermission",
+            "if"
           ]
         },
         "label": {
@@ -915,6 +916,41 @@
           ]
         },
         "onError": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/action"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/action"
+              }
+            }
+          ]
+        },
+        "left": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        },
+        "then": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/action"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/action"
+              }
+            }
+          ]
+        },
+        "else": {
           "oneOf": [
             {
               "$ref": "#/$defs/action"

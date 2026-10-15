@@ -506,6 +506,104 @@ class SemanticValidatorTest {
         )
     }
 
+    @Test
+    fun `if action with a valid operator and branches is accepted`() {
+        val spec = detailWithCall(
+            callWrappingIf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.IF,
+                    left = "\${result.text}",
+                    op = "gt",
+                    right = "5",
+                    thenActions = listOf(
+                        com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.BACK)
+                    ),
+                    elseActions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.SET,
+                            field = "response",
+                            value = "bajo",
+                        )
+                    ),
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "Expected no errors but got: $errors")
+    }
+
+    @Test
+    fun `if action with an unknown operator is rejected`() {
+        val spec = detailWithCall(
+            callWrappingIf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.IF,
+                    left = "x",
+                    op = "bogus",
+                    right = "1",
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("'if.op' must be one of") }, "got: $errors")
+    }
+
+    @Test
+    fun `if action without left is rejected`() {
+        val spec = detailWithCall(
+            callWrappingIf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.IF,
+                    op = "eq",
+                    right = "1",
+                )
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.any { it.message.contains("'if' requires 'left'") }, "got: $errors")
+    }
+
+    @Test
+    fun `if comparison without right is rejected but unary operators are fine`() {
+        val binary = detailWithCall(
+            callWrappingIf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.IF,
+                    left = "x",
+                    op = "gt",
+                )
+            )
+        )
+        assertTrue(
+            SemanticValidator(binary).validate().any { it.message.contains("requires 'right'") },
+            "binary op without right must fail",
+        )
+
+        val unary = detailWithCall(
+            callWrappingIf(
+                com.magec.dsl.model.Action(
+                    type = com.magec.dsl.model.ActionType.IF,
+                    left = "x",
+                    op = "isBlank",
+                )
+            )
+        )
+        assertTrue(
+            SemanticValidator(unary).validate().isEmpty(),
+            "unary op must not require right",
+        )
+    }
+
+    /** Wraps an `if` as the onSuccess of a real `call` (if is chain-only). */
+    private fun callWrappingIf(ifAction: com.magec.dsl.model.Action) =
+        com.magec.dsl.model.Action(
+            type = com.magec.dsl.model.ActionType.CALL,
+            plugin = "tts",
+            action = "speak",
+            params = mapOf("text" to "Hola"),
+            onSuccess = listOf(ifAction),
+        )
+
     /** Cadena de `levels` llamadas anidadas (la última termina en `back`). */
     private fun nestedCalls(levels: Int): com.magec.dsl.model.Action {
         fun build(level: Int): com.magec.dsl.model.Action = com.magec.dsl.model.Action(

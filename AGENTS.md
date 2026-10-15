@@ -212,9 +212,25 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   computed/summaries/widgets de dashboard/params de pantalla plugin: error
   bloqueante de validación.
 - Cadena (`onSuccess`/`onError`) admite: `call` (anidado), `set`, `navigate`,
-  `back`, `openUrl`, `share`, `showSnackbar`. Cadenas anidadas: hasta 6 niveles
-  (`call` → `call` → `set`); los callbacks solo se permiten en acciones `call`
-  (son las únicas asíncronas con `${result.x}`).
+  `back`, `openUrl`, `share`, `showSnackbar`, `if`. Cadenas anidadas: hasta 6
+  niveles (`call` → `call` → `set`); los callbacks solo se permiten en acciones
+  `call` (son las únicas asíncronas con `${result.x}`).
+- Conditional `if` (chain-only): `left`/`op`/`right` plus `then`/`else`
+  branches. `left` and `right` accept a literal, `=SEL`, `${result.x}` or
+  `${event.x}`; `op` is one of `eq, neq, gt, gte, lt, lte, contains, startsWith,
+  endsWith, matches, isBlank, isNotEmpty, isNull, isNotNull` (numeric compare
+  when both sides are numbers, lexicographic otherwise; `right` is optional for
+  the unary ops). Example:
+  ```yaml
+  - type: if
+    left: "${event.accelerometerX}"
+    op: gt
+    right: "5"
+    then:
+      - {type: call, plugin: tts, action: speak, params: {text: "¡Bien!"}}
+    else:
+      - {type: set, field: estado, value: "sigue"}
+  ```
 - En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
   form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
 - `onSuccess`/`onError` en acciones que no son `call` es error de validación.

@@ -40,7 +40,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 |---|---|---|
 | AccelerometerSensor/OrientationSensor (position procs, min/max/center) | ✅ | `sensors.motion` (accel/gyro/mag/orientation), `throttleMs` |
 | Continuous tilt drive (LaberintoBall.MoveTo) | ✅ | `motion` → `arcade.setVelocity{scale}` (`Laberinto`) |
-| Threshold feedback (checkCurrentMovement vs min/max) | ❌ | No conditionals in chains (by design; needs semantic events) |
+| Threshold feedback (checkCurrentMovement vs min/max) | ✅ | `if` chain action (`left`/`op`/`right` + `then`/`else`); numeric compare via `ConditionEval` |
 | Pedometer WalkStep + counter | ✅ | `steps` in `read`/`motion` (permission flow) |
 | Shake gesture | ✅ | `sensors.shake` (configurable, debounced) |
 | Proximity/pressure/humidity/temperature | ✅ | In `read`/`motion` + live screen |
@@ -96,7 +96,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | # | Gap | Severity | Status |
 |---|---|---|---|
 | G1 | ~~No periodic timer (`Clock.Timer`)~~ | Medium | ✅ Closed — `timer` plugin (`timer.tick`) |
-| G2 | No conditionals in chains (tilt thresholds) | Medium | Open — semantic events pattern (as arcade does) or guarded actions |
+| G2 | ~~No conditionals in chains (tilt thresholds)~~ | Medium | ✅ Closed — `if` chain action (`left`/`op`/`right` + `then`/`else`) |
 | G3 | ~~No string ops (split/concat URLs for Piped search→play)~~ | Small–Medium | ✅ Closed — `text` plugin + JSONPath filters/wildcards |
 | G4 | Plugin screens return no values (photo → card face) | Small–Medium | Open — result-returning plugin screens |
 | G5 | 18-game hub needs N browser screens | Small | Open — param-driven browser or menu screen |
@@ -106,7 +106,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 
 ## Verdict counts
 
-- ✅ Covered: ~90% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers, string/URL work and full Piped search→play).
+- ✅ Covered: ~93% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers, string/URL work, full Piped search→play and chain conditionals).
 - ⚠️ Partial (adaptation/verbose): sidebars→tabs, dialogs→screens, multi-URL hub, photo plumbing.
-- ❌ Real gaps: G2 chain conditionals (+4 trivial/partials).
+- ❌ Real gaps: none of the three original (G1/G2/G3 closed); remaining are partials/trivial (G4–G8).
 - Blockers before release: rotate the OpenAI keys + the Google service-account credential (in the `.aia`, out of this repo); on-device validation.

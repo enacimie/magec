@@ -1,5 +1,6 @@
 package com.magec.runtime.miniapp
 
+import com.magec.runtime.data.ConditionEval
 import com.magec.runtime.plugin.ActionResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -122,6 +123,7 @@ class MiniAppActionExecutor(
                         MiniAppActionParams.resolve(action.message.orEmpty(), environment.fields, result, event)
                     )
                 )
+                MiniAppActionType.IF -> ifAction(action, environment, result, depth, event)
                 // Defensa: el host intercepta `requestPermission` con el
                 // diálogo del sistema y ejecuta las ramas; aquí no hay
                 // launcher posible (verificado en la instalación).
@@ -156,8 +158,8 @@ class MiniAppActionExecutor(
                 run(action.onSuccess, environment, outcome, depth + 1, event)
 
             is ActionResult.Error -> {
-                // `onError` ausente (`null`) → snackbar por defecto;
-                // `onError: []` explícito → silencio deliberado.
+                // `onError` absent (`null`) → default snackbar;
+                // explicit `onError: []` → deliberate silence.
                 val onError = action.onError
                 if (onError == null) listOf(MiniAppEffect.Snackbar(outcome.message))
                 else run(onError, environment, outcome, depth + 1, event)
@@ -206,12 +208,34 @@ class MiniAppActionExecutor(
         return listOf(MiniAppEffect.Navigate(resolved))
     }
 
+    private suspend fun ifAction(
+        action: MiniAppAction,
+        environment: Environment,
+        result: ActionResult?,
+        depth: Int,
+        event: Map<String, String>?,
+    ): List<MiniAppEffect> {
+        val left = MiniAppActionParams.resolve(action.left.orEmpty(), environment.fields, result, event)
+        val op = action.op?.trim().orEmpty()
+        val right = action.right?.let {
+            MiniAppActionParams.resolve(it, environment.fields, result, event)
+        }
+        if (op.isEmpty()) return missing("if", "op")
+        val matches = try {
+            ConditionEval.compare(left, op, right)
+        } catch (e: IllegalArgumentException) {
+            return listOf(MiniAppEffect.Snackbar("Invalid 'if' action: ${e.message}"))
+        }
+        val branch = if (matches) action.thenActions else action.elseActions
+        return run(branch.orEmpty(), environment, result, depth + 1, event)
+    }
+
     private fun missing(type: String, what: String): List<MiniAppEffect> =
         listOf(MiniAppEffect.Snackbar("Acción '$type' sin $what"))
 
     companion object {
-        /** Igual que app.yaml: cadenas hasta 4 niveles. */
-        const val MAX_DEPTH = 4
+        /** Same as app.yaml: chains up to 6 levels. */
+        const val MAX_DEPTH = 6
     }
 }
 

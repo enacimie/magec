@@ -65,7 +65,18 @@ class SemanticValidator(private val spec: AppSpec) {
         com.magec.dsl.model.ActionType.OPEN_URL,
         com.magec.dsl.model.ActionType.SHARE,
         com.magec.dsl.model.ActionType.SHOW_SNACKBAR,
+        com.magec.dsl.model.ActionType.IF,
     )
+
+    /** Operators accepted by `if.op` (same set as `ConditionEval`). */
+    private val conditionOperators = setOf(
+        "eq", "neq", "gt", "gte", "lt", "lte",
+        "contains", "startsWith", "endsWith", "matches",
+        "isBlank", "isNotEmpty", "isNull", "isNotNull",
+    )
+
+    /** Operators that do not need a right operand. */
+    private val unaryConditionOperators = setOf("isBlank", "isNotEmpty", "isNull", "isNotNull")
 
     private val callCapableScreenTypes = setOf(
         com.magec.dsl.model.ScreenType.DETAIL,
@@ -86,6 +97,7 @@ class SemanticValidator(private val spec: AppSpec) {
         com.magec.dsl.model.ActionType.SHARE -> "share"
         com.magec.dsl.model.ActionType.SHOW_SNACKBAR -> "showSnackbar"
         com.magec.dsl.model.ActionType.REQUEST_PERMISSION -> "requestPermission"
+        com.magec.dsl.model.ActionType.IF -> "if"
     }
 
     private fun validateCallActions(errors: MutableList<ValidationError>) {
@@ -266,6 +278,43 @@ class SemanticValidator(private val spec: AppSpec) {
                     }
                 }
             }
+            if (action.type == com.magec.dsl.model.ActionType.IF) {
+                val op = action.op?.trim().orEmpty()
+                when {
+                    action.left.isNullOrBlank() -> errors.add(
+                        ValidationError(
+                            message = "'if' requires 'left'",
+                            path = actionPath,
+                            suggestion = "Example: {type: if, left: \"\${event.x}\", op: gt, right: \"5\", then: [...]}",
+                        )
+                    )
+                    op.isEmpty() || op !in conditionOperators -> errors.add(
+                        ValidationError(
+                            message = "'if.op' must be one of: ${conditionOperators.joinToString(", ")}",
+                            path = actionPath,
+                            suggestion = "Got '${action.op ?: "null"}'.",
+                        )
+                    )
+                    op !in unaryConditionOperators && action.right == null -> errors.add(
+                        ValidationError(
+                            message = "'if' with op '$op' requires 'right'",
+                            path = actionPath,
+                            suggestion = "Add the right operand (literal, =SEL, \${result.x} or \${event.x}).",
+                        )
+                    )
+                    depth >= MAX_CHAIN_DEPTH -> errors.add(
+                        ValidationError(
+                            message = "Chain nested deeper than $MAX_CHAIN_DEPTH levels",
+                            path = actionPath,
+                            suggestion = "Flatten the chain: each level adds a scope to the generated code.",
+                        )
+                    )
+                    else -> {
+                        validateChain(action.thenActions, "$actionPath.then", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent)
+                        validateChain(action.elseActions, "$actionPath.else", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent)
+                    }
+                }
+            }
             when (action.type) {
                 com.magec.dsl.model.ActionType.CALL -> {
                     validateCallRef(action, actionPath, declared, errors)
@@ -327,6 +376,8 @@ class SemanticValidator(private val spec: AppSpec) {
             action.params.orEmpty().values.forEach { add(it) }
             action.url?.let { add(it) }
             action.data?.let { add(it) }
+            action.left?.let { add(it) }
+            action.right?.let { add(it) }
         }
         for (value in values) {
             val placeholders = Regex("\\$\\{[^}]*}").findAll(value).map { it.value }.toList()
@@ -2091,10 +2142,9 @@ class SemanticValidator(private val spec: AppSpec) {
 
     companion object {
         /**
-         * Profundidad máxima de las cadenas `onSuccess`/`onError` anidadas.
-         * Seis niveles cubren las orquestaciones reales (p. ej. codificar →
-         * buscar → extraer id → pedir streams → reproducir) sin generar
-         * código imposible de leer.
+         * Maximum nesting depth of `onSuccess`/`onError` chains. Six levels
+         * cover real orchestrations (e.g. encode → search → extract id →
+         * fetch streams → play) without generating unreadable code.
          */
         const val MAX_CHAIN_DEPTH = 6
 

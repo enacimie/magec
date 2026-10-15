@@ -240,6 +240,51 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `chained if emits ConditionEval with then and else branches`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.CALL,
+                            plugin = "http",
+                            action = "get",
+                            params = mapOf("url" to "https://example.com/n"),
+                            onSuccess = listOf(
+                                Action(
+                                    type = ActionType.IF,
+                                    left = "\${result.value}",
+                                    op = "gt",
+                                    right = "5",
+                                    thenActions = listOf(
+                                        Action(type = ActionType.SET, field = "response", value = "alto")
+                                    ),
+                                    elseActions = listOf(
+                                        Action(type = ActionType.SHOW_SNACKBAR, message = "bajo")
+                                    ),
+                                )
+                            ),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("if (com.magec.runtime.data.ConditionEval.compare("),
+            "if must compare via ConditionEval — got:\n$screen",
+        )
+        assertTrue(screen.contains("\"gt\""), "operator literal missing — got:\n$screen")
+        assertTrue(screen.contains("pluginResult0.data[\"value\"]"), "left must read the result — got:\n$screen")
+        assertTrue(screen.contains("viewModel.setField(\"response\""), "then branch missing — got:\n$screen")
+        assertTrue(screen.contains("snackbarHostState.showSnackbar((\"bajo\")"), "else branch missing — got:\n$screen")
+    }
+
+    @Test
     fun `secret references in params become generated constants`() {
         val spec = spec(
             screens = mapOf(

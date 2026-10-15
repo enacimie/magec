@@ -101,10 +101,20 @@ data class MiniAppAction(
     /** Éxito de `call` / concedido de `requestPermission`. */
     val onSuccess: List<MiniAppAction> = emptyList(),
     /**
-     * Fallo de `call` / denegado de `requestPermission`.
-     * Ausente (`null`): snackbar por defecto. Lista vacía: silencio deliberado.
+     * Failure of `call` / denial of `requestPermission`.
+     * Absent (`null`): default snackbar. Empty list: deliberate silence.
      */
     val onError: List<MiniAppAction>? = null,
+    /** `if`: left operand (literal, `=field`, `${result.x}`, `${event.x}`). */
+    val left: String? = null,
+    /** `if`: operator (same set as `ConditionEval`). */
+    val op: String? = null,
+    /** `if`: right operand (optional for `isBlank`/`isNull`/…). */
+    val right: String? = null,
+    /** `if`: branch when the condition holds. */
+    @SerialName("then") val thenActions: List<MiniAppAction>? = null,
+    /** `if`: branch when it does not hold. */
+    @SerialName("else") val elseActions: List<MiniAppAction>? = null,
 )
 
 @Serializable
@@ -118,6 +128,8 @@ enum class MiniAppActionType {
     @SerialName("showSnackbar") SNACKBAR,
     /** Diálogo real del sistema (`permission` + ramas granted/denied). */
     @SerialName("requestPermission") REQUEST_PERMISSION,
+    /** Conditional: `left`/`op`/`right` + `then`/`else` branches. */
+    @SerialName("if") IF,
 }
 
 /** Suscripción a un evento del anfitrión (mismo vocabulario que app.yaml). */

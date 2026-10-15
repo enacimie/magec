@@ -25,6 +25,17 @@ data class Action(
     val permission: String? = null,
     val onSuccess: List<Action>? = null,
     val onError: List<Action>? = null,
+    // ── `type: if` (conditional inside chains) ───────────────────────────
+    /** `if`: left operand (literal, `=SEL`, `${result.x}`, `${event.x}`). */
+    val left: String? = null,
+    /** `if`: operator (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, …). */
+    val op: String? = null,
+    /** `if`: right operand (optional for `isBlank`/`isNull`/…). */
+    val right: String? = null,
+    /** `if`: actions when the condition holds. */
+    @SerialName("then") val thenActions: List<Action>? = null,
+    /** `if`: actions when the condition does not hold. */
+    @SerialName("else") val elseActions: List<Action>? = null,
 )
 
 @Serializable
@@ -39,4 +50,5 @@ enum class ActionType {
     @SerialName("share") SHARE,
     @SerialName("showSnackbar") SHOW_SNACKBAR,
     @SerialName("requestPermission") REQUEST_PERMISSION,
+    @SerialName("if") IF,
 }

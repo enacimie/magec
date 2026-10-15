@@ -1584,6 +1584,10 @@ class ScreenGenerator : BaseGenerator() {
             val eventCurrencyFields = entity?.fields
                 ?.filter { it.value.type == FieldType.CURRENCY }
                 ?.keys ?: emptySet()
+            // The event runs outside `when (val item = state.item)`: expose the
+            // current record as `eventItem` (nullable) so `=field` and `if`
+            // conditions have a valid scope.
+            funBuilder.addStatement("val eventItem = state.item.dataOrNull()")
             emitEventSubscriptions(
                 funBuilder = funBuilder,
                 site = "detail screen '$name'",
@@ -1591,7 +1595,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = CallCtx(
                     entityName = screen.entity,
                     currencyFields = eventCurrencyFields,
-                    itemVar = "item.data",
+                    itemVar = "eventItem?",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
                 ),
@@ -2671,8 +2675,8 @@ class ScreenGenerator : BaseGenerator() {
         if (raw.startsWith("secret.")) {
             return "${ctx.secretsFqn}.${raw.removePrefix("secret.")}"
         }
-        // Un `=` suelto es un literal (no hay expresión SEL detrás); el prefijo
-        // SEL exige contenido.
+        // A lone `=` is a literal (there is no SEL expression behind it); the
+        // SEL prefix requires content.
         if (raw.length > 1 && raw.startsWith("=")) {
             val expression = raw.removePrefix("=")
             // `settings.<hoja>` se transpila a placeholder y se sustituye
@@ -2759,8 +2763,12 @@ class ScreenGenerator : BaseGenerator() {
             action.params?.values?.forEach { scanSel(it, true) }
             scanSel(action.visibleIf, false)
             scanSel(action.enabledIf, false)
+            scanSel(action.left, true)
+            scanSel(action.right, true)
             action.onSuccess?.forEach { scanAction(it) }
             action.onError?.forEach { scanAction(it) }
+            action.thenActions?.forEach { scanAction(it) }
+            action.elseActions?.forEach { scanAction(it) }
         }
         screen.actions.forEach { scanAction(it) }
         screen.events.forEach { subscription ->
@@ -2970,16 +2978,16 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Botón `requestPermission` (F5): diálogo real del sistema con ramas
-     * granted (`onSuccess`) y denied (`onError`).
+     * `requestPermission` button (F5): real system dialog with granted
+     * (`onSuccess`) and denied (`onError`) branches.
      *
-     * - Estado inicial con `checkSelfPermission` (no se pide dos veces lo ya
-     *   concedido: el tap ejecuta `onSuccess` directamente).
-     * - `POST_NOTIFICATIONS` no existe antes de API 33: allí se trata como
-     *   concedido (el sistema no tiene diálogo que mostrar).
-     * - `onError` ausente: la denegación informa por snackbar. `onError: []`
-     *   explícito la silencia (mismo criterio que en `call`).
-     * - Todo con nombres totalmente cualificados (sin imports nuevos).
+     * - Initial state via `checkSelfPermission` (an already-granted permission
+     *   is not requested again: the tap runs `onSuccess` directly).
+     * - `POST_NOTIFICATIONS` does not exist before API 33: there it is treated
+     *   as granted (the system has no dialog to show).
+     * - `onError` absent: denial is reported via snackbar. Explicit
+     *   `onError: []` silences it (same rule as `call`).
+     * - Everything uses fully qualified names (no new imports).
      */
     private fun emitPermissionButton(
         funBuilder: FunSpec.Builder,
@@ -3033,13 +3041,13 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Una rama granted/denied: cada acción encadenada en su propio
-     * `actionScope.launch` (las cadenas con `call` o snackbar son suspend).
+     * A granted/denied branch: each chained action in its own
+     * `actionScope.launch` (chains with `call` or snackbar are suspend).
      *
-     * Distinción honesta de `null` vs lista vacía:
-     * - `branch == null` (clave ausente) → ejecuta [nullFallback] si lo hay
-     *   (por ejemplo el snackbar de denegación), si no, nada.
-     * - `branch` vacía (`onError: []`) → silencio deliberado.
+     * Honest distinction between `null` and an empty list:
+     * - `branch == null` (key absent) → runs [nullFallback] if any (for
+     *   example the denial snackbar), otherwise nothing.
+     * - empty `branch` (`onError: []`) → deliberate silence.
      */
     private fun emitPermissionBranch(
         funBuilder: FunSpec.Builder,
@@ -3097,8 +3105,8 @@ class ScreenGenerator : BaseGenerator() {
         }
         funBuilder.addStatement("${indent}    }")
         funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Error -> {")
-        // `onError` absent (null) → snackbar por defecto; `onError: []` explícito
-        // → silencio deliberado (fallo transitivo de sondeo no debe spamear).
+        // `onError` absent (null) → default snackbar; explicit `onError: []`
+        // → deliberate silence (a transient polling failure must not spam).
         val errorChain = action.onError
         if (errorChain == null) {
             funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar($resultVar.message)")
@@ -3193,6 +3201,22 @@ class ScreenGenerator : BaseGenerator() {
             ActionType.SHOW_SNACKBAR -> {
                 val message = resolveActionString(action.message ?: "", ctx, "$site.message")
                 funBuilder.addStatement("${indent}snackbarHostState.showSnackbar($message)")
+            }
+            ActionType.IF -> {
+                val op = action.op?.trim().orEmpty()
+                val left = resolveActionValue(action.left ?: "", ctx, "$site.left")
+                val right = action.right?.let { resolveActionValue(it, ctx, "$site.right") } ?: "null"
+                funBuilder.addStatement(
+                    "${indent}if (com.magec.runtime.data.ConditionEval.compare($left, ${kotlinStringLiteral(op)}, $right)) {"
+                )
+                for (branch in action.thenActions.orEmpty()) {
+                    emitChainAction(funBuilder, "$site.then", branch, ctx, "$indent    ", setStatement, resultPrefix)
+                }
+                funBuilder.addStatement("${indent}} else {")
+                for (branch in action.elseActions.orEmpty()) {
+                    emitChainAction(funBuilder, "$site.else", branch, ctx, "$indent    ", setStatement, resultPrefix)
+                }
+                funBuilder.addStatement("${indent}}")
             }
             else -> Unit
         }
