@@ -40,6 +40,33 @@ class AppGeneratorDashboardAndRoutesTest {
     private fun file(path: String) = tempDir.resolve(path).toFile().readText()
 
     @Test
+    fun `drawer navigation emits a ModalNavigationDrawer with the tabs`() {
+        val spec = spec(
+            mapOf(
+                "Home" to Screen(type = ScreenType.LIST, entity = "Task"),
+                "Notes" to Screen(type = ScreenType.LIST, entity = "Note"),
+            ),
+            Navigation(
+                start = "Home",
+                type = NavigationType.DRAWER,
+                tabs = listOf(
+                    com.magec.dsl.model.TabConfig(label = "Inicio", icon = "home", route = "Home"),
+                    com.magec.dsl.model.TabConfig(label = "Notas", icon = "list", route = "Notes"),
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val nav = file("com/example/app/generated/nav/NavGraph.kt")
+
+        assertTrue(nav.contains("androidx.compose.material3.ModalNavigationDrawer("), "drawer missing — got:\n$nav")
+        assertTrue(nav.contains("androidx.compose.material3.ModalDrawerSheet {"), "drawer sheet missing")
+        assertTrue(nav.contains("androidx.compose.material3.NavigationDrawerItem("), "drawer items missing")
+        assertTrue(nav.contains("rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)"), "drawer state missing")
+        assertTrue(nav.contains("import kotlinx.coroutines.launch"), "drawer close needs launch — got:\n$nav")
+        assertTrue(nav.contains("startDestination = \"Home\""), "start destination missing")
+    }
+
+    @Test
     fun `dashboard viewmodel gets one repository per entity`() {
         val spec = spec(
             mapOf(

@@ -1595,12 +1595,27 @@ class SemanticValidatorTest {
     }
 
     @Test
-    fun `drawer navigation is blocking until implemented`() {
+    fun `drawer navigation is accepted with tabs`() {
         val spec = navSpec(
             actions = emptyList(),
             navigation = com.magec.dsl.model.Navigation(
                 start = "TaskList",
                 type = com.magec.dsl.model.NavigationType.DRAWER,
+                tabs = listOf(
+                    com.magec.dsl.model.TabConfig(label = "Tasks", icon = "list", route = "TaskList")
+                ),
+            ),
+        )
+        assertTrue(SemanticValidator(spec).validate().isEmpty(), "drawer must be accepted")
+    }
+
+    @Test
+    fun `rail navigation is blocking until implemented`() {
+        val spec = navSpec(
+            actions = emptyList(),
+            navigation = com.magec.dsl.model.Navigation(
+                start = "TaskList",
+                type = com.magec.dsl.model.NavigationType.RAIL,
                 tabs = listOf(
                     com.magec.dsl.model.TabConfig(label = "Tasks", icon = "list", route = "TaskList")
                 ),

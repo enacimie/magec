@@ -254,6 +254,37 @@ class AppGenerator(
             funBuilder.addStatement("        startDestination = %S,", nav.start)
             funBuilder.addStatement("        modifier = Modifier.padding(padding),")
             funBuilder.addStatement("    ) {")
+        } else if (nav != null && nav.type == NavigationType.DRAWER) {
+            funBuilder.addStatement("val navBackStackEntry by navController.currentBackStackEntryAsState()")
+            funBuilder.addStatement("val currentRoute = navBackStackEntry?.destination?.route")
+            funBuilder.addStatement("val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)")
+            funBuilder.addStatement("val drawerScope = androidx.compose.runtime.rememberCoroutineScope()")
+            funBuilder.addStatement("androidx.compose.material3.ModalNavigationDrawer(")
+            funBuilder.addStatement("    drawerState = drawerState,")
+            funBuilder.addStatement("    drawerContent = {")
+            funBuilder.addStatement("        androidx.compose.material3.ModalDrawerSheet {")
+            for (tab in nav.tabs) {
+                funBuilder.addStatement("            androidx.compose.material3.NavigationDrawerItem(")
+                funBuilder.addStatement("                label = { Text(%S) },", tab.label)
+                funBuilder.addStatement("                icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = null) },")
+                funBuilder.addStatement("                selected = currentRoute == %S,", tab.route)
+                funBuilder.addStatement("                onClick = {")
+                funBuilder.addStatement("                    drawerScope.launch { drawerState.close() }")
+                funBuilder.addStatement("                    navController.navigate(%S) {", tab.route)
+                funBuilder.addStatement("                        popUpTo(navController.graph.startDestinationId) { saveState = true }")
+                funBuilder.addStatement("                        launchSingleTop = true")
+                funBuilder.addStatement("                        restoreState = true")
+                funBuilder.addStatement("                    }")
+                funBuilder.addStatement("                },")
+                funBuilder.addStatement("            )")
+            }
+            funBuilder.addStatement("        }")
+            funBuilder.addStatement("    },")
+            funBuilder.addStatement(") {")
+            funBuilder.addStatement("    NavHost(")
+            funBuilder.addStatement("        navController = navController,")
+            funBuilder.addStatement("        startDestination = %S,", nav.start)
+            funBuilder.addStatement("    ) {")
         } else {
             funBuilder.addStatement("NavHost(")
             funBuilder.addStatement("    navController = navController,")
@@ -356,7 +387,7 @@ class AppGenerator(
             funBuilder.addStatement("        }")
         }
 
-        if (nav != null && nav.type == NavigationType.BOTTOM_TABS) {
+        if (nav != null && (nav.type == NavigationType.BOTTOM_TABS || nav.type == NavigationType.DRAWER)) {
             funBuilder.addStatement("    }")
             funBuilder.addStatement("}")
         } else {
@@ -366,6 +397,9 @@ class AppGenerator(
         val file = CodegenUtils.buildFileSpec(pkg, "NavGraph") {
             addNavImports()
             addImport("androidx.compose.runtime", "LaunchedEffect")
+            if (nav?.type == NavigationType.DRAWER) {
+                addImport("kotlinx.coroutines", "launch")
+            }
             addImport(spec.app.id, "R")
             if (spec.codePlugins.isNotEmpty()) {
                 addImport("org.koin.java", "KoinJavaComponent")

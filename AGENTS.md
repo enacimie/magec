@@ -398,8 +398,8 @@ firma ECDSA. Ejemplo completo: `examples/miniapps/dibujo-ia/`.
 ```yaml
 navigation:
   start: ScreenName       # initial destination
-  type: bottomTabs|stack  # drawer/rail aún sin UI real: declararlos es error bloqueante
-  tabs:                   # for bottomTabs
+  type: bottomTabs|drawer|stack  # drawer = ModalNavigationDrawer; rail aún sin UI real (bloqueante)
+  tabs:                   # for bottomTabs/drawer (the destinations)
     - {label: "Tab", icon: icon_name, route: ScreenName}
   routes:                 # non-tab screens
     RouteName:

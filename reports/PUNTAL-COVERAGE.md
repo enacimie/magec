@@ -18,7 +18,7 @@ with adaptation or verbose YAML) · ❌ Gap.
 | LabelPlus.SetClickable, clickable Image | ✅ | Buttons / list items (adaptation) |
 | TableViewer color grid (Init/SetData/SetStyle/ShowTable/Click) | ✅ | `palette/swatches` (better) |
 | Slider (brush width) | ⚠️ | Plain `int` field, no slider widget |
-| UrsAI2SideBar2 ×5 (Hide/AfterClosing, 3 sidebars) | ⚠️ | `bottomTabs`; drawer is a blocking error (no swipe drawer) |
+| UrsAI2SideBar2 ×5 (Hide/AfterClosing, 3 sidebars) | ✅ | `type: drawer` (real `ModalNavigationDrawer`); Puntal keeps `bottomTabs` for accessibility |
 | Notifier ShowAlert/ShowChooseDialog/AfterChoosing | ⚠️ | ShowAlert → `showDialog` (modal `AlertDialog`); ShowChooseDialog still a `confirm:`/detail-screen flow (choice results need screen results, see G4) |
 | Form labels `item.id != null ? …` | ✅ | Evaluated live since 2026-10-15 |
 
@@ -100,13 +100,13 @@ with adaptation or verbose YAML) · ❌ Gap.
 | G3 | ~~No string ops (split/concat URLs for Piped search→play)~~ | Small–Medium | ✅ Closed — `text` plugin + JSONPath filters/wildcards |
 | G4 | ~~Plugin screens return no values (photo → card face)~~ | Small–Medium | ✅ Closed — `PluginResults` + `navigate` `resultField` (camera returns a URI) |
 | G5 | ~~18-game hub needs N browser screens~~ | Small | ✅ Closed — parameterized plugin screen + dynamic `navigate` params |
-| G6 | No swipe drawer (sidebars → tabs) | Small | Open — drawer UI or accept tabs |
+| G6 | ~~No swipe drawer (sidebars → tabs)~~ | Small | ✅ Closed — `type: drawer` (real `ModalNavigationDrawer`) |
 | G7 | No modal dialogs (alert/choose) | Small | Partly closed — `showDialog` alert done; choose dialog needs screen results (G4) |
 | G8 | No slider widget, no BeforeSpeaking, no spontaneous JS bridge | Trivial | Open — widgets/events backlog |
 
 ## Verdict counts
 
 - ✅ Covered: ~93% of the inventoried capabilities (all of voice/AI, sensors, games, drawing, reminders, stories, persistence, periodic timers, string/URL work, full Piped search→play and chain conditionals).
-- ⚠️ Partial (adaptation/verbose): sidebars→tabs, choose-dialog→`confirm:`/screens, JS bridge.
-- ❌ Real gaps: none of the original three (G1–G3) and G4/G5 closed; remaining are G6 (drawer) and trivial G8 items.
+- ⚠️ Partial (adaptation/verbose): choose-dialog→`confirm:`/screens, spontaneous JS bridge.
+- ❌ Real gaps: G1–G6 closed; remaining are the trivial G8 items (form slider, `BeforeSpeaking`, JS bridge).
 - Blockers before release: rotate the OpenAI keys + the Google service-account credential (in the `.aia`, out of this repo); on-device validation.

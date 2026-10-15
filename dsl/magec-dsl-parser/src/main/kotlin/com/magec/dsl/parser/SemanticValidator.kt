@@ -938,23 +938,23 @@ class SemanticValidator(private val spec: AppSpec) {
         }
 
         val nav = spec.navigation ?: return
-        if (nav.type == com.magec.dsl.model.NavigationType.DRAWER ||
-            nav.type == com.magec.dsl.model.NavigationType.RAIL
-        ) {
+        if (nav.type == com.magec.dsl.model.NavigationType.RAIL) {
             errors.add(
                 ValidationError(
-                    message = "Navigation type '${nav.type.name.lowercase()}' has no UI implementation yet",
+                    message = "Navigation type 'rail' has no UI implementation yet",
                     path = "app.yaml:navigation.type",
-                    suggestion = "Use 'bottomTabs' or 'stack'; drawer/rail llegarán con UI real, no como fachada.",
+                    suggestion = "Use 'bottomTabs', 'drawer' or 'stack'; rail will land with a real UI, not a facade.",
                 )
             )
         }
-        if (nav.type == com.magec.dsl.model.NavigationType.BOTTOM_TABS && nav.tabs.isEmpty()) {
+        if ((nav.type == com.magec.dsl.model.NavigationType.BOTTOM_TABS ||
+                nav.type == com.magec.dsl.model.NavigationType.DRAWER) && nav.tabs.isEmpty()
+        ) {
             errors.add(
                 ValidationError(
-                    message = "Navigation type 'bottomTabs' requires 'tabs'",
+                    message = "Navigation type '${nav.type.name.lowercase()}' requires 'tabs'",
                     path = "app.yaml:navigation.tabs",
-                    suggestion = "Añade al menos un tab con {label, icon, route}.",
+                    suggestion = "Add at least one destination with {label, icon, route}.",
                 )
             )
         }
