@@ -58,5 +58,6 @@ include(":runtime:plugins:magec-plugin-translate")
 include(":runtime:plugins:magec-plugin-webview-plus")
 include(":runtime:plugins:magec-plugin-alarms")
 include(":runtime:plugins:magec-plugin-palette")
+include(":runtime:plugins:magec-plugin-arcade")
 
 include(":cli:magec-cli")
