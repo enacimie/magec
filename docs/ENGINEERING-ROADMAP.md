@@ -67,9 +67,11 @@
       helper común `appIdSegment()` (minúsculas alfanuméricas, nunca vacío,
       nunca empieza por dígito) usado por los dos comandos; `"My App"` ya
       genera `com.magec.apps.myapp`.
-- [ ] 🟡 **S** Duplicaciones: `magecHome` (`BundleInstaller.kt:9-10` ≡
-      `SdkManager.kt:11-12`); literal `.android-generated` ×5
-      (`MagecCli.kt:443,569,613,629,678`) → usar `pipeline.outputDir`;
+- [x] 🟡 **S** `magecHome` unificado ✅ (2026-10-16) — `sdk/MagecHome.kt` es la
+      única fuente; `BundleInstaller` y `SdkManager` la leen (antes `SdkManager`
+      **ignoraba** `magec.home`: instalar el runtime en un home temporal seguía
+      buscando el SDK en `~/.magec`), y `adbPath()` también. Test `MagecHomeTest`.
+      Restante: literal `.android-generated` ×5 → usar `pipeline.outputDir`;
       bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
 - [ ] 🟡 **M** Logging: `println`/`echo` dispersos; `slf4j-api` en classpath sin
       binding ni uso; añadir `--verbose/--quiet`.

@@ -20,7 +20,7 @@ private fun fail(message: String, code: Int = 1): Nothing = throw CliktError(mes
 
 /** Resolves adb from ~/.magec first, falling back to PATH. */
 private fun adbPath(): String {
-    val localAdb = File(System.getProperty("user.home"), ".magec/android-sdk/platform-tools/adb")
+    val localAdb = File(com.magec.cli.sdk.MagecHome.dir, "android-sdk/platform-tools/adb")
     return if (localAdb.exists()) localAdb.absolutePath else "adb"
 }
 

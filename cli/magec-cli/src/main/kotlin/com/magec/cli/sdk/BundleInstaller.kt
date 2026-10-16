@@ -7,12 +7,12 @@ import java.nio.file.StandardCopyOption
 object BundleInstaller {
 
     /**
-     * Directorio base gestionado por el CLI. Se puede sobrescribir con la
-     * propiedad de sistema `magec.home` (tests y entornos aislados).
+     * Directorio base gestionado por el CLI (ver [MagecHome]). Se puede
+     * sobrescribir con la propiedad de sistema `magec.home` (tests y entornos
+     * aislados).
      */
     private val magecHome: File
-        get() = System.getProperty("magec.home")?.let { File(it) }
-            ?: File(System.getProperty("user.home"), ".magec")
+        get() = MagecHome.dir
 
     /**
      * Raíz del árbol de módulos del runtime instalado:

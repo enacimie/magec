@@ -9,7 +9,7 @@ import java.util.zip.ZipInputStream
 object SdkManager {
 
     private val magecHome: File
-        get() = File(System.getProperty("user.home"), ".magec")
+        get() = MagecHome.dir
 
     val sdkRoot: File
         get() = File(magecHome, "android-sdk")
