@@ -239,17 +239,42 @@ export interface Spec {
   app: AppInfo;
   theme?: Theme;
   use?: string[];
+  data?: DataConfig;
+  secrets?: string[];
   entities?: Record<string, Entity>;
   screens?: Record<string, Screen>;
   navigation?: Navigation;
   rules?: Record<string, string>;
+  plugins?: PluginRef[];
   settings?: Record<string, Setting>;
   [key: string]: unknown;
+}
+
+/** `data:` — REST backend configuration. */
+export interface DataConfig {
+  backend?: "none" | "rest";
+  baseUrl?: string;
+  /** `bearer` is rejected by the validator (no login flow yet). */
+  auth?: "none" | "apiKey";
+  apiKeyName?: string;
+  apiKeyIn?: "header" | "query";
+  /** Secret reference (`secret.NAME`). */
+  apiKey?: string;
+}
+
+/** `plugins:` — a factory plugin declaration. */
+export interface PluginRef {
+  id: string;
+  version: string;
+  source?: "auto" | "maven" | "git" | "local" | "registry";
+  config?: Record<string, string>;
 }
 
 export type Selection =
   | { kind: "app" }
   | { kind: "theme" }
+  | { kind: "backend" }
+  | { kind: "plugins" }
   | { kind: "entities" }
   | { kind: "entity"; name: string }
   | { kind: "screens" }

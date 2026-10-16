@@ -258,6 +258,15 @@
       (token desconocido = error accionable, antes se ignoraba en silencio).
       Test de paridad del enum + 2 tests del validador. Además `app.minSdk`/
       `targetSdk` dejan de ser `required` (el modelo les da default).
+- [x] 🟠 **S** Editor de Backend/Plugins en el Studio ✅ (2026-10-16) — el Studio
+      no podía autorar `data:` (backend REST) ni `plugins:` (sistema de plugins,
+      capacidad estrella) ni `secrets:`; se conservaban en el round-trip pero no
+      eran editables. Nuevas secciones "Backend" (`data`+`secrets`) y "Plugins"
+      (`id`/`version`/`source`/`config`) + defaults de pantalla `plugin`.
+      Coherencia añadida: `data.auth: bearer` sale del schema/Studio (rechazado
+      por el validador sin login real) y el patrón de `data.apiKey` acepta
+      `secret:` y `secret.` (el ejemplo Puntal usa el punto). 2 tests vitest
+      nuevos.
 - [x] 🟠 **S** Defaults vacíos + ejemplos vs schema ✅ (2026-10-16) — los
       defaults tipados (`email`/`time`/`url`/`date`/`datetime`) ya aceptan `""`
       ("sin default"), que `examples/expenses` necesitaba. Nuevo

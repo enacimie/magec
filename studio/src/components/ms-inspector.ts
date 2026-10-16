@@ -4,6 +4,8 @@ import { baseStyles } from "../styles";
 import { store, StoreController } from "../model/store";
 import "./editors/ms-editor-app";
 import "./editors/ms-editor-theme";
+import "./editors/ms-editor-backend";
+import "./editors/ms-editor-plugins";
 import "./editors/ms-editor-entity";
 import "./editors/ms-editor-screen";
 import "./editors/ms-editor-navigation";
@@ -43,6 +45,10 @@ export class MsInspector extends LitElement {
         return html`<ms-editor-app></ms-editor-app>`;
       case "theme":
         return html`<ms-editor-theme></ms-editor-theme>`;
+      case "backend":
+        return html`<ms-editor-backend></ms-editor-backend>`;
+      case "plugins":
+        return html`<ms-editor-plugins></ms-editor-plugins>`;
       case "entity": {
         const entity = spec.entities?.[sel.name];
         if (!entity) return this.missing("Entity", sel.name);

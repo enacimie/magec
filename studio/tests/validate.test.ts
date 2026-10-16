@@ -31,4 +31,22 @@ describe("validateSpec", () => {
     (good.entities!.Task.fields as any).due.default = "2026-12-31";
     expect(validateSpec(good).valid).toBe(true);
   });
+
+  it("accepts the shapes the backend/plugins editors produce", () => {
+    const spec: Spec = JSON.parse(JSON.stringify(base));
+    spec.data = { backend: "rest", baseUrl: "https://api.example.com", auth: "apiKey", apiKeyName: "X-Key", apiKeyIn: "header", apiKey: "secret.API_KEY" };
+    spec.secrets = ["API_KEY"];
+    spec.plugins = [{ id: "tts", version: "0.3.0", source: "auto", config: {} }];
+    spec.screens.List = { type: "plugin", plugin: "sensors", screen: "live", params: { rate: "100" } } as any;
+    const r = validateSpec(spec);
+    expect(r.valid, JSON.stringify(r.errors)).toBe(true);
+  });
+
+  it("rejects bearer auth and rail navigation (not implemented)", () => {
+    const spec: Spec = JSON.parse(JSON.stringify(base));
+    spec.data = { auth: "bearer" as any };
+    spec.navigation = { start: "List", type: "rail" as any };
+    const r = validateSpec(spec);
+    expect(r.valid).toBe(false);
+  });
 });

@@ -139,7 +139,6 @@
           "type": "string",
           "enum": [
             "none",
-            "bearer",
             "apiKey"
           ]
         },
@@ -155,7 +154,7 @@
         },
         "apiKey": {
           "type": "string",
-          "pattern": "^secret:[A-Z_][A-Z0-9_]*$"
+          "pattern": "^(secret:|secret\\.)[A-Z_][A-Z0-9_]*$"
         }
       }
     },

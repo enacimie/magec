@@ -80,6 +80,9 @@ export function newScreen(type: ScreenType = "list"): Screen {
     base.widgets = [];
   } else if (type === "settings") {
     base.sections = [];
+  } else if (type === "plugin") {
+    base.plugin = "";
+    base.screen = "";
   }
   return base;
 }

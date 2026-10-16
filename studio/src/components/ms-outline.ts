@@ -148,6 +148,8 @@ export class MsOutline extends LitElement {
       ${screens.map((n) => this.item({ kind: "screen", name: n }, n, true))}
 
       <div class="group-title">App config</div>
+      ${this.item({ kind: "backend" }, "Backend")}
+      ${this.item({ kind: "plugins" }, "Plugins")}
       ${this.item({ kind: "navigation" }, "Navigation")}
       ${this.item({ kind: "settings" }, "Settings")}
       ${this.item({ kind: "rules" }, "Rules")}

@@ -155,7 +155,10 @@ class SchemaModelParityTest {
         assertEnum(DarkMode.serializer().descriptor.elementNames, "properties", "theme", "properties", "darkMode")
         assertEnum(Rounding.serializer().descriptor.elementNames, "properties", "theme", "properties", "rounding")
         assertEnum(Backend.serializer().descriptor.elementNames, "properties", "data", "properties", "backend")
-        assertEnum(AuthType.serializer().descriptor.elementNames, "properties", "data", "properties", "auth")
+        assertEnum(
+            AuthType.serializer().descriptor.elementNames.filter { it !in REJECTED_AUTH_TYPES },
+            "properties", "data", "properties", "auth",
+        )
         assertEnum(ApiKeyLocation.serializer().descriptor.elementNames, "properties", "data", "properties", "apiKeyIn")
         assertEnum(
             PluginSource.serializer().descriptor.elementNames,
@@ -237,6 +240,7 @@ class SchemaModelParityTest {
         /** Present in the model but rejected by the validator (zero-stubs). */
         val REJECTED_SCREEN_TYPES = setOf("login", "register")
         val REJECTED_NAV_TYPES = setOf("rail")
+        val REJECTED_AUTH_TYPES = setOf("bearer")
 
         // `studio/dist` is git-ignored (build output), so only the tracked
         // copies are enforced here.
