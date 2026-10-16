@@ -522,7 +522,11 @@ class EntityGenerator : BaseGenerator() {
                 .addParameter("value", ClassName("kotlin", "String").copy(nullable = true))
                 .returns(ClassName("com.magec.runtime.data", "SyncState").copy(nullable = true))
                 .addAnnotation(ClassName("androidx.room", "TypeConverter"))
-                .addStatement("return kotlin.runCatching { value?.let { com.magec.runtime.data.SyncState.valueOf(it) } }.getOrDefault(com.magec.runtime.data.SyncState.LOCAL_ONLY)")
+                .addStatement(
+                    "return kotlin.runCatching { value?.let { %T.valueOf(it) } }.getOrDefault(%T.LOCAL_ONLY)",
+                    ClassName("com.magec.runtime.data", "SyncState"),
+                    ClassName("com.magec.runtime.data", "SyncState"),
+                )
                 .build()
         )
 
@@ -532,7 +536,12 @@ class EntityGenerator : BaseGenerator() {
                     .addParameter("value", ClassName("kotlin.collections", "List").parameterizedBy(ClassName("kotlin", "String")).copy(nullable = true))
                     .returns(ClassName("kotlin", "String").copy(nullable = true))
                     .addAnnotation(ClassName("androidx.room", "TypeConverter"))
-                    .addStatement("return value?.let { kotlinx.serialization.json.Json.encodeToString(kotlinx.serialization.builtins.ListSerializer(kotlinx.serialization.builtins.StringSerializer()), it) }")
+                    .addStatement(
+                        "return value?.let { %T.encodeToString(%T(%T()), it) }",
+                        ClassName("kotlinx.serialization.json", "Json"),
+                        ClassName("kotlinx.serialization.builtins", "ListSerializer"),
+                        ClassName("kotlinx.serialization.builtins", "StringSerializer"),
+                    )
                     .build()
             )
             classBuilder.addFunction(
@@ -540,7 +549,12 @@ class EntityGenerator : BaseGenerator() {
                     .addParameter("value", ClassName("kotlin", "String").copy(nullable = true))
                     .returns(ClassName("kotlin.collections", "List").parameterizedBy(ClassName("kotlin", "String")).copy(nullable = true))
                     .addAnnotation(ClassName("androidx.room", "TypeConverter"))
-                    .addStatement("return value?.let { kotlinx.serialization.json.Json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(kotlinx.serialization.builtins.StringSerializer()), it) }")
+                    .addStatement(
+                        "return value?.let { %T.decodeFromString(%T(%T()), it) }",
+                        ClassName("kotlinx.serialization.json", "Json"),
+                        ClassName("kotlinx.serialization.builtins", "ListSerializer"),
+                        ClassName("kotlinx.serialization.builtins", "StringSerializer"),
+                    )
                     .build()
             )
         }
@@ -551,7 +565,11 @@ class EntityGenerator : BaseGenerator() {
                     .addParameter("value", ClassName("com.magec.runtime.model", "Location").copy(nullable = true))
                     .returns(ClassName("kotlin", "String").copy(nullable = true))
                     .addAnnotation(ClassName("androidx.room", "TypeConverter"))
-                    .addStatement("return value?.let { kotlinx.serialization.json.Json.encodeToString(com.magec.runtime.model.Location.serializer(), it) }")
+                    .addStatement(
+                        "return value?.let { %T.encodeToString(%T.serializer(), it) }",
+                        ClassName("kotlinx.serialization.json", "Json"),
+                        ClassName("com.magec.runtime.model", "Location"),
+                    )
                     .build()
             )
             classBuilder.addFunction(
@@ -559,7 +577,11 @@ class EntityGenerator : BaseGenerator() {
                     .addParameter("value", ClassName("kotlin", "String").copy(nullable = true))
                     .returns(ClassName("com.magec.runtime.model", "Location").copy(nullable = true))
                     .addAnnotation(ClassName("androidx.room", "TypeConverter"))
-                    .addStatement("return value?.let { kotlinx.serialization.json.Json.decodeFromString(com.magec.runtime.model.Location.serializer(), it) }")
+                    .addStatement(
+                        "return value?.let { %T.decodeFromString(%T.serializer(), it) }",
+                        ClassName("kotlinx.serialization.json", "Json"),
+                        ClassName("com.magec.runtime.model", "Location"),
+                    )
                     .build()
             )
         }

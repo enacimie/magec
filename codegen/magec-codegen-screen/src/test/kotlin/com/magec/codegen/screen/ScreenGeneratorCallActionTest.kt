@@ -113,7 +113,7 @@ class ScreenGeneratorCallActionTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskDetailScreen.kt")
 
-        assertTrue(screen.contains("is com.magec.runtime.plugin.ActionResult.Error -> {"))
+        assertTrue(screen.contains("is ActionResult.Error -> {"))
         assertTrue(screen.contains("snackbarHostState.showSnackbar(pluginResult0.message)"))
     }
 
@@ -140,7 +140,7 @@ class ScreenGeneratorCallActionTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskDetailScreen.kt")
 
-        assertTrue(screen.contains("is com.magec.runtime.plugin.ActionResult.Error -> {"))
+        assertTrue(screen.contains("is ActionResult.Error -> {"))
         assertFalse(
             screen.contains("snackbarHostState.showSnackbar(pluginResult0.message)"),
             "explicit empty onError must not emit the default snackbar — got:\n$screen",
@@ -275,7 +275,7 @@ class ScreenGeneratorCallActionTest {
         val screen = screenFile("TaskDetailScreen.kt")
 
         assertTrue(
-            screen.contains("if (com.magec.runtime.data.ConditionEval.compare("),
+            screen.contains("if (ConditionEval.compare("),
             "if must compare via ConditionEval — got:\n$screen",
         )
         assertTrue(screen.contains("\"gt\""), "operator literal missing — got:\n$screen")
@@ -334,13 +334,13 @@ class ScreenGeneratorCallActionTest {
         val screen = screenFile("TaskDetailScreen.kt")
 
         assertTrue(
-            screen.contains("com.magec.runtime.plugin.PluginResults.flow.collect"),
+            screen.contains("PluginResults.flow.collect"),
             "result observer missing — got:\n$screen",
         )
         assertTrue(screen.contains("results[\"camera/capture\"]"), "observer must key on the plugin route")
         assertTrue(screen.contains("viewModel.setField(\"response\", value)"), "observer must store into the field")
         assertTrue(
-            screen.contains("com.magec.runtime.plugin.PluginResults.clear(\"camera/capture\")"),
+            screen.contains("PluginResults.clear(\"camera/capture\")"),
             "observer must consume the value",
         )
     }
@@ -370,7 +370,7 @@ class ScreenGeneratorCallActionTest {
         val screen = screenFile("TaskDetailScreen.kt")
 
         assertTrue(screen.contains("var showChoose0 by remember"), "choose state missing — got:\n$screen")
-        assertTrue(screen.contains("androidx.compose.material3.AlertDialog("), "dialog missing")
+        assertTrue(screen.contains("AlertDialog("), "dialog missing")
         assertTrue(screen.contains("confirmButton = {"), "confirm button missing")
         assertTrue(screen.contains("dismissButton = {"), "dismiss button missing")
         assertTrue(screen.contains("viewModel.setField(\"response\", \"si\")"), "then branch missing — got:\n$screen")
@@ -428,7 +428,7 @@ class ScreenGeneratorCallActionTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskDetailScreen.kt")
 
-        assertTrue(screen.contains("androidx.compose.material3.AlertDialog("), "dialog host missing — got:\n$screen")
+        assertTrue(screen.contains("AlertDialog("), "dialog host missing — got:\n$screen")
         assertTrue(screen.contains("var dialogMessage by remember"), "dialog state missing — got:\n$screen")
         assertTrue(screen.contains("dialogMessage = (\"Pulsa Guardar para terminar\")"), "open action missing — got:\n$screen")
         assertTrue(screen.contains("dialogTitle = (\"Aviso\")"), "title missing — got:\n$screen")
@@ -656,8 +656,8 @@ class ScreenGeneratorCallActionTest {
 
         assertTrue(
             screen.contains(
-                "val setting_voice by org.koin.java.KoinJavaComponent.getKoin()" +
-                    ".get<com.magec.runtime.data.SettingsDataStore>()" +
+                "val setting_voice by KoinJavaComponent.getKoin()" +
+                    ".get<SettingsDataStore>()" +
                     ".getString(\"voice\", \"es-ES\").collectAsStateWithLifecycle(initialValue = \"es-ES\")"
             ),
             "must emit a reactive snapshot for the referenced setting — got:\n$screen",

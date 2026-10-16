@@ -11,15 +11,18 @@ import com.magec.dsl.model.PluginCatalog
 import com.magec.dsl.model.ScreenType
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.LambdaTypeName
+import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.UNIT
+import com.squareup.kotlinpoet.joinToCode
 import java.nio.file.Path
 
 class AppGenerator(
@@ -41,6 +44,23 @@ class AppGenerator(
     /** True cuando la app declara la capacidad de mini-apps (`plugins: miniapps`). */
     private val AppSpec.hasMiniApps: Boolean
         get() = plugins.any { PluginCatalog.find(it.id)?.kind == PluginCatalog.Kind.CAPABILITY }
+
+    // Referencias de tipo compartidas para `%T`: KotlinPoet gestiona los
+    // imports (antes se escribían nombres cualificados a mano en el código).
+    private val koinType = ClassName("org.koin.java", "KoinJavaComponent")
+    private val pluginRegistryType = ClassName("com.magec.runtime.plugin", "PluginRegistry")
+    private val navArgument = MemberName("androidx.navigation", "navArgument")
+    private val pluginScreenRoute = MemberName("com.magec.runtime.plugin", "PluginScreenRoute")
+    private val fileType = ClassName("java.io", "File")
+
+    // Composables de top-level: `MemberName` (KotlinPoet los importa igual).
+    private val rememberDrawerState = MemberName("androidx.compose.material3", "rememberDrawerState")
+    private val rememberCoroutineScope = MemberName("androidx.compose.runtime", "rememberCoroutineScope")
+    private val modalNavigationDrawer = MemberName("androidx.compose.material3", "ModalNavigationDrawer")
+    private val modalDrawerSheet = MemberName("androidx.compose.material3", "ModalDrawerSheet")
+    private val navigationDrawerItem = MemberName("androidx.compose.material3", "NavigationDrawerItem")
+    private val miniAppScreenHost = MemberName("com.magec.runtime.miniapp", "MiniAppScreenHost")
+    private val navDeepLink = MemberName("androidx.navigation", "navDeepLink")
 
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
@@ -113,10 +133,18 @@ class AppGenerator(
             .addModifiers(KModifier.PRIVATE)
         val codePlugins = spec.codePlugins
         if (codePlugins.isNotEmpty()) {
-            initPluginsFun.addStatement("val registry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
+            initPluginsFun.addStatement(
+                "val registry = %T.getKoin().get<%T>()",
+                koinType,
+                pluginRegistryType,
+            )
             for ((plugin, entry) in codePlugins) {
                 val pkgSegment = entry.packageSegment
-                initPluginsFun.addStatement("val %N = com.magec.runtime.plugins.%N.%N()", pkgSegment, pkgSegment, entry.className!!)
+                initPluginsFun.addStatement(
+                    "val %N = %T()",
+                    pkgSegment,
+                    ClassName("com.magec.runtime.plugins.$pkgSegment", entry.className!!),
+                )
                 if (plugin.config.isNotEmpty()) {
                     val configEntries = plugin.config.entries.joinToString(", ") {
                         "${kotlinLiteral(it.key)} to ${configValueExpr(spec, it.value)}"
@@ -134,11 +162,22 @@ class AppGenerator(
             classBuilder.addFunction(
                 FunSpec.builder("installBundledMiniApps")
                     .addModifiers(KModifier.PRIVATE)
-                    .addStatement("val manager = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppManager>()")
-                    .addStatement("val bundled = com.magec.runtime.miniapp.BundledMiniApps.read(this)")
+                    .addStatement(
+                        "val manager = %T.getKoin().get<%T>()",
+                        koinType,
+                        ClassName("com.magec.runtime.miniapp", "MiniAppManager"),
+                    )
+                    .addStatement(
+                        "val bundled = %T.read(this)",
+                        ClassName("com.magec.runtime.miniapp", "BundledMiniApps"),
+                    )
                     .addStatement("bundled.failures.forEach { failure -> android.util.Log.e(\"Magec\", \"Mini-app empaquetada no legible: \" + failure) }")
                     .addStatement("if (bundled.packages.isEmpty()) return")
-                    .addStatement("kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {")
+                    .addStatement(
+                        "%T(%T.IO).launch {",
+                        ClassName("kotlinx.coroutines", "CoroutineScope"),
+                        ClassName("kotlinx.coroutines", "Dispatchers"),
+                    )
                     .addStatement("    val report = manager.installBundled(bundled.packages)")
                     .addStatement("    report.failures.forEach { failure -> android.util.Log.e(\"Magec\", \"Mini-app no instalada: \" + failure) }")
                     .addStatement("}")
@@ -187,8 +226,8 @@ class AppGenerator(
                 .addModifiers(KModifier.OVERRIDE)
                 .addStatement("if (isFinishing) {")
                 .addStatement("    runCatching {")
-                .addStatement("        val failures = org.koin.java.KoinJavaComponent.getKoin()")
-                .addStatement("            .get<com.magec.runtime.plugin.PluginRegistry>()")
+                .addStatement("        val failures = %T.getKoin()", koinType)
+                .addStatement("            .get<%T>()", pluginRegistryType)
                 .addStatement("            .teardown()")
                 .addStatement("        failures.forEach { failure -> android.util.Log.w(%S, failure) }", "Magec")
                 .addStatement("    }")
@@ -257,14 +296,18 @@ class AppGenerator(
         } else if (nav != null && nav.type == NavigationType.DRAWER) {
             funBuilder.addStatement("val navBackStackEntry by navController.currentBackStackEntryAsState()")
             funBuilder.addStatement("val currentRoute = navBackStackEntry?.destination?.route")
-            funBuilder.addStatement("val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)")
-            funBuilder.addStatement("val drawerScope = androidx.compose.runtime.rememberCoroutineScope()")
-            funBuilder.addStatement("androidx.compose.material3.ModalNavigationDrawer(")
+            funBuilder.addStatement(
+                "val drawerState = %M(%T.Closed)",
+                rememberDrawerState,
+                ClassName("androidx.compose.material3", "DrawerValue"),
+            )
+            funBuilder.addStatement("val drawerScope = %M()", rememberCoroutineScope)
+            funBuilder.addStatement("%M(", modalNavigationDrawer)
             funBuilder.addStatement("    drawerState = drawerState,")
             funBuilder.addStatement("    drawerContent = {")
-            funBuilder.addStatement("        androidx.compose.material3.ModalDrawerSheet {")
+            funBuilder.addStatement("        %M {", modalDrawerSheet)
             for (tab in nav.tabs) {
-                funBuilder.addStatement("            androidx.compose.material3.NavigationDrawerItem(")
+                funBuilder.addStatement("            %M(", navigationDrawerItem)
                 funBuilder.addStatement("                label = { Text(%S) },", tab.label)
                 funBuilder.addStatement("                icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = null) },")
                 funBuilder.addStatement("                selected = currentRoute == %S,", tab.route)
@@ -311,16 +354,16 @@ class AppGenerator(
                 val viewModelName = CodegenUtils.viewModelClassName(route.screen)
                 val screenDef = spec.screens[route.screen]
 
-                val deepLinkArgs = route.deepLinks
-                    .filter { it.isNotBlank() }
-                    .joinToString(", ") { deepLink ->
-                        "androidx.navigation.navDeepLink { uriPattern = " +
-                            kotlinLiteral("magec://${spec.app.id}/$deepLink") + " }"
-                    }
-                val deepLinksParam = if (deepLinkArgs.isEmpty()) "" else ", deepLinks = listOf($deepLinkArgs)"
+                val deepLinkList = route.deepLinks.filter { it.isNotBlank() }
+                val deepLinkArgs = deepLinkList
+                    .map { CodeBlock.of("%M { uriPattern = %S }", navDeepLink, "magec://${spec.app.id}/$it") }
+                    .joinToCode(", ")
+                val deepLinksParam =
+                    if (deepLinkList.isEmpty()) CodeBlock.of("")
+                    else CodeBlock.of(", deepLinks = listOf(%L)", deepLinkArgs)
                 if (route.params.isNotEmpty()) {
                     val routePattern = "$routeName/{${route.params.keys.joinToString("/")}}"
-                    funBuilder.addStatement("        composable(route = %S$deepLinksParam) { backStackEntry ->", routePattern)
+                    funBuilder.addStatement("        composable(route = %S%L) { backStackEntry ->", routePattern, deepLinksParam)
                     for (param in route.params.keys) {
                         funBuilder.addStatement("            val $param = backStackEntry.arguments?.getString(%S) ?: return@composable", param)
                     }
@@ -350,7 +393,7 @@ class AppGenerator(
         // Registrar pantallas de plugins de fábrica dinámicamente
         if (spec.codePlugins.isNotEmpty()) {
             funBuilder.addStatement("        // Plugin screens (registered dynamically)")
-            funBuilder.addStatement("        val pluginRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
+            funBuilder.addStatement("        val pluginRegistry = %T.getKoin().get<%T>()", koinType, pluginRegistryType)
             funBuilder.addStatement("        val pluginScreens = pluginRegistry.activeScreens()")
             funBuilder.addStatement("        pluginScreens.forEach { screen ->")
             // NOTE: the composable lambda parameter is a NavBackStackEntry;
@@ -366,15 +409,27 @@ class AppGenerator(
         // el runtime de mini-apps es un módulo aparte y no se compila si no se usa.
         if (spec.hasMiniApps) {
             funBuilder.addStatement("        // Mini-app screens (installed at runtime)")
-            funBuilder.addStatement("        val miniAppRegistry = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppRegistry>()")
-            funBuilder.addStatement("        val miniAppController = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppScreenController>()")
-            funBuilder.addStatement("        val miniAppExecutor = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.miniapp.MiniAppActionExecutor>()")
+            funBuilder.addStatement(
+                "        val miniAppRegistry = %T.getKoin().get<%T>()",
+                koinType,
+                ClassName("com.magec.runtime.miniapp", "MiniAppRegistry"),
+            )
+            funBuilder.addStatement(
+                "        val miniAppController = %T.getKoin().get<%T>()",
+                koinType,
+                ClassName("com.magec.runtime.miniapp", "MiniAppScreenController"),
+            )
+            funBuilder.addStatement(
+                "        val miniAppExecutor = %T.getKoin().get<%T>()",
+                koinType,
+                ClassName("com.magec.runtime.miniapp", "MiniAppActionExecutor"),
+            )
             funBuilder.addStatement("        miniAppRegistry.getRoutes().forEach { route ->")
             funBuilder.addStatement("            composable(")
             funBuilder.addStatement("                route = route.route + \"?recordId={recordId}\",")
-            funBuilder.addStatement("                arguments = listOf(androidx.navigation.navArgument(\"recordId\") { defaultValue = \"\" }),")
+            funBuilder.addStatement("                arguments = listOf(%M(\"recordId\") { defaultValue = \"\" }),", navArgument)
             funBuilder.addStatement("            ) { entry ->")
-            funBuilder.addStatement("                com.magec.runtime.miniapp.MiniAppScreenHost(")
+            funBuilder.addStatement("                %M(", miniAppScreenHost)
             funBuilder.addStatement("                    miniAppId = route.miniAppId,")
             funBuilder.addStatement("                    screenId = route.screenId,")
             funBuilder.addStatement("                    controller = miniAppController,")
@@ -430,7 +485,7 @@ class AppGenerator(
         addStatement("            route = %S,", pattern)
         addStatement("            arguments = listOf(")
         for (key in keys) {
-            addStatement("                androidx.navigation.navArgument(%S) { defaultValue = %S },", key, screenDef.params[key] ?: "")
+            addStatement("                %M(%S) { defaultValue = %S },", navArgument, key, screenDef.params[key] ?: "")
         }
         addStatement("            ),")
         addStatement("        ) { entry ->")
@@ -439,7 +494,7 @@ class AppGenerator(
             addStatement("                %S to (entry.arguments?.getString(%S) ?: %S),", key, key, screenDef.params[key] ?: "")
         }
         addStatement("            )")
-        addStatement("            com.magec.runtime.plugin.PluginScreenRoute(")
+        addStatement("            %M(", pluginScreenRoute)
         addStatement("                pluginId = %S,", screenDef.plugin ?: "")
         addStatement("                screenId = %S,", screenDef.screen ?: screenName)
         addStatement("                navController = navController,")
@@ -460,7 +515,7 @@ class AppGenerator(
         navigateLambda: String,
     ) {
         if (screenDef?.type == ScreenType.PLUGIN) {
-            addStatement("            com.magec.runtime.plugin.PluginScreenRoute(")
+            addStatement("            %M(", pluginScreenRoute)
             addStatement("                pluginId = %S,", screenDef.plugin ?: "")
             addStatement("                screenId = %S,", screenDef.screen ?: screenName)
             addStatement("                navController = navController,")
@@ -473,11 +528,11 @@ class AppGenerator(
             addStatement("            )")
             return
         }
-        val composableName = CodegenUtils.screenClassName(screenName)
-        val viewModelName = CodegenUtils.viewModelClassName(screenName)
-        addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
+        val composableType = ClassName(screenPkg, CodegenUtils.screenClassName(screenName))
+        val viewModelType = ClassName(screenPkg, CodegenUtils.viewModelClassName(screenName))
+        addStatement("            val viewModel: %T = koinViewModel()", viewModelType)
         addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(screenName)}_title)) }")
-        addStatement("            $screenPkg.$composableName(")
+        addStatement("            %T(", composableType)
         addStatement("                viewModel = viewModel,")
         addStatement("                onNavigate = $navigateLambda,")
         addStatement("            )")
@@ -541,124 +596,148 @@ class AppGenerator(
 
         fileBuilder.addProperty(
             PropertySpec.builder("screenModule", ClassName("org.koin.core.module", "Module"))
-                .initializer(buildString {
-                    append("module {\n")
-                    for ((screenName, screen) in spec.screens) {
-                        // Las pantallas de plugin no tienen ViewModel: su render
-                        // vive en el plugin (PluginScreenRoute).
-                        if (screen.type == com.magec.dsl.model.ScreenType.PLUGIN) continue
-                        val vmClass = CodegenUtils.viewModelClassName(screenName)
-                        val entity = spec.entities[screen.entity]
-                        // Constructor args mirror ScreenGenerator's per-type
-                        // ViewModels: entity-backed ones take their repository,
-                        // settings takes the DataStore, web/login/register are
-                        // parameterless. El dashboard toma un repo por entidad
-                        // distinta usada en sus widgets (no un único get()).
-                        val deps = when (screen.type) {
-                            com.magec.dsl.model.ScreenType.FORM,
-                            com.magec.dsl.model.ScreenType.WIZARD,
-                            -> entity?.fields
-                                ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
-                                ?.mapNotNull { (_, f) ->
-                                    f.relationTo?.let {
-                                        "get<${entityPkg}.${CodegenUtils.repositoryClassName(it)}>()"
+                .initializer(
+                    CodeBlock.builder()
+                        .add("module {\n")
+                        .apply {
+                            for ((screenName, screen) in spec.screens) {
+                                // Las pantallas de plugin no tienen ViewModel: su render
+                                // vive en el plugin (PluginScreenRoute).
+                                if (screen.type == com.magec.dsl.model.ScreenType.PLUGIN) continue
+                                val vmType = ClassName(screenPkg, CodegenUtils.viewModelClassName(screenName))
+                                val entity = spec.entities[screen.entity]
+                                // Constructor args mirror ScreenGenerator's per-type
+                                // ViewModels: entity-backed ones take their repository,
+                                // settings takes the DataStore, web/login/register are
+                                // parameterless. El dashboard toma un repo por entidad
+                                // distinta usada en sus widgets (no un único get()).
+                                fun repoGet(name: String) = CodeBlock.of(
+                                    "get<%T>()",
+                                    ClassName(entityPkg, CodegenUtils.repositoryClassName(name)),
+                                )
+                                val deps: List<CodeBlock> = when (screen.type) {
+                                    com.magec.dsl.model.ScreenType.FORM,
+                                    com.magec.dsl.model.ScreenType.WIZARD,
+                                    -> entity?.fields
+                                        ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
+                                        ?.mapNotNull { (_, f) -> f.relationTo?.let(::repoGet) }
+                                        ?: emptyList()
+                                    com.magec.dsl.model.ScreenType.DASHBOARD -> {
+                                        val defaultEntity = spec.entities.keys.firstOrNull() ?: "Entity"
+                                        screen.widgets.map { it.entity ?: defaultEntity }.distinct().map(::repoGet)
                                     }
+                                    else -> emptyList()
                                 }
-                                ?: emptyList()
-                            com.magec.dsl.model.ScreenType.DASHBOARD -> {
-                                val defaultEntity = spec.entities.keys.firstOrNull() ?: "Entity"
-                                screen.widgets.map { it.entity ?: defaultEntity }.distinct()
-                                    .map { "get<${entityPkg}.${CodegenUtils.repositoryClassName(it)}>()" }
+                                val baseArg: CodeBlock? = when (screen.type) {
+                                    com.magec.dsl.model.ScreenType.SETTINGS ->
+                                        CodeBlock.of("get<%T>()", ClassName("com.magec.runtime.data", "SettingsDataStore"))
+                                    com.magec.dsl.model.ScreenType.LIST,
+                                    com.magec.dsl.model.ScreenType.FORM,
+                                    com.magec.dsl.model.ScreenType.WIZARD,
+                                    com.magec.dsl.model.ScreenType.DETAIL,
+                                    -> CodeBlock.of("get()")
+                                    com.magec.dsl.model.ScreenType.DASHBOARD -> deps.firstOrNull()
+                                    else -> null
+                                }
+                                val extraDeps = if (screen.type == com.magec.dsl.model.ScreenType.DASHBOARD) {
+                                    deps.drop(1)
+                                } else {
+                                    deps
+                                }
+                                val args = (listOfNotNull(baseArg) + extraDeps).joinToCode(", ")
+                                add("    viewModel { %T(%L) }\n", vmType, args)
                             }
-                            else -> emptyList()
                         }
-                        val baseArg = when (screen.type) {
-                            com.magec.dsl.model.ScreenType.SETTINGS ->
-                                "get<com.magec.runtime.data.SettingsDataStore>()"
-                            com.magec.dsl.model.ScreenType.LIST,
-                            com.magec.dsl.model.ScreenType.FORM,
-                            com.magec.dsl.model.ScreenType.WIZARD,
-                            com.magec.dsl.model.ScreenType.DETAIL,
-                            -> "get()"
-                            com.magec.dsl.model.ScreenType.DASHBOARD ->
-                                deps.firstOrNull().orEmpty()
-                            else -> ""
-                        }
-                        val extraDeps = if (screen.type == com.magec.dsl.model.ScreenType.DASHBOARD) {
-                            deps.drop(1)
-                        } else {
-                            deps
-                        }
-                        val args = (listOf(baseArg).filter { it.isNotEmpty() } + extraDeps).joinToString(", ")
-                        append("    viewModel { $screenPkg.$vmClass($args) }\n")
-                    }
-                    append("}")
-                })
+                        .add("}")
+                        .build()
+                )
                 .build()
         )
 
         fileBuilder.addProperty(
             PropertySpec.builder("runtimeModule", ClassName("org.koin.core.module", "Module"))
-                .initializer(buildString {
-                    append("module {\n")
-                    append("    single { com.magec.runtime.plugin.PluginRegistry() }\n")
-                    append("    single { com.magec.runtime.error.ErrorMapper() }\n")
-                    if (spec.hasMiniApps) {
-                        append("    // Mini-apps (Fase 2): datos, no código — instalables desde el store.\n")
-                        append("    // Solo presentes si app.yaml declara `plugins: [miniapps]`.\n")
-                        append("    single { com.magec.runtime.miniapp.MiniAppVerifier() }\n")
-                        append("    single {\n")
-                        append("        com.magec.runtime.miniapp.MiniAppRegistry(\n")
-                        append("            com.magec.runtime.miniapp.FileMiniAppStorage(\n")
-                        append("                java.io.File(androidContext().filesDir, \"miniapps/registry.json\")\n")
-                        append("            )\n")
-                        append("        )\n")
-                        append("    }\n")
-                        append("    single {\n")
-                        append("        com.magec.runtime.miniapp.MiniAppInterpreter(\n")
-                        append("            java.io.File(androidContext().filesDir, \"miniapps/installed\")\n")
-                        append("        )\n")
-                        append("    }\n")
-                        append("    single {\n")
-                        append("        com.magec.runtime.miniapp.MiniAppDataStore(\n")
-                        append("            java.io.File(androidContext().filesDir, \"miniapps/installed\")\n")
-                        append("        )\n")
-                        append("    }\n")
-                        append("    single { com.magec.runtime.miniapp.MiniAppScreenController(get(), get()) }\n")
-                        append("    single {\n")
-                        append("        com.magec.runtime.miniapp.MiniAppActionExecutor(\n")
-                        append("            get(),\n")
-                        append("            { name, params -> get<com.magec.runtime.plugin.PluginRegistry>().dispatchAction(name, com.magec.runtime.plugin.ActionInput(params)) },\n")
-                        append("        )\n")
-                        append("    }\n")
-                        append("    // Sin backend de store en esta app: el downloader falla con un\n")
-                        append("    // mensaje honesto. Las mini-apps empaquetadas en assets/miniapps\n")
-                        append("    // se instalan al arrancar (BundledMiniApps).\n")
-                        append("    single {\n")
-                        append("        com.magec.runtime.miniapp.MiniAppManager(\n")
-                        append("            get(),\n")
-                        append("            get(),\n")
-                        append("            java.io.File(androidContext().filesDir, \"miniapps/installed\"),\n")
-                        append("            { url -> throw com.magec.runtime.miniapp.MiniAppException(\"Store no configurado: usa mini-apps empaquetadas en assets/miniapps o añade el backend del store (\" + url + \")\") },\n")
-                        append("            { get<com.magec.runtime.plugin.PluginRegistry>().registeredIds() },\n")
-                        append("            { get<com.magec.runtime.plugin.PluginRegistry>().registeredEvents() },\n")
-                        append("            { get<com.magec.runtime.plugin.PluginRegistry>().registeredComponentProps() },\n")
-                        append("            {\n")
-                        append("                try {\n")
-                        append("                    val pmContext: android.content.Context = androidContext()\n")
-                        append("                    @Suppress(\"DEPRECATION\")\n")
-                        append("                    val info = pmContext.packageManager.getPackageInfo(pmContext.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)\n")
-                        append("                    info.requestedPermissions?.toSet().orEmpty()\n")
-                        append("                } catch (_: Exception) {\n")
-                        append("                    emptySet<String>()\n")
-                        append("                }\n")
-                        append("            },\n")
-                        append("            { changedId -> get<com.magec.runtime.miniapp.MiniAppInterpreter>().clearCache(changedId) },\n")
-                        append("        )\n")
-                        append("    }\n")
-                    }
-                    append("}")
-                })
+                .initializer(
+                    CodeBlock.builder()
+                        .add("module {\n")
+                        .add("    single { %T() }\n", pluginRegistryType)
+                        .add("    single { %T() }\n", ClassName("com.magec.runtime.error", "ErrorMapper"))
+                        .apply {
+                            if (spec.hasMiniApps) {
+                                add("    // Mini-apps (Fase 2): datos, no código — instalables desde el store.\n")
+                                add("    // Solo presentes si app.yaml declara `plugins: [miniapps]`.\n")
+                                add("    single { %T() }\n", ClassName("com.magec.runtime.miniapp", "MiniAppVerifier"))
+                                add("    single {\n")
+                                add("        %T(\n", ClassName("com.magec.runtime.miniapp", "MiniAppRegistry"))
+                                add("            %T(\n", ClassName("com.magec.runtime.miniapp", "FileMiniAppStorage"))
+                                add("                %T(androidContext().filesDir, %S)\n", fileType, "miniapps/registry.json")
+                                add("            )\n")
+                                add("        )\n")
+                                add("    }\n")
+                                add("    single {\n")
+                                add("        %T(\n", ClassName("com.magec.runtime.miniapp", "MiniAppInterpreter"))
+                                add("            %T(androidContext().filesDir, %S)\n", fileType, "miniapps/installed")
+                                add("        )\n")
+                                add("    }\n")
+                                add("    single {\n")
+                                add("        %T(\n", ClassName("com.magec.runtime.miniapp", "MiniAppDataStore"))
+                                add("            %T(androidContext().filesDir, %S)\n", fileType, "miniapps/installed")
+                                add("        )\n")
+                                add("    }\n")
+                                add(
+                                    "    single { %T(get(), get()) }\n",
+                                    ClassName("com.magec.runtime.miniapp", "MiniAppScreenController"),
+                                )
+                                add("    single {\n")
+                                add("        %T(\n", ClassName("com.magec.runtime.miniapp", "MiniAppActionExecutor"))
+                                add("            get(),\n")
+                                add(
+                                    "            { name, params -> get<%T>().dispatchAction(name, %T(params)) },\n",
+                                    pluginRegistryType,
+                                    ClassName("com.magec.runtime.plugin", "ActionInput"),
+                                )
+                                add("        )\n")
+                                add("    }\n")
+                                add("    // Sin backend de store en esta app: el downloader falla con un\n")
+                                add("    // mensaje honesto. Las mini-apps empaquetadas en assets/miniapps\n")
+                                add("    // se instalan al arrancar (BundledMiniApps).\n")
+                                add("    single {\n")
+                                add("        %T(\n", ClassName("com.magec.runtime.miniapp", "MiniAppManager"))
+                                add("            get(),\n")
+                                add("            get(),\n")
+                                add("            %T(androidContext().filesDir, %S),\n", fileType, "miniapps/installed")
+                                add(
+                                    "            { url -> throw %T(%S + url + %S) },\n",
+                                    ClassName("com.magec.runtime.miniapp", "MiniAppException"),
+                                    "Store no configurado: usa mini-apps empaquetadas en assets/miniapps o añade el backend del store (",
+                                    ")",
+                                )
+                                add("            { get<%T>().registeredIds() },\n", pluginRegistryType)
+                                add("            { get<%T>().registeredEvents() },\n", pluginRegistryType)
+                                add("            { get<%T>().registeredComponentProps() },\n", pluginRegistryType)
+                                add("            {\n")
+                                add("                try {\n")
+                                add("                    val pmContext: %T = androidContext()\n", ClassName("android.content", "Context"))
+                                add("                    @Suppress(%S)\n", "DEPRECATION")
+                                add(
+                                    "                    val info = pmContext.packageManager.getPackageInfo(pmContext.packageName, %T.GET_PERMISSIONS)\n",
+                                    ClassName("android.content.pm", "PackageManager"),
+                                )
+                                add("                    info.requestedPermissions?.toSet().orEmpty()\n")
+                                add("                } catch (_: Exception) {\n")
+                                add("                    emptySet<String>()\n")
+                                add("                }\n")
+                                add("            },\n")
+                                add(
+                                    "            { changedId -> get<%T>().clearCache(changedId) },\n",
+                                    ClassName("com.magec.runtime.miniapp", "MiniAppInterpreter"),
+                                )
+                                add("        )\n")
+                                add("    }\n")
+                            }
+                        }
+                        .add("}")
+                        .build()
+                )
                 .build()
         )
 
@@ -670,40 +749,46 @@ class AppGenerator(
             }
             fileBuilder.addProperty(
                 PropertySpec.builder("networkModule", ClassName("org.koin.core.module", "Module"))
-                    .initializer(buildString {
-                        append("module {\n")
-                        append("    single {\n")
-                        append("        com.magec.runtime.data.HttpClientFactory.create(\n")
-                        append("            baseUrl = ${kotlinLiteral(baseUrl)},\n")
-                        if (dataConfig?.auth == com.magec.dsl.model.AuthType.BEARER) {
-                            append("            authManager = getOrNull(),\n")
-                        }
-                        if (dataConfig?.auth == com.magec.dsl.model.AuthType.API_KEY && dataConfig.apiKeyName != null) {
-                            // `secret.NAME` / `secret:NAME` → constante inyectada en build (F6).
-                            val raw = dataConfig.apiKey.orEmpty()
-                            val secretName = when {
-                                raw.startsWith("secret:") -> raw.removePrefix("secret:")
-                                raw.startsWith("secret.") -> raw.removePrefix("secret.")
-                                else -> null
+                    .initializer(
+                        CodeBlock.builder()
+                            .add("module {\n")
+                            .add("    single {\n")
+                            .add("        %T.create(\n", ClassName("com.magec.runtime.data", "HttpClientFactory"))
+                            .add("            baseUrl = %S,\n", baseUrl)
+                            .apply {
+                                if (dataConfig?.auth == com.magec.dsl.model.AuthType.BEARER) {
+                                    add("            authManager = getOrNull(),\n")
+                                }
+                                if (dataConfig?.auth == com.magec.dsl.model.AuthType.API_KEY && dataConfig.apiKeyName != null) {
+                                    // `secret.NAME` / `secret:NAME` → constante inyectada en build (F6).
+                                    val raw = dataConfig.apiKey.orEmpty()
+                                    val secretName = when {
+                                        raw.startsWith("secret:") -> raw.removePrefix("secret:")
+                                        raw.startsWith("secret.") -> raw.removePrefix("secret.")
+                                        else -> null
+                                    }
+                                    val valueExpr = if (secretName != null && secretName.isNotBlank()) {
+                                        CodeBlock.of("%T.%N", ClassName(packageName(spec), "Secrets"), secretName)
+                                    } else {
+                                        CodeBlock.of("%S", raw)
+                                    }
+                                    add("            apiKeyName = %S,\n", dataConfig.apiKeyName ?: "")
+                                    add("            apiKeyValue = %L,\n", valueExpr)
+                                    add("            apiKeyIn = %S,\n", dataConfig.apiKeyIn.name.lowercase())
+                                }
+                                add("            debug = BuildConfig.DEBUG,\n")
+                                add("        )\n")
+                                add("    }\n")
+                                for (entityName in spec.entities.keys) {
+                                    add(
+                                        "    single { %T(get()) }\n",
+                                        ClassName(entityPkg, CodegenUtils.apiClassName(entityName)),
+                                    )
+                                }
+                                add("}")
                             }
-                            val valueExpr = if (secretName != null && secretName.isNotBlank()) {
-                                "${packageName(spec)}.Secrets.$secretName"
-                            } else {
-                                kotlinLiteral(raw)
-                            }
-                            append("            apiKeyName = ${kotlinLiteral(dataConfig.apiKeyName ?: "")},\n")
-                            append("            apiKeyValue = $valueExpr,\n")
-                            append("            apiKeyIn = ${kotlinLiteral(dataConfig.apiKeyIn.name.lowercase())},\n")
-                        }
-                        append("            debug = BuildConfig.DEBUG,\n")
-                        append("        )\n")
-                        append("    }\n")
-                        for (entityName in spec.entities.keys) {
-                            val apiClass = CodegenUtils.apiClassName(entityName)
-                            append("    single { $entityPkg.$apiClass(get()) }\n")
-                        }
-                        append("}")
-                    })
+                            .build()
+                    )
                     .build()
             )
         }
@@ -711,11 +796,16 @@ class AppGenerator(
         if (spec.settings.isNotEmpty()) {
             fileBuilder.addProperty(
                 PropertySpec.builder("settingsModule", ClassName("org.koin.core.module", "Module"))
-                    .initializer(buildString {
-                        append("module {\n")
-                        append("    single { com.magec.runtime.data.SettingsDataStore(androidContext()) }\n")
-                        append("}")
-                    })
+                    .initializer(
+                        CodeBlock.builder()
+                            .add("module {\n")
+                            .add(
+                                "    single { %T(androidContext()) }\n",
+                                ClassName("com.magec.runtime.data", "SettingsDataStore"),
+                            )
+                            .add("}")
+                            .build()
+                    )
                     .build()
             )
         }
@@ -764,7 +854,8 @@ class AppGenerator(
         val darkThemeParameter = ParameterSpec.builder("darkTheme", ClassName("kotlin", "Boolean"))
         if (spec.plugins.any { it.id == "theme" }) {
             darkThemeParameter.defaultValue(
-                "com.magec.runtime.theme.ThemeManager.isDark(%L)",
+                "%T.isDark(%L)",
+                ClassName("com.magec.runtime.theme", "ThemeManager"),
                 useDarkTheme,
             )
         } else {

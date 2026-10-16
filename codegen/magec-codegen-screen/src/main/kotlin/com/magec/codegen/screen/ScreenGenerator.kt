@@ -27,6 +27,7 @@ import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.LONG
+import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
@@ -46,6 +47,27 @@ class ScreenGenerator : BaseGenerator() {
      * redeclaren `pluginResultN` en el mismo bloque.
      */
     private var resultSeq = 0
+
+    // Referencias para `%T`/`%M`: KotlinPoet gestiona los imports (antes se
+    // escribían nombres cualificados dentro de los strings generados).
+    private val koinType = ClassName("org.koin.java", "KoinJavaComponent")
+    private val pluginRegistryType = ClassName("com.magec.runtime.plugin", "PluginRegistry")
+    private val pluginResultsType = ClassName("com.magec.runtime.plugin", "PluginResults")
+    private val actionResultType = ClassName("com.magec.runtime.plugin", "ActionResult")
+    private val contextCompatType = ClassName("androidx.core.content", "ContextCompat")
+    private val packageManagerType = ClassName("android.content.pm", "PackageManager")
+    private val materialThemeType = ClassName("androidx.compose.material3", "MaterialTheme")
+    private val textOverflowType = ClassName("androidx.compose.ui.text.style", "TextOverflow")
+    private val activityResultContractsType =
+        ClassName("androidx.activity.result.contract", "ActivityResultContracts")
+    private val sliderMember = MemberName("androidx.compose.material3", "Slider")
+    private val alertDialogMember = MemberName("androidx.compose.material3", "AlertDialog")
+    private val textButtonMember = MemberName("androidx.compose.material3", "TextButton")
+    private val textMember = MemberName("androidx.compose.material3", "Text")
+    private val rememberMember = MemberName("androidx.compose.runtime", "remember")
+    private val mutableStateOfMember = MemberName("androidx.compose.runtime", "mutableStateOf")
+    private val rememberLauncherMember =
+        MemberName("androidx.activity.compose", "rememberLauncherForActivityResult")
 
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
@@ -1363,7 +1385,7 @@ class ScreenGenerator : BaseGenerator() {
             else -> "$updateMethod(it.toLong())"
         }
         funBuilder.addStatement("        Text($labelRes)")
-        funBuilder.addStatement("        androidx.compose.material3.Slider(")
+        funBuilder.addStatement("        %M(", sliderMember)
         funBuilder.addStatement("            value = $valueExpr,")
         funBuilder.addStatement("            onValueChange = { $onValue },")
         funBuilder.addStatement("            valueRange = ${min}f..${max}f,")
@@ -2400,7 +2422,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                text = if (currentHeading.isEmpty()) stringResource(R.string.web_no_headings) else currentHeading,")
         funBuilder.addStatement("                style = MaterialTheme.typography.bodyMedium,")
         funBuilder.addStatement("                maxLines = 1,")
-        funBuilder.addStatement("                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,")
+        funBuilder.addStatement("                overflow = %T.Ellipsis,", textOverflowType)
         funBuilder.addStatement("                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },")
         funBuilder.addStatement("            )")
         funBuilder.addStatement("        }")
@@ -2980,9 +3002,11 @@ class ScreenGenerator : BaseGenerator() {
                 else -> kotlinStringLiteral(setting.default ?: "")
             }
             funBuilder.addStatement(
-                "val setting_$key by org.koin.java.KoinJavaComponent.getKoin()" +
-                    ".get<com.magec.runtime.data.SettingsDataStore>()" +
+                "val setting_$key by %T.getKoin()" +
+                    ".get<%T>()" +
                     ".$getter(%S, $defaultValue).collectAsStateWithLifecycle(initialValue = $defaultValue)",
+                koinType,
+                ClassName("com.magec.runtime.data", "SettingsDataStore"),
                 key,
             )
         }
@@ -3135,8 +3159,19 @@ class ScreenGenerator : BaseGenerator() {
             } else {
                 ""
             }
-            funBuilder.addStatement("${indent}val $grantedVar = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(${sdkGuard}androidx.core.content.ContextCompat.checkSelfPermission(context, \"$manifest\") == android.content.pm.PackageManager.PERMISSION_GRANTED) }")
-            funBuilder.addStatement("${indent}val $launcherVar = androidx.activity.compose.rememberLauncherForActivityResult(contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted: Boolean ->")
+            funBuilder.addStatement(
+                "${indent}val $grantedVar = %M { %M(${sdkGuard}%T.checkSelfPermission(context, %S) == %T.PERMISSION_GRANTED) }",
+                rememberMember,
+                mutableStateOfMember,
+                contextCompatType,
+                manifest,
+                packageManagerType,
+            )
+            funBuilder.addStatement(
+                "${indent}val $launcherVar = %M(contract = %T.RequestPermission()) { granted: Boolean ->",
+                rememberLauncherMember,
+                activityResultContractsType,
+            )
             funBuilder.addStatement("$indent    $grantedVar.value = granted")
             funBuilder.addStatement("$indent    if (granted) {")
             emitPermissionBranch(
@@ -3190,7 +3225,12 @@ class ScreenGenerator : BaseGenerator() {
         // en vez de código que no compila.
         val entry = KnownPermissions.resolve(action.permission)
         if (entry == null) {
-            funBuilder.addStatement("${indent}androidx.compose.material3.Text(${kotlinStringLiteral("Unknown permission '${action.permission}'")}, color = androidx.compose.material3.MaterialTheme.colorScheme.error)")
+            funBuilder.addStatement(
+                "${indent}%M(%L, color = %T.colorScheme.error)",
+                textMember,
+                kotlinStringLiteral("Unknown permission '${action.permission}'"),
+                materialThemeType,
+            )
             return
         }
         val manifest = entry.manifest
@@ -3279,19 +3319,21 @@ class ScreenGenerator : BaseGenerator() {
         }
         val resultVar = "$resultPrefix${resultSeq++}"
         funBuilder.addStatement(
-            "${indent}val $resultVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()"
+            "${indent}val $resultVar = %T.getKoin().get<%T>()",
+            koinType,
+            pluginRegistryType,
         )
         funBuilder.addStatement(
             "${indent}    .dispatchAction(${kotlinStringLiteral("$pluginId.$actionId")}, com.magec.runtime.plugin.ActionInput(mapOf($params)))"
         )
         funBuilder.addStatement("${indent}when ($resultVar) {")
-        funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Success -> {")
+        funBuilder.addStatement("${indent}    is %T.Success -> {", actionResultType)
         val chainCtx = ctx.copy(resultVar = resultVar)
         for (chainAction in action.onSuccess.orEmpty()) {
             emitChainAction(funBuilder, "$site.onSuccess", chainAction, chainCtx, "$indent        ", setStatement, resultPrefix)
         }
         funBuilder.addStatement("${indent}    }")
-        funBuilder.addStatement("${indent}    is com.magec.runtime.plugin.ActionResult.Error -> {")
+        funBuilder.addStatement("${indent}    is %T.Error -> {", actionResultType)
         // `onError` absent (null) → default snackbar; explicit `onError: []`
         // → deliberate silence (a transient polling failure must not spam).
         val errorChain = action.onError
@@ -3327,7 +3369,7 @@ class ScreenGenerator : BaseGenerator() {
             val registryVar = "eventRegistry$index"
             val flowVar = "eventFlow$index"
             funBuilder.addStatement("${indent}LaunchedEffect(Unit) {")
-            funBuilder.addStatement("${indent}    val $registryVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>()")
+            funBuilder.addStatement("${indent}    val $registryVar = %T.getKoin().get<%T>()", koinType, pluginRegistryType)
             funBuilder.addStatement("${indent}    val $flowVar = $registryVar.getEvent(${kotlinStringLiteral("$pluginId.$eventId")})")
             funBuilder.addStatement("${indent}    if ($flowVar == null) {")
             funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar(${kotlinStringLiteral("Event '$pluginId.$eventId' is not available")})")
@@ -3367,10 +3409,10 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}var dialogMessage by remember { mutableStateOf<String?>(null) }")
         funBuilder.addStatement("${indent}val dialogMsg = dialogMessage")
         funBuilder.addStatement("${indent}if (dialogMsg != null) {")
-        funBuilder.addStatement("${indent}    androidx.compose.material3.AlertDialog(")
+        funBuilder.addStatement("${indent}    %M(", alertDialogMember)
         funBuilder.addStatement("${indent}        onDismissRequest = { dialogMessage = null },")
         funBuilder.addStatement("${indent}        confirmButton = {")
-        funBuilder.addStatement("${indent}            androidx.compose.material3.TextButton(onClick = { dialogMessage = null }) {")
+        funBuilder.addStatement("${indent}            %M(onClick = { dialogMessage = null }) {", textButtonMember)
         funBuilder.addStatement("${indent}                Text(%S)", "OK")
         funBuilder.addStatement("${indent}            }")
         funBuilder.addStatement("${indent}        },")
@@ -3455,10 +3497,10 @@ class ScreenGenerator : BaseGenerator() {
     ) {
         for ((key, field) in screenResultObservers(spec, screen)) {
             funBuilder.addStatement("LaunchedEffect(${kotlinStringLiteral("magec_result_$key")}) {")
-            funBuilder.addStatement("    com.magec.runtime.plugin.PluginResults.flow.collect { results ->")
+            funBuilder.addStatement("    %T.flow.collect { results ->", pluginResultsType)
             funBuilder.addStatement("        results[${kotlinStringLiteral(key)}]?.let { value ->")
             funBuilder.addStatement("            ${setStatement(field, "value")}")
-            funBuilder.addStatement("            com.magec.runtime.plugin.PluginResults.clear(${kotlinStringLiteral(key)})")
+            funBuilder.addStatement("            %T.clear(%L)", pluginResultsType, kotlinStringLiteral(key))
             funBuilder.addStatement("        }")
             funBuilder.addStatement("    }")
             funBuilder.addStatement("}")
@@ -3492,7 +3534,7 @@ class ScreenGenerator : BaseGenerator() {
         }
         funBuilder.addStatement("${indent}var $varName by remember { mutableStateOf(false) }")
         funBuilder.addStatement("${indent}if ($varName) {")
-        funBuilder.addStatement("${indent}    androidx.compose.material3.AlertDialog(")
+        funBuilder.addStatement("${indent}    %M(", alertDialogMember)
         // `cancelable: false` blocks outside-tap/Back dismissal (the branches
         // still close the dialog); default keeps it dismissable.
         if (action.cancelable == false) {
@@ -3505,7 +3547,7 @@ class ScreenGenerator : BaseGenerator() {
         for ((branchIndex, branch) in listOf(action.thenActions, action.elseActions).withIndex()) {
             val slot = if (branchIndex == 0) "confirmButton" else "dismissButton"
             funBuilder.addStatement("${indent}        $slot = {")
-            funBuilder.addStatement("${indent}            androidx.compose.material3.TextButton(onClick = {")
+            funBuilder.addStatement("${indent}            %M(onClick = {", textButtonMember)
             funBuilder.addStatement("${indent}                $varName = false")
             funBuilder.addStatement("${indent}                actionScope.launch {")
             for (chained in branch.orEmpty()) {
@@ -3581,7 +3623,8 @@ class ScreenGenerator : BaseGenerator() {
                 val left = resolveActionValue(action.left ?: "", ctx, "$site.left")
                 val right = action.right?.let { resolveActionValue(it, ctx, "$site.right") } ?: "null"
                 funBuilder.addStatement(
-                    "${indent}if (com.magec.runtime.data.ConditionEval.compare($left, ${kotlinStringLiteral(op)}, $right)) {"
+                    "${indent}if (%T.compare($left, ${kotlinStringLiteral(op)}, $right)) {",
+                    ClassName("com.magec.runtime.data", "ConditionEval"),
                 )
                 for (branch in action.thenActions.orEmpty()) {
                     emitChainAction(funBuilder, "$site.then", branch, ctx, "$indent    ", setStatement, resultPrefix)
@@ -3620,7 +3663,7 @@ class ScreenGenerator : BaseGenerator() {
         val fullId = "$pluginId/$componentId"
         val field = component.props["field"]?.trim().orEmpty()
         val componentVar = "component$index"
-        funBuilder.addStatement("${indent}val $componentVar = org.koin.java.KoinJavaComponent.getKoin().get<com.magec.runtime.plugin.PluginRegistry>().getComponent(${kotlinStringLiteral(fullId)})")
+        funBuilder.addStatement("${indent}val $componentVar = %T.getKoin().get<%T>().getComponent(%L)", koinType, pluginRegistryType, kotlinStringLiteral(fullId))
         funBuilder.addStatement("${indent}if ($componentVar == null) {")
         funBuilder.addStatement("${indent}    Text(${kotlinStringLiteral("Component '$fullId' is not available")}, color = MaterialTheme.colorScheme.error)")
         funBuilder.addStatement("${indent}} else {")

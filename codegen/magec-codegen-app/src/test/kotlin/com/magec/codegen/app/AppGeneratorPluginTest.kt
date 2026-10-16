@@ -89,7 +89,7 @@ class AppGeneratorPluginTest {
         )
 
         assertTrue(
-            out.contains("com.magec.runtime.plugins.file_storage.FileStoragePlugin()"),
+            out.contains("FileStoragePlugin()"),
             "file-storage must normalize to file_storage.FileStoragePlugin — got:\n$out"
         )
         assertTrue(out.contains("registry.registerPlugin(file_storage)"), "plugin must be registered")
@@ -111,7 +111,7 @@ class AppGeneratorPluginTest {
             )
         )
 
-        assertTrue(out.contains("com.magec.runtime.plugins.payments.PaymentsPlugin()"), "plugin class missing — got:\n$out")
+        assertTrue(out.contains("PaymentsPlugin()"), "plugin class missing — got:\n$out")
         assertTrue(
             out.contains("payments.configure(mapOf("),
             "config must be applied via configure(mapOf(...)) — got:\n$out"
@@ -133,10 +133,10 @@ class AppGeneratorPluginTest {
             )
         )
 
-        assertTrue(out.contains("com.magec.runtime.plugins.payments.PaymentsPlugin()"))
-        assertTrue(out.contains("com.magec.runtime.plugins.file_storage.FileStoragePlugin()"))
-        assertTrue(out.contains("com.magec.runtime.plugins.i18n.I18nPlugin()"))
-        assertTrue(out.contains("com.magec.runtime.plugins.theme.ThemePlugin()"))
+        assertTrue(out.contains("PaymentsPlugin()"))
+        assertTrue(out.contains("FileStoragePlugin()"))
+        assertTrue(out.contains("I18nPlugin()"))
+        assertTrue(out.contains("ThemePlugin()"))
         assertTrue(out.contains("registry.registerPlugin(payments)"))
         assertTrue(out.contains("registry.registerPlugin(file_storage)"))
         assertTrue(out.contains("registry.registerPlugin(i18n)"))
@@ -162,7 +162,7 @@ class AppGeneratorPluginTest {
         assertTrue(out.contains("override fun onDestroy"), "onDestroy missing — got:\n$out")
         assertTrue(out.contains("if (isFinishing)"), "rotation must not tear plugins down — got:\n$out")
         assertTrue(
-            out.contains("com.magec.runtime.plugin.PluginRegistry>()"),
+            out.contains("get<PluginRegistry>()"),
             "registry lookup missing — got:\n$out",
         )
         assertTrue(out.contains(".teardown()"), "teardown call missing — got:\n$out")
@@ -188,7 +188,7 @@ class AppGeneratorPluginTest {
         val out = themeFile.toFile().readText()
 
         assertTrue(
-            out.contains("com.magec.runtime.theme.ThemeManager.isDark("),
+            out.contains("ThemeManager.isDark("),
             "AppTheme must resolve the runtime preference — got:\n$out"
         )
         assertFalse(
@@ -217,12 +217,12 @@ class AppGeneratorPluginTest {
         )
         val out = tempDir.resolve("com/example/pluginapp/generated/di/AppModule.kt").toFile().readText()
 
-        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppRegistry("), "MiniAppRegistry DI missing")
-        assertTrue(out.contains("com.magec.runtime.miniapp.FileMiniAppStorage("), "FileMiniAppStorage DI missing")
+        assertTrue(out.contains("MiniAppRegistry("), "MiniAppRegistry DI missing")
+        assertTrue(out.contains("FileMiniAppStorage("), "FileMiniAppStorage DI missing")
         assertTrue(out.contains("miniapps/registry.json"), "registry path missing")
-        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppInterpreter("), "MiniAppInterpreter DI missing")
-        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppDataStore("), "MiniAppDataStore DI missing")
-        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppScreenController("), "MiniAppScreenController DI missing")
+        assertTrue(out.contains("MiniAppInterpreter("), "MiniAppInterpreter DI missing")
+        assertTrue(out.contains("MiniAppDataStore("), "MiniAppDataStore DI missing")
+        assertTrue(out.contains("MiniAppScreenController("), "MiniAppScreenController DI missing")
     }
 
     @Test
@@ -247,7 +247,7 @@ class AppGeneratorPluginTest {
             out.contains("miniAppRegistry.getRoutes().forEach { route ->"),
             "dynamic mini-app route registration missing — got:\n$out"
         )
-        assertTrue(out.contains("com.magec.runtime.miniapp.MiniAppScreenHost("), "MiniAppScreenHost call missing")
+        assertTrue(out.contains("MiniAppScreenHost("), "MiniAppScreenHost call missing")
         assertTrue(out.contains("screenId = route.screenId,"))
         assertTrue(out.contains("controller = miniAppController,"))
     }
@@ -285,7 +285,7 @@ class AppGeneratorPluginTest {
         AppGenerator().generate(spec, tempDir)
         val nav = tempDir.resolve("com/example/pluginapp/generated/nav/NavGraph.kt").toFile().readText()
 
-        assertTrue(nav.contains("com.magec.runtime.plugin.PluginScreenRoute("), "PluginScreenRoute missing — got:\n$nav")
+        assertTrue(nav.contains("PluginScreenRoute("), "PluginScreenRoute missing — got:\n$nav")
         assertTrue(nav.contains("pluginId = \"sensors\""))
         assertTrue(nav.contains("screenId = \"live\""))
         assertTrue(nav.contains("params = pluginParams,"), "declared params must be passed through — got:\n$nav")

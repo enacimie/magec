@@ -73,7 +73,7 @@ class ScreenGeneratorFormTypesTest {
         ScreenGenerator().generate(spec, tempDir)
         val form = screenFile("TaskFormScreen.kt")
 
-        assertTrue(form.contains("androidx.compose.material3.Slider("), "slider missing — got:\n$form")
+        assertTrue(form.contains("Slider("), "slider missing — got:\n$form")
         assertTrue(form.contains("valueRange = 1.0f..10.0f"), "valueRange missing — got:\n$form")
         assertTrue(form.contains("onValueChange = { viewModel.updateLevel(it.toInt()) }"), "binding missing — got:\n$form")
     }

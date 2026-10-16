@@ -155,8 +155,15 @@
       `runtime/ui/MagecTheme.kt:33-54`) — o cablearlo a `colors.xml` si se quiere
       contraste también ahí. Decidir: borrar (limpieza) vs integrar.
 - [x] 🟡 **S** SQL/rutas con nombres inválidos: cubierto por el sanitizador central (nombres no-identificador se rechazan antes de codegen).
-- [ ] 🟡 **M** Migrar cuerpos string-crudos dentro de KotlinPoet a `CodeBlock`
-      donde se toque (mantenibilidad; `ScreenGenerator` 1668 líneas es el foco).
+- [x] 🟡 **M** Migrar cuerpos string-crudos dentro de KotlinPoet a `CodeBlock` ✅
+      (2026-10-16) — todo el codegen (entity/screen/app) usa `%T`/`%M`/`%S` en
+      vez de nombres cualificados escritos a mano dentro de los strings
+      generados: los imports los gestiona KotlinPoet (antes el código generado
+      arrastraba `androidx.compose.material3.ModalNavigationDrawer(`, etc.). Los
+      módulos DI (`screenModule`/`runtimeModule`/`networkModule`/`settingsModule`)
+      pasan de `buildString { append(...) }` a `CodeBlock.builder()`; el
+      `viewModel { }` de cada pantalla usa `%T`. Verificado: tests de codegen
+      actualizados + APK de Puntal compila con imports limpios.
 - [x] 🟡 **S** Medir APK release con R8: ✅ este commit — **3.2 MB release**
       (vs 22.8 MB debug); requería añadir `-dontwarn` de anotaciones
       opcionales (errorprone/checkerframework/javax.annotation) al

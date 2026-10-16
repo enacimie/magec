@@ -73,10 +73,10 @@ class AppGeneratorDashboardAndRoutesTest {
         AppGenerator().generate(spec, tempDir)
         val nav = file("com/example/app/generated/nav/NavGraph.kt")
 
-        assertTrue(nav.contains("androidx.compose.material3.ModalNavigationDrawer("), "drawer missing — got:\n$nav")
-        assertTrue(nav.contains("androidx.compose.material3.ModalDrawerSheet {"), "drawer sheet missing")
-        assertTrue(nav.contains("androidx.compose.material3.NavigationDrawerItem("), "drawer items missing")
-        assertTrue(nav.contains("rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)"), "drawer state missing")
+        assertTrue(nav.contains("ModalNavigationDrawer("), "drawer missing — got:\n$nav")
+        assertTrue(nav.contains("ModalDrawerSheet {"), "drawer sheet missing")
+        assertTrue(nav.contains("NavigationDrawerItem("), "drawer items missing")
+        assertTrue(nav.contains("rememberDrawerState(DrawerValue.Closed)"), "drawer state missing")
         assertTrue(nav.contains("import kotlinx.coroutines.launch"), "drawer close needs launch — got:\n$nav")
         assertTrue(nav.contains("startDestination = \"Home\""), "start destination missing")
     }
@@ -99,11 +99,11 @@ class AppGeneratorDashboardAndRoutesTest {
         val module = file("com/example/app/generated/di/AppModule.kt")
 
         assertTrue(
-            module.contains("get<com.example.app.generated.entity.TaskRepository>()"),
+            module.contains("get<TaskRepository>()"),
             "Task repo missing in dashboard DI — got:\n$module",
         )
         assertTrue(
-            module.contains("get<com.example.app.generated.entity.NoteRepository>()"),
+            module.contains("get<NoteRepository>()"),
             "Note repo missing in dashboard DI — got:\n$module",
         )
     }
@@ -164,7 +164,7 @@ class AppGeneratorDashboardAndRoutesTest {
         val navGraph = file("com/example/app/generated/nav/NavGraph.kt")
 
         assertTrue(
-            navGraph.contains("deepLinks = listOf(androidx.navigation.navDeepLink { uriPattern = \"magec://com.example.app/tasks/{id}\" })"),
+            navGraph.contains("deepLinks = listOf(navDeepLink { uriPattern = \"magec://com.example.app/tasks/{id}\" })"),
             "navDeepLink missing — got:\n$navGraph",
         )
     }
