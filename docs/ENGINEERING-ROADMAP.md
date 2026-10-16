@@ -261,8 +261,10 @@
       real queda como ítem de producto en §3/W3.
 - [x] 🟡 **S** README raíz ✅ — `dashboard`/`plugin publish`/`plugin create` ya
       figuran como *(planned)* en la tabla de comandos.
-- [ ] 🟡 **S** `ARCHITECTURE_FINAL2.md:954` describe dashboard loopback+token
-      (stale respecto a F7).
+- [x] 🟡 **S** `ARCHITECTURE_FINAL2.md:954` describe dashboard loopback+token ✅
+      (2026-10-16) — añadida nota de "Estado real": dashboard y `plugin
+      publish/audit` fallan honestamente hasta implementarse; `magec lint`,
+      `magec plugin build/test` no existen.
 
 ---
 

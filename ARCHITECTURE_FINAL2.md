@@ -952,6 +952,13 @@ MVP: Fat JAR distribuido vía curl. V1.0: GraalVM native image.
 | `magec dashboard` | Servidor local dev | No |
 
 **Dashboard local — Seguridad:** El dashboard escucha solo en `127.0.0.1` (loopback). Puerto aleatorio o configurable. Token aleatorio generado al iniciar. No sirve filesystem arbitrario. Deshabilitado en CI con `MAGEC_CI=true`.
+
+> **Estado real (2026-10):** este bloque es de diseño. Implementados hoy: `init`,
+> `create`, `doctor`, `run`, `build`, `test`, `preview`, `logs`, `clean`,
+> `translate`, `plugin create|publish|audit` (los `plugin` y `dashboard` fallan
+> honestamente con exit≠0 hasta su implementación real — ver
+> `docs/ENGINEERING-ROADMAP.md`, F7/F8). `magec lint`, `magec plugin build` y
+> `magec plugin test` no existen todavía.
 | `magec plugin create` | Scaffold plugin | No |
 | `magec plugin build` | Build plugin | Sí |
 | `magec plugin test` | Test plugin | Sí |
