@@ -2,18 +2,7 @@ import { LitElement, html, css } from "lit";
 import { customElement } from "lit/decorators.js";
 import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
-
-const PERMISSIONS = [
-  "internet",
-  "camera",
-  "notifications",
-  "biometrics",
-  "location",
-  "locationBackground",
-  "storage",
-  "bluetooth",
-  "alarms",
-] as const;
+import { PERMISSIONS } from "../../model/vocabulary";
 
 @customElement("ms-editor-app")
 export class MsEditorApp extends LitElement {

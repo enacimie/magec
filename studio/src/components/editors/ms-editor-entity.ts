@@ -4,32 +4,9 @@ import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { newField } from "../../model/defaults";
 import { renameEntityInSpec, renameFieldInSpec } from "../../model/rename";
+import { FIELD_TYPES, NUMERIC_FIELD_TYPES } from "../../model/vocabulary";
 import type { Entity, Field, FieldType } from "../../model/types";
 
-const FIELD_TYPES: FieldType[] = [
-  "text",
-  "longText",
-  "int",
-  "decimal",
-  "currency",
-  "boolean",
-  "date",
-  "datetime",
-  "time",
-  "email",
-  "phone",
-  "url",
-  "enum",
-  "image",
-  "file",
-  "relation",
-  "relationList",
-  "json",
-  "password",
-  "location",
-];
-
-const NUMERIC: FieldType[] = ["int", "decimal", "currency"];
 const TEXTUAL: FieldType[] = ["text", "longText"];
 
 @customElement("ms-editor-entity")
@@ -133,7 +110,7 @@ export class MsEditorEntity extends LitElement {
   private renderFieldCard(fname: string, f: Field) {
     const isEnum = f.type === "enum";
     const isRelation = f.type === "relation" || f.type === "relationList";
-    const showMinMax = NUMERIC.includes(f.type) || TEXTUAL.includes(f.type);
+    const showMinMax = NUMERIC_FIELD_TYPES.includes(f.type) || TEXTUAL.includes(f.type);
 
     return html`
       <div class="card">
@@ -266,7 +243,7 @@ export class MsEditorEntity extends LitElement {
                         const v = (e.target as HTMLInputElement).value;
                         if (v === "") this.removeKey(field, "min");
                         else
-                          field.min = NUMERIC.includes(field.type)
+                          field.min = NUMERIC_FIELD_TYPES.includes(field.type)
                             ? Number(v)
                             : v;
                       })}
@@ -281,13 +258,34 @@ export class MsEditorEntity extends LitElement {
                         const v = (e.target as HTMLInputElement).value;
                         if (v === "") this.removeKey(field, "max");
                         else
-                          field.max = NUMERIC.includes(field.type)
+                          field.max = NUMERIC_FIELD_TYPES.includes(field.type)
                             ? Number(v)
                             : v;
                       })}
                   />
                 </label>
               </div>
+            `
+          : nothing}
+
+        ${NUMERIC_FIELD_TYPES.includes(f.type)
+          ? html`
+              <label class="field">
+                <span class="field-label">Widget</span>
+                <select
+                  @change=${(e: Event) =>
+                    this.patchField(fname, (field) => {
+                      const v = (e.target as HTMLSelectElement).value;
+                      if (v) field.widget = v;
+                      else this.removeKey(field, "widget");
+                    })}
+                >
+                  <option value="" ?selected=${!f.widget}>— text input —</option>
+                  <option value="slider" ?selected=${f.widget === "slider"}>
+                    slider (uses min/max)
+                  </option>
+                </select>
+              </label>
             `
           : nothing}
 
@@ -303,7 +301,7 @@ export class MsEditorEntity extends LitElement {
                 const v = (e.target as HTMLInputElement).value;
                 if (v === "") this.removeKey(field, "default");
                 else if (field.type === "boolean") field.default = v === "true";
-                else if (NUMERIC.includes(field.type)) field.default = Number(v);
+                else if (NUMERIC_FIELD_TYPES.includes(field.type)) field.default = Number(v);
                 else field.default = v;
               })}
           />

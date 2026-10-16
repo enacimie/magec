@@ -71,6 +71,8 @@ export interface Field {
   values?: string[];
   relationTo?: string;
   computed?: string;
+  /** UI hint; `"slider"` renders a numeric field as a Slider (min/max). */
+  widget?: string;
 }
 
 export interface Entity {

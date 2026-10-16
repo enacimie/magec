@@ -4,20 +4,7 @@ import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { newSetting } from "../../model/defaults";
 import type { Setting, SettingType } from "../../model/types";
-
-const SETTING_TYPES: SettingType[] = [
-  "text",
-  "int",
-  "decimal",
-  "currency",
-  "boolean",
-  "date",
-  "time",
-  "email",
-  "phone",
-  "url",
-  "enum",
-];
+import { SETTING_TYPES } from "../../model/vocabulary";
 
 @customElement("ms-editor-settings")
 export class MsEditorSettings extends LitElement {

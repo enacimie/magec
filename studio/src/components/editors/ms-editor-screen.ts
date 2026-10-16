@@ -8,18 +8,8 @@ import { renderStringList, renderKeyValueList } from "./field-helpers";
 import { renderWidgetsEditor } from "./widget-editor";
 import { renderSectionsEditor } from "./section-editor";
 import { renameScreenInSpec } from "../../model/rename";
+import { SCREEN_TYPES } from "../../model/vocabulary";
 import type { Action, Screen, ScreenType } from "../../model/types";
-
-const SCREEN_TYPES: ScreenType[] = [
-  "list",
-  "detail",
-  "form",
-  "dashboard",
-  "settings",
-  "web",
-  "wizard",
-  "plugin",
-];
 
 
 @customElement("ms-editor-screen")

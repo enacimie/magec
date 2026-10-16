@@ -3,9 +3,8 @@ import { customElement } from "lit/decorators.js";
 import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { defaultNavigation } from "../../model/defaults";
+import { NAV_TYPES } from "../../model/vocabulary";
 import type { NavType, Route, Tab } from "../../model/types";
-
-const NAV_TYPES: NavType[] = ["bottomTabs", "drawer", "stack"];
 
 @customElement("ms-editor-navigation")
 export class MsEditorNavigation extends LitElement {

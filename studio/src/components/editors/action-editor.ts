@@ -1,40 +1,7 @@
 import { html, nothing } from "lit";
 import { newAction } from "../../model/defaults";
+import { ACTION_TYPES, IF_OPERATORS } from "../../model/vocabulary";
 import type { Action, ActionType } from "../../model/types";
-
-const ACTION_TYPES: ActionType[] = [
-  "navigate",
-  "back",
-  "save",
-  "delete",
-  "set",
-  "call",
-  "openUrl",
-  "share",
-  "showSnackbar",
-  "showDialog",
-  "showChoose",
-  "requestPermission",
-  "if",
-];
-
-/** Operators accepted by `if.op` (mirrors ConditionEval.OPERATORS). */
-const IF_OPERATORS = [
-  "eq",
-  "neq",
-  "gt",
-  "gte",
-  "lt",
-  "lte",
-  "contains",
-  "startsWith",
-  "endsWith",
-  "matches",
-  "isBlank",
-  "isNotEmpty",
-  "isNull",
-  "isNotNull",
-];
 
 /**
  * Editor de la lista de acciones de una pantalla (extraído de
