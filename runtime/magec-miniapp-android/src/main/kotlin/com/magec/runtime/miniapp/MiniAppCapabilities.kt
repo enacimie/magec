@@ -35,6 +35,14 @@ object MiniAppCapabilities {
         MiniAppScreenType.WIZARD,
     )
 
+    /** Tipos de pantalla que renderizan botones `showChoose`. */
+    val chooseCapableTypes = setOf(
+        MiniAppScreenType.LIST,
+        MiniAppScreenType.DETAIL,
+        MiniAppScreenType.FORM,
+        MiniAppScreenType.WIZARD,
+    )
+
     /** Rango de `throttleMs` (0 = cada evento). */
     val throttleRange = 0L..60_000L
 
@@ -209,6 +217,55 @@ object MiniAppCapabilities {
             action.onError.orEmpty().any(::containsPermissionRequest) ||
             action.thenActions.orEmpty().any(::containsPermissionRequest) ||
             action.elseActions.orEmpty().any(::containsPermissionRequest)
+
+    /**
+     * Valida los botones `showChoose` en la instalación (mismo vocabulario
+     * que app.yaml: `message` + exactamente dos `options`).
+     *
+     * Comprueba pantalla capaz, `message` presente, exactamente dos opciones
+     * no vacías y que no haya elecciones anidadas dentro de cadenas (un
+     * diálogo necesita composición: solo existe como botón). Devuelve un
+     * error con **todos** los problemas.
+     */
+    fun verifyChoose(screens: Map<String, MiniAppScreen>): Result<Unit> {
+        val problems = mutableListOf<String>()
+        screens.forEach { (screenId, screen) ->
+            val chooses = screen.actions.filter { it.type == MiniAppActionType.SHOW_CHOOSE }
+            if (chooses.isEmpty()) return@forEach
+            if (screen.type !in chooseCapableTypes) {
+                problems += "pantalla '$screenId': showChoose solo se soporta en list/detail/form/wizard"
+                return@forEach
+            }
+            chooses.forEach { action ->
+                val where = "pantalla '$screenId', acción '${action.label ?: "showChoose"}'"
+                if (action.message.isNullOrBlank()) {
+                    problems += "$where: showChoose necesita 'message'"
+                }
+                val options = action.options.filter { it.isNotBlank() }
+                if (options.size != 2) {
+                    problems += "$where: showChoose necesita exactamente dos 'options' no vacías"
+                }
+                if (action.thenActions.orEmpty().any(::containsChoose) ||
+                    action.elseActions.orEmpty().any(::containsChoose)
+                ) {
+                    problems += "$where: showChoose no se puede anidar dentro de cadenas (solo como botón)"
+                }
+            }
+        }
+
+        return if (problems.isEmpty()) {
+            Result.success(Unit)
+        } else {
+            Result.failure(IllegalArgumentException("Diálogos de elección no válidos: " + problems.joinToString("; ")))
+        }
+    }
+
+    private fun containsChoose(action: MiniAppAction): Boolean =
+        action.type == MiniAppActionType.SHOW_CHOOSE ||
+            action.onSuccess.any(::containsChoose) ||
+            action.onError.orEmpty().any(::containsChoose) ||
+            action.thenActions.orEmpty().any(::containsChoose) ||
+            action.elseActions.orEmpty().any(::containsChoose)
 
     /**
      * Valida los componentes embebidos `fields:` en la instalación.

@@ -356,4 +356,23 @@ class MiniAppActionExecutorTest {
             "got: $effects",
         )
     }
+
+    @Test
+    fun `showChoose inside a chain is answered honestly`() = runBlocking {
+        val screen = MiniAppScreen(type = MiniAppScreenType.FORM, fields = listOf(MiniAppField.Field("title")))
+
+        val effects = executor().run(
+            MiniAppAction(
+                type = MiniAppActionType.SHOW_CHOOSE,
+                message = "¿Seguro?",
+                options = listOf("Sí", "No"),
+            ),
+            MiniAppActionExecutor.Environment(miniAppId, screen),
+        )
+
+        assertTrue(
+            effects.any { it is MiniAppEffect.Snackbar && it.message.contains("como botón") },
+            "got: $effects",
+        )
+    }
 }

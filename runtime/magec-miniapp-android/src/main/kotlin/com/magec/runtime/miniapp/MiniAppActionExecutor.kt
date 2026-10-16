@@ -144,6 +144,14 @@ class MiniAppActionExecutor(
                         "requestPermission solo funciona como botón de pantalla, no dentro de cadenas"
                     )
                 )
+                // Defensa: `showChoose` lo intercepta el host como botón
+                // (diálogo autocontenido con sus ramas); dentro de cadenas no
+                // hay composición donde mostrarlo.
+                MiniAppActionType.SHOW_CHOOSE -> listOf(
+                    MiniAppEffect.Snackbar(
+                        "showChoose solo funciona como botón de pantalla, no dentro de cadenas"
+                    )
+                )
             }
         }
         return effects

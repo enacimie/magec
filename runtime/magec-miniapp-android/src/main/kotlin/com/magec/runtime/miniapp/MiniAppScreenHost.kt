@@ -263,8 +263,8 @@ private fun MiniAppActionButtons(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         actions.forEach { action ->
-            if (action.type == MiniAppActionType.REQUEST_PERMISSION) {
-                MiniAppPermissionButton(
+            when (action.type) {
+                MiniAppActionType.REQUEST_PERMISSION -> MiniAppPermissionButton(
                     action = action,
                     scope = scope,
                     executor = executor,
@@ -272,8 +272,17 @@ private fun MiniAppActionButtons(
                     onLocal = onLocal,
                     applyEffects = applyEffects,
                 )
-            } else {
-                Button(
+
+                MiniAppActionType.SHOW_CHOOSE -> MiniAppChooseButton(
+                    action = action,
+                    scope = scope,
+                    executor = executor,
+                    environment = environment,
+                    onLocal = onLocal,
+                    applyEffects = applyEffects,
+                )
+
+                else -> Button(
                     onClick = { runAction(scope, executor, action, environment(), onLocal, applyEffects) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -355,6 +364,69 @@ private fun MiniAppPermissionButton(
             .semantics { contentDescription = action.label ?: "Allow ${entry.humanName}" },
     ) {
         Text(action.label ?: "Allow ${entry.humanName}")
+    }
+}
+
+/**
+ * Botón `showChoose` de mini-app: diálogo autocontenido de dos botones
+ * (`options[0]` → `then`, `options[1]` → `else`), con estado local para que
+ * convivan varios en una pantalla. Mismo vocabulario que app.yaml.
+ *
+ * La instalación garantiza `message` + dos `options` (ver
+ * [MiniAppCapabilities.verifyChoose]); aquí solo queda mostrar y ejecutar.
+ */
+@Composable
+private fun MiniAppChooseButton(
+    action: MiniAppAction,
+    scope: CoroutineScope,
+    executor: MiniAppActionExecutor,
+    environment: () -> MiniAppActionExecutor.Environment,
+    onLocal: (MiniAppEffect) -> Boolean,
+    applyEffects: (List<MiniAppEffect>) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    fun runBranch(branch: List<MiniAppAction>) {
+        scope.launch {
+            for (chained in branch) {
+                val effects = executor.run(chained, environment())
+                applyEffects(effects.filterNot(onLocal))
+            }
+        }
+    }
+    Button(
+        onClick = { open = true },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = action.label ?: "Elegir" },
+    ) {
+        Text(action.label ?: "Elegir")
+    }
+    if (open) {
+        val fields = environment().fields
+        val title = action.title?.let { MiniAppActionParams.resolve(it, fields, null) } ?: ""
+        val message = MiniAppActionParams.resolve(action.message.orEmpty(), fields, null)
+        val option0 = action.options.getOrNull(0)?.let { MiniAppActionParams.resolve(it, fields, null) }
+            ?.takeIf { it.isNotBlank() } ?: "Sí"
+        val option1 = action.options.getOrNull(1)?.let { MiniAppActionParams.resolve(it, fields, null) }
+            ?.takeIf { it.isNotBlank() } ?: "No"
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { if (title.isNotEmpty()) Text(title) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    open = false
+                    runBranch(action.thenActions.orEmpty())
+                }) { Text(option0) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    open = false
+                    runBranch(action.elseActions.orEmpty())
+                }) { Text(option1) }
+            },
+        )
     }
 }
 

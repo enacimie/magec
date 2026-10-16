@@ -5,4 +5,12 @@ plugins {
 dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.json.schema.validator)
+
+    testImplementation(project(":dsl:magec-dsl-model"))
+    testImplementation(libs.junit.api)
+    testRuntimeOnly(libs.junit.engine)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

@@ -82,8 +82,12 @@ data class MiniAppAction(
     val route: String? = null,
     /** `showSnackbar`: texto. */
     val message: String? = null,
-    /** `showDialog`: optional title. */
+    /** `showDialog`/`showChoose`: optional title. */
     val title: String? = null,
+    /** `showChoose`: exactly two option labels (first = `then`, second = `else`). */
+    val options: List<String> = emptyList(),
+    /** `showChoose`: whether tapping outside / Back dismisses without choosing. */
+    val cancelable: Boolean? = null,
     /** `call`: plugin del anfitrión. */
     val plugin: String? = null,
     /** `call`: acción del plugin. */
@@ -130,6 +134,8 @@ enum class MiniAppActionType {
     @SerialName("showSnackbar") SNACKBAR,
     /** Modal alert dialog (`title` optional + `message`). */
     @SerialName("showDialog") SHOW_DIALOG,
+    /** Two-button choose dialog (`message` + exactly two `options` + `then`/`else`). */
+    @SerialName("showChoose") SHOW_CHOOSE,
     /** Diálogo real del sistema (`permission` + ramas granted/denied). */
     @SerialName("requestPermission") REQUEST_PERMISSION,
     /** Conditional: `left`/`op`/`right` + `then`/`else` branches. */

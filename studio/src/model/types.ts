@@ -40,13 +40,11 @@ export type ActionType =
   | "set"
   | "openUrl"
   | "share"
-  | "logout"
-  | "startWorker"
-  | "submitForm"
-  | "refresh"
   | "showSnackbar"
   | "showDialog"
-  | "requestPermission";
+  | "showChoose"
+  | "requestPermission"
+  | "if";
 
 export type NavType = "bottomTabs" | "drawer" | "rail" | "stack";
 
@@ -91,10 +89,34 @@ export interface Action {
   value?: string;
   confirm?: string;
   message?: string;
+  title?: string;
   url?: string;
+  data?: string;
   validate?: boolean;
   visibleIf?: string;
   enabledIf?: string;
+  /** `call`: plugin + action invoked. */
+  plugin?: string;
+  action?: string;
+  params?: Record<string, string>;
+  /** `requestPermission`: short name or literal manifest permission. */
+  permission?: string;
+  /** `showChoose`: exactly two ordered option labels (first = `then`). */
+  options?: string[];
+  /** `showChoose`: whether tapping outside dismisses without choosing. */
+  cancelable?: boolean;
+  /** `navigate` to a plugin screen: field receiving the returned value. */
+  resultField?: string;
+  /** `if`: left operand (`=SEL`, `${result.x}`, literal). */
+  left?: string;
+  /** `if`: operator (`eq`, `neq`, `gt`, `contains`, …). */
+  op?: string;
+  /** `if`: right operand (optional for `isBlank`/`isNull`). */
+  right?: string;
+  /** `if`/`showChoose`: actions when the condition holds / first option chosen. */
+  then?: Action[];
+  /** `if`/`showChoose`: actions otherwise / second option chosen. */
+  else?: Action[];
   onSuccess?: Action[];
   onError?: Action[];
 }

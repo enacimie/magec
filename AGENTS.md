@@ -181,9 +181,11 @@ screens:
 
 ### Action Types
 
-`navigate`, `back`, `save`, `delete`, `set`, `call`, `openUrl`, `share`, `showSnackbar`, `requestPermission`
+`navigate`, `back`, `save`, `delete`, `set`, `call`, `openUrl`, `share`,
+`showSnackbar`, `showDialog`, `showChoose`, `requestPermission`, `if`
 
-(`logout`, `startWorker`, `submitForm`, `refresh` y `showDialog` se eliminaron del vocabulario: no tenían implementación real.)
+(`logout`, `startWorker`, `submitForm` y `refresh` se eliminaron del vocabulario:
+no tenían implementación real; `showDialog`/`showChoose` sí existen.)
 
 ### Action Properties
 
@@ -390,7 +392,9 @@ Pantallas: `type: list|detail|form|wizard|dashboard|settings|web|plugin`.
 - `web` → WebView real (`url: "https://…"`).
 - `plugin` → `plugin: canvas`, `screen: draw`, `params: {…}` opcional.
 - `actions:` → `call` (a un plugin del anfitrión), `set`, `navigate` (ruta
-  relativa a la mini-app), `back`, `openUrl`, `share`, `showSnackbar`.
+  relativa a la mini-app), `back`, `openUrl`, `share`, `showSnackbar`,
+  `showDialog`, `showChoose` (botón: `message` + dos `options` + `then`/`else`),
+  `requestPermission`, `if` (`left`/`op`/`right` + `then`/`else`).
   Params: literal, `=campo` (formulario o registro) y `${result.clave}` en
   cadenas `call` → `call` → `set` (hasta 6 niveles).
 

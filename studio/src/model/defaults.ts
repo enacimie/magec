@@ -98,6 +98,29 @@ export function newAction(type: Action["type"] = "navigate"): Action {
     base.confirm = "Delete this item?";
   } else if (type === "showSnackbar") {
     base.message = "Done";
+  } else if (type === "showDialog") {
+    base.title = "";
+    base.message = "Notice";
+  } else if (type === "showChoose") {
+    base.label = "Choose";
+    base.message = "Are you sure?";
+    base.options = ["Yes", "No"];
+    base.then = [];
+    base.else = [];
+  } else if (type === "call") {
+    base.label = "Run";
+    base.plugin = "";
+    base.action = "";
+    base.params = {};
+  } else if (type === "requestPermission") {
+    base.label = "Allow";
+    base.permission = "";
+  } else if (type === "if") {
+    base.left = "";
+    base.op = "eq";
+    base.right = "";
+    base.then = [];
+    base.else = [];
   }
   return base;
 }

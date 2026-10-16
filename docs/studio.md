@@ -200,13 +200,15 @@ magec build      # o `magec run` para instalar
 
 ### Acciones disponibles
 
-`navigate`, `back`, `save`, `delete`, `set`, `openUrl`, `share`, `showSnackbar`,
-`showDialog`, `refresh`, `logout`, `call`, `requestPermission`, `startWorker`,
-`submitForm`. Cada una muestra los campos que necesita (ruta, campo/valor,
-mensaje, confirmación, `visibleIf`…).
+`navigate`, `back`, `save`, `delete`, `set`, `call`, `openUrl`, `share`,
+`showSnackbar`, `showDialog`, `showChoose`, `requestPermission`, `if`. Cada una
+muestra los campos que necesita (ruta, campo/valor, mensaje/título, opciones,
+plugin/acción, permiso, condición `left`/`op`/`right`, confirmación,
+`visibleIf`…).
 
-> Las ramas `onSuccess` / `onError` de una acción se conservan al importar,
-> pero aún no se editan desde la interfaz (edítalas en el YAML si las necesitas).
+> Las ramas `onSuccess` / `onError` / `then` / `else` de una acción se
+> conservan al importar, pero aún no se editan desde la interfaz (edítalas en
+> el YAML si las necesitas).
 
 ### Reglas (SEL)
 

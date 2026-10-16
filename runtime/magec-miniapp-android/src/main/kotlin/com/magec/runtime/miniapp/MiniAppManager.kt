@@ -177,6 +177,10 @@ class MiniAppManager(
             if (permissionsVerdict.isFailure) {
                 throw MiniAppException(permissionsVerdict.exceptionOrNull()?.message ?: "Permisos no válidos")
             }
+            val chooseVerdict = MiniAppCapabilities.verifyChoose(parsedScreens)
+            if (chooseVerdict.isFailure) {
+                throw MiniAppException(chooseVerdict.exceptionOrNull()?.message ?: "Diálogos de elección no válidos")
+            }
 
             // Todo válido: reemplazo del destino (rename atómico en el mismo
             // volumen; copia como fallback cross-device).

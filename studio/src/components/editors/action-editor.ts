@@ -11,13 +11,29 @@ const ACTION_TYPES: ActionType[] = [
   "call",
   "openUrl",
   "share",
-  "logout",
-  "refresh",
   "showSnackbar",
   "showDialog",
+  "showChoose",
   "requestPermission",
-  "startWorker",
-  "submitForm",
+  "if",
+];
+
+/** Operators accepted by `if.op` (mirrors ConditionEval.OPERATORS). */
+const IF_OPERATORS = [
+  "eq",
+  "neq",
+  "gt",
+  "gte",
+  "lt",
+  "lte",
+  "contains",
+  "startsWith",
+  "endsWith",
+  "matches",
+  "isBlank",
+  "isNotEmpty",
+  "isNull",
+  "isNotNull",
 ];
 
 /**
@@ -127,8 +143,24 @@ export function renderActionsEditor(
                   </div>
                 `
               : nothing}
-            ${a.type === "showSnackbar"
+            ${a.type === "showSnackbar" || a.type === "showDialog" || a.type === "showChoose"
               ? html`
+                  ${a.type === "showDialog" || a.type === "showChoose"
+                    ? html`
+                        <label class="field">
+                          <span class="field-label">Title (optional)</span>
+                          <input
+                            .value=${a.title ?? ""}
+                            @input=${(e: Event) =>
+                              patch(i, (act) => {
+                                const v = (e.target as HTMLInputElement).value;
+                                if (v) act.title = v;
+                                else delete act.title;
+                              })}
+                          />
+                        </label>
+                      `
+                    : nothing}
                   <label class="field">
                     <span class="field-label">Message</span>
                     <input
@@ -139,6 +171,118 @@ export function renderActionsEditor(
                         })}
                     />
                   </label>
+                `
+              : nothing}
+            ${a.type === "showChoose"
+              ? html`
+                  <div class="row">
+                    <label class="field">
+                      <span class="field-label">Option 1 (runs then)</span>
+                      <input
+                        .value=${a.options?.[0] ?? ""}
+                        @input=${(e: Event) =>
+                          patch(i, (act) => {
+                            const opts = [...(act.options ?? ["", ""])];
+                            opts[0] = (e.target as HTMLInputElement).value;
+                            act.options = opts;
+                          })}
+                      />
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Option 2 (runs else)</span>
+                      <input
+                        .value=${a.options?.[1] ?? ""}
+                        @input=${(e: Event) =>
+                          patch(i, (act) => {
+                            const opts = [...(act.options ?? ["", ""])];
+                            opts[1] = (e.target as HTMLInputElement).value;
+                            act.options = opts;
+                          })}
+                      />
+                    </label>
+                  </div>
+                `
+              : nothing}
+            ${a.type === "call"
+              ? html`
+                  <div class="row">
+                    <label class="field">
+                      <span class="field-label">Plugin</span>
+                      <input
+                        .value=${a.plugin ?? ""}
+                        @input=${(e: Event) =>
+                          patch(i, (act) => {
+                            act.plugin = (e.target as HTMLInputElement).value;
+                          })}
+                      />
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Action</span>
+                      <input
+                        .value=${a.action ?? ""}
+                        @input=${(e: Event) =>
+                          patch(i, (act) => {
+                            act.action = (e.target as HTMLInputElement).value;
+                          })}
+                      />
+                    </label>
+                  </div>
+                `
+              : nothing}
+            ${a.type === "requestPermission"
+              ? html`
+                  <label class="field">
+                    <span class="field-label">Permission</span>
+                    <input
+                      .value=${a.permission ?? ""}
+                      placeholder="camera"
+                      @input=${(e: Event) =>
+                        patch(i, (act) => {
+                          act.permission = (e.target as HTMLInputElement).value;
+                        })}
+                    />
+                  </label>
+                `
+              : nothing}
+            ${a.type === "if"
+              ? html`
+                  <div class="row">
+                    <label class="field">
+                      <span class="field-label">Left</span>
+                      <input
+                        .value=${a.left ?? ""}
+                        @input=${(e: Event) =>
+                          patch(i, (act) => {
+                            act.left = (e.target as HTMLInputElement).value;
+                          })}
+                      />
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Operator</span>
+                      <select
+                        @change=${(e: Event) =>
+                          patch(i, (act) => {
+                            act.op = (e.target as HTMLSelectElement).value;
+                          })}
+                      >
+                        ${IF_OPERATORS.map(
+                          (op) => html`<option value=${op} ?selected=${a.op === op}>${op}</option>`,
+                        )}
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Right (optional)</span>
+                      <input
+                        .value=${a.right ?? ""}
+                        @input=${(e: Event) =>
+                          patch(i, (act) => {
+                            const v = (e.target as HTMLInputElement).value;
+                            if (v) act.right = v;
+                            else delete act.right;
+                          })}
+                      />
+                    </label>
+                  </div>
                 `
               : nothing}
             <label class="field">

@@ -372,4 +372,81 @@ class MiniAppCapabilitiesTest {
             "got: ${verdict.exceptionOrNull()!!.message}",
         )
     }
+
+    private fun chooseScreen(
+        type: MiniAppScreenType = MiniAppScreenType.DETAIL,
+        message: String? = "¿Seguro?",
+        options: List<String> = listOf("Sí", "No"),
+        thenActions: List<MiniAppAction> = emptyList(),
+        elseActions: List<MiniAppAction> = emptyList(),
+    ) = MiniAppScreen(
+        type = type,
+        actions = listOf(
+            MiniAppAction(
+                type = MiniAppActionType.SHOW_CHOOSE,
+                label = "Elegir",
+                message = message,
+                options = options,
+                thenActions = thenActions,
+                elseActions = elseActions,
+            )
+        ),
+    )
+
+    @Test
+    fun `verifyChoose accepts a message with two options`() {
+        val verdict = MiniAppCapabilities.verifyChoose(mapOf("detail" to chooseScreen()))
+        assertTrue(verdict.isSuccess)
+    }
+
+    @Test
+    fun `verifyChoose rejects a missing message`() {
+        val verdict = MiniAppCapabilities.verifyChoose(
+            mapOf("detail" to chooseScreen(message = null)),
+        )
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("necesita 'message'"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
+
+    @Test
+    fun `verifyChoose rejects options that are not exactly two`() {
+        val verdict = MiniAppCapabilities.verifyChoose(
+            mapOf("detail" to chooseScreen(options = listOf("Sí", "No", "Quizá"))),
+        )
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("exactamente dos"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
+
+    @Test
+    fun `verifyChoose rejects choices nested inside chains`() {
+        val nested = chooseScreen(
+            thenActions = listOf(
+                MiniAppAction(type = MiniAppActionType.SHOW_CHOOSE, message = "x", options = listOf("a", "b"))
+            ),
+        )
+        val verdict = MiniAppCapabilities.verifyChoose(mapOf("detail" to nested))
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("anidar"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
+
+    @Test
+    fun `verifyChoose rejects unsupported screen types`() {
+        val verdict = MiniAppCapabilities.verifyChoose(
+            mapOf("home" to chooseScreen(type = MiniAppScreenType.SETTINGS)),
+        )
+        assertTrue(verdict.isFailure)
+        assertTrue(
+            verdict.exceptionOrNull()!!.message!!.contains("list/detail/form/wizard"),
+            "got: ${verdict.exceptionOrNull()!!.message}",
+        )
+    }
 }
