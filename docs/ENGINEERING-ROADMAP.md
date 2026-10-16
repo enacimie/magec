@@ -205,9 +205,12 @@
 - [x] 🟠 **S/M** Persistencia+undo ✅ — autosave debounced 300ms (storage inyectable), restauración al abrir con anuncio, Ctrl/Cmd+Z global fuera de campos de texto (setSpec/import también deshacible, stack 50), beforeunload con dirty. Restante:
       si dirty), undo/redo (snapshots baratos: ya hay `structuredClone`),
       multi-proyecto.
-- [ ] 🟡 **M** Refactor `ms-editor-screen.ts` (719 líneas): extraer
-      `ms-action-card` (reutilizable en actions/onSave/onDelete — elimina
-      duplicación actual), `ms-widget-list`, `ms-section-list`.
+- [x] 🟡 **M** Refactor `ms-editor-screen.ts` ✅ (2026-10-16) — de 719 → 311
+      líneas: `action-editor.ts` (acciones reutilizadas en actions/onSave/
+      onDelete), `widget-editor.ts` (dashboard), `section-editor.ts` (settings)
+      y `field-helpers.ts` (`renderStringList` compartido). Los tres editores
+      reciben la lista nueva por callback, así el commit sigue siendo una sola
+      mutación undo-friendly. `tsc`, 22 vitest y `vite build` verdes.
 - [x] 🟡 **S** Backend volátil ✅ — 404/401 en el poll son ahora terminales con
       mensaje accionable ("server restarted? Submit the build again"); el botón
       deja de quedarse en "Building..." para siempre. (Cola persistente sqlite:

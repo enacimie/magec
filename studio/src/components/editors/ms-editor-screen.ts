@@ -4,13 +4,11 @@ import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { newAction } from "../../model/defaults";
 import { renderActionsEditor } from "./action-editor";
+import { renderStringList } from "./field-helpers";
+import { renderWidgetsEditor } from "./widget-editor";
+import { renderSectionsEditor } from "./section-editor";
 import { renameScreenInSpec } from "../../model/rename";
-import type {
-  Action,
-  Screen,
-  ScreenType,
-  Widget,
-} from "../../model/types";
+import type { Action, Screen, ScreenType } from "../../model/types";
 
 const SCREEN_TYPES: ScreenType[] = [
   "list",
@@ -95,32 +93,13 @@ export class MsEditorScreen extends LitElement {
     if (renamed) store.select({ kind: "screen", name: newName });
   };
 
-  private stringList(value: string[] | undefined, label: string, hint: string, onSet: (v: string[]) => void) {
-    return html`
-      <label class="field">
-        <span class="field-label">${label}</span>
-        <input
-          .value=${(value ?? []).join(", ")}
-          @change=${(e: Event) =>
-            onSet(
-              (e.target as HTMLInputElement).value
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean),
-            )}
-        />
-        <span class="hint">${hint}</span>
-      </label>
-    `;
-  }
-
   private renderActions(actions: Action[] | undefined, onSet: (a: Action[]) => void) {
     return renderActionsEditor(actions, onSet, this.screenNames);
   }
 
   private renderList(s: Screen) {
     return html`
-      ${this.stringList(
+      ${renderStringList(
         s.search,
         "Search fields",
         "Comma-separated field names.",
@@ -199,7 +178,7 @@ export class MsEditorScreen extends LitElement {
 
   private renderFormOrDetail(s: Screen) {
     return html`
-      ${this.stringList(
+      ${renderStringList(
         s.fields,
         "Fields",
         "Comma-separated field names of the entity.",
@@ -235,220 +214,6 @@ export class MsEditorScreen extends LitElement {
               this.mutate((sc) => (sc.actions = a)),
             )}
           `}
-    `;
-  }
-
-  private renderDashboard(s: Screen) {
-    const widgets = s.widgets ?? [];
-    const patchW = (i: number, fn: (w: Widget) => void) => {
-      const next = widgets.map((w) => ({ ...w }));
-      fn(next[i]);
-      this.mutate((sc) => (sc.widgets = next));
-    };
-    return html`
-      <h2>Widgets</h2>
-      ${widgets.map(
-        (w, i) => html`
-          <div class="card">
-            <div class="card-head">
-              <button
-                class="ghost remove"
-                aria-label="Remove widget"
-                @click=${() =>
-                  this.mutate(
-                    (sc) => (sc.widgets = widgets.filter((_, j) => j !== i)),
-                  )}
-              >
-                Remove
-              </button>
-            </div>
-            <div class="list-row">
-              <label class="field" style="margin:0">
-                <span class="field-label">Type</span>
-                <select
-                  @change=${(e: Event) =>
-                    patchW(i, (wg) => {
-                      wg.type = (e.target as HTMLSelectElement).value as Widget["type"];
-                    })}
-                >
-                  ${["stat", "chart", "list"].map(
-                    (t) => html`<option value=${t} ?selected=${w.type === t}>${t}</option>`,
-                  )}
-                </select>
-              </label>
-              <label class="field" style="margin:0">
-                <span class="field-label">Entity</span>
-                <select
-                  @change=${(e: Event) =>
-                    patchW(i, (wg) => {
-                      wg.entity = (e.target as HTMLSelectElement).value;
-                    })}
-                >
-                  <option value="">— select —</option>
-                  ${this.entityNames.map(
-                    (n) => html`<option value=${n} ?selected=${w.entity === n}>${n}</option>`,
-                  )}
-                </select>
-              </label>
-              <label class="field" style="margin:0">
-                <span class="field-label">Label</span>
-                <input
-                  .value=${w.label ?? ""}
-                  @input=${(e: Event) =>
-                    patchW(i, (wg) => {
-                      wg.label = (e.target as HTMLInputElement).value;
-                    })}
-                />
-              </label>
-            </div>
-            ${w.type === "stat"
-              ? html`
-                  <label class="field">
-                    <span class="field-label">Expression (SEL)</span>
-                    <input
-                      .value=${w.expression ?? ""}
-                      placeholder="count(tasks)"
-                      @input=${(e: Event) =>
-                        patchW(i, (wg) => {
-                          wg.expression = (e.target as HTMLInputElement).value;
-                        })}
-                    />
-                  </label>
-                `
-              : nothing}
-            ${w.type === "chart"
-              ? html`
-                  <div class="list-row">
-                    <label class="field" style="margin:0">
-                      <span class="field-label">Kind</span>
-                      <select
-                        @change=${(e: Event) =>
-                          patchW(i, (wg) => {
-                            wg.kind = (e.target as HTMLSelectElement)
-                              .value as Widget["kind"];
-                          })}
-                      >
-                        ${["pie", "bar", "line"].map(
-                          (k) => html`<option value=${k} ?selected=${w.kind === k}>${k}</option>`,
-                        )}
-                      </select>
-                    </label>
-                    <label class="field" style="margin:0">
-                      <span class="field-label">Group by</span>
-                      <input
-                        .value=${w.groupBy ?? ""}
-                        @input=${(e: Event) =>
-                          patchW(i, (wg) => {
-                            wg.groupBy = (e.target as HTMLInputElement).value;
-                          })}
-                      />
-                    </label>
-                    <label class="field" style="margin:0">
-                      <span class="field-label">Value</span>
-                      <input
-                        .value=${w.value ?? ""}
-                        @input=${(e: Event) =>
-                          patchW(i, (wg) => {
-                            wg.value = (e.target as HTMLInputElement).value;
-                          })}
-                      />
-                    </label>
-                  </div>
-                `
-              : nothing}
-            ${w.type === "list"
-              ? html`
-                  <div class="row">
-                    <label class="field">
-                      <span class="field-label">Limit</span>
-                      <input
-                        type="number"
-                        .value=${w.limit != null ? String(w.limit) : ""}
-                        @input=${(e: Event) =>
-                          patchW(i, (wg) => {
-                            const v = (e.target as HTMLInputElement).value;
-                            wg.limit = v === "" ? undefined : Number(v);
-                          })}
-                      />
-                    </label>
-                    <label class="field">
-                      <span class="field-label">Sort</span>
-                      <input
-                        .value=${w.sort ?? ""}
-                        @input=${(e: Event) =>
-                          patchW(i, (wg) => {
-                            wg.sort = (e.target as HTMLInputElement).value;
-                          })}
-                      />
-                    </label>
-                  </div>
-                `
-              : nothing}
-          </div>
-        `,
-      )}
-      <button
-        @click=${() =>
-          this.mutate((sc) => {
-            sc.widgets ??= [];
-            sc.widgets.push({ type: "stat", label: "Total", expression: "count()" });
-          })}
-      >
-        + Add widget
-      </button>
-    `;
-  }
-
-  private renderSettingsScreen(s: Screen) {
-    const sections = s.sections ?? [];
-    return html`
-      <h2>Sections</h2>
-      ${sections.map(
-        (sec, i) => html`
-          <div class="card">
-            <div class="card-head">
-              <button
-                class="ghost remove"
-                aria-label="Remove section"
-                @click=${() =>
-                  this.mutate(
-                    (sc) => (sc.sections = sections.filter((_, j) => j !== i)),
-                  )}
-              >
-                Remove
-              </button>
-            </div>
-            <label class="field">
-              <span class="field-label">Section title</span>
-              <input
-                .value=${sec.title}
-                @input=${(e: Event) =>
-                  this.mutate((sc) => {
-                    (sc.sections ??= [])[i].title = (e.target as HTMLInputElement).value;
-                  })}
-              />
-            </label>
-            ${this.stringList(
-              sec.fields,
-              "Setting keys",
-              "Comma-separated keys from Settings.",
-              (v) =>
-                this.mutate((sc) => {
-                  (sc.sections ??= [])[i].fields = v;
-                }),
-            )}
-          </div>
-        `,
-      )}
-      <button
-        @click=${() =>
-          this.mutate((sc) => {
-            sc.sections ??= [];
-            sc.sections.push({ title: "Section", fields: [] });
-          })}
-      >
-        + Add section
-      </button>
     `;
   }
 
@@ -530,9 +295,13 @@ export class MsEditorScreen extends LitElement {
         : s.type === "form" || s.type === "detail"
           ? this.renderFormOrDetail(s)
           : s.type === "dashboard"
-            ? this.renderDashboard(s)
+            ? renderWidgetsEditor(s.widgets ?? [], this.entityNames, (w) =>
+                this.mutate((sc) => (sc.widgets = w)),
+              )
             : s.type === "settings"
-              ? this.renderSettingsScreen(s)
+              ? renderSectionsEditor(s.sections ?? [], (sec) =>
+                  this.mutate((sc) => (sc.sections = sec)),
+                )
               : html`<p class="hint">
                   This screen type uses minimal configuration. Edit its label and
                   entity above; advanced properties can be added in the YAML.
