@@ -628,6 +628,33 @@ private fun echoBuildFailure(output: String) {
     }
 }
 
+/** Prints app.yaml validation errors (syntax + semantics) to stderr. */
+private fun reportCodegenErrors(errors: List<com.magec.dsl.parser.ValidationError>) {
+    emit("ERRORS:", err = true)
+    for (error in errors) {
+        emit("  ${error.path}: ${error.message}", err = true)
+        error.suggestion?.let { emit("  Suggestion: $it", err = true) }
+    }
+}
+
+/**
+ * Reports a failed Gradle build: maps compiler errors back to app.yaml lines,
+ * or dumps the transcript when nothing maps. Shared by `run` and `build`.
+ */
+private fun reportBuildFailure(output: String, spec: com.magec.dsl.model.AppSpec) {
+    val mapped = ErrorMapper(File("."), spec).mapBuildErrors(output)
+    if (mapped.isNotEmpty()) {
+        emit("")
+        emit("Mapped to app.yaml:", err = true)
+        for (e in mapped) {
+            emit("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
+            e.suggestion?.let { emit("    → $it", err = true) }
+        }
+    } else {
+        echoBuildFailure(output)
+    }
+}
+
 class RunCommand : MagecSubcommand(name = "run") {
     val env by option("--env", help = "Environment (dev, staging, prod)").default("dev")
     val watch by option("-w", "--watch", help = "Watch app.yaml and rebuild on changes").flag()
@@ -660,11 +687,7 @@ class RunCommand : MagecSubcommand(name = "run") {
         val result = pipeline.execute()
 
         if (!result.success) {
-            emit("ERRORS:", err = true)
-            for (error in result.errors) {
-                emit("  ${error.path}: ${error.message}", err = true)
-                error.suggestion?.let { emit("  Suggestion: $it", err = true) }
-            }
+            reportCodegenErrors(result.errors)
             return false
         }
 
@@ -684,18 +707,7 @@ class RunCommand : MagecSubcommand(name = "run") {
         val exitCode = gradle.exitCode
         if (exitCode != 0) {
             emit("Build failed with exit code $exitCode", err = true)
-            val mapper = ErrorMapper(File("."), spec)
-            val mapped = mapper.mapBuildErrors(output)
-            if (mapped.isNotEmpty()) {
-                emit("")
-                emit("Mapped to app.yaml:", err = true)
-                for (e in mapped) {
-                    emit("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
-                    e.suggestion?.let { emit("    → $it", err = true) }
-                }
-            } else {
-                echoBuildFailure(output)
-            }
+            reportBuildFailure(output, spec)
             return false
         }
 
@@ -790,11 +802,7 @@ class BuildCommand : MagecSubcommand(name = "build") {
         val result = pipeline.execute()
 
         if (!result.success) {
-            emit("ERRORS:", err = true)
-            for (error in result.errors) {
-                emit("  ${error.path}: ${error.message}", err = true)
-                error.suggestion?.let { emit("  Suggestion: $it", err = true) }
-            }
+            reportCodegenErrors(result.errors)
             fail("app.yaml validation failed.")
         }
 
@@ -836,18 +844,7 @@ class BuildCommand : MagecSubcommand(name = "build") {
         val exitCode = gradle.exitCode
         if (exitCode != 0) {
             emit("Build failed with exit code $exitCode", err = true)
-            val mapper = ErrorMapper(File("."), spec)
-            val mapped = mapper.mapBuildErrors(output)
-            if (mapped.isNotEmpty()) {
-                emit("")
-                emit("Mapped to app.yaml:", err = true)
-                for (e in mapped) {
-                    emit("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
-                    e.suggestion?.let { emit("    → $it", err = true) }
-                }
-            } else {
-                echoBuildFailure(output)
-            }
+            reportBuildFailure(output, spec)
             fail("Build failed with exit code $exitCode.")
         }
 

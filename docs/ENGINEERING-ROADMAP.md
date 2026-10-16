@@ -75,7 +75,8 @@
       `CodegenPipeline.OUTPUT_DIR_NAME` es la única fuente; `MagecCli` usa un
       alias `GENERATED_DIR` en build/run/test/clean/translate, mensajes y la
       plantilla de `.gitignore`. Puntal sigue construyendo en la misma ruta.
-      Restante: bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
+      Restante: ninguno — `reportCodegenErrors`/`reportBuildFailure` unifican el
+      error-mapping duplicado de run/build (2026-10-16).
 - [x] 🟡 **M** Logging `--verbose`/`--quiet` ✅ (2026-10-16) — `CliOutput` global +
       `emit`/`debug`; `MagecSubcommand` declara los flags en cada subcomando
       (funcionan antes **y** después del nombre: `magec --quiet build` ≡
