@@ -740,6 +740,15 @@ class AppGenerator(
             else -> "isSystemInDarkTheme()"
         }
 
+        // `theme.rounding` maps to a base corner radius (dp). Before this the
+        // field was declared but ignored (silent no-op).
+        val cornerRadius = when (theme?.rounding) {
+            com.magec.dsl.model.Rounding.NONE -> "0f"
+            com.magec.dsl.model.Rounding.SMALL -> "4f"
+            com.magec.dsl.model.Rounding.LARGE -> "16f"
+            else -> "8f"
+        }
+
         val fileBuilder = FileSpec.builder(pkg, "Theme")
             .addFileComment(CodegenUtils.fileHeader())
             .addImport("androidx.compose.foundation", "isSystemInDarkTheme")
@@ -771,6 +780,7 @@ class AppGenerator(
             .addStatement("    secondary = Color(%L),", composeArgb(secondary))
             .addStatement("    surface = Color(%L),", composeArgb(surface))
             .addStatement("    darkTheme = darkTheme,")
+            .addStatement("    cornerRadius = %L,", cornerRadius)
             .addStatement("    content = content,")
             .addStatement(")")
 

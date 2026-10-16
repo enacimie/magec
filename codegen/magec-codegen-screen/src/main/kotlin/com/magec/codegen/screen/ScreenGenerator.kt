@@ -504,10 +504,16 @@ class ScreenGenerator : BaseGenerator() {
                 .addStatement("viewModelScope.launch {")
                 .addStatement("    val form = _state.value.form ?: return@launch")
                 .addStatement("    _state.update { it.copy(validationMessage = null) }")
+            // `onSave`'s `save` action can opt out of validation
+            // (`validate: false`); by default it validates.
+            val validateOnSave = screen.onSave
+                ?.firstOrNull { it.type == ActionType.SAVE }
+                ?.validate != false
             // Validación real: required + min/max (antes el form guardaba
             // cualquier cosa y `min`/`max` no tenían efecto).
             val validations = mutableListOf<String>()
             for ((fieldName, field) in spec.entities[screen.entity]?.fields.orEmpty()) {
+                if (!validateOnSave) break
                 if (field.computed != null) continue
                 val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
                 val nullable = CodegenUtils.isNullable(field)
@@ -3487,7 +3493,13 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}var $varName by remember { mutableStateOf(false) }")
         funBuilder.addStatement("${indent}if ($varName) {")
         funBuilder.addStatement("${indent}    androidx.compose.material3.AlertDialog(")
-        funBuilder.addStatement("${indent}        onDismissRequest = { $varName = false },")
+        // `cancelable: false` blocks outside-tap/Back dismissal (the branches
+        // still close the dialog); default keeps it dismissable.
+        if (action.cancelable == false) {
+            funBuilder.addStatement("${indent}        onDismissRequest = { /* not cancelable */ },")
+        } else {
+            funBuilder.addStatement("${indent}        onDismissRequest = { $varName = false },")
+        }
         funBuilder.addStatement("${indent}        title = { Text($titleExpr) },")
         funBuilder.addStatement("${indent}        text = { Text($messageExpr) },")
         for ((branchIndex, branch) in listOf(action.thenActions, action.elseActions).withIndex()) {

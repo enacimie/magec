@@ -208,6 +208,36 @@ class ScreenGeneratorFormTypesTest {
     }
 
     @Test
+    fun `onSave save action with validate false skips validation`() {
+        val spec = spec(
+            mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    fields = listOf(FieldRef.Field("title"), FieldRef.Field("budget")),
+                    onSave = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.SAVE,
+                            validate = false,
+                        ),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("TaskFormViewModel.kt")
+
+        assertTrue(
+            viewModel.contains("val validationError: String? = null"),
+            "validate:false must skip the checks — got:\n$viewModel",
+        )
+        assertFalse(
+            viewModel.contains("Title is required"),
+            "no field validation should be emitted — got:\n$viewModel",
+        )
+    }
+
+    @Test
     fun `sel label evaluates against the live record`() {
         val spec = spec(
             mapOf(

@@ -10,6 +10,8 @@ import com.magec.dsl.model.NavigationType
 import com.magec.dsl.model.RouteConfig
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
+import com.magec.dsl.model.Rounding
+import com.magec.dsl.model.Theme
 import com.magec.dsl.model.Widget
 import com.magec.dsl.model.WidgetType
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -38,6 +40,19 @@ class AppGeneratorDashboardAndRoutesTest {
     )
 
     private fun file(path: String) = tempDir.resolve(path).toFile().readText()
+
+    @Test
+    fun `theme rounding maps to a corner radius`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            theme = Theme(primary = "#123456", secondary = "#654321", rounding = Rounding.LARGE),
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT)))),
+            screens = mapOf("Home" to Screen(type = ScreenType.LIST, entity = "Task")),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val theme = file("com/example/app/generated/theme/Theme.kt")
+        assertTrue(theme.contains("cornerRadius = 16f"), "rounding must map to a radius — got:\n$theme")
+    }
 
     @Test
     fun `drawer navigation emits a ModalNavigationDrawer with the tabs`() {

@@ -9,6 +9,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import kotlin.math.pow
 
 object ContrastMath {
@@ -133,6 +134,7 @@ fun MagecTheme(
     secondary: Color,
     surface: Color = Color.White,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    cornerRadius: Float = 8f,
     content: @Composable () -> Unit,
 ) {
     val palette = buildAccessiblePalette(primary, secondary, surface, darkTheme)
@@ -165,6 +167,23 @@ fun MagecTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
+        shapes = magecShapes(cornerRadius),
         content = content,
+    )
+}
+
+/**
+ * Material 3 shapes derived from a base corner radius (dp). `theme.rounding`
+ * maps to this radius, so the setting actually changes the UI instead of being
+ * ignored.
+ */
+private fun magecShapes(cornerDp: Float): androidx.compose.material3.Shapes {
+    val c = cornerDp.coerceAtLeast(0f)
+    return androidx.compose.material3.Shapes(
+        extraSmall = androidx.compose.foundation.shape.RoundedCornerShape((c * 0.5f).dp),
+        small = androidx.compose.foundation.shape.RoundedCornerShape((c * 0.75f).dp),
+        medium = androidx.compose.foundation.shape.RoundedCornerShape(c.dp),
+        large = androidx.compose.foundation.shape.RoundedCornerShape((c * 1.5f).dp),
+        extraLarge = androidx.compose.foundation.shape.RoundedCornerShape((c * 2f).dp),
     )
 }

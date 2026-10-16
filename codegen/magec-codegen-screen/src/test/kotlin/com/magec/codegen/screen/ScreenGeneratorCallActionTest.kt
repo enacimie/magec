@@ -378,6 +378,36 @@ class ScreenGeneratorCallActionTest {
     }
 
     @Test
+    fun `showChoose with cancelable false ignores outside dismissal`() {
+        val spec = spec(
+            mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        Action(
+                            type = ActionType.SHOW_CHOOSE,
+                            label = "Elegir",
+                            message = "¿Seguro?",
+                            options = listOf("Sí", "No"),
+                            cancelable = false,
+                            thenActions = listOf(Action(type = ActionType.BACK)),
+                            elseActions = listOf(Action(type = ActionType.BACK)),
+                        )
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("onDismissRequest = { /* not cancelable */ }"),
+            "cancelable:false must not dismiss — got:\n$screen",
+        )
+    }
+
+    @Test
     fun `showDialog emits an AlertDialog host and a button that opens it`() {
         val spec = spec(
             mapOf(
