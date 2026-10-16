@@ -206,9 +206,11 @@
       mensaje accionable ("server restarted? Submit the build again"); el botón
       deja de quedarse en "Building..." para siempre. (Cola persistente sqlite:
       sigue siendo opcional.)
-- [ ] 🟡 **S** Relajar constraint BUILD_ROOT: el runtime embebido del CLI
-      (`7ba003f`) elimina la dependencia de profundidad — actualizar comentario/
-      código/README y añadir precheck temprano de `dist/magec` + `runtime/`.
+- [x] 🟡 **S** BUILD_ROOT desacoplado de la profundidad ✅ (2026-10-16) — el
+      comentario ya documentaba que el CLI resuelve su runtime solo; añadido
+      **precheck temprano** en `build_jobs._run`: si `MAGEC_CLI` no existe, el
+      job falla al instante con la ruta y la instrucción, en vez de un
+      "command not found" opaco tras encolarse. 4 tests pytest nuevos.
 - [x] 🟡 **S** Props muertas: ✅ (2026-10-16) `appName` de `ms-inspector`
       eliminado (se pasaba y nunca se leía) junto con su uso en `ms-app`.
 - [x] 🟠 **S** Drift de schema en Studio ✅ (2026-09) — tipo `custom` eliminado de
@@ -229,11 +231,15 @@
 - [x] 🟡 **S** `setSpec()` no persistía ✅ — import/draft-restore ahora programan
       el autosave (cerrar la pestaña justo tras importar ya no pierde el spec);
       test añadido en `store.test.ts` (15/15 vitest).
-- [ ] 🟡 **S** Deduplicar schema (dsl ↔ src/schema ↔ public/schema): generar
-      `public/` desde la fuente canónica en build.
-- [x] 🟠 **M** **Tests**: vitest instalado ✅ `e85c35c` (renames 8/8); restan yaml/store
-      + smoke E2E reutilizando el harness CDP ya existente; pytest para server
-      (auth/422/413/pruning ya verificados manualmente).
+- [x] 🟡 **S** Deduplicar schema ✅ (2026-10-16) — en lugar de generar `public/`
+      en build, `ActionVocabularyParityTest` (módulo schema) exige que las copias
+      del Studio (`src/schema`, `public/schema`) sean **byte-idénticas** a la
+      canónica y que el enum coincida con `ActionType`; el drift ya no puede
+      pasar desapercibido. (`dist/` es git-ignored, se regenera.)
+- [x] 🟠 **M** **Tests**: vitest ✅ `e85c35c` + color/acciones (19/19); pytest del
+      server ✅ (2026-10-16) — `studio/server/test_build_jobs.py` (4 casos:
+      precheck de CLI, éxito con APK, exit 0 sin APK, exit≠0) con
+      `requirements-dev.txt`. Restan yaml/store vitest + smoke E2E (harness CDP).
 
 ---
 

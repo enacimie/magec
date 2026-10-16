@@ -1,0 +1,4 @@
+-r requirements.txt
+
+# Tests (studio/server): pure stdlib + pytest, no network.
+pytest>=8

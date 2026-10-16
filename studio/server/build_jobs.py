@@ -172,6 +172,17 @@ class JobManager:
 
     def _run(self, job: Job, yaml_text: str) -> None:
         job.status = "running"
+        # Precheck: a missing launcher would otherwise surface as an opaque
+        # "command not found" after the job is already queued.
+        if not Path(MAGEC_CLI).exists():
+            job.status = "error"
+            job.error = f"magec CLI not found: {MAGEC_CLI}"
+            self._append_log(
+                job,
+                f"magec CLI not found at {MAGEC_CLI}\n"
+                "Set MAGEC_CLI to the CLI launcher (e.g. dist/magec) and retry.\n",
+            )
+            return
         workdir = Path(tempfile.mkdtemp(prefix=f"magec-{job.id}-", dir=BUILD_ROOT))
         job.workdir = str(workdir)
         (workdir / "app.yaml").write_text(yaml_text, encoding="utf-8")
