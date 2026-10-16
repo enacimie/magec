@@ -655,6 +655,22 @@ private fun reportBuildFailure(output: String, spec: com.magec.dsl.model.AppSpec
     }
 }
 
+/**
+ * Prints the timeout notice and the transcript tail when a Gradle run was
+ * killed by the [com.magec.cli.sdk.GradleRunner] watchdog. Returns whether it
+ * timed out, so the caller can fail with its own message.
+ */
+private fun reportTimeout(gradle: com.magec.cli.sdk.GradleRunner.Result): Boolean {
+    if (!gradle.timedOut) return false
+    emit(
+        "Build timed out after ${com.magec.cli.sdk.GradleRunner.timeoutSeconds}s and was terminated " +
+            "(set MAGEC_BUILD_TIMEOUT to change, 0 disables)",
+        err = true,
+    )
+    echoBuildFailure(gradle.output)
+    return true
+}
+
 class RunCommand : MagecSubcommand(name = "run") {
     val env by option("--env", help = "Environment (dev, staging, prod)").default("dev")
     val watch by option("-w", "--watch", help = "Watch app.yaml and rebuild on changes").flag()
@@ -705,6 +721,7 @@ class RunCommand : MagecSubcommand(name = "run") {
         )
         val output = gradle.output
         val exitCode = gradle.exitCode
+        if (reportTimeout(gradle)) return false
         if (exitCode != 0) {
             emit("Build failed with exit code $exitCode", err = true)
             reportBuildFailure(output, spec)
@@ -842,6 +859,7 @@ class BuildCommand : MagecSubcommand(name = "build") {
         )
         val output = gradle.output
         val exitCode = gradle.exitCode
+        if (reportTimeout(gradle)) fail("Build timed out.")
         if (exitCode != 0) {
             emit("Build failed with exit code $exitCode", err = true)
             reportBuildFailure(output, spec)
@@ -879,6 +897,7 @@ class TestCommand : MagecSubcommand(name = "test") {
             projectDir = File(GENERATED_DIR),
             onLine = { line -> emit("  $line") },
         )
+        if (result.timedOut) fail("Tests timed out after ${com.magec.cli.sdk.GradleRunner.timeoutSeconds}s.")
         if (!result.success) fail("Tests failed (exit code ${result.exitCode}).")
     }
 }

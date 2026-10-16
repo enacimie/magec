@@ -40,11 +40,10 @@
 - `adb install` fallido hace fallar `run`; `doctor` comprueba JDK 17+ y adb.
 
 ### Pendiente
-- [ ] - [x] 🟠 **M** Runner único ✅ — sdk/GradleRunner.kt consolida los 3 ProcessBuilder (build/run/test); captura siempre para ErrorMapper + streaming filtrado en vivo (PROGRESS_FILTER: > Task / e: / FAILURE). Restante de la fila original:
-      **en streaming** (hoy `readText()` bloquea: 45 s sin progreso), timeouts,
-      captura para ErrorMapper, propagación de exit. Elimina duplicación
-      build/run (~50 líneas) y habilita I2/I1 definitivamente.
-      `MagecCli.kt:442-467 ≈ 558-593`
+- [x] 🟠 **M** Runner único ✅ — sdk/GradleRunner.kt consolida los 3 ProcessBuilder (build/run/test); captura siempre para ErrorMapper + streaming filtrado en vivo (PROGRESS_FILTER: > Task / e: / FAILURE). Cierra la fila original:
+      streaming en vivo, **timeouts** (watchdog que mata un `./gradlew` colgado;
+      `MAGEC_BUILD_TIMEOUT`, por defecto 900 s, `0` desactiva), captura para
+      ErrorMapper y propagación de exit. Duplicación build/run eliminada.
 - [x] 🟠 **M** Codegen incremental ✅ — huella SHA-256 (yaml+versiones) en .android-generated/.magec-fingerprint; skip limpio con sanity-check, --no-codegen-cache para forzar; 2 tests de integración. Restante config-cache:
       SHA-256(app.yaml)+versión CLI+hash runtime en
       `.android-generated/.magec-fingerprint`; skip total si coincide;

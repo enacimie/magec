@@ -11,15 +11,24 @@ import java.io.File
  */
 object GradleRunner {
 
-    data class Result(val exitCode: Int, val output: String) {
-        val success: Boolean get() = exitCode == 0
+    data class Result(val exitCode: Int, val output: String, val timedOut: Boolean = false) {
+        val success: Boolean get() = exitCode == 0 && !timedOut
     }
+
+    /**
+     * Wall-clock limit for a Gradle invocation. A hung daemon would otherwise
+     * block the CLI forever; overridable with `MAGEC_BUILD_TIMEOUT` (seconds,
+     * `0` disables).
+     */
+    val timeoutSeconds: Long =
+        System.getenv("MAGEC_BUILD_TIMEOUT")?.toLongOrNull()?.coerceAtLeast(0L) ?: 900L
 
     fun run(
         vararg args: String,
         projectDir: File,
         env: Map<String, String> = SdkManager.gradleEnvironment(),
         onLine: ((String) -> Unit)? = null,
+        timeoutSeconds: Long = this.timeoutSeconds,
     ): Result {
         val pb = ProcessBuilder("./gradlew", *args, "--no-configuration-cache")
             .directory(projectDir)
@@ -27,13 +36,31 @@ object GradleRunner {
         pb.environment().putAll(env)
 
         val process = pb.start()
+        var timedOut = false
+        val watchdog = if (timeoutSeconds > 0) {
+            Thread {
+                try {
+                    Thread.sleep(timeoutSeconds * 1000)
+                } catch (_: InterruptedException) {
+                    return@Thread
+                }
+                if (process.isAlive) {
+                    timedOut = true
+                    process.destroyForcibly()
+                }
+            }.apply { isDaemon = true; start() }
+        } else {
+            null
+        }
+
         val transcript = StringBuilder()
         process.inputStream.bufferedReader().forEachLine { line ->
             transcript.appendLine(line)
             onLine?.invoke(line)
         }
         val exitCode = process.waitFor()
-        return Result(exitCode, transcript.toString())
+        watchdog?.interrupt()
+        return Result(exitCode, transcript.toString(), timedOut)
     }
 
     /** Progress-relevant lines: task starts, kotlinc errors, failures. */
