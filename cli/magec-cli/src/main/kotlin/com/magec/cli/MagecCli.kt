@@ -25,6 +25,32 @@ private fun fail(message: String, code: Int = 1): Nothing = throw CliktError(mes
  */
 private const val GENERATED_DIR = CodegenPipeline.OUTPUT_DIR_NAME
 
+/**
+ * Output level for the whole CLI, set by the root command from the global
+ * `--verbose`/`--quiet` flags (Clikt runs the parent's `run()` before the
+ * subcommand's, so this is populated before any output happens).
+ */
+internal object CliOutput {
+    var quiet = false
+    var verbose = false
+}
+
+/**
+ * Result/error line. `--quiet` suppresses stdout (results included); errors
+ * (`err = true`) always reach stderr, so a silent run still reports failures.
+ */
+private fun emit(message: Any?, err: Boolean = false) {
+    if (CliOutput.quiet && !err) return
+    val text = message?.toString() ?: ""
+    if (err) System.err.println(text) else System.out.println(text)
+}
+
+/** Extra diagnostics, shown only with `--verbose` (stderr, never suppressed). */
+private fun debug(message: Any?) {
+    if (!CliOutput.verbose) return
+    System.err.println(message?.toString() ?: "")
+}
+
 /** Resolves adb from ~/.magec first, falling back to PATH. */
 private fun adbPath(): String {
     val localAdb = File(com.magec.cli.sdk.MagecHome.dir, "android-sdk/platform-tools/adb")
@@ -67,17 +93,66 @@ internal fun checkAppYaml(file: File): Pair<Boolean, String> {
 }
 
 class MagecCli : CliktCommand(name = "magec") {
-    override fun run() = Unit
-}
+    private val verbose by option(
+        "-v", "--verbose",
+        help = "Show extra diagnostics (full Gradle output, cache decisions)",
+    ).flag()
 
-class InitCommand : CliktCommand(name = "init") {
-    val yes by option("-y", "--yes", help = "Skip prompts, use defaults").flag()
+    private val quiet by option(
+        "-q", "--quiet",
+        help = "Only print errors (suppress normal output)",
+    ).flag()
 
     override fun run() {
+        applyOutputFlags(verbose, quiet)
+    }
+}
+
+/**
+ * Base for every `magec` subcommand. Declares the shared `--verbose`/`--quiet`
+ * flags so they also work **after** the subcommand name (`magec build --quiet`,
+ * not just `magec --quiet build`), and applies them before the command body.
+ */
+abstract class MagecSubcommand(name: String) : CliktCommand(name = name) {
+    private val verbose by option(
+        "-v", "--verbose",
+        help = "Show extra diagnostics (full Gradle output, cache decisions)",
+    ).flag()
+
+    private val quiet by option(
+        "-q", "--quiet",
+        help = "Only print errors (suppress normal output)",
+    ).flag()
+
+    final override fun run() {
+        // A parent flag (`magec --quiet build`) and a subcommand flag both
+        // feed the same global state; only set what was actually passed.
+        if (verbose) CliOutput.verbose = true
+        if (quiet) CliOutput.quiet = true
+        if (CliOutput.verbose && CliOutput.quiet) {
+            fail("--verbose and --quiet are mutually exclusive")
+        }
+        runCommand()
+    }
+
+    protected abstract fun runCommand()
+}
+
+/** Shared validation/assignment for the `--verbose`/`--quiet` flags. */
+private fun applyOutputFlags(verbose: Boolean, quiet: Boolean) {
+    if (verbose && quiet) fail("--verbose and --quiet are mutually exclusive")
+    CliOutput.verbose = verbose
+    CliOutput.quiet = quiet
+}
+
+class InitCommand : MagecSubcommand(name = "init") {
+    val yes by option("-y", "--yes", help = "Skip prompts, use defaults").flag()
+
+    override fun runCommand() {
         val dir = File(".")
         val appYaml = File(dir, "app.yaml")
         if (appYaml.exists()) {
-            echo("app.yaml already exists. Skipping init.")
+            emit("app.yaml already exists. Skipping init.")
             return
         }
 
@@ -109,9 +184,9 @@ class InitCommand : CliktCommand(name = "init") {
             entityName = "Item"
             navType = "stack"
         } else {
-            echo("Magec Project Setup")
-            echo("======================")
-            echo("")
+            emit("Magec Project Setup")
+            emit("======================")
+            emit("")
 
             val defaultName = dir.canonicalFile.name.replaceFirstChar { it.uppercase() }
             appName = prompt("App name", defaultName)
@@ -121,11 +196,11 @@ class InitCommand : CliktCommand(name = "init") {
 
             entityName = prompt("Primary entity name", "Item")
 
-            echo("")
-            echo("Navigation type:")
-            echo("  1) stack (default)")
-            echo("  2) bottomTabs")
-            echo("  3) drawer")
+            emit("")
+            emit("Navigation type:")
+            emit("  1) stack (default)")
+            emit("  2) bottomTabs")
+            emit("  3) drawer")
             val navChoice = prompt("Choose", "1")
             navType = when (navChoice.trim()) {
                 "2", "bottomTabs" -> "bottomTabs"
@@ -137,14 +212,14 @@ class InitCommand : CliktCommand(name = "init") {
         val yaml = buildInitYaml(appName, appId, entityName, navType)
         appYaml.writeText(yaml)
 
-        echo("")
-        echo("Initialized Magec project:")
-        echo("  app.yaml        — $appName ($appId)")
-        echo("  assets/")
-        echo("  extensions/")
-        echo("  .gitignore")
-        echo("")
-        echo("Next: magec run")
+        emit("")
+        emit("Initialized Magec project:")
+        emit("  app.yaml        — $appName ($appId)")
+        emit("  assets/")
+        emit("  extensions/")
+        emit("  .gitignore")
+        emit("")
+        emit("Next: magec run")
     }
 
     private fun prompt(label: String, default: String): String {
@@ -292,9 +367,9 @@ class InitCommand : CliktCommand(name = "init") {
     }
 }
 
-class CreateCommand : CliktCommand(name = "create") {
+class CreateCommand : MagecSubcommand(name = "create") {
     val name by argument(help = "Project name")
-    override fun run() {
+    override fun runCommand() {
         val dir = File(name)
         if (dir.exists()) fail("Directory '$name' already exists.")
         dir.mkdirs()
@@ -383,23 +458,23 @@ class CreateCommand : CliktCommand(name = "create") {
             """.trimMargin()
         )
 
-        echo("Created project '$name'")
-        echo("  $name/app.yaml")
-        echo("  $name/assets/")
-        echo("  $name/extensions/")
-        echo("")
-        echo("Next steps:")
-        echo("  cd $name")
-        echo("  magec run")
+        emit("Created project '$name'")
+        emit("  $name/app.yaml")
+        emit("  $name/assets/")
+        emit("  $name/extensions/")
+        emit("")
+        emit("Next steps:")
+        emit("  cd $name")
+        emit("  magec run")
     }
 }
 
-class DoctorCommand : CliktCommand(name = "doctor") {
+class DoctorCommand : MagecSubcommand(name = "doctor") {
     val fix by option("--fix", help = "Auto-fix detected issues").flag()
-    override fun run() {
-        echo("Magec Doctor")
-        echo("===============")
-        echo("")
+    override fun runCommand() {
+        emit("Magec Doctor")
+        emit("===============")
+        emit("")
 
         // AGP 8.9 requires JDK 17+; a bare java.home check is always true.
         val javaVersion = System.getProperty("java.version") ?: "unknown"
@@ -503,22 +578,22 @@ class DoctorCommand : CliktCommand(name = "doctor") {
         val (appYamlOk, appYamlDetail) = checkAppYaml(File("app.yaml"))
         check(appYamlOk, "app.yaml", appYamlDetail)
 
-        echo("")
+        emit("")
         if (fix) {
             if (!com.magec.cli.sdk.BundleInstaller.isUpToDate) {
-                echo("Installing Magec runtime bundle...")
+                emit("Installing Magec runtime bundle...")
                 if (com.magec.cli.sdk.BundleInstaller.ensureInstalled()) {
-                    echo("[✓] Runtime + wrapper installed at ~/.magec/")
+                    emit("[✓] Runtime + wrapper installed at ~/.magec/")
                 } else {
-                    echo("[!] Bundle install failed")
+                    emit("[!] Bundle install failed")
                 }
             }
             if (!sdkInstalled) {
-                echo("Installing Android SDK...")
+                emit("Installing Android SDK...")
                 val result = com.magec.cli.sdk.SdkManager.ensureSdk()
                 when (result) {
-                    is com.magec.cli.sdk.SdkResult.Success -> echo("[✓] SDK installed at ${result.sdkPath}")
-                    is com.magec.cli.sdk.SdkResult.Error -> echo("[!] ${result.message}")
+                    is com.magec.cli.sdk.SdkResult.Success -> emit("[✓] SDK installed at ${result.sdkPath}")
+                    is com.magec.cli.sdk.SdkResult.Error -> emit("[!] ${result.message}")
                 }
             }
         }
@@ -526,7 +601,7 @@ class DoctorCommand : CliktCommand(name = "doctor") {
 
     private fun check(ok: Boolean, label: String, detail: String) {
         val icon = if (ok) "[✓]" else "[!]"
-        echo("$icon $label — $detail")
+        emit("$icon $label — $detail")
     }
 }
 
@@ -538,7 +613,7 @@ class DoctorCommand : CliktCommand(name = "doctor") {
  * transcript. `MAGEC_DEBUG=1` vuelca todo.
  */
 private fun echoBuildFailure(output: String) {
-    if (System.getenv("MAGEC_DEBUG") != null) {
+    if (System.getenv("MAGEC_DEBUG") != null || CliOutput.verbose) {
         System.err.println(output)
         return
     }
@@ -553,70 +628,70 @@ private fun echoBuildFailure(output: String) {
     }
 }
 
-class RunCommand : CliktCommand(name = "run") {
+class RunCommand : MagecSubcommand(name = "run") {
     val env by option("--env", help = "Environment (dev, staging, prod)").default("dev")
     val watch by option("-w", "--watch", help = "Watch app.yaml and rebuild on changes").flag()
     val noCodegenCache by option("--no-codegen-cache", help = "Regenerate all sources even if app.yaml is unchanged").flag()
 
-    override fun run() {
-        echo("magec run --env $env${if (watch) " --watch" else ""}${if (noCodegenCache) " --no-codegen-cache" else ""}")
-        echo("")
+    override fun runCommand() {
+        emit("magec run --env $env${if (watch) " --watch" else ""}${if (noCodegenCache) " --no-codegen-cache" else ""}")
+        emit("")
 
-        echo("[1/5] Ensuring runtime bundle + SDK...")
+        emit("[1/5] Ensuring runtime bundle + SDK...")
         com.magec.cli.sdk.BundleInstaller.ensureInstalled()
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         when (sdkResult) {
-            is com.magec.cli.sdk.SdkResult.Success -> echo("  ✓ SDK at ${sdkResult.sdkPath}")
+            is com.magec.cli.sdk.SdkResult.Success -> emit("  ✓ SDK at ${sdkResult.sdkPath}")
             is com.magec.cli.sdk.SdkResult.Error -> fail(sdkResult.message)
         }
 
         if (!runCycle()) fail("magec run failed.")
 
         if (watch) {
-            echo("")
-            echo("Watching app.yaml for changes... (Ctrl+C to stop)")
+            emit("")
+            emit("Watching app.yaml for changes... (Ctrl+C to stop)")
             watchAndRebuild()
         }
     }
 
     private fun runCycle(): Boolean {
-        echo("[2/5] Parsing app.yaml + codegen...")
+        emit("[2/5] Parsing app.yaml + codegen...")
         val pipeline = CodegenPipeline(File("."), env, forceRegenerate = noCodegenCache)
         val result = pipeline.execute()
 
         if (!result.success) {
-            echo("ERRORS:", err = true)
+            emit("ERRORS:", err = true)
             for (error in result.errors) {
-                echo("  ${error.path}: ${error.message}", err = true)
-                error.suggestion?.let { echo("  Suggestion: $it", err = true) }
+                emit("  ${error.path}: ${error.message}", err = true)
+                error.suggestion?.let { emit("  Suggestion: $it", err = true) }
             }
             return false
         }
 
         val spec = result.spec!!
-        echo("  ✓ ${spec.entities.size} entities, ${spec.screens.size} screens, ${result.generatedFiles.size} files")
+        emit("  ✓ ${spec.entities.size} entities, ${spec.screens.size} screens, ${result.generatedFiles.size} files")
 
-        echo("[3/5] Building APK...")
+        emit("[3/5] Building APK...")
         val genDir = File(GENERATED_DIR)
         val envVars = com.magec.cli.sdk.SdkManager.gradleEnvironment()
         val gradle = com.magec.cli.sdk.GradleRunner.run(
             "assembleDebug",
             projectDir = genDir,
             env = envVars,
-            onLine = { line -> if (com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) echo("  $line") },
+            onLine = { line -> if (CliOutput.verbose || com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) emit("  $line") },
         )
         val output = gradle.output
         val exitCode = gradle.exitCode
         if (exitCode != 0) {
-            echo("Build failed with exit code $exitCode", err = true)
+            emit("Build failed with exit code $exitCode", err = true)
             val mapper = ErrorMapper(File("."), spec)
             val mapped = mapper.mapBuildErrors(output)
             if (mapped.isNotEmpty()) {
-                echo("")
-                echo("Mapped to app.yaml:", err = true)
+                emit("")
+                emit("Mapped to app.yaml:", err = true)
                 for (e in mapped) {
-                    echo("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
-                    e.suggestion?.let { echo("    → $it", err = true) }
+                    emit("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
+                    e.suggestion?.let { emit("    → $it", err = true) }
                 }
             } else {
                 echoBuildFailure(output)
@@ -624,7 +699,7 @@ class RunCommand : CliktCommand(name = "run") {
             return false
         }
 
-        echo("[4/5] Installing APK...")
+        emit("[4/5] Installing APK...")
         val apkPath = "$GENERATED_DIR/app/build/outputs/apk/debug/app-debug.apk"
         val installExit = ProcessBuilder(adbPath(), "install", "-r", apkPath)
             .inheritIO()
@@ -634,17 +709,17 @@ class RunCommand : CliktCommand(name = "run") {
             fail("'adb install' failed with exit code $installExit — is a device connected?", code = 3)
         }
 
-        echo("[5/5] Launching app...")
+        emit("[5/5] Launching app...")
         val launchExit = ProcessBuilder(
             adbPath(), "shell", "am", "start",
             "-n", "${spec.app.id}/.generated.MainActivity"
         ).inheritIO().start().waitFor()
         if (launchExit != 0) {
-            echo("  ! Could not launch activity (exit $launchExit). The app is installed.", err = true)
+            emit("  ! Could not launch activity (exit $launchExit). The app is installed.", err = true)
         }
 
-        echo("")
-        echo("App running. Use 'magec logs' to stream logcat.")
+        emit("")
+        emit("App running. Use 'magec logs' to stream logcat.")
         return true
     }
 
@@ -663,7 +738,7 @@ class RunCommand : CliktCommand(name = "run") {
             val key = try {
                 watchService.take()
             } catch (e: java.nio.file.ClosedWatchServiceException) {
-                echo("Watch stopped.")
+                emit("Watch stopped.")
                 return
             } catch (e: InterruptedException) {
                 return
@@ -675,13 +750,13 @@ class RunCommand : CliktCommand(name = "run") {
                     if (currentModified != lastModified) {
                         lastModified = currentModified
                         Thread.sleep(300)
-                        echo("")
-                        echo("── app.yaml changed, rebuilding... ──")
-                        echo("")
+                        emit("")
+                        emit("── app.yaml changed, rebuilding... ──")
+                        emit("")
                         if (runCycle()) {
-                            echo("── rebuild OK, watching for changes ──")
+                            emit("── rebuild OK, watching for changes ──")
                         } else {
-                            echo("── rebuild FAILED — fix app.yaml; watching for changes ──", err = true)
+                            emit("── rebuild FAILED — fix app.yaml; watching for changes ──", err = true)
                         }
                     }
                 }
@@ -691,23 +766,23 @@ class RunCommand : CliktCommand(name = "run") {
     }
 }
 
-class BuildCommand : CliktCommand(name = "build") {
+class BuildCommand : MagecSubcommand(name = "build") {
     val target by option("--target", help = "Target: debug, release, aab").default("debug")
     val env by option("--env", help = "Environment").default("dev")
     val noCodegenCache by option("--no-codegen-cache", help = "Regenerate all sources even if app.yaml is unchanged").flag()
     val noGradle by option("--no-gradle", help = "Codegen only: validate app.yaml, generate sources and exit (skips APK build)").flag()
-    override fun run() {
-        echo("magec build $target --env $env")
-        echo("")
+    override fun runCommand() {
+        emit("magec build $target --env $env")
+        emit("")
 
-        echo("[1/3] Ensuring runtime bundle + SDK...")
+        emit("[1/3] Ensuring runtime bundle + SDK...")
         // El modo copia resuelve las fuentes del runtime; sin el bundle
         // instalado (y sin checkout dev), el primer build fallaba buscando
         // ~/.magec/runtime. run ya lo hacía; build no.
         com.magec.cli.sdk.BundleInstaller.ensureInstalled()
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         when (sdkResult) {
-            is com.magec.cli.sdk.SdkResult.Success -> echo("  ✓ SDK ready")
+            is com.magec.cli.sdk.SdkResult.Success -> emit("  ✓ SDK ready")
             is com.magec.cli.sdk.SdkResult.Error -> fail(sdkResult.message)
         }
 
@@ -715,27 +790,33 @@ class BuildCommand : CliktCommand(name = "build") {
         val result = pipeline.execute()
 
         if (!result.success) {
-            echo("ERRORS:", err = true)
+            emit("ERRORS:", err = true)
             for (error in result.errors) {
-                echo("  ${error.path}: ${error.message}", err = true)
-                error.suggestion?.let { echo("  Suggestion: $it", err = true) }
+                emit("  ${error.path}: ${error.message}", err = true)
+                error.suggestion?.let { emit("  Suggestion: $it", err = true) }
             }
             fail("app.yaml validation failed.")
         }
 
         val spec = result.spec!!
         if (result.codegenSkipped) {
-            echo("  ✓ Codegen up-to-date (app.yaml unchanged; --no-codegen-cache to force)")
+            emit("  ✓ Codegen up-to-date (app.yaml unchanged; --no-codegen-cache to force)")
         } else {
-            echo("  ✓ Codegen complete (${result.generatedFiles.size} files)")
+            emit("  ✓ Codegen complete (${result.generatedFiles.size} files)")
         }
+        debug("  output: ${File(GENERATED_DIR).absolutePath}")
+        debug(
+            "  runtime: " +
+                if (CodegenPipeline.runtimeArtifactInstalled()) "mavenLocal AAR"
+                else "bundled sources"
+        )
 
         if (noGradle) {
-            echo("  --no-gradle: skipping APK build (output in $GENERATED_DIR/)")
+            emit("  --no-gradle: skipping APK build (output in $GENERATED_DIR/)")
             return
         }
 
-        echo("[2/3] Building $target...")
+        emit("[2/3] Building $target...")
         val task = when (target) {
             "debug" -> "assembleDebug"
             "release" -> "assembleRelease"
@@ -749,20 +830,20 @@ class BuildCommand : CliktCommand(name = "build") {
             task,
             projectDir = genDir,
             env = envVars,
-            onLine = { line -> if (com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) echo("  $line") },
+            onLine = { line -> if (CliOutput.verbose || com.magec.cli.sdk.GradleRunner.PROGRESS_FILTER(line)) emit("  $line") },
         )
         val output = gradle.output
         val exitCode = gradle.exitCode
         if (exitCode != 0) {
-            echo("Build failed with exit code $exitCode", err = true)
+            emit("Build failed with exit code $exitCode", err = true)
             val mapper = ErrorMapper(File("."), spec)
             val mapped = mapper.mapBuildErrors(output)
             if (mapped.isNotEmpty()) {
-                echo("")
-                echo("Mapped to app.yaml:", err = true)
+                emit("")
+                emit("Mapped to app.yaml:", err = true)
                 for (e in mapped) {
-                    echo("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
-                    e.suggestion?.let { echo("    → $it", err = true) }
+                    emit("  app.yaml:${e.yamlLine}: ${e.message}", err = true)
+                    e.suggestion?.let { emit("    → $it", err = true) }
                 }
             } else {
                 echoBuildFailure(output)
@@ -770,21 +851,21 @@ class BuildCommand : CliktCommand(name = "build") {
             fail("Build failed with exit code $exitCode.")
         }
 
-        echo("[3/3] Done.")
+        emit("[3/3] Done.")
         val outputPath = when (target) {
             "debug" -> "$GENERATED_DIR/app/build/outputs/apk/debug/app-debug.apk"
             "release" -> "$GENERATED_DIR/app/build/outputs/apk/release/app-release.apk"
             "aab" -> "$GENERATED_DIR/app/build/outputs/bundle/release/app-release.aab"
             else -> ""
         }
-        echo("Output: $outputPath")
+        emit("Output: $outputPath")
     }
 }
 
-class TestCommand : CliktCommand(name = "test") {
+class TestCommand : MagecSubcommand(name = "test") {
     val withInstrumented by option("--with-instrumented", help = "Include instrumented tests").flag()
-    override fun run() {
-        echo("Running tests...")
+    override fun runCommand() {
+        emit("Running tests...")
         val tasks = mutableListOf("testDebugUnitTest")
         if (withInstrumented) tasks.add("connectedDebugAndroidTest")
 
@@ -799,15 +880,15 @@ class TestCommand : CliktCommand(name = "test") {
         val result = com.magec.cli.sdk.GradleRunner.run(
             *tasks.toTypedArray(),
             projectDir = File(GENERATED_DIR),
-            onLine = { line -> echo("  $line") },
+            onLine = { line -> emit("  $line") },
         )
         if (!result.success) fail("Tests failed (exit code ${result.exitCode}).")
     }
 }
 
-class PreviewCommand : CliktCommand(name = "preview") {
-    override fun run() {
-        echo("Generating Paparazzi screenshots...")
+class PreviewCommand : MagecSubcommand(name = "preview") {
+    override fun runCommand() {
+        emit("Generating Paparazzi screenshots...")
         val gradlew = File("$GENERATED_DIR/gradlew")
         if (!gradlew.exists()) {
             fail("No $GENERATED_DIR/gradlew — run 'magec build debug' first.")
@@ -825,8 +906,8 @@ class PreviewCommand : CliktCommand(name = "preview") {
     }
 }
 
-class LogsCommand : CliktCommand(name = "logs") {
-    override fun run() {
+class LogsCommand : MagecSubcommand(name = "logs") {
+    override fun runCommand() {
         val appYaml = File("app.yaml")
         if (!appYaml.exists()) fail("app.yaml not found.")
 
@@ -853,31 +934,31 @@ class LogsCommand : CliktCommand(name = "logs") {
     }
 }
 
-class DashboardCommand : CliktCommand(name = "dashboard") {
-    override fun run() {
+class DashboardCommand : MagecSubcommand(name = "dashboard") {
+    override fun runCommand() {
         fail("dashboard is not implemented yet in this build.", code = 2)
     }
 }
 
-class CleanCommand : CliktCommand(name = "clean") {
-    override fun run() {
+class CleanCommand : MagecSubcommand(name = "clean") {
+    override fun runCommand() {
         val genDir = File(GENERATED_DIR)
         if (genDir.exists()) {
             genDir.deleteRecursively()
-            echo("Cleaned $GENERATED_DIR/")
+            emit("Cleaned $GENERATED_DIR/")
         } else {
-            echo("Nothing to clean.")
+            emit("Nothing to clean.")
         }
     }
 }
 
-class PluginCommand : CliktCommand(name = "plugin") {
-    override fun run() = Unit
+class PluginCommand : MagecSubcommand(name = "plugin") {
+    override fun runCommand() = Unit
 }
 
-class PluginCreateCommand : CliktCommand(name = "create") {
+class PluginCreateCommand : MagecSubcommand(name = "create") {
     val name by argument(help = "Plugin name")
-    override fun run() {
+    override fun runCommand() {
         val dir = File("plugins/$name")
         dir.mkdirs()
         File(dir, "plugin.yaml").writeText(
@@ -911,21 +992,21 @@ class PluginCreateCommand : CliktCommand(name = "create") {
             |components: {}
             """.trimMargin()
         )
-        echo("Created plugin scaffold at plugins/$name/")
+        emit("Created plugin scaffold at plugins/$name/")
     }
 }
 
-class PluginPublishCommand : CliktCommand(name = "publish") {
-    override fun run() {
+class PluginPublishCommand : MagecSubcommand(name = "publish") {
+    override fun runCommand() {
         fail("plugin publish is not implemented yet — no registry client in this build.", code = 2)
     }
 }
 
-class PluginAuditCommand : CliktCommand(name = "audit") {
-    override fun run() {
+class PluginAuditCommand : MagecSubcommand(name = "audit") {
+    override fun runCommand() {
         val lockFile = File("plugins.lock.yaml")
         if (!lockFile.exists()) {
-            echo("No plugins.lock.yaml found. No plugins to audit.")
+            emit("No plugins.lock.yaml found. No plugins to audit.")
             return
         }
         fail(
@@ -935,11 +1016,11 @@ class PluginAuditCommand : CliktCommand(name = "audit") {
     }
 }
 
-class TranslateCommand : CliktCommand(name = "translate") {
+class TranslateCommand : MagecSubcommand(name = "translate") {
     val locale by argument(help = "Target locale (e.g. es, fr, de, ar, hi)")
     val validate by option("--validate", help = "Only validate manifest completeness").flag()
 
-    override fun run() {
+    override fun runCommand() {
         val appYaml = File("app.yaml")
         if (!appYaml.exists()) {
             fail("app.yaml not found.")
@@ -956,7 +1037,7 @@ class TranslateCommand : CliktCommand(name = "translate") {
             ?: fail("Invalid manifest: no translations section.")
 
         val keyCount = translations.size
-        echo("Translation manifest: $keyCount keys")
+        emit("Translation manifest: $keyCount keys")
 
         if (validate) {
             validateManifest(translations)
@@ -968,27 +1049,27 @@ class TranslateCommand : CliktCommand(name = "translate") {
             val existing = kotlinx.serialization.json.Json.parseToJsonElement(targetFile.readText()).jsonObject
             val existingTranslations = existing["translations"]?.jsonObject
             val existingCount = existingTranslations?.size ?: 0
-            echo("Existing $locale translation: $existingCount/$keyCount keys")
+            emit("Existing $locale translation: $existingCount/$keyCount keys")
             val missing = keyCount - existingCount
             if (missing == 0) {
-                echo("  ✓ Translation complete for locale '$locale'")
+                emit("  ✓ Translation complete for locale '$locale'")
             } else {
-                echo("  ! $missing keys missing for locale '$locale'")
+                emit("  ! $missing keys missing for locale '$locale'")
             }
             return
         }
 
-        echo("Generating translation scaffold for locale '$locale'...")
+        emit("Generating translation scaffold for locale '$locale'...")
         val scaffold = buildTranslationScaffold(locale, translations)
         targetFile.parentFile.mkdirs()
         targetFile.writeText(scaffold)
-        echo("  Created: ${targetFile.path}")
-        echo("  Keys: $keyCount")
-        echo("")
-        echo("Next steps:")
-        echo("  1. Translate values in ${targetFile.path}")
-        echo("  2. Copy to values-$locale/strings.xml for Android resource fallback")
-        echo("  3. Check completeness with: magec translate $locale --validate")
+        emit("  Created: ${targetFile.path}")
+        emit("  Keys: $keyCount")
+        emit("")
+        emit("Next steps:")
+        emit("  1. Translate values in ${targetFile.path}")
+        emit("  2. Copy to values-$locale/strings.xml for Android resource fallback")
+        emit("  3. Check completeness with: magec translate $locale --validate")
     }
 
     private fun validateManifest(translations: kotlinx.serialization.json.JsonObject) {
@@ -1000,10 +1081,10 @@ class TranslateCommand : CliktCommand(name = "translate") {
             val audience = obj["audience"]?.jsonPrimitive?.content
             val provenance = obj["provenance"]?.jsonPrimitive?.content
 
-            if (ctx == null) { echo("  ! $key: missing context"); issues++ }
-            if (tone == null) { echo("  ! $key: missing tone"); issues++ }
-            if (audience == null) { echo("  ! $key: missing audience"); issues++ }
-            if (provenance == null) { echo("  ! $key: missing provenance"); issues++ }
+            if (ctx == null) { emit("  ! $key: missing context"); issues++ }
+            if (tone == null) { emit("  ! $key: missing tone"); issues++ }
+            if (audience == null) { emit("  ! $key: missing audience"); issues++ }
+            if (provenance == null) { emit("  ! $key: missing provenance"); issues++ }
 
             val isPlural = obj["plural"]?.jsonPrimitive?.content == "true"
             if (isPlural) {
@@ -1011,7 +1092,7 @@ class TranslateCommand : CliktCommand(name = "translate") {
                 val required = listOf("zero", "one", "two", "few", "many", "other")
                 for (cat in required) {
                     if (variants?.get(cat) == null) {
-                        echo("  ! $key: missing plural category '$cat'")
+                        emit("  ! $key: missing plural category '$cat'")
                         issues++
                     }
                 }
@@ -1019,7 +1100,7 @@ class TranslateCommand : CliktCommand(name = "translate") {
         }
 
         if (issues == 0) {
-            echo("  ✓ Manifest valid: ${translations.size} keys, all with context/tone/audience/provenance")
+            emit("  ✓ Manifest valid: ${translations.size} keys, all with context/tone/audience/provenance")
         } else {
             fail("$issues manifest issues found", code = 1)
         }
@@ -1076,10 +1157,10 @@ fun main(args: Array<String>) {
         // reaching here is an unexpected failure (IO, network, bugs) —
         // report it cleanly instead of leaking a raw stack trace.
         System.err.println("magec: unexpected error: ${e.message ?: e.javaClass.simpleName}")
-        if (System.getenv("MAGEC_DEBUG") != null) {
+        if (System.getenv("MAGEC_DEBUG") != null || CliOutput.verbose) {
             e.printStackTrace()
         } else {
-            System.err.println("(set MAGEC_DEBUG=1 for the full stack trace)")
+            System.err.println("(set MAGEC_DEBUG=1 or pass --verbose for the full stack trace)")
         }
         kotlin.system.exitProcess(1)
     }

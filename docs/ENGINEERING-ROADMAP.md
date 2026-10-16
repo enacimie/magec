@@ -76,8 +76,14 @@
       alias `GENERATED_DIR` en build/run/test/clean/translate, mensajes y la
       plantilla de `.gitignore`. Puntal sigue construyendo en la misma ruta.
       Restante: bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
-- [ ] 🟡 **M** Logging: `println`/`echo` dispersos; `slf4j-api` en classpath sin
-      binding ni uso; añadir `--verbose/--quiet`.
+- [x] 🟡 **M** Logging `--verbose`/`--quiet` ✅ (2026-10-16) — `CliOutput` global +
+      `emit`/`debug`; `MagecSubcommand` declara los flags en cada subcomando
+      (funcionan antes **y** después del nombre: `magec --quiet build` ≡
+      `magec build --quiet`), mutuamente excluyentes. `--quiet` silencia stdout
+      (los errores siguen en stderr); `--verbose` vuelca todo el output de
+      Gradle, el fallo de build completo, el stack trace y diagnósticos
+      (ruta de salida, runtime AAR vs fuentes). Nota: `slf4j` ya no figura en el
+      classpath del CLI; no se usa.
 - [x] 🟡 **S** Watch mode robusto ✅ — take() con try/catch (servicio cerrado/interrupt → salida limpia)
       + resultado de `runCycle()` ya no se ignora: eco explícito
       "rebuild OK / rebuild FAILED" tras cada ciclo.

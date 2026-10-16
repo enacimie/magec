@@ -56,6 +56,9 @@ my-app/
 | `magec plugin create` | Scaffold plugin *(planned)* |
 | `magec plugin publish` | Publish plugin *(planned)* |
 
+Global flags (before or after the command name): `--verbose`/`-v` (extra
+diagnostics, full Gradle output) and `--quiet`/`-q` (errors only).
+
 ## Magec Studio
 
 Prefer a visual editor over YAML? **Magec Studio** (`studio/`) is an accessible,
