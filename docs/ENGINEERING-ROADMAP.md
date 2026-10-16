@@ -243,10 +243,12 @@
       del Studio (`src/schema`, `public/schema`) sean **byte-idénticas** a la
       canónica y que el enum coincida con `ActionType`; el drift ya no puede
       pasar desapercibido. (`dist/` es git-ignored, se regenera.)
-- [x] 🟠 **M** **Tests**: vitest ✅ `e85c35c` + color/acciones (19/19); pytest del
-      server ✅ (2026-10-16) — `studio/server/test_build_jobs.py` (4 casos:
-      precheck de CLI, éxito con APK, exit 0 sin APK, exit≠0) con
-      `requirements-dev.txt`. Restan yaml/store vitest + smoke E2E (harness CDP).
+- [x] 🟠 **M** **Tests**: vitest ✅ `e85c35c` + color/acciones/yaml (22/22) — añadido
+      `tests/yaml.test.ts` (fechas como strings con JSON_SCHEMA, top-level no-mapa,
+      round-trip de `showChoose` `then`/`else`); store ya cubierto (undo/autosave/
+      import/corrupto). pytest del server ✅ (2026-10-16) —
+      `studio/server/test_build_jobs.py` (4 casos: precheck de CLI, éxito con APK,
+      exit 0 sin APK, exit≠0) con `requirements-dev.txt`. Resta el smoke E2E (harness CDP).
 
 ---
 
