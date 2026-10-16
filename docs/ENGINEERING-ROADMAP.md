@@ -250,6 +250,13 @@
       (token desconocido = error accionable, antes se ignoraba en silencio).
       Test de paridad del enum + 2 tests del validador. Además `app.minSdk`/
       `targetSdk` dejan de ser `required` (el modelo les da default).
+- [x] 🟠 **S** Defaults vacíos + ejemplos vs schema ✅ (2026-10-16) — los
+      defaults tipados (`email`/`time`/`url`/`date`/`datetime`) ya aceptan `""`
+      ("sin default"), que `examples/expenses` necesitaba. Nuevo
+      `ExamplesSchemaTest` valida **todos** los `examples/*/app.yaml` contra el
+      schema publicado con `json-schema-validator` (dependencia que estaba
+      declarada y sin usar), así que un spec que compila pero el Studio rechaza
+      falla en CI.
 - [x] 🟠 **S** `STUDIO_TOKEN` inutilizable desde la SPA ✅ — el front ahora envía
       `X-Studio-Token` (localStorage `magec.studioToken`); ante 401 en Build pide
       el token una vez y reintenta; la descarga del APK va por fetch+blob (un `<a>`

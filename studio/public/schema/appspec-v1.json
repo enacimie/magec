@@ -422,6 +422,9 @@
                     "const": "now"
                   },
                   {
+                    "const": ""
+                  },
+                  {
                     "type": "string",
                     "format": "date"
                   }
@@ -449,6 +452,9 @@
                     "const": "now"
                   },
                   {
+                    "const": ""
+                  },
+                  {
                     "type": "string",
                     "format": "date-time"
                   }
@@ -471,8 +477,15 @@
           "then": {
             "properties": {
               "default": {
-                "type": "string",
-                "format": "time"
+                "anyOf": [
+                  {
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "time"
+                  }
+                ]
               }
             }
           }
@@ -491,8 +504,15 @@
           "then": {
             "properties": {
               "default": {
-                "type": "string",
-                "format": "email"
+                "anyOf": [
+                  {
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "email"
+                  }
+                ]
               }
             }
           }
@@ -511,8 +531,15 @@
           "then": {
             "properties": {
               "default": {
-                "type": "string",
-                "format": "uri"
+                "anyOf": [
+                  {
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               }
             }
           }
@@ -1004,6 +1031,9 @@
                     "const": "now"
                   },
                   {
+                    "const": ""
+                  },
+                  {
                     "type": "string",
                     "format": "date"
                   }
@@ -1026,8 +1056,15 @@
           "then": {
             "properties": {
               "default": {
-                "type": "string",
-                "format": "time"
+                "anyOf": [
+                  {
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "time"
+                  }
+                ]
               }
             }
           }
@@ -1046,8 +1083,15 @@
           "then": {
             "properties": {
               "default": {
-                "type": "string",
-                "format": "email"
+                "anyOf": [
+                  {
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "email"
+                  }
+                ]
               }
             }
           }
@@ -1066,8 +1110,15 @@
           "then": {
             "properties": {
               "default": {
-                "type": "string",
-                "format": "uri"
+                "anyOf": [
+                  {
+                    "const": ""
+                  },
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                ]
               }
             }
           }
