@@ -18,6 +18,13 @@ import java.io.File
  */
 private fun fail(message: String, code: Int = 1): Nothing = throw CliktError(message, statusCode = code)
 
+/**
+ * Generated Gradle project directory. Single source is
+ * [CodegenPipeline.OUTPUT_DIR_NAME]; aliased here so the many CLI paths
+ * (build/run/test/clean/translate) can never drift apart.
+ */
+private const val GENERATED_DIR = CodegenPipeline.OUTPUT_DIR_NAME
+
 /** Resolves adb from ~/.magec first, falling back to PATH. */
 private fun adbPath(): String {
     val localAdb = File(com.magec.cli.sdk.MagecHome.dir, "android-sdk/platform-tools/adb")
@@ -80,7 +87,7 @@ class InitCommand : CliktCommand(name = "init") {
         if (!gitignore.exists()) {
             gitignore.writeText(
                 """
-                |.android-generated/
+                |$GENERATED_DIR/
                 |.env.local
                 |local.properties
                 |*.jks
@@ -367,7 +374,7 @@ class CreateCommand : CliktCommand(name = "create") {
         File(dir, "app.yaml").writeText(template)
         File(dir, ".gitignore").writeText(
             """
-            |.android-generated/
+            |$GENERATED_DIR/
             |.env.local
             |local.properties
             |*.jks
@@ -590,7 +597,7 @@ class RunCommand : CliktCommand(name = "run") {
         echo("  ✓ ${spec.entities.size} entities, ${spec.screens.size} screens, ${result.generatedFiles.size} files")
 
         echo("[3/5] Building APK...")
-        val genDir = File(".android-generated")
+        val genDir = File(GENERATED_DIR)
         val envVars = com.magec.cli.sdk.SdkManager.gradleEnvironment()
         val gradle = com.magec.cli.sdk.GradleRunner.run(
             "assembleDebug",
@@ -618,7 +625,7 @@ class RunCommand : CliktCommand(name = "run") {
         }
 
         echo("[4/5] Installing APK...")
-        val apkPath = ".android-generated/app/build/outputs/apk/debug/app-debug.apk"
+        val apkPath = "$GENERATED_DIR/app/build/outputs/apk/debug/app-debug.apk"
         val installExit = ProcessBuilder(adbPath(), "install", "-r", apkPath)
             .inheritIO()
             .start()
@@ -724,7 +731,7 @@ class BuildCommand : CliktCommand(name = "build") {
         }
 
         if (noGradle) {
-            echo("  --no-gradle: skipping APK build (output in .android-generated/)")
+            echo("  --no-gradle: skipping APK build (output in $GENERATED_DIR/)")
             return
         }
 
@@ -736,7 +743,7 @@ class BuildCommand : CliktCommand(name = "build") {
             else -> fail("Unknown target: $target. Use: debug, release, aab", code = 2)
         }
 
-        val genDir = File(".android-generated")
+        val genDir = File(GENERATED_DIR)
         val envVars = com.magec.cli.sdk.SdkManager.gradleEnvironment()
         val gradle = com.magec.cli.sdk.GradleRunner.run(
             task,
@@ -765,9 +772,9 @@ class BuildCommand : CliktCommand(name = "build") {
 
         echo("[3/3] Done.")
         val outputPath = when (target) {
-            "debug" -> ".android-generated/app/build/outputs/apk/debug/app-debug.apk"
-            "release" -> ".android-generated/app/build/outputs/apk/release/app-release.apk"
-            "aab" -> ".android-generated/app/build/outputs/bundle/release/app-release.aab"
+            "debug" -> "$GENERATED_DIR/app/build/outputs/apk/debug/app-debug.apk"
+            "release" -> "$GENERATED_DIR/app/build/outputs/apk/release/app-release.apk"
+            "aab" -> "$GENERATED_DIR/app/build/outputs/bundle/release/app-release.aab"
             else -> ""
         }
         echo("Output: $outputPath")
@@ -781,9 +788,9 @@ class TestCommand : CliktCommand(name = "test") {
         val tasks = mutableListOf("testDebugUnitTest")
         if (withInstrumented) tasks.add("connectedDebugAndroidTest")
 
-        val gradlew = File(".android-generated/gradlew")
+        val gradlew = File("$GENERATED_DIR/gradlew")
         if (!gradlew.exists()) {
-            fail("No .android-generated/gradlew — run 'magec build debug' first.")
+            fail("No $GENERATED_DIR/gradlew — run 'magec build debug' first.")
         }
 
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
@@ -791,7 +798,7 @@ class TestCommand : CliktCommand(name = "test") {
 
         val result = com.magec.cli.sdk.GradleRunner.run(
             *tasks.toTypedArray(),
-            projectDir = File(".android-generated"),
+            projectDir = File(GENERATED_DIR),
             onLine = { line -> echo("  $line") },
         )
         if (!result.success) fail("Tests failed (exit code ${result.exitCode}).")
@@ -801,16 +808,16 @@ class TestCommand : CliktCommand(name = "test") {
 class PreviewCommand : CliktCommand(name = "preview") {
     override fun run() {
         echo("Generating Paparazzi screenshots...")
-        val gradlew = File(".android-generated/gradlew")
+        val gradlew = File("$GENERATED_DIR/gradlew")
         if (!gradlew.exists()) {
-            fail("No .android-generated/gradlew — run 'magec build debug' first.")
+            fail("No $GENERATED_DIR/gradlew — run 'magec build debug' first.")
         }
 
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         if (sdkResult is com.magec.cli.sdk.SdkResult.Error) fail(sdkResult.message)
 
         val pb = ProcessBuilder("./gradlew", "recordPaparazziDebug")
-            .directory(File(".android-generated"))
+            .directory(File(GENERATED_DIR))
             .inheritIO()
         pb.environment().putAll(com.magec.cli.sdk.SdkManager.gradleEnvironment())
         val exitCode = pb.start().waitFor()
@@ -854,10 +861,10 @@ class DashboardCommand : CliktCommand(name = "dashboard") {
 
 class CleanCommand : CliktCommand(name = "clean") {
     override fun run() {
-        val genDir = File(".android-generated")
+        val genDir = File(GENERATED_DIR)
         if (genDir.exists()) {
             genDir.deleteRecursively()
-            echo("Cleaned .android-generated/")
+            echo("Cleaned $GENERATED_DIR/")
         } else {
             echo("Nothing to clean.")
         }
@@ -938,7 +945,7 @@ class TranslateCommand : CliktCommand(name = "translate") {
             fail("app.yaml not found.")
         }
 
-        val manifestFile = File(".android-generated/app/src/main/res/translations/manifest.json")
+        val manifestFile = File("$GENERATED_DIR/app/src/main/res/translations/manifest.json")
         if (!manifestFile.exists()) {
             fail("Translation manifest not found. Run 'magec build' first to generate it.")
         }
@@ -956,7 +963,7 @@ class TranslateCommand : CliktCommand(name = "translate") {
             return
         }
 
-        val targetFile = File(".android-generated/app/src/main/res/translations/$locale.json")
+        val targetFile = File("$GENERATED_DIR/app/src/main/res/translations/$locale.json")
         if (targetFile.exists()) {
             val existing = kotlinx.serialization.json.Json.parseToJsonElement(targetFile.readText()).jsonObject
             val existingTranslations = existing["translations"]?.jsonObject

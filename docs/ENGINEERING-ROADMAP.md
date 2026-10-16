@@ -71,8 +71,11 @@
       única fuente; `BundleInstaller` y `SdkManager` la leen (antes `SdkManager`
       **ignoraba** `magec.home`: instalar el runtime en un home temporal seguía
       buscando el SDK en `~/.magec`), y `adbPath()` también. Test `MagecHomeTest`.
-      Restante: literal `.android-generated` ×5 → usar `pipeline.outputDir`;
-      bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
+- [x] 🟡 **S** `.android-generated` centralizado ✅ (2026-10-16) —
+      `CodegenPipeline.OUTPUT_DIR_NAME` es la única fuente; `MagecCli` usa un
+      alias `GENERATED_DIR` en build/run/test/clean/translate, mensajes y la
+      plantilla de `.gitignore`. Puntal sigue construyendo en la misma ruta.
+      Restante: bloque gradle-exec + error-mapping duplicado (lo absorbe el runner).
 - [ ] 🟡 **M** Logging: `println`/`echo` dispersos; `slf4j-api` en classpath sin
       binding ni uso; añadir `--verbose/--quiet`.
 - [x] 🟡 **S** Watch mode robusto ✅ — take() con try/catch (servicio cerrado/interrupt → salida limpia)

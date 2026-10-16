@@ -35,7 +35,7 @@ class CodegenPipeline(
 ) {
 
     private val appYamlFile = File(projectDir, "app.yaml")
-    private val outputDir = File(projectDir, ".android-generated").toPath()
+    private val outputDir = File(projectDir, OUTPUT_DIR_NAME).toPath()
 
     fun execute(): PipelineResult {
         if (!appYamlFile.exists()) {
@@ -498,6 +498,9 @@ class CodegenPipeline(
     }
 
     companion object {
+        /** Generated Gradle project directory name (git-ignored by `magec init`). */
+        const val OUTPUT_DIR_NAME = ".android-generated"
+
         private const val RUNTIME_GROUP = "com.magec"
         private const val RUNTIME_ARTIFACT = "magec-runtime-android"
         private const val RUNTIME_VERSION = CodegenUtils.PLATFORM_VERSION
