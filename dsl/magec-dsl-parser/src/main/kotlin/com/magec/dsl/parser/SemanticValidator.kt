@@ -33,6 +33,7 @@ class SemanticValidator(private val spec: AppSpec) {
         validateNavigation(errors)
         validateRules(errors)
         validateSecrets(errors)
+        validateUseTokens(errors)
         validateSettingsRefs(errors)
         validateComputedFields(errors)
         validateAppId(errors)
@@ -2002,6 +2003,25 @@ class SemanticValidator(private val spec: AppSpec) {
      * acciones, `data.apiKey`) debe estar declarada en `secrets:`. La
      * existencia del valor se comprueba en build (.env.local/entorno).
      */
+    /**
+     * `use:` tokens must be known: an unknown token is silently dropped by the
+     * manifest generator (no permission declared), so it is a build error.
+     */
+    private fun validateUseTokens(errors: MutableList<ValidationError>) {
+        val known = com.magec.dsl.model.UseCatalog.tokens.toSet()
+        spec.use.forEachIndexed { index, token ->
+            if (token.trim() !in known) {
+                errors.add(
+                    ValidationError(
+                        message = "Unknown use token '$token'",
+                        path = "app.yaml:use[$index]",
+                        suggestion = "Known tokens: ${com.magec.dsl.model.UseCatalog.tokens.joinToString(", ")}.",
+                    )
+                )
+            }
+        }
+    }
+
     private fun validateSecrets(errors: MutableList<ValidationError>) {
         val refs = mutableListOf<Pair<String, String>>()
 

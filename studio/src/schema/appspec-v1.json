@@ -20,9 +20,7 @@
         "name",
         "id",
         "version",
-        "versionCode",
-        "minSdk",
-        "targetSdk"
+        "versionCode"
       ],
       "properties": {
         "name": {
@@ -115,40 +113,17 @@
         "enum": [
           "internet",
           "camera",
+          "microphone",
           "notifications",
-          "biometrics",
           "location",
           "locationBackground",
+          "biometrics",
           "storage",
           "bluetooth",
           "alarms"
         ]
       },
       "uniqueItems": true
-    },
-    "auth": {
-      "type": "object",
-      "properties": {
-        "email": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "verification": {
-              "type": "boolean"
-            }
-          }
-        },
-        "biometric": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            }
-          }
-        }
-      }
     },
     "data": {
       "type": "object",
@@ -356,20 +331,6 @@
           "additionalProperties": {
             "$ref": "#/$defs/field"
           }
-        },
-        "permissions": {
-          "type": "object",
-          "properties": {
-            "write": {
-              "$ref": "#/$defs/permissionLevel"
-            },
-            "read": {
-              "$ref": "#/$defs/permissionLevel"
-            },
-            "delete": {
-              "$ref": "#/$defs/permissionLevel"
-            }
-          }
         }
       }
     },
@@ -570,12 +531,11 @@
             "list",
             "detail",
             "form",
-            "login",
-            "register",
             "settings",
             "dashboard",
             "web",
-            "wizard"
+            "wizard",
+            "plugin"
           ]
         },
         "entity": {
@@ -820,6 +780,24 @@
               }
             }
           }
+        },
+        "plugin": {
+          "type": "string"
+        },
+        "screen": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/eventSubscription"
+          }
         }
       }
     },
@@ -886,12 +864,6 @@
         },
         "validate": {
           "type": "boolean"
-        },
-        "worker": {
-          "type": "string"
-        },
-        "constraints": {
-          "type": "object"
         },
         "message": {
           "type": "string"
@@ -1102,13 +1074,25 @@
         }
       ]
     },
-    "permissionLevel": {
-      "type": "string",
-      "enum": [
-        "public",
-        "authenticated",
-        "owner"
-      ]
+    "eventSubscription": {
+      "type": "object",
+      "properties": {
+        "plugin": {
+          "type": "string"
+        },
+        "event": {
+          "type": "string"
+        },
+        "throttleMs": {
+          "type": "string"
+        },
+        "onEvent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        }
+      }
     }
   }
 }

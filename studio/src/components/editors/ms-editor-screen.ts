@@ -4,7 +4,7 @@ import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { newAction } from "../../model/defaults";
 import { renderActionsEditor } from "./action-editor";
-import { renderStringList } from "./field-helpers";
+import { renderStringList, renderKeyValueList } from "./field-helpers";
 import { renderWidgetsEditor } from "./widget-editor";
 import { renderSectionsEditor } from "./section-editor";
 import { renameScreenInSpec } from "../../model/rename";
@@ -16,10 +16,9 @@ const SCREEN_TYPES: ScreenType[] = [
   "form",
   "dashboard",
   "settings",
-  "login",
-  "register",
   "web",
   "wizard",
+  "plugin",
 ];
 
 
@@ -217,6 +216,44 @@ export class MsEditorScreen extends LitElement {
     `;
   }
 
+  private renderPlugin(s: Screen) {
+    return html`
+      <div class="row">
+        <label class="field">
+          <span class="field-label">Plugin</span>
+          <input
+            .value=${s.plugin ?? ""}
+            placeholder="sensors"
+            @input=${(e: Event) =>
+              this.mutate((sc) => {
+                sc.plugin = (e.target as HTMLInputElement).value;
+              })}
+          />
+        </label>
+        <label class="field">
+          <span class="field-label">Plugin screen</span>
+          <input
+            .value=${s.screen ?? ""}
+            placeholder="live"
+            @input=${(e: Event) =>
+              this.mutate((sc) => {
+                sc.screen = (e.target as HTMLInputElement).value;
+              })}
+          />
+        </label>
+      </div>
+      ${renderKeyValueList(
+        s.params,
+        "Params",
+        "One key=value per line, passed to the plugin screen.",
+        (v) => this.mutate((sc) => (sc.params = v)),
+      )}
+      <p class="hint">
+        Event subscriptions (<code>events:</code>) are edited in the YAML.
+      </p>
+    `;
+  }
+
   render() {
     const s = this.screen;
     const needsEntity = ["list", "detail", "form"].includes(s.type);
@@ -302,10 +339,12 @@ export class MsEditorScreen extends LitElement {
               ? renderSectionsEditor(s.sections ?? [], (sec) =>
                   this.mutate((sc) => (sc.sections = sec)),
                 )
-              : html`<p class="hint">
-                  This screen type uses minimal configuration. Edit its label and
-                  entity above; advanced properties can be added in the YAML.
-                </p>`}
+              : s.type === "plugin"
+                ? this.renderPlugin(s)
+                : html`<p class="hint">
+                    This screen type uses minimal configuration. Edit its label and
+                    entity above; advanced properties can be added in the YAML.
+                  </p>`}
     `;
   }
 }

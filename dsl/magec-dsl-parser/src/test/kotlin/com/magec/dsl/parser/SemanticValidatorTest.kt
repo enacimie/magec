@@ -45,6 +45,27 @@ class SemanticValidatorTest {
     )
 
     @Test
+    fun `unknown use token is rejected with the known list`() {
+        val errors = SemanticValidator(baseSpec(use = listOf("camara"))).validate()
+        assertTrue(
+            errors.any { it.message.contains("Unknown use token 'camara'") },
+            "got: $errors",
+        )
+        assertTrue(
+            errors.any { (it.suggestion ?: "").contains("microphone") },
+            "suggestion should list the known tokens, got: $errors",
+        )
+    }
+
+    @Test
+    fun `known use tokens pass`() {
+        val errors = SemanticValidator(
+            baseSpec(use = listOf("internet", "camera", "microphone"))
+        ).validate()
+        assertTrue(errors.none { it.message.contains("Unknown use token") }, "got: $errors")
+    }
+
+    @Test
     fun `valid spec produces no errors`() {
         val spec = baseSpec(
             entities = mapOf(

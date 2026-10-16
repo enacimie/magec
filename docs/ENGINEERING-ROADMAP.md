@@ -231,8 +231,25 @@
       en el Studio producía un spec que el compilador rechaza). Eliminados;
       añadidos `showChoose`/`if` con sus editores (título, mensaje, dos
       opciones, plugin/acción, permiso, condición). Nuevo test
-      `ActionVocabularyParityTest`: enum del schema == `ActionType` y las copias
+      `SchemaModelParityTest`: enums y propiedades del schema == modelo, y las copias
       del Studio byte-idénticas a la canónica.
+- [x] 🟠 **S** Drift de propiedades del schema ✅ (2026-10-16) — el schema no
+      conocía capacidades reales y declaraba otras fantasma. Añadidos a
+      `screen`: tipo `plugin` y props `plugin`/`screen`/`params`/`events`
+      (+`$defs/eventSubscription`); **eliminados** los fantasma `auth`
+      (top-level), `entity.permissions`, `action.worker`/`constraints` y
+      `$defs/permissionLevel`. El Studio ya puede autorar pantallas `plugin`
+      (editor de plugin/screen/params). `SchemaModelParityTest` ahora compara
+      **todas** las propiedades de AppSpec/Entity/Screen/Action/Setting con los
+      serial names del modelo, así que cualquier drift futuro falla en CI.
+- [x] 🟠 **S** Vocabulario `use:` unificado ✅ (2026-10-16) — el enum del schema
+      no incluía `microphone` (el validador/codegen sí), así que el Studio
+      rechazaba specs válidos (p.ej. `examples/puntal`). Nuevo `UseCatalog` en el
+      modelo (token → permisos) es la única fuente: la usa el schema (enum), el
+      `CodegenPipeline` (manifiesto, antes 10 `if` hardcodeados) y el validador
+      (token desconocido = error accionable, antes se ignoraba en silencio).
+      Test de paridad del enum + 2 tests del validador. Además `app.minSdk`/
+      `targetSdk` dejan de ser `required` (el modelo les da default).
 - [x] 🟠 **S** `STUDIO_TOKEN` inutilizable desde la SPA ✅ — el front ahora envía
       `X-Studio-Token` (localStorage `magec.studioToken`); ante 401 en Build pide
       el token una vez y reintenta; la descarga del APK va por fetch+blob (un `<a>`
@@ -241,7 +258,7 @@
       el autosave (cerrar la pestaña justo tras importar ya no pierde el spec);
       test añadido en `store.test.ts` (15/15 vitest).
 - [x] 🟡 **S** Deduplicar schema ✅ (2026-10-16) — en lugar de generar `public/`
-      en build, `ActionVocabularyParityTest` (módulo schema) exige que las copias
+      en build, `SchemaModelParityTest` (módulo schema) exige que las copias
       del Studio (`src/schema`, `public/schema`) sean **byte-idénticas** a la
       canónica y que el enum coincida con `ActionType`; el drift ya no puede
       pasar desapercibido. (`dist/` es git-ignored, se regenera.)

@@ -24,12 +24,11 @@ export type ScreenType =
   | "list"
   | "detail"
   | "form"
-  | "login"
-  | "register"
   | "settings"
   | "dashboard"
   | "web"
-  | "wizard";
+  | "wizard"
+  | "plugin";
 
 export type ActionType =
   | "navigate"
@@ -178,6 +177,12 @@ export interface Screen {
   onDelete?: Action[];
   sections?: SettingsSection[];
   widgets?: Widget[];
+  /** `type: plugin`: host plugin id and screen id, plus static params. */
+  plugin?: string;
+  screen?: string;
+  params?: Record<string, string>;
+  /** Streaming event subscriptions (edited in the YAML). */
+  events?: unknown[];
 }
 
 export interface Tab {

@@ -28,7 +28,8 @@ data class Screen(
     val onSave: List<Action>? = null,
     val onDelete: List<Action>? = null,
     /** Suscripciones a eventos de plugins en streaming (F3). */
-    val events: List<EventSubscription> = emptyList(),    val sections: List<SettingsSection> = emptyList(),
+    val events: List<EventSubscription> = emptyList(),
+    val sections: List<SettingsSection> = emptyList(),
     val widgets: List<Widget> = emptyList(),
     // ─── type: plugin (F7) ───────────────────────────────────────────────
     /** Id del plugin que aporta la pantalla (p. ej. "sensors"). */

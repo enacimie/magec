@@ -292,39 +292,9 @@ class CodegenPipeline(
         Files.createDirectories(manifestDir)
 
         val permissions = buildList {
-            if (spec.use.contains("internet")) {
-                add("android.permission.INTERNET")
-                add("android.permission.ACCESS_NETWORK_STATE")
-            }
-            if (spec.use.contains("camera")) {
-                add("android.permission.CAMERA")
-            }
-            if (spec.use.contains("notifications")) {
-                add("android.permission.POST_NOTIFICATIONS")
-            }
-            if (spec.use.contains("location")) {
-                add("android.permission.ACCESS_FINE_LOCATION")
-                add("android.permission.ACCESS_COARSE_LOCATION")
-            }
-            if (spec.use.contains("locationBackground")) {
-                add("android.permission.ACCESS_BACKGROUND_LOCATION")
-            }
-            if (spec.use.contains("biometrics")) {
-                add("android.permission.USE_BIOMETRIC")
-            }
-            if (spec.use.contains("storage")) {
-                add("android.permission.READ_MEDIA_IMAGES")
-                add("android.permission.READ_MEDIA_VIDEO")
-            }
-            if (spec.use.contains("bluetooth")) {
-                add("android.permission.BLUETOOTH_CONNECT")
-                add("android.permission.BLUETOOTH_SCAN")
-            }
-            if (spec.use.contains("alarms")) {
-                add("android.permission.SCHEDULE_EXACT_ALARM")
-            }
-            if (spec.use.contains("microphone")) {
-                add("android.permission.RECORD_AUDIO")
+            // Tokens `use:` → manifest permissions (single source: UseCatalog).
+            for (token in spec.use) {
+                addAll(com.magec.dsl.model.UseCatalog.permissionsFor(token))
             }
             // Permisos que aportan los plugins declarados (p. ej. el podómetro
             // de sensors necesita ACTIVITY_RECOGNITION). Solo se declaran si
