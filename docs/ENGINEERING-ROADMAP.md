@@ -81,8 +81,10 @@
 - [x] 🟡 **S** Test de integración: fixture resuelto desde la raíz del repo (busca settings.gradle.kts hacia arriba) — independiente del CWD
       (`CodegenPipelineIntegrationTest.kt:24-33`) — mismo antipatrón eliminado
       en el pipeline; además es la ÚNICA suite del CLI.
-- [ ] 🟡 **S** `-Xskip-metadata-version-check` global
-      (`cli/magec-cli/build.gradle.kts:7-11`) enmascara incompatibilidades.
+- [x] 🟡 **S** `-Xskip-metadata-version-check` global ✅ (2026-10-16) — eliminado
+      (`cli/magec-cli/build.gradle.kts`); el CLI compila, pasa tests y genera el
+      shadowJar sin él, así que una incompatibilidad de metadatos volverá a ser
+      un error en vez de enmascararse.
 - [x] 🟡 **S** Prompts: se mantiene `prompt()` propio — ya gestiona EOF/Ctrl+D (null→default); el `option().prompt()` de Clikt exigiría reestructurar el flujo interactivo de init/create sin beneficio real. Decisión documentada.
 - [x] 🟡 **S** Handler global de excepciones en `main()` ✅ — excepciones no-Clikt
       reportadas como "magec: unexpected error: …" con exit 1; stack trace

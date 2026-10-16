@@ -4,12 +4,6 @@ plugins {
     alias(libs.plugins.shadow)
 }
 
-kotlin {
-    compilerOptions {
-        freeCompilerArgs.add("-Xskip-metadata-version-check")
-    }
-}
-
 dependencies {
     implementation(project(":dsl:magec-dsl-parser"))
     implementation(project(":codegen:magec-codegen-core"))
