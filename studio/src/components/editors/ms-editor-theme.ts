@@ -3,6 +3,14 @@ import { customElement } from "lit/decorators.js";
 import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { defaultTheme } from "../../model/defaults";
+import { isValidHex, normalizeHex } from "../../model/color";
+
+/** Schema-valid fallbacks, mirroring `defaultTheme()` (whose fields are optional). */
+const THEME_FALLBACKS = {
+  primary: "#1B5E20",
+  secondary: "#0D47A1",
+  surface: "#FFFFFF",
+} as const;
 
 @customElement("ms-editor-theme")
 export class MsEditorTheme extends LitElement {
@@ -48,7 +56,7 @@ export class MsEditorTheme extends LitElement {
       <div class="color-field">
         <input
           type="color"
-          .value=${(theme[key] as string) ?? "#000000"}
+          .value=${normalizeHex(theme[key], THEME_FALLBACKS[key])}
           aria-label=${`${label} color picker`}
           @input=${(e: Event) =>
             store.update((d) => {
@@ -61,10 +69,20 @@ export class MsEditorTheme extends LitElement {
           <input
             .value=${(theme[key] as string) ?? ""}
             placeholder="#RRGGBB"
+            aria-invalid=${isValidHex(theme[key]) ? "false" : "true"}
             @input=${(e: Event) =>
               store.update((d) => {
                 d.theme ??= defaultTheme();
                 (d.theme[key] as string) = (e.target as HTMLInputElement).value;
+              })}
+            @change=${(e: Event) =>
+              store.update((d) => {
+                d.theme ??= defaultTheme();
+                // Correct garbage on blur so the stored spec stays schema-valid.
+                (d.theme[key] as string) = normalizeHex(
+                  (e.target as HTMLInputElement).value,
+                  THEME_FALLBACKS[key],
+                );
               })}
           />
         </label>
@@ -119,15 +137,21 @@ export class MsEditorTheme extends LitElement {
       </div>
 
       <div class="swatches" aria-hidden="true">
-        <div class="swatch" style="background:${theme.primary};color:#fff">
+        <div
+          class="swatch"
+          style="background:${normalizeHex(theme.primary, THEME_FALLBACKS.primary)};color:#fff"
+        >
           Primary
         </div>
-        <div class="swatch" style="background:${theme.secondary};color:#fff">
+        <div
+          class="swatch"
+          style="background:${normalizeHex(theme.secondary, THEME_FALLBACKS.secondary)};color:#fff"
+        >
           Secondary
         </div>
         <div
           class="swatch"
-          style="background:${theme.surface ?? "#ffffff"};color:#111"
+          style="background:${normalizeHex(theme.surface, THEME_FALLBACKS.surface)};color:#111"
         >
           Surface
         </div>

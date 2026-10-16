@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 import { baseStyles } from "../styles";
 import { store, StoreController } from "../model/store";
+import { normalizeHex } from "../model/color";
 import type { Screen, Spec } from "../model/types";
 
 @customElement("ms-preview")
@@ -224,7 +225,7 @@ export class MsPreview extends LitElement {
 
   render() {
     const spec = store.getSpec();
-    const primary = spec.theme?.primary || "#1B5E20";
+    const primary = normalizeHex(spec.theme?.primary, "#1B5E20");
     const start = this.startScreen(spec);
     const tabs = spec.navigation?.tabs ?? [];
     const showNav = spec.navigation?.type !== "stack" && tabs.length > 0;

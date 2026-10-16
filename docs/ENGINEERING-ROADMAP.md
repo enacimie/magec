@@ -156,9 +156,11 @@
 - [ ] 🟡 **S** XSS latente en `ms-guide` vía `unsafeHTML(marked(md))`: contenido
       estático propio (`?raw`), riesgo solo si el repo se compromete —
       documentar o sanear con DOMPurify si se vuelve dinámico.
-- [ ] 🟡 **S** Preview: `style="background:${theme.primary}"` sin validar +
-      inputs hex aceptan basura hasta ajv (`ms-editor-theme.ts:61-69`,
-      `ms-preview.ts:240`) → validar hex en el input.
+- [x] 🟡 **S** Preview: `style="background:${theme.primary}"` sin validar + inputs hex
+      aceptan basura hasta ajv ✅ (2026-10-16) — `model/color.ts`
+      (`normalizeHex`/`isValidHex`): el preview y los swatches sanean antes de
+      inyectar en `style`, el input hex marca `aria-invalid` y corrige al perder
+      el foco; 4 tests vitest (`color.test.ts`).
 
 ---
 
