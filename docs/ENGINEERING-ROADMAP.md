@@ -55,10 +55,11 @@
 - [x] 🟠 **S** ErrorMapper multiplataforma ✅ — acepta separadores / y \
       (`ErrorMapper.kt:20`); no cubre errores Gradle/AAPT/manifest/"Execution
       failed"; filtro de fallback demasiado estrecho; `yamlLines` sin control IO.
-- [x] 🟡 **S** `doctor` con dispositivos ✅ — lista conectados vía adb devices (red/otras comprobaciones restantes:
-      espacio en disco, cmdline-tools, licencias aceptadas, coherencia de
-      versiones CLI↔runtime↔schema, validación sintáctica de app.yaml (hoy solo
-      existencia). Parcial hecho con JDK17+/adb (`7ba003f`).
+- [x] 🟡 **S** `doctor` completo ✅ (2026-10-16) — además de JDK17+/adb/device,
+      ahora comprueba cmdline-tools, licencias del SDK aceptadas, espacio en
+      disco (≥ 2 GB, `Locale.US`) y **valida app.yaml** con el mismo parser que
+      `build` (sintaxis + semántica, no solo existencia). Coherencia
+      CLI↔runtime ya cubierta por el bundle versionado.
 - [x] 🟠 **S** `acceptLicenses` verifica exit code y consume stdout (evita deadlock de buffer) — antes:
       a ciegas, `SdkManager.kt:87-95`); Zip Slip en `unzip` (sanear
       `entry.name`, líneas 137-152); revisión cmdline-tools hardcodeada (línea 53).

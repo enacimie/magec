@@ -39,6 +39,26 @@ private fun appIdSegment(name: String): String {
     }
 }
 
+/**
+ * Validates `app.yaml` with the same parser `build` uses (syntax + semantics,
+ * not just existence) so `doctor` fails exactly when a build would.
+ * Returns `(ok, human detail)`.
+ */
+internal fun checkAppYaml(file: File): Pair<Boolean, String> {
+    if (!file.exists()) return false to "not found → magec init"
+    val parsed = com.magec.dsl.parser.AppSpecParser().parseAndValidate(file.readText())
+    return parsed.fold(
+        onSuccess = { (_, errors) ->
+            if (errors.isEmpty()) {
+                true to "valid"
+            } else {
+                false to "${errors.size} issue(s): ${errors.first().message}"
+            }
+        },
+        onFailure = { e -> false to "parse error: ${e.message}" },
+    )
+}
+
 class MagecCli : CliktCommand(name = "magec") {
     override fun run() = Unit
 }
@@ -392,7 +412,30 @@ class DoctorCommand : CliktCommand(name = "doctor") {
             check(File(sdkDir, "platform-tools").exists(), "platform-tools", "found")
             val platforms = File(sdkDir, "platforms").listFiles()?.filter { it.name.startsWith("android-") }
             check(!platforms.isNullOrEmpty(), "platforms", platforms?.lastOrNull()?.name ?: "none")
+            val cmdlineTools = File(sdkDir, "cmdline-tools")
+                .listFiles()?.firstOrNull { File(it, "bin/sdkmanager").exists() }
+            check(
+                cmdlineTools != null,
+                "cmdline-tools",
+                cmdlineTools?.name ?: "missing → run with --fix",
+            )
+            val licenses = File(sdkDir, "licenses").listFiles()?.filter { it.isFile }
+            val licenseOk = !licenses.isNullOrEmpty()
+            check(
+                licenseOk,
+                "SDK licenses",
+                if (licenseOk) "${licenses!!.size} accepted" else "not accepted → run with --fix",
+            )
         }
+
+        // First build pulls the AGP/Gradle/Kotlin dependency graph: give it room.
+        val freeGb = File(".").usableSpace / (1024.0 * 1024.0 * 1024.0)
+        val diskOk = freeGb >= 2.0
+        check(
+            diskOk,
+            "disk space",
+            "%.1f GB free%s".format(java.util.Locale.US, freeGb, if (diskOk) "" else " — builds need ≥ 2 GB"),
+        )
 
         val adbFile = File(adbPath())
         val adbOk = adbFile.exists() || runCatching {
@@ -450,8 +493,8 @@ class DoctorCommand : CliktCommand(name = "doctor") {
             else "not published → generated apps bundle runtime sources (publish with: ANDROID_HOME=<sdk> ./gradlew :runtime:magec-runtime-android:publishToMavenLocal)",
         )
 
-        val appYaml = File("app.yaml")
-        check(appYaml.exists(), "app.yaml", if (appYaml.exists()) "found" else "not found → magec init")
+        val (appYamlOk, appYamlDetail) = checkAppYaml(File("app.yaml"))
+        check(appYamlOk, "app.yaml", appYamlDetail)
 
         echo("")
         if (fix) {
