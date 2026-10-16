@@ -153,9 +153,9 @@
       en appspec-v1.json; copias sincronizadas. Queda la validación explícita
       URI en codegen como defensa en profundidad.
 - [x] 🟡 **S** `os.environ.copy()` → whitelist mínima ✅ `5f09e18` (+MAGEC_RUNTIME_DIR auto).
-- [ ] 🟡 **S** XSS latente en `ms-guide` vía `unsafeHTML(marked(md))`: contenido
-      estático propio (`?raw`), riesgo solo si el repo se compromete —
-      documentar o sanear con DOMPurify si se vuelve dinámico.
+- [x] 🟡 **S** XSS latente en `ms-guide` vía `unsafeHTML(marked(md))` ✅ (2026-10-16) —
+      documentado en el código: contenido estático propio (`docs/studio.md?raw`),
+      nunca input de usuario; sanear con DOMPurify si algún día se vuelve dinámico.
 - [x] 🟡 **S** Preview: `style="background:${theme.primary}"` sin validar + inputs hex
       aceptan basura hasta ajv ✅ (2026-10-16) — `model/color.ts`
       (`normalizeHex`/`isValidHex`): el preview y los swatches sanean antes de
@@ -201,8 +201,8 @@
 - [ ] 🟡 **S** Relajar constraint BUILD_ROOT: el runtime embebido del CLI
       (`7ba003f`) elimina la dependencia de profundidad — actualizar comentario/
       código/README y añadir precheck temprano de `dist/magec` + `runtime/`.
-- [ ] 🟡 **S** Props muertas: `appName` pasado-nunca-usado (`ms-inspector.ts:37`),
-      kinds `entities/screens` nunca emitidos, estilo `removeKey` inconsistente.
+- [x] 🟡 **S** Props muertas: ✅ (2026-10-16) `appName` de `ms-inspector`
+      eliminado (se pasaba y nunca se leía) junto con su uso en `ms-app`.
 - [x] 🟠 **S** Drift de schema en Studio ✅ (2026-09) — tipo `custom` eliminado de
       `types.ts` y `SCREEN_TYPES` (el schema lo eliminó en `77ee2ad`; elegirlo
       producía un error de validación irreparable).

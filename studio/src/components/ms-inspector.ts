@@ -1,5 +1,5 @@
 import { LitElement, html, css } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement } from "lit/decorators.js";
 import { baseStyles } from "../styles";
 import { store, StoreController } from "../model/store";
 import "./editors/ms-editor-app";
@@ -33,8 +33,6 @@ export class MsInspector extends LitElement {
   ];
 
   private storeCtrl = new StoreController(this);
-
-  @property() appName = "";
 
   render() {
     const sel = store.getSelection();

@@ -21,6 +21,10 @@ function slug(text: string): string {
 }
 
 marked.setOptions({ gfm: true, breaks: false, async: false });
+// `guideMd` is `docs/studio.md` inlined at build time (`?raw`): trusted, static
+// content, never user input. `unsafeHTML` is therefore safe here — but if the
+// guide ever becomes dynamic (fetched/edited at runtime), sanitize the HTML
+// (e.g. DOMPurify) before rendering.
 const GUIDE_HTML = marked.parse(guideMd) as string;
 
 @customElement("ms-guide")

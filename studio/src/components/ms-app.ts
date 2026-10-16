@@ -182,7 +182,6 @@ export class MsApp extends LitElement {
 
   render() {
     const result = validateSpec(store.getSpec());
-    const appName = store.getSpec().app?.name || "Untitled";
 
     return html`
       <a class="visually-hidden" href="#inspector">Skip to editor</a>
@@ -232,7 +231,7 @@ export class MsApp extends LitElement {
           <ms-outline></ms-outline>
         </nav>
         <main id="inspector" aria-label="Editor">
-          <ms-inspector .appName=${appName}></ms-inspector>
+          <ms-inspector></ms-inspector>
         </main>
         ${this.panelOpen
           ? html`<aside aria-label="YAML and preview">
