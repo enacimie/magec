@@ -242,6 +242,14 @@
       (editor de plugin/screen/params). `SchemaModelParityTest` ahora compara
       **todas** las propiedades de AppSpec/Entity/Screen/Action/Setting con los
       serial names del modelo, así que cualquier drift futuro falla en CI.
+      Ampliado (2026-10-16): también compara objetos anidados
+      (`theme`/`data`/`plugins.items`/`navigation.tabs/routes`) y **13 enums**
+      (FieldType, SettingType, FormLayout, FilterType, WidgetType/Kind, Backend,
+      AuthType, ApiKeyLocation, PluginSource, DarkMode, Rounding, NavigationType).
+      Cazó más fantasma: `theme.font`, `data.env`, `plugins.url`/`ref` (y faltaba
+      `plugins.config`); `rail` sale del enum de navegación (rechazado por el
+      validador, como login/register). Sincronizado en el Studio (`types.ts`,
+      `ms-editor-navigation.ts`).
 - [x] 🟠 **S** Vocabulario `use:` unificado ✅ (2026-10-16) — el enum del schema
       no incluía `microphone` (el validador/codegen sí), así que el Studio
       rechazaba specs válidos (p.ej. `examples/puntal`). Nuevo `UseCatalog` en el

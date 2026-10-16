@@ -45,7 +45,7 @@ export type ActionType =
   | "requestPermission"
   | "if";
 
-export type NavType = "bottomTabs" | "drawer" | "rail" | "stack";
+export type NavType = "bottomTabs" | "drawer" | "stack";
 
 export type SettingType =
   | "text"
@@ -209,7 +209,6 @@ export interface Theme {
   secondary: string;
   surface?: string;
   darkMode?: "system" | "always" | "never";
-  font?: string;
   rounding?: "none" | "small" | "medium" | "large";
 }
 

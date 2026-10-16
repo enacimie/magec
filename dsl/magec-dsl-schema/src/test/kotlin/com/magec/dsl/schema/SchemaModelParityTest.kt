@@ -2,13 +2,33 @@ package com.magec.dsl.schema
 
 import com.magec.dsl.model.Action
 import com.magec.dsl.model.ActionType
+import com.magec.dsl.model.ApiKeyLocation
 import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.AuthType
+import com.magec.dsl.model.Backend
+import com.magec.dsl.model.DarkMode
+import com.magec.dsl.model.DataConfig
 import com.magec.dsl.model.Entity
+import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.FilterType
+import com.magec.dsl.model.FormLayout
+import com.magec.dsl.model.Navigation
+import com.magec.dsl.model.NavigationType
+import com.magec.dsl.model.PluginRef
+import com.magec.dsl.model.PluginSource
+import com.magec.dsl.model.RouteConfig
+import com.magec.dsl.model.Rounding
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
 import com.magec.dsl.model.Setting
+import com.magec.dsl.model.SettingType
+import com.magec.dsl.model.TabConfig
+import com.magec.dsl.model.Theme
 import com.magec.dsl.model.UseCatalog
+import com.magec.dsl.model.WidgetKind
+import com.magec.dsl.model.WidgetType
 import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -96,6 +116,89 @@ class SchemaModelParityTest {
         assertEquals(UseCatalog.tokens, enum, "appspec-v1.json use enum drifted from UseCatalog")
     }
 
+    @Test
+    fun `schema nested objects match the model`() {
+        assertEquals(
+            Theme.serializer().descriptor.elementNames.toSet(),
+            objectProperties("properties", "theme"),
+            "theme",
+        )
+        assertEquals(
+            DataConfig.serializer().descriptor.elementNames.toSet(),
+            objectProperties("properties", "data"),
+            "data",
+        )
+        assertEquals(
+            Navigation.serializer().descriptor.elementNames.toSet(),
+            objectProperties("properties", "navigation"),
+            "navigation",
+        )
+        assertEquals(
+            PluginRef.serializer().descriptor.elementNames.toSet(),
+            objectProperties("properties", "plugins", "items"),
+            "plugins.items",
+        )
+        assertEquals(
+            TabConfig.serializer().descriptor.elementNames.toSet(),
+            objectProperties("properties", "navigation", "properties", "tabs", "items"),
+            "navigation.tabs.items",
+        )
+        assertEquals(
+            RouteConfig.serializer().descriptor.elementNames.toSet(),
+            objectProperties("properties", "navigation", "properties", "routes", "additionalProperties"),
+            "navigation.routes.*",
+        )
+    }
+
+    @Test
+    fun `schema enums match the model`() {
+        assertEnum(DarkMode.serializer().descriptor.elementNames, "properties", "theme", "properties", "darkMode")
+        assertEnum(Rounding.serializer().descriptor.elementNames, "properties", "theme", "properties", "rounding")
+        assertEnum(Backend.serializer().descriptor.elementNames, "properties", "data", "properties", "backend")
+        assertEnum(AuthType.serializer().descriptor.elementNames, "properties", "data", "properties", "auth")
+        assertEnum(ApiKeyLocation.serializer().descriptor.elementNames, "properties", "data", "properties", "apiKeyIn")
+        assertEnum(
+            PluginSource.serializer().descriptor.elementNames,
+            "properties", "plugins", "items", "properties", "source",
+        )
+        assertEnum(
+            NavigationType.serializer().descriptor.elementNames.filter { it !in REJECTED_NAV_TYPES },
+            "properties", "navigation", "properties", "type",
+        )
+        assertEnum(FieldType.serializer().descriptor.elementNames, "\$defs", "field", "properties", "type")
+        assertEnum(SettingType.serializer().descriptor.elementNames, "\$defs", "setting", "properties", "type")
+        assertEnum(FormLayout.serializer().descriptor.elementNames, "\$defs", "screen", "properties", "layout")
+        assertEnum(
+            FilterType.serializer().descriptor.elementNames,
+            "\$defs", "screen", "properties", "filter", "items", "properties", "type",
+        )
+        assertEnum(
+            WidgetType.serializer().descriptor.elementNames,
+            "\$defs", "screen", "properties", "widgets", "items", "properties", "type",
+        )
+        assertEnum(
+            WidgetKind.serializer().descriptor.elementNames,
+            "\$defs", "screen", "properties", "widgets", "items", "properties", "kind",
+        )
+    }
+
+    private fun node(vararg path: String): JsonObject {
+        var current = Json.parseToJsonElement(schemaText).jsonObject
+        for (key in path) {
+            current = current[key]?.jsonObject
+                ?: error("schema path not found: ${path.toList()} (missing '$key')")
+        }
+        return current
+    }
+
+    private fun objectProperties(vararg path: String): Set<String> =
+        node(*path)["properties"]!!.jsonObject.keys
+
+    private fun assertEnum(expected: Iterable<String>, vararg path: String) {
+        val enum = node(*path)["enum"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(expected.toList(), enum, "schema enum at ${path.toList()} drifted from the model")
+    }
+
     private fun topLevelProperties(): Set<String> =
         Json.parseToJsonElement(schemaText).jsonObject["properties"]!!.jsonObject.keys
 
@@ -133,6 +236,7 @@ class SchemaModelParityTest {
     private companion object {
         /** Present in the model but rejected by the validator (zero-stubs). */
         val REJECTED_SCREEN_TYPES = setOf("login", "register")
+        val REJECTED_NAV_TYPES = setOf("rail")
 
         // `studio/dist` is git-ignored (build output), so only the tracked
         // copies are enforced here.
