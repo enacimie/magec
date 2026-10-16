@@ -1665,6 +1665,31 @@ class SemanticValidator(private val spec: AppSpec) {
                             )
                         }
                     }
+                    // `sort` solo tiene efecto en widgets de lista (el codegen
+                    // lo aplica antes del `take(limit)`); en otros tipos sería
+                    // un no-op silencioso.
+                    widget.sort?.let { raw ->
+                        if (widget.type != com.magec.dsl.model.WidgetType.LIST) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Widget sort is only supported on 'list' widgets",
+                                    path = "$path.widgets[$index].sort",
+                                    suggestion = "Remove it, or change the widget type to 'list'.",
+                                )
+                            )
+                        }
+                        val field = raw.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
+                        if (field.isEmpty() || widgetEntity?.second?.fields?.get(field) == null) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Widget sort field '$field' is not a field of '${widgetEntity?.first}'",
+                                    path = "$path.widgets[$index].sort",
+                                    suggestion = "Use 'field' or 'field asc|desc'. Fields: " +
+                                        "${widgetEntity?.second?.fields?.keys?.joinToString(", ")}.",
+                                )
+                            )
+                        }
+                    }
                     val label = widget.label?.trim().orEmpty()
                     if (label.isNotEmpty() && !labels.add(label)) {
                         errors.add(

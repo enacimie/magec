@@ -728,7 +728,17 @@ class ScreenGenerator : BaseGenerator() {
                 }
                 WidgetType.LIST -> {
                     loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
-                    loadDataFun.addStatement("        _state.update { it.copy($propName = items.take(${widget.limit ?: 10}), isLoading = false) }")
+                    val sort = widget.sort?.trim()?.takeIf { it.isNotEmpty() }
+                    if (sort != null) {
+                        val parts = sort.split(Regex("\\s+"))
+                        val sortField = parts[0]
+                        val descending = parts.getOrNull(1)?.equals("desc", ignoreCase = true) == true
+                        val comparator = if (descending) "compareByDescending(nullsLast())" else "compareBy(nullsLast())"
+                        loadDataFun.addStatement("        val ordered = items.sortedWith($comparator { it.$sortField })")
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = ordered.take(${widget.limit ?: 10}), isLoading = false) }")
+                    } else {
+                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.take(${widget.limit ?: 10}), isLoading = false) }")
+                    }
                     loadDataFun.addStatement("    }")
                 }
                 WidgetType.CHART -> {

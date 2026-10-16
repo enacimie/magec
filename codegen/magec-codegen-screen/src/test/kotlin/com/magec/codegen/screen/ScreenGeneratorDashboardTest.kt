@@ -100,4 +100,34 @@ class ScreenGeneratorDashboardTest {
             "loading=false must live inside the collect — got:\n$viewModel",
         )
     }
+
+    @Test
+    fun `list widget applies its sort before take(limit)`() {
+        val spec = spec(
+            mapOf(
+                "Recent" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(
+                            type = WidgetType.LIST,
+                            entity = "Task",
+                            label = "Recientes",
+                            limit = 5,
+                            sort = "amount desc",
+                        ),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("RecentViewModel.kt")
+
+        assertTrue(
+            viewModel.contains("items.sortedWith(compareByDescending(nullsLast()) { it.amount })"),
+            "descending sort missing — got:\n$viewModel",
+        )
+        val sortAt = viewModel.indexOf("sortedWith")
+        val takeAt = viewModel.indexOf("take(5)")
+        assertTrue(sortAt in 0 until takeAt, "sort must precede take(limit) — got:\n$viewModel")
+    }
 }

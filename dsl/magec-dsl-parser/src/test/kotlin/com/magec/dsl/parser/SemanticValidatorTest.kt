@@ -1993,6 +1993,46 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `dashboard widget sort is validated and list-only`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("amount" to Field(type = FieldType.INT, optional = true))),
+            ),
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.LIST,
+                            entity = "Task",
+                            sort = "amount desc",
+                        ),
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.LIST,
+                            entity = "Task",
+                            sort = "nope",
+                        ),
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.STAT,
+                            entity = "Task",
+                            sort = "amount",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.any { it.message.contains("Widget sort field 'nope'") },
+            "invalid sort field must fail: $errors",
+        )
+        assertTrue(
+            errors.any { it.message.contains("only supported on 'list' widgets") },
+            "sort on a stat widget must fail: $errors",
+        )
+    }
+
+    @Test
     fun `relation without relationTo is blocking`() {
         val spec = baseSpec(
             entities = mapOf(
