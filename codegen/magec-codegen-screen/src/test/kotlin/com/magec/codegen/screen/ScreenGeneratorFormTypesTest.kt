@@ -79,7 +79,7 @@ class ScreenGeneratorFormTypesTest {
     }
 
     @Test
-    fun `time location and relationList render read-only without typed updaters`() {
+    fun `location renders read-only and relationList multiselects`() {
         val spec = spec(
             mapOf(
                 "TaskForm" to Screen(
@@ -89,24 +89,50 @@ class ScreenGeneratorFormTypesTest {
                         FieldRef.Field("where"),
                         FieldRef.Field("tags"),
                     ),
-                )
+                ),
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    fields = listOf(FieldRef.Field("tags")),
+                ),
             )
         )
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskFormScreen.kt")
 
-        // Dos campos sin editor dedicado (T3/T5) → dos readOnly, sin updaters tipados.
+        // location sin editor (T5) y el ancla del multiselector: dos readOnly.
         assertTrue(
             screen.split("readOnly = true").size - 1 == 2,
-            "location/relationList must render read-only — got:\n$screen",
+            "location field and relationList anchor must be read-only — got:\n$screen",
         )
         assertFalse(
             screen.contains("viewModel.updateWhere(it)"),
             "Location updater must not receive a raw String — got:\n$screen",
         )
+
+        // T3: relationList con opciones del VM, checkbox por opción y toggle
+        // de pertenencia sobre la lista actual.
         assertTrue(
-            screen.contains("form.entity.tags?.joinToString(\", \") ?: \"\""),
-            "relationList must render its values — got:\n$screen",
+            screen.contains("val tagsOptions = state.relationOptions_tags"),
+            "relationList must consume the loaded relation options — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("leadingIcon = { Checkbox(checked = selected, onCheckedChange = null) }"),
+            "each option needs a checkbox — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("viewModel.updateTags(if (opt.id in current) current - opt.id else current + opt.id)"),
+            "tapping an option must toggle membership — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("var tagsExpanded by remember { mutableStateOf(false) }"),
+            "dropdown state must be declared unconditionally — got:\n$screen",
+        )
+
+        val detail = screenFile("TaskDetailScreen.kt")
+        assertTrue(
+            detail.contains("item.data.tags?.joinToString(\", \") ?: \"—\""),
+            "detail must render the list as a list, not List.toString — got:\n$detail",
         )
     }
 

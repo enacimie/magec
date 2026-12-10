@@ -15,7 +15,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [x] T2. `date`/`datetime`/`time` en form: selectores reales (Material3
   `DatePickerDialog`/`TimePickerDialog`). Hoy son solo-lectura con icono
   `DateRange` que sugiere clic falso (anti-afordancia).
-- [ ] T3. `relationList` en form: multiselección real (opciones de la
+- [x] T3. `relationList` en form: multiselección real (opciones de la
   relación + checkboxes), como `relation`. Hoy solo-lectura.
 - [ ] T4. `image`/`file` en form: picker real (photo picker / `GetContent`,
   URI persistible) sobre el preview que ya existe. Hoy no hay forma de
@@ -107,3 +107,12 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   El E2E cazó dos fallos reales: `AlertDialog` sin import (se emite con FQN) y
   strings `a11y_pick_*` que faltaban en `strings.xml`. Tests codegen form +
   wizard; scratch app con 2 entidades → APK.
+- ✅ T3 (2026-12-10): `relationList` con multiselección real en form/wizard
+  (`Checkbox` por opción en `ExposedDropdownMenu`, toggle de pertenencia,
+  opciones `relationOptions_*` ya cargadas; DI ahora pasa el repo del destino
+  también a `relationList`). El E2E destapó un bug latente: los `Converters`
+  de `relationList` referenciaban un inexistente
+  `kotlinx.serialization.builtins.StringSerializer` — se serializa ahora con
+  `Json.encodeToString<List<String>>` (+import de la extensión; test nuevo en
+  el módulo entity, que no tenía tests). Detail: `joinToString` en lugar de
+  `List.toString`. Tests: form/wizard/detail + entity converters; E2E → APK.

@@ -619,7 +619,11 @@ class AppGenerator(
                                     com.magec.dsl.model.ScreenType.FORM,
                                     com.magec.dsl.model.ScreenType.WIZARD,
                                     -> entity?.fields
-                                        ?.filter { it.value.type == com.magec.dsl.model.FieldType.RELATION && it.value.computed == null }
+                                        ?.filter {
+                                            (it.value.type == com.magec.dsl.model.FieldType.RELATION ||
+                                                it.value.type == com.magec.dsl.model.FieldType.RELATION_LIST) &&
+                                                it.value.computed == null
+                                        }
                                         ?.mapNotNull { (_, f) -> f.relationTo?.let(::repoGet) }
                                         ?: emptyList()
                                     com.magec.dsl.model.ScreenType.DASHBOARD -> {

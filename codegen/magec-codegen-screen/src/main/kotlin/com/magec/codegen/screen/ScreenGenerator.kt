@@ -1758,20 +1758,53 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            }")
                 funBuilder.addStatement("        }")
             }
-            FieldType.LOCATION, FieldType.RELATION_LIST -> {
-                // Sin editor dedicado (T3/T5 en la cola): se muestra el valor
+            FieldType.RELATION_LIST -> {
+                // T3: multiselección real con las mismas opciones que
+                // `relation` (el VM ya carga los labels del destino).
+                val prop = relationPropName(fieldName)
+                val curExpr = if (CodegenUtils.isNullable(field)) "form.entity.$fieldName ?: emptyList()" else "form.entity.$fieldName"
+                funBuilder.addStatement("        val ${fieldName}Options = state.$prop")
+                funBuilder.addStatement("        ExposedDropdownMenuBox(")
+                funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
+                funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
+                funBuilder.addStatement("        ) {")
+                funBuilder.addStatement("            MagecOutlinedTextField(")
+                funBuilder.addStatement("                value = ${fieldName}Options.filter { it.id in $curExpr }.joinToString(\", \") { it.label },")
+                funBuilder.addStatement("                onValueChange = {},")
+                funBuilder.addStatement("                readOnly = true,")
+                funBuilder.addStatement("                label = { Text($labelRes) },")
+                funBuilder.addStatement("                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = ${fieldName}Expanded) },")
+                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().menuAnchor().semantics { contentDescription = context.getString(R.string.a11y_dropdown_multi, %S) },", label)
+                funBuilder.addStatement("            )")
+                funBuilder.addStatement("            ExposedDropdownMenu(")
+                funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
+                funBuilder.addStatement("                onDismissRequest = { ${fieldName}Expanded = false },")
+                funBuilder.addStatement("            ) {")
+                funBuilder.addStatement("                if (${fieldName}Options.isEmpty()) {")
+                funBuilder.addStatement("                    DropdownMenuItem(text = { Text(stringResource(R.string.a11y_loading)) }, onClick = {})")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("                for (opt in ${fieldName}Options) {")
+                funBuilder.addStatement("                    val selected = opt.id in $curExpr")
+                funBuilder.addStatement("                    DropdownMenuItem(")
+                funBuilder.addStatement("                        leadingIcon = { Checkbox(checked = selected, onCheckedChange = null) },")
+                funBuilder.addStatement("                        text = { Text(opt.label) },")
+                funBuilder.addStatement("                        onClick = {")
+                funBuilder.addStatement("                            val current = $curExpr")
+                funBuilder.addStatement("                            $updateMethod(if (opt.id in current) current - opt.id else current + opt.id)")
+                funBuilder.addStatement("                        },")
+                funBuilder.addStatement("                    )")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("            }")
+                funBuilder.addStatement("        }")
+            }
+            FieldType.LOCATION -> {
+                // Sin editor dedicado (T5 en la cola): se muestra el valor
                 // real en solo lectura en vez de emitir un onValueChange
                 // tipado con String que no compila.
-                val valueExpr = when {
-                    field.type == FieldType.RELATION_LIST && CodegenUtils.isNullable(field) ->
-                        "form.entity.$fieldName?.joinToString(\", \") ?: \"\""
-                    field.type == FieldType.RELATION_LIST ->
-                        "form.entity.$fieldName.joinToString(\", \")"
-                    CodegenUtils.isNullable(field) ->
-                        "form.entity.$fieldName?.toString() ?: \"\""
-                    else ->
-                        "form.entity.$fieldName.toString()"
-                }
+                val valueExpr = if (CodegenUtils.isNullable(field))
+                    "form.entity.$fieldName?.toString() ?: \"\""
+                else
+                    "form.entity.$fieldName.toString()"
                 funBuilder.addStatement("        MagecOutlinedTextField(")
                 funBuilder.addStatement("            value = $valueExpr,")
                 funBuilder.addStatement("            onValueChange = {},")
@@ -1826,6 +1859,15 @@ class ScreenGenerator : BaseGenerator() {
                     // La contraseña nunca se muestra en claro: el detail
                     // informa de que hay valor sin revelarlo.
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = if ((item.data.$fieldName ?: \"\").isEmpty()) \"—\" else stringResource(R.string.a11y_password_hidden))")
+                }
+                FieldType.RELATION_LIST -> {
+                    // T3: la lista de relaciones se lee como lista, no como
+                    // toString de colecciones ("[a, b]" → "a, b").
+                    val listExpr = if (CodegenUtils.isNullable(field))
+                        "item.data.$fieldName?.joinToString(\", \") ?: \"—\""
+                    else
+                        "item.data.$fieldName.joinToString(\", \")"
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = $listExpr)")
                 }
                 else -> {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
@@ -2929,7 +2971,10 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun relationFields(entity: Entity?): List<Pair<String, Field>> =
         entity?.fields
-            ?.filter { it.value.type == FieldType.RELATION && it.value.computed == null }
+            ?.filter {
+                (it.value.type == FieldType.RELATION || it.value.type == FieldType.RELATION_LIST) &&
+                    it.value.computed == null
+            }
             ?.map { it.key to it.value }
             ?: emptyList()
 
@@ -3295,7 +3340,7 @@ class ScreenGenerator : BaseGenerator() {
     ) {
         for (name in fieldNames) {
             val f = entity?.fields?.get(name) ?: continue
-            if (f.type == FieldType.ENUM || f.type == FieldType.RELATION) {
+            if (f.type == FieldType.ENUM || f.type == FieldType.RELATION || f.type == FieldType.RELATION_LIST) {
                 funBuilder.addStatement("var ${name}Expanded by remember { mutableStateOf(false) }")
             }
             if (f.type == FieldType.PASSWORD) {

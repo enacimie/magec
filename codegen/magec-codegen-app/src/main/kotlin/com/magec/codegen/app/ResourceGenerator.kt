@@ -79,6 +79,7 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"a11y_switch_on\">%1\$s, on</string>")
             appendLine("    <string name=\"a11y_switch_off\">%1\$s, off</string>")
             appendLine("    <string name=\"a11y_dropdown\">%1\$s, dropdown</string>")
+            appendLine("    <string name=\"a11y_dropdown_multi\">%1\$s, multiple choice dropdown</string>")
             appendLine("    <string name=\"a11y_show_password\">Show password</string>")
             appendLine("    <string name=\"a11y_hide_password\">Hide password</string>")
             appendLine("    <string name=\"a11y_password_hidden\">Value set (hidden)</string>")

@@ -537,10 +537,8 @@ class EntityGenerator : BaseGenerator() {
                     .returns(ClassName("kotlin", "String").copy(nullable = true))
                     .addAnnotation(ClassName("androidx.room", "TypeConverter"))
                     .addStatement(
-                        "return value?.let { %T.encodeToString(%T(%T()), it) }",
+                        "return value?.let { %T.encodeToString<List<String>>(it) }",
                         ClassName("kotlinx.serialization.json", "Json"),
-                        ClassName("kotlinx.serialization.builtins", "ListSerializer"),
-                        ClassName("kotlinx.serialization.builtins", "StringSerializer"),
                     )
                     .build()
             )
@@ -550,10 +548,8 @@ class EntityGenerator : BaseGenerator() {
                     .returns(ClassName("kotlin.collections", "List").parameterizedBy(ClassName("kotlin", "String")).copy(nullable = true))
                     .addAnnotation(ClassName("androidx.room", "TypeConverter"))
                     .addStatement(
-                        "return value?.let { %T.decodeFromString(%T(%T()), it) }",
+                        "return value?.let { %T.decodeFromString<List<String>>(it) }",
                         ClassName("kotlinx.serialization.json", "Json"),
-                        ClassName("kotlinx.serialization.builtins", "ListSerializer"),
-                        ClassName("kotlinx.serialization.builtins", "StringSerializer"),
                     )
                     .build()
             )
@@ -587,6 +583,12 @@ class EntityGenerator : BaseGenerator() {
         }
 
         val file = CodegenUtils.buildFileSpec(pkg, "Converters") {
+            if (hasRelationList) {
+                // El `encodeToString` reified es una extensión de
+                // kotlinx.serialization: sin el import resuelve al miembro
+                // que exige serializer explícito (y el E2E no compilaba).
+                addImport("kotlinx.serialization", "encodeToString")
+            }
             addType(classBuilder.build())
         }
         file.writeTo(outputDir)

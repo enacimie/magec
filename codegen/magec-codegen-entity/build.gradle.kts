@@ -8,4 +8,7 @@ dependencies {
     implementation(project(":sel:magec-sel-transpiler"))
     implementation(libs.kotlinpoet)
     implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit.api)
+    testRuntimeOnly(libs.junit.engine)
 }

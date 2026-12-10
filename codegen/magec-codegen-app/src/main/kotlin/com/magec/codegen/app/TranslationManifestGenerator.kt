@@ -182,6 +182,7 @@ class TranslationManifestGenerator : BaseGenerator() {
         put("a11y_switch_on", entry("%1\$s, on", "a11y", "neutral", "general"))
         put("a11y_switch_off", entry("%1\$s, off", "a11y", "neutral", "general"))
         put("a11y_dropdown", entry("%1\$s, dropdown", "a11y", "neutral", "general"))
+        put("a11y_dropdown_multi", entry("%1\$s, multiple choice dropdown", "a11y", "neutral", "general"))
         put("a11y_show_password", entry("Show password", "a11y", "neutral", "general"))
         put("a11y_hide_password", entry("Hide password", "a11y", "neutral", "general"))
         put("a11y_password_hidden", entry("Value set (hidden)", "a11y", "neutral", "general"))
