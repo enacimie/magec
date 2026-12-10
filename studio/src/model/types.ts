@@ -45,7 +45,7 @@ export type ActionType =
   | "requestPermission"
   | "if";
 
-export type NavType = "bottomTabs" | "drawer" | "stack";
+export type NavType = "bottomTabs" | "drawer" | "rail" | "stack";
 
 export type SettingType =
   | "text"

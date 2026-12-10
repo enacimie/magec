@@ -438,7 +438,7 @@ firma ECDSA. Ejemplo completo: `examples/miniapps/dibujo-ia/`.
 ```yaml
 navigation:
   start: ScreenName       # initial destination
-  type: bottomTabs|drawer|stack  # drawer = ModalNavigationDrawer; rail aún sin UI real (bloqueante)
+  type: bottomTabs|drawer|rail|stack  # drawer = ModalNavigationDrawer; rail = NavigationRail (todos con UI real)
   tabs:                   # for bottomTabs/drawer (the destinations)
     - {label: "Tab", icon: icon_name, route: ScreenName}
   routes:                 # non-tab screens

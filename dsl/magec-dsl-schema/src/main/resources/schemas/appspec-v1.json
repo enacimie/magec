@@ -193,6 +193,7 @@
           "enum": [
             "bottomTabs",
             "drawer",
+            "rail",
             "stack"
           ]
         },

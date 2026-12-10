@@ -955,7 +955,7 @@ class SemanticValidator(private val spec: AppSpec) {
      * `navigate` sin route o con route inexistente (`onNavigate("")` en
      * runtime), tabs sin route válido, `set` top-level sin field o sobre
      * campo inexistente/computed (no-op silencioso) y tipos de navegación
-     * sin UI implementada (drawer/rail).
+     * sin tabs cuando los necesitan (bottomTabs/drawer/rail).
      */
     private fun validateNavigationActions(errors: MutableList<ValidationError>) {
         val routeNames = spec.screens.keys + (spec.navigation?.routes?.keys ?: emptySet())
@@ -1035,17 +1035,9 @@ class SemanticValidator(private val spec: AppSpec) {
         }
 
         val nav = spec.navigation ?: return
-        if (nav.type == com.magec.dsl.model.NavigationType.RAIL) {
-            errors.add(
-                ValidationError(
-                    message = "Navigation type 'rail' has no UI implementation yet",
-                    path = "app.yaml:navigation.type",
-                    suggestion = "Use 'bottomTabs', 'drawer' or 'stack'; rail will land with a real UI, not a facade.",
-                )
-            )
-        }
         if ((nav.type == com.magec.dsl.model.NavigationType.BOTTOM_TABS ||
-                nav.type == com.magec.dsl.model.NavigationType.DRAWER) && nav.tabs.isEmpty()
+                nav.type == com.magec.dsl.model.NavigationType.DRAWER ||
+                nav.type == com.magec.dsl.model.NavigationType.RAIL) && nav.tabs.isEmpty()
         ) {
             errors.add(
                 ValidationError(

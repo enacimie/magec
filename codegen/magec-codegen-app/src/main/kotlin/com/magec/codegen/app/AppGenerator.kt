@@ -293,6 +293,33 @@ class AppGenerator(
             funBuilder.addStatement("        startDestination = %S,", nav.start)
             funBuilder.addStatement("        modifier = Modifier.padding(padding),")
             funBuilder.addStatement("    ) {")
+        } else if (nav != null && nav.type == NavigationType.RAIL) {
+            // T8: NavigationRail real (antes bloqueado por no existir). Las
+            // pestañas viven en un carril lateral; el contenido, al lado.
+            funBuilder.addStatement("val navBackStackEntry by navController.currentBackStackEntryAsState()")
+            funBuilder.addStatement("val currentRoute = navBackStackEntry?.destination?.route")
+            funBuilder.addStatement("Row(modifier = Modifier.fillMaxSize()) {")
+            funBuilder.addStatement("    NavigationRail {")
+            for (tab in nav.tabs) {
+                funBuilder.addStatement("        NavigationRailItem(")
+                funBuilder.addStatement("            selected = currentRoute == %S,", tab.route)
+                funBuilder.addStatement("            onClick = {")
+                funBuilder.addStatement("                navController.navigate(%S) {", tab.route)
+                funBuilder.addStatement("                    popUpTo(navController.graph.startDestinationId) { saveState = true }")
+                funBuilder.addStatement("                    launchSingleTop = true")
+                funBuilder.addStatement("                    restoreState = true")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("            },")
+                funBuilder.addStatement("            icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = %S) },", tab.label)
+                funBuilder.addStatement("            label = { Text(%S) },", tab.label)
+                funBuilder.addStatement("        )")
+            }
+            funBuilder.addStatement("    }")
+            funBuilder.addStatement("    NavHost(")
+            funBuilder.addStatement("        navController = navController,")
+            funBuilder.addStatement("        startDestination = %S,", nav.start)
+            funBuilder.addStatement("        modifier = Modifier.fillMaxSize(),")
+            funBuilder.addStatement("    ) {")
         } else if (nav != null && nav.type == NavigationType.DRAWER) {
             funBuilder.addStatement("val navBackStackEntry by navController.currentBackStackEntryAsState()")
             funBuilder.addStatement("val currentRoute = navBackStackEntry?.destination?.route")
@@ -442,7 +469,7 @@ class AppGenerator(
             funBuilder.addStatement("        }")
         }
 
-        if (nav != null && (nav.type == NavigationType.BOTTOM_TABS || nav.type == NavigationType.DRAWER)) {
+        if (nav != null && (nav.type == NavigationType.BOTTOM_TABS || nav.type == NavigationType.DRAWER || nav.type == NavigationType.RAIL)) {
             funBuilder.addStatement("    }")
             funBuilder.addStatement("}")
         } else {

@@ -55,6 +55,37 @@ class AppGeneratorDashboardAndRoutesTest {
     }
 
     @Test
+    fun `rail navigation emits a real NavigationRail with the tabs`() {
+        val spec = spec(
+            mapOf(
+                "Home" to Screen(type = ScreenType.LIST, entity = "Task"),
+                "Notes" to Screen(type = ScreenType.LIST, entity = "Note"),
+            ),
+            Navigation(
+                start = "Home",
+                type = NavigationType.RAIL,
+                tabs = listOf(
+                    com.magec.dsl.model.TabConfig(label = "Inicio", icon = "home", route = "Home"),
+                    com.magec.dsl.model.TabConfig(label = "Notas", icon = "list", route = "Notes"),
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val nav = file("com/example/app/generated/nav/NavGraph.kt")
+
+        // T8: rail deja de estar bloqueado; carril real con items por pestaña.
+        assertTrue(nav.contains("NavigationRail {"), "rail missing — got:\n$nav")
+        assertTrue(nav.contains("NavigationRailItem("), "rail items missing — got:\n$nav")
+        assertTrue(nav.contains("selected = currentRoute == \"Home\""), "selection missing — got:\n$nav")
+        assertTrue(
+            nav.contains("popUpTo(navController.graph.startDestinationId) { saveState = true }"),
+            "rail navigation must keep tab backstack semantics — got:\n$nav",
+        )
+        assertTrue(nav.contains("Row(modifier = Modifier.fillMaxSize()) {"), "rail row scaffold missing — got:\n$nav")
+        assertTrue(nav.contains("import androidx.compose.material3.NavigationRail"), "rail import missing — got:\n$nav")
+    }
+
+    @Test
     fun `drawer navigation emits a ModalNavigationDrawer with the tabs`() {
         val spec = spec(
             mapOf(

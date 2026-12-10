@@ -239,7 +239,7 @@ class SchemaModelParityTest {
     private companion object {
         /** Present in the model but rejected by the validator (zero-stubs). */
         val REJECTED_SCREEN_TYPES = setOf("login", "register")
-        val REJECTED_NAV_TYPES = setOf("rail")
+        val REJECTED_NAV_TYPES = emptySet<String>()
         val REJECTED_AUTH_TYPES = setOf("bearer")
 
         // `studio/dist` is git-ignored (build output), so only the tracked

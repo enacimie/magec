@@ -78,8 +78,8 @@ object CodegenUtils {
     fun FileSpec.Builder.addNavImports() = apply {
         addImport("androidx.compose.runtime", "Composable", "getValue")
         addImport("androidx.compose.ui", "Modifier")
-        addImport("androidx.compose.foundation.layout", "padding")
-        addImport("androidx.compose.material3", "Icon", "NavigationBar", "NavigationBarItem", "Scaffold", "Text")
+        addImport("androidx.compose.foundation.layout", "padding", "Row", "fillMaxSize")
+        addImport("androidx.compose.material3", "Icon", "NavigationBar", "NavigationBarItem", "NavigationRail", "NavigationRailItem", "Scaffold", "Text")
         addImport("androidx.compose.material.icons", "Icons")
         addImport("androidx.navigation.compose", "NavHost", "composable", "currentBackStackEntryAsState", "rememberNavController")
         addImport("androidx.compose.ui.platform", "LocalContext", "LocalView")

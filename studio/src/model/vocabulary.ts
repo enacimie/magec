@@ -66,7 +66,7 @@ export const SCREEN_TYPES: ScreenType[] = [
   "plugin",
 ];
 
-export const NAV_TYPES: NavType[] = ["bottomTabs", "drawer", "stack"];
+export const NAV_TYPES: NavType[] = ["bottomTabs", "drawer", "rail", "stack"];
 
 export const FIELD_TYPES: FieldType[] = [
   "text",

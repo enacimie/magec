@@ -26,7 +26,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [x] T6. `visibleIf`/`enabledIf` en acciones `call`/`requestPermission` de
   form/wizard (en detail ya se emite predicado; replicar).
 - [x] T7. Componentes embebidos (F4) en wizard (comparten runtime de form).
-- [ ] T8. Navegación `rail`: `NavigationRail` real en el scaffold generado.
+- [x] T8. Navegación `rail`: `NavigationRail` real en el scaffold generado.
 - [ ] T9. Filtros de lista `dateRange` (rango con dos selectores) y `toggle`
   (campo booleano) con UI real.
 - [x] T10. `settings` numéricos con `min`/`max`: validación real en la
@@ -271,3 +271,18 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   showChoose, if, cadenas, onSave, navigate de lista): nunca decorativo.
   Tests: codegen (detail delete + form call), validator (delete ok, save
   rejected). E2E detail+form con 3 confirms → APK.
+- ✅ T10 (2026-12-10): `min`/`max` en ajustes numéricos validados al escribir
+  (fuera de rango o no numérico no persiste + error en vivo por liveRegion;
+  teclado Number/Decimal). El validador solo rechaza ya lo que no puede
+  funcionar (min/max en no-numéricos, bounds no parseables, min>max). El E2E
+  destapó un bug preexistente: una app sin entidades (solo ajustes) fallaba en
+  KSP porque `@Database` exige >=1 entidad; ahora AppDatabase no se genera y
+  databaseModule queda vacío. Tests: codegen (2), validator (reescrito el
+  bloqueo + allow), app solo-ajustes → APK.
+- ✅ T8 (2026-12-10): navegación `rail` con `NavigationRail` real (fila
+  carril+NavHost, `NavigationRailItem` por tab, misma semántica de backstack
+  que bottomTabs). Desbloqueado en el validador (sigue exigiendo tabs),
+  añadido a `appspec-v1.json` + `NavType` de Studio, copias del schema
+  resincronizadas, `REJECTED_NAV_TYPES` queda vacío (guard activo). Tests:
+  codegen rail + validator (allow con tabs / reject sin tabs); E2E rail
+  2-tabs → APK (NavigationRailItem x2 + import).

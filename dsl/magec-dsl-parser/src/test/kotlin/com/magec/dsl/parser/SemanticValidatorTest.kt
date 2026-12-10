@@ -1711,7 +1711,7 @@ class SemanticValidatorTest {
     }
 
     @Test
-    fun `rail navigation is blocking until implemented`() {
+    fun `rail navigation is valid now that it emits a real NavigationRail`() {
         val spec = navSpec(
             actions = emptyList(),
             navigation = com.magec.dsl.model.Navigation(
@@ -1723,7 +1723,11 @@ class SemanticValidatorTest {
             ),
         )
         val errors = SemanticValidator(spec).validate()
-        assertTrue(errors.any { it.message.contains("has no UI implementation yet") }, "got: $errors")
+        // T8: rail ya tiene UI real; solo quedaba el bloqueo honesto, fuera.
+        assertTrue(
+            errors.none { it.message.contains("has no UI implementation yet") },
+            "rail must no longer be blocked — got: $errors",
+        )
     }
 
     @Test
@@ -2149,6 +2153,37 @@ class SemanticValidatorTest {
         assertTrue(errors.any { it.message.contains("min 'cinco' is not a number") }, "got: $errors")
         assertTrue(errors.any { it.message.contains("greater than max") }, "got: $errors")
         assertTrue(errors.any { it.message.contains("not valid for a int setting") }, "got: $errors")
+    }
+
+    @Test
+    fun `rail is allowed now but still requires tabs (T8)`() {
+        val noTabs = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
+            screens = mapOf("Home" to Screen(type = ScreenType.LIST, entity = "Task")),
+        ).copy(
+            navigation = Navigation(
+                start = "Home",
+                type = NavigationType.RAIL,
+                tabs = emptyList(),
+            ),
+        )
+        assertTrue(
+            SemanticValidator(noTabs).validate().any { it.message.contains("requires 'tabs'") },
+            "rail without tabs must be rejected",
+        )
+
+        val withTabs = noTabs.copy(
+            navigation = Navigation(
+                start = "Home",
+                type = NavigationType.RAIL,
+                tabs = listOf(com.magec.dsl.model.TabConfig(label = "Inicio", icon = "home", route = "Home")),
+            ),
+        )
+        val errors = SemanticValidator(withTabs).validate()
+        assertTrue(
+            errors.none { it.message.contains("rail") },
+            "rail with tabs must be fully valid — got: $errors",
+        )
     }
 
     @Test
