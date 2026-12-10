@@ -95,6 +95,10 @@ plugins:
 
 `text`, `longText`, `int`, `decimal`, `currency`, `boolean`, `date`, `datetime`, `time`, `email`, `phone`, `url`, `enum`, `image`, `file`, `relation`, `relationList`, `json`, `password`, `location`
 
+> `password`: el form la enmascara (`PasswordVisualTransformation`) con un
+> botón accesible Mostrar/Ocultar; el detail nunca la imprime en claro
+> (muestra «Valor establecido (oculto)»).
+
 ### Field Properties
 
 ```yaml

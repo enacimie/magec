@@ -290,4 +290,77 @@ class ScreenGeneratorFormTypesTest {
             )
         }
     }
+
+    @Test
+    fun `password field masks input with an accessible reveal toggle`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Cuenta" to Entity(
+                    fields = mapOf("pass" to Field(type = FieldType.PASSWORD, required = true))
+                )
+            ),
+            screens = mapOf(
+                "CuentaForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Cuenta",
+                    fields = listOf(FieldRef.Field("pass")),
+                ),
+                "CuentaDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Cuenta",
+                    fields = listOf(FieldRef.Field("pass")),
+                ),
+                "CuentaWizard" to Screen(
+                    type = ScreenType.WIZARD,
+                    entity = "Cuenta",
+                    fields = listOf(FieldRef.Field("pass")),
+                    steps = mapOf("Datos" to listOf("pass")),
+                ),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val form = screenFile("CuentaFormScreen.kt")
+
+        assertTrue(
+            form.contains("visualTransformation = if (passRevealed) VisualTransformation.None else PasswordVisualTransformation()"),
+            "password must be masked by default — got:\n$form",
+        )
+        assertTrue(
+            form.contains("var passRevealed by remember { mutableStateOf(false) }"),
+            "reveal state must be declared unconditionally — got:\n$form",
+        )
+        assertTrue(
+            form.contains("KeyboardType.Password"),
+            "IME must use the password keyboard — got:\n$form",
+        )
+        assertTrue(
+            form.contains("R.string.a11y_show_password") && form.contains("R.string.a11y_hide_password"),
+            "reveal button needs labelled states — got:\n$form",
+        )
+        assertTrue(
+            form.contains("TextButton(onClick = { passRevealed = !passRevealed })"),
+            "reveal must be a real, labelled control — got:\n$form",
+        )
+
+        val detail = screenFile("CuentaDetailScreen.kt")
+        assertFalse(
+            detail.contains("item.data.pass?.toString()"),
+            "detail must never print the password — got:\n$detail",
+        )
+        assertTrue(
+            detail.contains("a11y_password_hidden"),
+            "detail should acknowledge a set password without revealing it — got:\n$detail",
+        )
+
+        val wizard = screenFile("CuentaWizardScreen.kt")
+        assertTrue(
+            wizard.contains("var passRevealed by remember { mutableStateOf(false) }"),
+            "wizard must declare the reveal state outside the step conditionals — got:\n$wizard",
+        )
+        assertTrue(
+            wizard.contains("PasswordVisualTransformation()"),
+            "wizard password must be masked too — got:\n$wizard",
+        )
+    }
 }

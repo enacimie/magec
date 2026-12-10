@@ -1549,6 +1549,23 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            }")
                 funBuilder.addStatement("        }")
             }
+            FieldType.PASSWORD -> {
+                funBuilder.addStatement("        MagecOutlinedTextField(")
+                funBuilder.addStatement("            value = form.entity.$fieldName ?: \"\",")
+                funBuilder.addStatement("            onValueChange = { $updateMethod(it) },")
+                funBuilder.addStatement("            label = { Text($labelRes) },")
+                funBuilder.addStatement("            singleLine = true,")
+                funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),")
+                funBuilder.addStatement("            visualTransformation = if (${fieldName}Revealed) VisualTransformation.None else PasswordVisualTransformation(),")
+                funBuilder.addStatement("            trailingIcon = {")
+                funBuilder.addStatement("                // Texto, no icono: el proyecto depende solo de icons-core")
+                funBuilder.addStatement("                TextButton(onClick = { ${fieldName}Revealed = !${fieldName}Revealed }) {")
+                funBuilder.addStatement("                    Text(stringResource(if (${fieldName}Revealed) R.string.a11y_hide_password else R.string.a11y_show_password))")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("            },")
+                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("        )")
+            }
             FieldType.DATE -> {
                 funBuilder.addStatement("        MagecOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
@@ -1654,6 +1671,11 @@ class ScreenGenerator : BaseGenerator() {
                     val nullable = CodegenUtils.isNullable(field)
                     val checkedExpr = if (nullable) "item.data.$fieldName == true" else "item.data.$fieldName"
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = if ($checkedExpr) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
+                }
+                FieldType.PASSWORD -> {
+                    // La contraseña nunca se muestra en claro: el detail
+                    // informa de que hay valor sin revelarlo.
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = if ((item.data.$fieldName ?: \"\").isEmpty()) \"—\" else stringResource(R.string.a11y_password_hidden))")
                 }
                 else -> {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
@@ -3110,8 +3132,9 @@ class ScreenGenerator : BaseGenerator() {
 
 
     /**
-     * Declara el estado de expansión de los dropdowns (ENUM/RELATION) en la
-     * parte incondicional del composable (M12b): dentro de
+     * Declara el estado de expansión de los dropdowns (ENUM/RELATION) y el de
+     * revelado de contraseña (PASSWORD) en la parte incondicional del
+     * composable (M12b): dentro de
      * `if (currentStep == N)` un `remember` cambia de slot al cambiar de paso
      * y viola el contrato de Compose.
      */
@@ -3124,6 +3147,9 @@ class ScreenGenerator : BaseGenerator() {
             val f = entity?.fields?.get(name) ?: continue
             if (f.type == FieldType.ENUM || f.type == FieldType.RELATION) {
                 funBuilder.addStatement("var ${name}Expanded by remember { mutableStateOf(false) }")
+            }
+            if (f.type == FieldType.PASSWORD) {
+                funBuilder.addStatement("var ${name}Revealed by remember { mutableStateOf(false) }")
             }
         }
     }
