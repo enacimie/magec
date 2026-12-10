@@ -111,6 +111,11 @@ plugins:
 > escribe el valor y, si el campo es opcional, «Limpiar» lo pone a null.
 > `datetime` pide fecha y luego hora (combinadas en la zona del dispositivo).
 
+> `location`: editor real en form/wizard — texto «lat, lng» validado (solo
+> se escribe cuando ambos números están en rango). Si la app declara
+> `use: [location]`, además botón «Usar ubicación actual» (permiso en runtime
+> con launcher real; sin fix o sin permiso, error anunciado por snackbar).
+>
 > Nota: los textos de UI generados viven en inglés en `strings.xml` y se
 > localizan vía el translation manifest (TMF); las citas en español de esta
 > guía son descriptivas, no literales.

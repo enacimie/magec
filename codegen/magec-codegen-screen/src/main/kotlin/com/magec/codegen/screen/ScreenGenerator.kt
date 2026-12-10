@@ -884,7 +884,7 @@ class ScreenGenerator : BaseGenerator() {
             fileBuilder.addImport("androidx.compose.material3", "LinearProgressIndicator")
         }
         if (screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
-            mediaFieldNames(spec, screen).isNotEmpty()
+            mediaFieldNames(spec, screen).isNotEmpty() || locationFieldNames(spec, screen).isNotEmpty()
         ) {
             fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
             fileBuilder.addImport("androidx.compose.runtime", "rememberCoroutineScope")
@@ -1162,15 +1162,28 @@ class ScreenGenerator : BaseGenerator() {
         // T4: los campos image/file traen runtime de importación (launcher +
         // snackbar) aunque la pantalla no declare acciones.
         val mediaFields = mediaFieldNames(spec, screen)
-        if (screenNeedsActionRuntime(screen) || mediaFields.isNotEmpty()) {
+        val locationFields = locationFieldNames(spec, screen)
+        if (screenNeedsActionRuntime(screen) || mediaFields.isNotEmpty() || locationFields.isNotEmpty()) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
             if (screenHasDialogActions(screen)) {
                 emitDialogStateAndHost(funBuilder, "")
             }
         }
+        // Los estados de campo (dropdowns, revelado, pickers, texto de
+        // ubicación) se declaran ANTES de los launchers: sus lambdas los
+        // capturan y Kotlin exige declaración previa.
+        val formFieldNames = if (screen.fields.isNotEmpty()) {
+            screen.fieldNames
+        } else {
+            entity?.fields?.entries?.filter { it.value.computed == null }?.map { it.key } ?: emptyList()
+        }
+        emitExpandedStateDeclarations(funBuilder, formFieldNames, entity)
         if (mediaFields.isNotEmpty()) {
             emitMediaLauncherDeclarations(funBuilder, mediaFields, entity)
+        }
+        if (locationFields.isNotEmpty()) {
+            emitLocationLauncherDeclarations(funBuilder, locationFields, entity)
         }
         emitResultObservers(funBuilder, spec, screen) { field, value ->
             "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -1211,12 +1224,6 @@ class ScreenGenerator : BaseGenerator() {
                 indent = "",
             )
         }
-        val formFieldNames = if (screen.fields.isNotEmpty()) {
-            screen.fieldNames
-        } else {
-            entity?.fields?.entries?.filter { it.value.computed == null }?.map { it.key } ?: emptyList()
-        }
-        emitExpandedStateDeclarations(funBuilder, formFieldNames, entity)
         funBuilder.addStatement("val form = state.form")
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
@@ -1232,7 +1239,9 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
-        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty()) {
+        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty() ||
+            locationFieldNames(spec, screen).isNotEmpty()
+        ) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -1251,7 +1260,7 @@ class ScreenGenerator : BaseGenerator() {
                 ?.filter { it.value.computed == null }
                 ?.toList() ?: emptyList()
             for ((fieldName, field) in formFields) {
-                generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
+                generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity", allowCurrentLocation = spec.use.contains("location"))
             }
         } else {
             // Orden del YAML: campos y componentes embebidos (F4) mezclados.
@@ -1261,7 +1270,7 @@ class ScreenGenerator : BaseGenerator() {
                     is FieldRef.Field -> {
                         val entry = entity?.fields?.entries?.firstOrNull { it.key == ref.name }
                         if (entry != null) {
-                            generateFormField(funBuilder, entry.key, entry.value, entity, screen.entity ?: "entity")
+                            generateFormField(funBuilder, entry.key, entry.value, entity, screen.entity ?: "entity", allowCurrentLocation = spec.use.contains("location"))
                         }
                     }
                     is FieldRef.Component -> emitComponent(
@@ -1418,7 +1427,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        )")
     }
 
-    private fun generateFormField(funBuilder: FunSpec.Builder, fieldName: String, field: Field, entity: Entity?, entityName: String) {
+    private fun generateFormField(funBuilder: FunSpec.Builder, fieldName: String, field: Field, entity: Entity?, entityName: String, allowCurrentLocation: Boolean = false) {
         val label = field.label ?: fieldName.replaceFirstChar { it.uppercase() }
         val updateMethod = "viewModel.update${fieldName.replaceFirstChar { it.uppercase() }}"
         val labelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(entityName)}_field_${CodegenUtils.snakeCase(fieldName)}_label)"
@@ -1826,20 +1835,42 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             FieldType.LOCATION -> {
-                // Sin editor dedicado (T5 en la cola): se muestra el valor
-                // real en solo lectura en vez de emitir un onValueChange
-                // tipado con String que no compila.
-                val valueExpr = if (CodegenUtils.isNullable(field))
-                    "form.entity.$fieldName?.toString() ?: \"\""
-                else
-                    "form.entity.$fieldName.toString()"
-                funBuilder.addStatement("        MagecOutlinedTextField(")
-                funBuilder.addStatement("            value = $valueExpr,")
-                funBuilder.addStatement("            onValueChange = {},")
-                funBuilder.addStatement("            readOnly = true,")
-                funBuilder.addStatement("            label = { Text($labelRes) },")
-                funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
-                funBuilder.addStatement("        )")
+                // T5: editor real «lat, lng» con escritura validada y, si la
+                // app declara `use: [location]`, botón de ubicación actual
+                // (permiso en runtime mediante launcher real).
+                funBuilder.addStatement("        Column {")
+                funBuilder.addStatement("            Text($labelRes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { heading() })")
+                funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
+                funBuilder.addStatement("            LaunchedEffect(form.entity.$fieldName) {")
+                funBuilder.addStatement("                if (!com.magec.runtime.form.LocationCurrent.matchesText(form.entity.$fieldName, ${fieldName}Text)) {")
+                funBuilder.addStatement("                    ${fieldName}Text = form.entity.$fieldName?.let { \"${'$'}{it.lat}, ${'$'}{it.lng}\" } ?: \"\"")
+                funBuilder.addStatement("                }")
+                funBuilder.addStatement("            }")
+                funBuilder.addStatement("            MagecOutlinedTextField(")
+                funBuilder.addStatement("                value = ${fieldName}Text,")
+                funBuilder.addStatement("                onValueChange = { input ->")
+                funBuilder.addStatement("                    ${fieldName}Text = input")
+                funBuilder.addStatement("                    com.magec.runtime.form.LocationCurrent.parse(input)?.let { $updateMethod(it) }")
+                funBuilder.addStatement("                },")
+                funBuilder.addStatement("                label = { Text($labelRes) },")
+                funBuilder.addStatement("                placeholder = { Text(stringResource(R.string.a11y_location_hint)) },")
+                funBuilder.addStatement("                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),")
+                funBuilder.addStatement("                singleLine = true,")
+                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("            )")
+                if (allowCurrentLocation) {
+                    funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
+                    funBuilder.addStatement("            OutlinedButton(")
+                    funBuilder.addStatement("                onClick = {")
+                    funBuilder.addStatement("                    if (com.magec.runtime.form.LocationCurrent.hasPermission(context)) {")
+                    emitLocationFetch(funBuilder, fieldName, updateMethod, "                ")
+                    funBuilder.addStatement("                    } else {")
+                    funBuilder.addStatement("                        ${fieldName}LocPermLauncher.launch(\"android.permission.ACCESS_FINE_LOCATION\")")
+                    funBuilder.addStatement("                    }")
+                    funBuilder.addStatement("                },")
+                    funBuilder.addStatement("            ) { Text(stringResource(R.string.common_use_current_location)) }")
+                }
+                funBuilder.addStatement("        }")
             }
             else -> {
                 funBuilder.addStatement("        MagecOutlinedTextField(")
@@ -1979,7 +2010,9 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
-        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty()) {
+        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty() ||
+            locationFieldNames(spec, screen).isNotEmpty()
+        ) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -2720,7 +2753,8 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("}")
         // T4: igual que el form, los campos image/file activan el runtime.
         val wizardMediaFields = mediaFieldNames(spec, screen)
-        if (screenNeedsActionRuntime(screen) || wizardMediaFields.isNotEmpty()) {
+        val wizardLocationFields = locationFieldNames(spec, screen)
+        if (screenNeedsActionRuntime(screen) || wizardMediaFields.isNotEmpty() || wizardLocationFields.isNotEmpty()) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
             if (screenHasDialogActions(screen)) {
@@ -2729,6 +2763,9 @@ class ScreenGenerator : BaseGenerator() {
         }
         if (wizardMediaFields.isNotEmpty()) {
             emitMediaLauncherDeclarations(funBuilder, wizardMediaFields, entity)
+        }
+        if (wizardLocationFields.isNotEmpty()) {
+            emitLocationLauncherDeclarations(funBuilder, wizardLocationFields, entity)
         }
         emitResultObservers(funBuilder, spec, screen) { field, value ->
             "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -2775,7 +2812,9 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(title = { Text(${formTitleExpr(spec, screen, name, screen.entity, currencyFields, screenKey)}) })")
         funBuilder.addStatement("    },")
-        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty()) {
+        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty() ||
+            locationFieldNames(spec, screen).isNotEmpty()
+        ) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -2803,7 +2842,7 @@ class ScreenGenerator : BaseGenerator() {
         for ((_, fieldsInStep) in stepFields) {
             funBuilder.addStatement("        if (currentStep == $index) {")
             for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
-                generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity")
+                generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity", allowCurrentLocation = spec.use.contains("location"))
             }
             funBuilder.addStatement("        }")
             index++
@@ -3130,6 +3169,69 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}    OutlinedButton(onClick = { $updateMethod(null) }) { Text(stringResource(R.string.common_remove)) }")
         }
         funBuilder.addStatement("${indent}}")
+    }
+
+    /**
+     * Campos `location` que la pantalla de edición muestra (T5). El botón de
+     * ubicación actual solo se emite si además la app declaró `use: [location]`.
+     */
+    private fun locationFieldNames(spec: AppSpec, screen: Screen): List<String> {
+        if (!spec.use.contains("location")) return emptyList()
+        if (screen.type != ScreenType.FORM && screen.type != ScreenType.WIZARD) return emptyList()
+        val entity = spec.entities[screen.entity ?: ""] ?: return emptyList()
+        val visible = when {
+            screen.type == ScreenType.WIZARD && screen.steps.isNotEmpty() ->
+                screen.steps.values.flatten().distinct()
+            screen.fieldNames.isNotEmpty() -> screen.fieldNames
+            else -> entity.fields.entries.filter { it.value.computed == null }.map { it.key }
+        }
+        return visible.filter { name ->
+            val f = entity.fields[name]
+            f != null && f.computed == null && f.type == FieldType.LOCATION
+        }
+    }
+
+    /** Lectura de ubicación + escritura (compartida por botón y rama de permiso). */
+    private fun emitLocationFetch(
+        funBuilder: FunSpec.Builder,
+        fieldName: String,
+        updateMethod: String,
+        indent: String,
+    ) {
+        funBuilder.addStatement("${indent}actionScope.launch {")
+        funBuilder.addStatement("${indent}    runCatching { com.magec.runtime.form.LocationCurrent.fetch(context) }")
+        funBuilder.addStatement("${indent}        .onSuccess { loc -> $updateMethod(loc); ${fieldName}Text = \"${'$'}{loc.lat}, ${'$'}{loc.lng}\" }")
+        funBuilder.addStatement(
+            "${indent}        .onFailure { error -> snackbarHostState.showSnackbar(context.getString(R.string.a11y_location_unavailable, error.message ?: \"\")) }",
+        )
+        funBuilder.addStatement("${indent}}")
+    }
+
+    /**
+     * Launcher de permiso de ubicación por campo `location` (T5): se emite
+     * incondicional junto a los de media; denegación anunciada, nunca silencio.
+     */
+    private fun emitLocationLauncherDeclarations(
+        funBuilder: FunSpec.Builder,
+        fieldNames: List<String>,
+        entity: Entity?,
+    ) {
+        for (fieldName in fieldNames) {
+            val field = entity?.fields?.get(fieldName) ?: continue
+            if (field.type != FieldType.LOCATION) continue
+            val update = "viewModel.update${fieldName.replaceFirstChar { it.uppercase() }}"
+            funBuilder.addStatement(
+                "val ${fieldName}LocPermLauncher = %M(contract = %T.RequestPermission()) { granted: Boolean ->",
+                rememberLauncherMember,
+                activityResultContractsType,
+            )
+            funBuilder.addStatement("    if (granted) {")
+            emitLocationFetch(funBuilder, fieldName, update, "        ")
+            funBuilder.addStatement("    } else {")
+            funBuilder.addStatement("        actionScope.launch { snackbarHostState.showSnackbar(context.getString(R.string.a11y_location_denied)) }")
+            funBuilder.addStatement("    }")
+            funBuilder.addStatement("}")
+        }
     }
 
     /** True si el form/wizard tiene campos con required/min/max que validar. */
@@ -3465,6 +3567,9 @@ class ScreenGenerator : BaseGenerator() {
             }
             if (f.type == FieldType.DATE || f.type == FieldType.TIME) {
                 funBuilder.addStatement("var ${name}Picking by remember { mutableStateOf(false) }")
+            }
+            if (f.type == FieldType.LOCATION) {
+                funBuilder.addStatement("var ${name}Text by remember { mutableStateOf(\"\") }")
             }
             if (f.type == FieldType.DATETIME) {
                 funBuilder.addStatement("var ${name}DatePicking by remember { mutableStateOf(false) }")

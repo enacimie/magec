@@ -20,7 +20,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [x] T4. `image`/`file` en form: picker real (photo picker / `GetContent`,
   URI persistible) sobre el preview que ya existe. Hoy no hay forma de
   asignarlos desde el form.
-- [ ] T5. `location` en form: editor real (lat/lng validados + "usar
+- [x] T5. `location` en form: editor real (lat/lng validados + "usar
   ubicación actual" vía `LocationManager` cuando `use: [location]`).
   Hoy solo-lectura.
 - [ ] T6. `visibleIf`/`enabledIf` en acciones `call`/`requestPermission` de
@@ -75,40 +75,68 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   plataforma (marketplace), fuera del alcance del paper.
 - Plugins `push`/`social-auth`/`chat`/`sync`: exigen FCM/OAuth/backend.
 
-## Frente P — huecos de plugins (auditoría 2026-12-10)
+## Frente P — huecos de plugins (dos auditorías independientes, 2026-12-10)
 
-- [ ] P1. `media`: sin `onTeardown` → MediaPlayer sigue sonando/tras teardown
-  (`MediaPlugin.kt:65-73,304`). Override `onTeardown { stop() }`. **(High)**
-- [ ] P2. `sensors`: sin `onTeardown` (listeners de `start` nunca se liberan;
-  `SensorHub.shutdown()` es código muerto) **(High)**; `start` devuelve
-  `{running:true}` sin SensorManager/sensores (fake-success,
-  `SensorsPlugin.kt:77-85`) **(Med)**; `read` todo-null indistinguible de
-  "no iniciado".
-- [ ] P3. `alarms`: `AlarmReceiver` ignora `config.channelName`
-  (`AlarmRuntime.kt:182`); `schedule` Success con notificaciones bloqueadas
-  (reminder invisible) → reportar `notificationsBlocked` en el resultado.
-- [ ] P4. `webview-plus`: `load` fake-Success sin WebView vivo
-  (`BrowserScreen.kt:81-84` + `WebViewPlusPlugin.kt:102-105`) → Error honesto.
-- [ ] P5. `tts`: pantalla speak descarta el error de `engine.speak`
-  (`TtsSpeakScreen.kt:100`) → mostrar snackbar.
-- [ ] P6. `openai`: JPEG de camera/canvas etiquetado `data:image/png`
-  (`OpenAiPayloads.kt:133` no recibe mimeType del `toBase64` que sí devuelve
-  `mimeType`); `transcribe` hardcodea `audio.m4a`.
-- [ ] P7. `file-storage`: upload http(s) sin timeouts (`FileStoragePlugin.kt:152-153`);
-  `list` IO en Main.
-- [ ] P8. Mini-apps: pantalla `settings` placeholder (texto estático sin
-  inputs — `MiniAppScreenHost.kt:932-952`); claves declaradas sin efecto en
-  list (`search`, `sort`, `items.image`, `action.confirm`, `action.cancelable`,
-  `manifest.permissions`) → implementar o bloquear en la instalación (0 stubs).
-- [ ] P9. `camera`: `android.permission.CAMERA` declarado sin uso (se usa
-  intent del sistema) → quitar del catálogo.
-- [ ] P10. `sound.monitor`: Success `{monitoring:true}` antes de abrir el mic;
-  fallo solo vía evento `level {error}` no documentado → propagar error.
-- [ ] P11. `PluginResults`: solo `camera/capture` publica; `resultField` se
-  documenta genérico → publicar desde canvas/draw, speech/listen, file
-  picker (o acotar docs). Menor: drift `throttledEvents` validator vs
-  miniapps; docs faltantes (config keys, payloads); KDoc JsonPath
-  `$.items[*].url` falsa; claims 44dp canvas.
+Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
+
+- [ ] P1. **[H]** `i18n`: `config.languages` sin validar se inyecta crudo en
+  `magec_locale_config.xml` (`CodegenPipeline.kt:392-406`) → un valor
+  malicioso o con `>` rompe la compilación del proyecto generado (incluso
+  inyección de recursos). Validar tags BCP-47 + escapar en el builder.
+- [ ] P2. **[H]** `sensors`: `start` Success `{running:true}` sin
+  SensorManager/sensores (`SensorsPlugin.kt:81-95` + `SensorHub.kt:126`) →
+  debe decir lo que arrancó o fallar; `read` sin `start` devuelve mapa
+  vacío-presentado-como-éxito; `motion` emite con el hub parado (silencio);
+  `shake` nunca llega fuera de la pantalla `live`; sin `onTeardown` (único
+  plugin con apagado muerto: `SensorHub.shutdown()` no lo llama nadie).
+- [ ] P3. **[M]** `alarms`: `AlarmReceiver` ignora `config.channelName`
+  (`AlarmRuntime.kt:183`); `schedule`/`notify` Success con notificaciones
+  bloqueadas (`AlarmsPlugin.kt:87-102`) → `notificationsBlocked` en el
+  resultado + fallo del receiver propagado al menos a logcat.
+- [ ] P4. **[M]** `webview-plus`: `load` Success sin WebView vivo
+  (`WebViewPlusPlugin.kt:102-105` + `BrowserScreen.kt:80-85`); `blockHosts`
+  Success con lista vacía que no bloquea nada (:135-142); `evalJs` devuelve
+  `"null"` como éxito si la pantalla cerró (:113-122).
+- [ ] P5. **[M]** `canvas`: `clear`/`undo` Success sin lienzo medido (ramas
+  no alcanzables) y `toBase64` en lienzo vacío dice «abre la pantalla»
+  cuando sí está abierto — mensajes que mienten; además `clear`/`undo`
+  operan estado global del plugin sin pantalla abierta (sorprendente).
+- [ ] P6. **[M]** `openai`: `generateVideo` timeout → Success con
+  `videoUrl:""` (`OpenAiPlugin.kt:227-231` + `pollForVideo:484-490`) —
+  consumidor con solo `${result.videoUrl}` no distingue; cadena
+  camera→converse envía JPEG etiquetado `image/png` (el payload sí acepta
+  mime, falta pasarlo); `transcribe` hardcodea `audio.m4a`.
+- [ ] P7. **[M]** `file-storage`: subida http(s) sin timeouts ni tope de
+  bytes (`URL(source).openStream()`, `FileStoragePlugin.kt:152`); `list`
+  disco en Main (:112).
+- [ ] P8. **[M]** Mini-apps: pantalla `settings` decorativa (nombres sin
+  input, `MiniAppScreenHost.kt:932-954`) — contradice «mismo vocabulario»;
+  `screen.search`/`sort`, `items.image`, `action.confirm` parseados y
+  descartados en list (`MiniAppScreenController.kt:39-51`); records
+  solo-string. Implementar o rechazar en instalación. (Amplía T20.)
+- [ ] P9. **[L]** `camera`: `CAMERA` declarado «por política» conviviendo
+  con un comentario que dice que no se usa (`CameraPlugin.kt:42-46`) →
+  decidir: quitar del catálogo o arreglar la justificación/doc.
+- [ ] P10. **[L]** `sound.monitor`: Success `{monitoring:true}` antes del
+  primer frame (aceptable si se documenta el retardo; el `{error}` del evento
+  `level` es indocumentado → AGENTS o quitar).
+- [ ] P11. **[L]** `PluginResults`: solo `camera/capture` publica; AGENTS lo
+  documenta genérico → publicar desde `canvas/draw` (PNG base64) y
+  `speech/listen` (texto) o acotar la doc.
+- [ ] P12. **[L]** `payments`: pantalla `checkout` no rellena `{amount}`
+  (botón sin cantidad); config `currency` sin doc; `isUsableCheckoutUrl`
+  solo usado en tests.
+- [ ] P13. **[L]** Docs: `text` KDoc/AGENTS con `http`+`tick` (es `timer`);
+  JsonPath KDoc promete `$.items[*].url` (no soportado: devolver array con
+  `.map` o corregir doc); claims `throttleMs` solo documentan `motion` y
+  `media.completed` (faltan `shake`/`level`); `tts` screen param `language`
+  sin doc; `analytics` Main-thread por evento (nota).
+- [ ] P14. **[L]** `media`: sin `onTeardown` explícito — sin fuga confirmada
+  (dispose de pantalla libera), pero añadir `onTeardown { stop() }` como
+  garantía barata igual que tts.
+- [ ] P15. **[M]** `tts`: la pantalla `speak` descarta el String de error de
+  `engine.speak` (`TtsSpeakScreen.kt:106`): idioma no soportado = cero
+  feedback (la acción sí lo propaga). Añadir snackbar + KDoc del patrón.
 
 ## Registro
 
@@ -149,3 +177,13 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   strings base son EN y se localizan por TMF (sugerencia de la re-audiación).
   Tests codegen (form/wizard/gates); E2E scratch (image+file, form y wizard)
   → APK con el AAR republicado (FormMedia verificado dentro).
+- ✅ T5 (2026-12-10): `location` editor real en form/wizard — campo «lat, lng»
+  con escritura validada (`LocationCurrent.parse`, estados `*Text`
+  incondicionales + resync `LaunchedEffect`), y botón «Usar ubicación actual»
+  solo si `use: [location]`: launcher de permiso real (RequestPermission con
+  ACCESS_FINE_LOCATION) + `LocationCurrent.fetch` (last-known → una
+  actualización con timeout 10 s; sin fix, error honesto por snackbar;
+  denegación anunciada). Runtime `LocationCurrent` nuevo; E2E cazó dos bugs
+  reales: retornos no locales dentro de `withContext` y orden de
+  declaración (estados antes que launchers — reordenado el form).
+  Tests form (con/sin use); E2E form+wizard+detail → APK.

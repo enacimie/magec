@@ -79,7 +79,7 @@ class ScreenGeneratorFormTypesTest {
     }
 
     @Test
-    fun `location renders read-only and relationList multiselects`() {
+    fun `location renders editor and relationList multiselects`() {
         val spec = spec(
             mapOf(
                 "TaskForm" to Screen(
@@ -100,14 +100,15 @@ class ScreenGeneratorFormTypesTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskFormScreen.kt")
 
-        // location sin editor (T5) y el ancla del multiselector: dos readOnly.
+        // T5: location ya no es solo-lectura; el único readOnly es el ancla
+        // del multiselector.
         assertTrue(
-            screen.split("readOnly = true").size - 1 == 2,
-            "location field and relationList anchor must be read-only — got:\n$screen",
+            screen.split("readOnly = true").size - 1 == 1,
+            "only the relationList anchor must be read-only — got:\n$screen",
         )
-        assertFalse(
-            screen.contains("viewModel.updateWhere(it)"),
-            "Location updater must not receive a raw String — got:\n$screen",
+        assertTrue(
+            screen.contains("var whereText by remember { mutableStateOf(\"\") }"),
+            "location must render its editor state — got:\n$screen",
         )
 
         // T3: relationList con opciones del VM, checkbox por opción y toggle
@@ -519,6 +520,70 @@ class ScreenGeneratorFormTypesTest {
         assertTrue(
             stepAt < 0 || launcherAt < stepAt,
             "launcher must live outside the step conditionals (M12) — got:\n$wizard",
+        )
+    }
+
+    @Test
+    fun `location editor validates lat-long and offers current location only when use declares it`() {
+        fun specWith(use: List<String>) = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            use = use,
+            entities = mapOf(
+                "Lugar" to Entity(
+                    fields = mapOf("punto" to Field(type = FieldType.LOCATION, required = true))
+                )
+            ),
+            screens = mapOf(
+                "LugarForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Lugar",
+                    fields = listOf(FieldRef.Field("punto")),
+                ),
+            ),
+        )
+
+        ScreenGenerator().generate(specWith(emptyList()), tempDir)
+        val bare = screenFile("LugarFormScreen.kt")
+        assertTrue(
+            bare.contains("var puntoText by remember { mutableStateOf(\"\") }"),
+            "text state must be declared unconditionally — got:\n$bare",
+        )
+        assertTrue(
+            bare.contains("com.magec.runtime.form.LocationCurrent.parse(input)?.let { viewModel.updatePunto(it) }"),
+            "typed input must write only valid coordinates — got:\n$bare",
+        )
+        assertTrue(
+            bare.contains("LocationCurrent.matchesText(form.entity.punto, puntoText)"),
+            "external value changes must resync the editor — got:\n$bare",
+        )
+        assertFalse(
+            bare.contains("common_use_current_location"),
+            "no location permission declared → no current-location button — got:\n$bare",
+        )
+        assertFalse(bare.contains("LocPermLauncher"), "no launcher without declared use token — got:\n$bare")
+
+        ScreenGenerator().generate(specWith(listOf("location")), tempDir)
+        val withLoc = screenFile("LugarFormScreen.kt")
+        assertTrue(
+            withLoc.contains("val puntoLocPermLauncher = rememberLauncherForActivityResult("),
+            "declared use:[location] needs a real permission launcher — got:\n$withLoc",
+        )
+        assertTrue(withLoc.contains("RequestPermission()"), "permission contract missing — got:\n$withLoc")
+        assertTrue(
+            withLoc.contains("launch(\"android.permission.ACCESS_FINE_LOCATION\")"),
+            "button must request the fine-location permission when ungranted — got:\n$withLoc",
+        )
+        assertTrue(
+            withLoc.contains("LocationCurrent.fetch(context)"),
+            "fetch must be real — got:\n$withLoc",
+        )
+        assertTrue(
+            withLoc.contains("R.string.a11y_location_denied"),
+            "denial must be announced, never silent — got:\n$withLoc",
+        )
+        assertTrue(
+            withLoc.contains("viewModel.updatePunto(loc)"),
+            "fetched fix must be written to the field — got:\n$withLoc",
         )
     }
 }
