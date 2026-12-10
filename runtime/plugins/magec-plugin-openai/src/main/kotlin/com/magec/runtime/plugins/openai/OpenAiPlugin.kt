@@ -47,10 +47,10 @@ import kotlinx.serialization.json.JsonObject
  * ```
  *
  * Acciones:
- * - `openai.converse` (`message`, `imageBase64?`, `imageUrl?`, `videoBase64?`, `videoUrl?`, `model?`) → `{reply, model, finishReason}`
+ * - `openai.converse` (`message`, `imageBase64?`, `imageUrl?`, `imageMimeType?` —sniff si falta—, `videoBase64?`, `videoUrl?`, `model?`) → `{reply, model, finishReason}`
  *   (vídeo: parte `video_url` de OpenRouter; solo modelos con entrada `video`)
  * - `openai.reset` → `{cleared: true}`
- * - `openai.transcribe` (`audioBase64`, `language?`, `prompt?`, `model?`) → `{text}`
+ * - `openai.transcribe` (`audioBase64`, `language?`, `prompt?`, `mimeType?` —sniff si falta—, `model?`) → `{text}`
  * - `openai.speak` (`text`, `voice?`, `format?`, `model?`) → `{audioBase64, mimeType}`
  * - `openai.generateImage` (`prompt`, `size?`, `count?`, `model?`) → `{imageBase64, revisedPrompt}`
  * - `openai.generateVideo` (`prompt`, `duration?`, `resolution?`, `aspectRatio?`, `generateAudio?`, `model?`,
@@ -114,6 +114,7 @@ class OpenAiPlugin : MagecPlugin {
                     text = message,
                     imageBase64 = input.params["imageBase64"] as? String,
                     imageUrl = input.params["imageUrl"] as? String,
+                    imageMimeType = input.params["imageMimeType"] as? String,
                     videoBase64 = input.params["videoBase64"] as? String,
                     videoUrl = input.params["videoUrl"] as? String,
                     modelOverride = input.params["model"] as? String,
@@ -146,6 +147,7 @@ class OpenAiPlugin : MagecPlugin {
                     audioBase64 = audioBase64,
                     language = input.params["language"] as? String,
                     prompt = input.params["prompt"] as? String,
+                    mimeType = input.params["mimeType"] as? String,
                     modelOverride = input.params["model"] as? String,
                 ).fold(
                     onSuccess = { text -> ActionResult.Success(mapOf("text" to text)) },
@@ -221,13 +223,23 @@ class OpenAiPlugin : MagecPlugin {
                         ?.coerceIn(10_000L, 1_800_000L) ?: 300_000L,
                 ).fold(
                     onSuccess = { result ->
-                        ActionResult.Success(
-                            mapOf(
-                                "videoUrl" to (result.videoUrl ?: ""),
-                                "status" to result.status,
-                                "jobId" to result.jobId,
+                        if (result.videoUrl.isNullOrBlank()) {
+                            // Job vivo pero sin vídeo al agotar el timeout: no
+                            // es un éxito (un `${result.videoUrl}` vacío no
+                            // reproduce nada). El jobId permite reintentar.
+                            ActionResult.Error(
+                                "openai.generateVideo: el trabajo ${result.jobId} no terminó a tiempo " +
+                                    "(estado: ${result.status}); reintenta con más timeoutMs",
                             )
-                        )
+                        } else {
+                            ActionResult.Success(
+                                mapOf(
+                                    "videoUrl" to result.videoUrl,
+                                    "status" to result.status,
+                                    "jobId" to result.jobId,
+                                )
+                            )
+                        }
                     },
                     onFailure = { ActionResult.Error(it.message ?: "Video generation failed") },
                 )
@@ -250,6 +262,7 @@ class OpenAiPlugin : MagecPlugin {
         text: String?,
         imageBase64: String? = null,
         imageUrl: String? = null,
+        imageMimeType: String? = null,
         videoBase64: String? = null,
         videoUrl: String? = null,
         modelOverride: String? = null,
@@ -258,7 +271,11 @@ class OpenAiPlugin : MagecPlugin {
         val hasMedia = !imageBase64.isNullOrBlank() || !imageUrl.isNullOrBlank() ||
             !videoBase64.isNullOrBlank() || !videoUrl.isNullOrBlank()
         val userMessage = if (hasMedia) {
-            OpenAiPayloads.userMultimodalMessage(text, imageBase64, imageUrl, videoBase64 = videoBase64, videoUrl = videoUrl)
+            OpenAiPayloads.userMultimodalMessage(
+                text, imageBase64, imageUrl,
+                imageMimeType = imageMimeType,
+                videoBase64 = videoBase64, videoUrl = videoUrl,
+            )
         } else {
             OpenAiPayloads.userTextMessage(text.orEmpty())
         }
@@ -289,10 +306,16 @@ class OpenAiPlugin : MagecPlugin {
         audioBase64: String,
         language: String? = null,
         prompt: String? = null,
+        mimeType: String? = null,
         modelOverride: String? = null,
     ): Result<String> = runCatchingCancellable {
         checkApiKey()
         val bytes = Base64.decode(audioBase64, Base64.DEFAULT)
+        // MIME real (mimeType explícito → sniff de magic bytes → mp4): el
+        // multipart ya no miente con "audio/m4a" para un MP3 de `speak` (P6).
+        val mime = (mimeType?.takeIf { it.isNotBlank() } ?: OpenAiPayloads.sniffAudioMime(audioBase64))
+            .substringBefore(';').trim()
+        val ext = OpenAiPayloads.audioExtensionFor(mime)
         val response = client.post(config.transcriptionsEndpoint) {
             header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
             setBody(
@@ -301,8 +324,8 @@ class OpenAiPlugin : MagecPlugin {
                         append(
                             "file", bytes,
                             Headers.build {
-                                append(HttpHeaders.ContentType, "audio/m4a")
-                                append(HttpHeaders.ContentDisposition, "filename=\"audio.m4a\"")
+                                append(HttpHeaders.ContentType, mime)
+                                append(HttpHeaders.ContentDisposition, "filename=\"audio.$ext\"")
                             }
                         )
                         append("model", modelOverride?.takeIf { it.isNotBlank() } ?: config.transcribeModel)

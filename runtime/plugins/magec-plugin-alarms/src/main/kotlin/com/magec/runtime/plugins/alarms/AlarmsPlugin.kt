@@ -63,6 +63,9 @@ class AlarmsPlugin : MagecPlugin {
             if (title.isNullOrEmpty()) {
                 ActionResult.Error("alarms.schedule requires 'title'")
             } else {
+                // El receiver (instanciado desde el manifiesto) lee el canal de
+                // prefs: se persiste aquí para que respete config.channelName.
+                store().channelName = config.channelName
                 val ps = input.params.toMutableMap()
                 val hasExplicit = ps["inMs"] != null || ps["inMinutes"] != null || ps["atEpochMs"] != null ||
                     !(ps["date"]?.toString()?.trim().isNullOrEmpty())
@@ -90,6 +93,10 @@ class AlarmsPlugin : MagecPlugin {
                                         "triggerAt" to record.triggerAt.toString(),
                                         "when" to AlarmSupport.formatWhen(record.triggerAt, System.currentTimeMillis()),
                                         "exact" to outcome.exact,
+                                        // Programar sin permiso de notificar deja el
+                                        // aviso invisible: se informa en el resultado
+                                        // en vez de prometer en silencio (P3).
+                                        "notificationsBlocked" to !AlarmNotifier.notificationsAllowed(context()),
                                     )
                                 )
                             },
@@ -169,6 +176,7 @@ class AlarmsPlugin : MagecPlugin {
 
     /** Programa y persiste un recordatorio; devuelve el id y si fue exacto. */
     fun scheduleRecord(title: String, body: String, triggerAt: Long): Pair<AlarmRecord, Boolean> {
+        store().channelName = config.channelName
         val record = AlarmRecord(id = AlarmSupport.newId(), triggerAt = triggerAt, title = title, body = body)
         val outcome = scheduler().schedule(record)
         store().add(record)

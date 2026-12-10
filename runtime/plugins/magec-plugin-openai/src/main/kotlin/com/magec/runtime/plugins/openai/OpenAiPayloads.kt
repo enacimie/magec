@@ -91,9 +91,48 @@ object OpenAiPayloads {
         )
     }
 
-    /** `data:image/png;base64,...` para visión multimodal. */
+    /**
+     * `data:image/png;base64,...` para visión multimodal.
+     */
     fun dataUrl(base64: String, mimeType: String = "image/png"): String =
         "data:$mimeType;base64,$base64"
+
+    /**
+     * MIME de audio según magic bytes del base64 (MP3/OGG/FLAC/WAV/MP4);
+     * desconocido cae a `audio/mp4` (el viejo hardcode). `openai.speak` y
+     * `file-storage.download` devuelven `mimeType`: pasarlo explícitamente es
+     * lo correcto; esto es la red de seguridad (P6).
+     */
+    fun sniffAudioMime(base64: String): String = when {
+        base64.startsWith("SUQz") -> "audio/mpeg"
+        base64.startsWith("OGdT") -> "audio/ogg"
+        base64.startsWith("ZkxhQw") -> "audio/flac"
+        base64.startsWith("UklGR") -> "audio/wav"
+        else -> "audio/mp4"
+    }
+
+    /** Extensión de fichero para el multipart de transcripción. */
+    fun audioExtensionFor(mimeType: String): String = when (mimeType.lowercase().substringBefore(';').trim()) {
+        "audio/mpeg", "audio/mp3" -> "mp3"
+        "audio/ogg" -> "ogg"
+        "audio/flac" -> "flac"
+        "audio/wav", "audio/x-wav" -> "wav"
+        else -> "m4a"
+    }
+
+    /**
+     * MIME según los magic bytes del base64 (JPEG/PNG/GIF/WebP); desconocido
+     * cae a `image/png`. `camera.toBase64` produce JPEG y `canvas.toBase64`
+     * PNG: etiquetar mal la data-URL hace rechazar la imagen en algunos
+     * proveedores (P6).
+     */
+    fun sniffImageMime(base64: String): String = when {
+        base64.startsWith("/9j/") -> "image/jpeg"
+        base64.startsWith("iVBOR") -> "image/png"
+        base64.startsWith("R0lGOD") -> "image/gif"
+        base64.startsWith("UklGR") -> "image/webp"
+        else -> "image/png"
+    }
 
     /** Mensaje system. */
     fun systemMessage(system: String): JsonObject = buildJsonObject {
@@ -130,13 +169,14 @@ object OpenAiPayloads {
         text: String?,
         imageBase64: String? = null,
         imageUrl: String? = null,
-        imageMimeType: String = "image/png",
+        imageMimeType: String? = null,
         videoBase64: String? = null,
         videoUrl: String? = null,
         videoMimeType: String = "video/mp4",
     ): JsonObject {
         val image = when {
-            !imageBase64.isNullOrBlank() -> dataUrl(imageBase64, imageMimeType)
+            !imageBase64.isNullOrBlank() ->
+                dataUrl(imageBase64, imageMimeType ?: sniffImageMime(imageBase64))
             !imageUrl.isNullOrBlank() -> imageUrl
             else -> null
         }

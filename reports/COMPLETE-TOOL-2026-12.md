@@ -104,21 +104,22 @@ se usan iconos fuera del subset core.
 
 Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
 
-- [ ] P1. **[H]** `i18n`: `config.languages` sin validar se inyecta crudo en
+- [x] P1. **[H]** `i18n`: `config.languages` sin validar se inyecta crudo en
   `magec_locale_config.xml` (`CodegenPipeline.kt:392-406`) → un valor
   malicioso o con `>` rompe la compilación del proyecto generado (incluso
   inyección de recursos). Validar tags BCP-47 + escapar en el builder.
-- [ ] P2. **[H]** `sensors`: `start` Success `{running:true}` sin
+  (Cerrado en `a34a8a0`.)
+- [x] P2. **[H]** `sensors`: `start` Success `{running:true}` sin
   SensorManager/sensores (`SensorsPlugin.kt:81-95` + `SensorHub.kt:126`) →
   debe decir lo que arrancó o fallar; `read` sin `start` devuelve mapa
   vacío-presentado-como-éxito; `motion` emite con el hub parado (silencio);
   `shake` nunca llega fuera de la pantalla `live`; sin `onTeardown` (único
   plugin con apagado muerto: `SensorHub.shutdown()` no lo llama nadie).
-- [ ] P3. **[M]** `alarms`: `AlarmReceiver` ignora `config.channelName`
+- [x] P3. **[M]** `alarms`: `AlarmReceiver` ignora `config.channelName`
   (`AlarmRuntime.kt:183`); `schedule`/`notify` Success con notificaciones
   bloqueadas (`AlarmsPlugin.kt:87-102`) → `notificationsBlocked` en el
   resultado + fallo del receiver propagado al menos a logcat.
-- [ ] P4. **[M]** `webview-plus`: `load` Success sin WebView vivo
+- [x] P4. **[M]** `webview-plus`: `load` Success sin WebView vivo
   (`WebViewPlusPlugin.kt:102-105` + `BrowserScreen.kt:80-85`); `blockHosts`
   Success con lista vacía que no bloquea nada (:135-142); `evalJs` devuelve
   `"null"` como éxito si la pantalla cerró (:113-122).
@@ -126,12 +127,12 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   no alcanzables) y `toBase64` en lienzo vacío dice «abre la pantalla»
   cuando sí está abierto — mensajes que mienten; además `clear`/`undo`
   operan estado global del plugin sin pantalla abierta (sorprendente).
-- [ ] P6. **[M]** `openai`: `generateVideo` timeout → Success con
+- [x] P6. **[M]** `openai`: `generateVideo` timeout → Success con
   `videoUrl:""` (`OpenAiPlugin.kt:227-231` + `pollForVideo:484-490`) —
   consumidor con solo `${result.videoUrl}` no distingue; cadena
   camera→converse envía JPEG etiquetado `image/png` (el payload sí acepta
   mime, falta pasarlo); `transcribe` hardcodea `audio.m4a`.
-- [ ] P7. **[M]** `file-storage`: subida http(s) sin timeouts ni tope de
+- [x] P7. **[M]** `file-storage`: subida http(s) sin timeouts ni tope de
   bytes (`URL(source).openStream()`, `FileStoragePlugin.kt:152`); `list`
   disco en Main (:112).
 - [ ] P8. **[M]** Mini-apps: pantalla `settings` decorativa (nombres sin
@@ -142,7 +143,7 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
 - [ ] P9. **[L]** `camera`: `CAMERA` declarado «por política» conviviendo
   con un comentario que dice que no se usa (`CameraPlugin.kt:42-46`) →
   decidir: quitar del catálogo o arreglar la justificación/doc.
-- [ ] P10. **[L]** `sound.monitor`: Success `{monitoring:true}` antes del
+- [x] P10. **[L]** `sound.monitor`: Success `{monitoring:true}` antes del
   primer frame (aceptable si se documenta el retardo; el `{error}` del evento
   `level` es indocumentado → AGENTS o quitar).
 - [ ] P11. **[L]** `PluginResults`: solo `camera/capture` publica; AGENTS lo
@@ -159,7 +160,7 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
 - [ ] P14. **[L]** `media`: sin `onTeardown` explícito — sin fuga confirmada
   (dispose de pantalla libera), pero añadir `onTeardown { stop() }` como
   garantía barata igual que tts.
-- [ ] P15. **[M]** `tts`: la pantalla `speak` descarta el String de error de
+- [x] P15. **[M]** `tts`: la pantalla `speak` descarta el String de error de
   `engine.speak` (`TtsSpeakScreen.kt:106`): idioma no soportado = cero
   feedback (la acción sí lo propaga). Añadir snackbar + KDoc del patrón.
 
@@ -170,6 +171,20 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   (subagente): el catálogo coincide con el código en los 23 plugins; huecos
   reales volcados como P1–P11. Cruce AI2↔Magec pendiente de consolidar con
   el inventario de superficie Magec (subagente en curso).
+- 🔧 (2026-12-10) Tanda anti-fake-success de plugins (P3, P4, P6, P7, P10,
+  P15): alarms (canal del receiver persistido en prefs + `notificationsBlocked`
+  en schedule + log en disparo sin permiso), webview-plus (`load`/`blockHosts`
+  devuelven Error honesto sin WebView vivo; interfaz `BrowserSession` ahora
+  informa), openai (`generateVideo` timeout → Error con jobId en vez de
+  success con `videoUrl:""`; `converse` sniffea el MIME de la imagen
+  (camera=JPEG) y `transcribe` acepta `mimeType` con sniff de audio — ya no
+  miente con `audio/m4a`), file-storage (timeouts 15/30 s ANTES de conectar,
+  tope 128 MB con borrado del parcial, `list` fuera de Main), sound
+  (`monitor` espera inicialización real del mic: success solo con grabadora
+  abierta), tts (la pantalla speak muestra el error del motor en estado vivo).
+  P1/P2 cerrados en `a34a8a0`. Pendientes de la lista: P5 (canvas), P8
+  (mini-apps), P9 (camera-permission), P11 (PluginResults), P12 (payments),
+  P13 (docs), P14 (media onTeardown).
 - ✅ T1 (2026-12-10): `password` enmascarada en form/wizard con toggle
   accesible Texto (no icono: el proyecto depende solo de `icons-core`; el
   E2E lo demostró al descartar `Visibility/VisibilityOff`); detail nunca la

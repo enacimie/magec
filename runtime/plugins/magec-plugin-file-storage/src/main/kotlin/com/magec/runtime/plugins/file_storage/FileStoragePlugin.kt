@@ -106,12 +106,12 @@ class FileStoragePlugin : MagecPlugin {
         }
 
         registry.registerAction("file-storage.list") {
-            ActionResult.Success(
-                mapOf(
-                    "count" to files().size.toString(),
-                    "files" to FileStorageCodec.encode(files()),
-                )
-            )
+            // IO de disco fuera de Main.
+            val (count, encoded) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val current = files()
+                current.size.toString() to FileStorageCodec.encode(current)
+            }
+            ActionResult.Success(mapOf("count" to count, "files" to encoded))
         }
     }
 
@@ -149,8 +149,16 @@ class FileStoragePlugin : MagecPlugin {
                 val stream = when {
                     source.startsWith("content://") || source.startsWith("file://") ->
                         context.contentResolver.openInputStream(Uri.parse(source))
-                    source.startsWith("http://") || source.startsWith("https://") ->
-                        java.net.URL(source).openStream()
+                    source.startsWith("http://") || source.startsWith("https://") -> {
+                        // Conexión con timeouts reales ANTES de conectar: un
+                        // servidor caído no debe colgar la coroutine para
+                        // siempre (P7).
+                        val conn = java.net.URL(source).openConnection() as? java.net.HttpURLConnection
+                            ?: throw java.io.IOException("Esquema http(s) no soportado por este transporte")
+                        conn.connectTimeout = 15_000
+                        conn.readTimeout = 30_000
+                        conn.inputStream
+                    }
                     source.startsWith("/") -> File(source).inputStream()
                     else -> throw IllegalArgumentException(
                         "Fuente no reconocida: '$source' (content://, file://, http(s):// o ruta absoluta)"
@@ -159,9 +167,24 @@ class FileStoragePlugin : MagecPlugin {
 
                 stream.use { input ->
                     // Copia a temporal y renombra: un fallo a medias no deja
-                    // un fichero corrupto con el nombre definitivo.
+                    // un fichero corrupto con el nombre definitivo. El límite
+                    // de bytes evita descargas infinitas (P7).
                     val temp = File(storageDir(), "$fileName.part")
-                    temp.outputStream().use { output -> input.copyTo(output) }
+                    var written = 0L
+                    temp.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            written += read
+                            if (written > MAX_UPLOAD_BYTES) {
+                                throw java.io.IOException(
+                                    "La fuente supera el límite de ${MAX_UPLOAD_BYTES / (1 shl 20)} MB",
+                                )
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                    }
                     if (target.exists() && !target.delete()) {
                         temp.delete()
                         throw java.io.IOException("No se pudo reemplazar '${target.name}'")
@@ -244,4 +267,9 @@ class FileStoragePlugin : MagecPlugin {
     }
 
     private fun context(): Context = KoinJavaComponent.getKoin().get<Context>()
+
+    private companion object {
+        /** Techo de subida: 128 MB (coherente con `FormMedia` de los forms). */
+        const val MAX_UPLOAD_BYTES = 128L shl 20
+    }
 }

@@ -151,14 +151,28 @@ class SoundPlugin : MagecPlugin {
                 ActionResult.Success(mapOf("monitoring" to true, "already" to true))
             } else {
                 val intervalMs = SoundParams.int(input.params, "intervalMs", 200, 50..2000).toLong()
+                val init = kotlinx.coroutines.CompletableDeferred<Result<Unit>>()
                 monitorScope.launch {
-                    monitor.run(intervalMs).onFailure { error ->
+                    monitor.run(intervalMs, onInit = { init.complete(it) }).onFailure { error ->
                         if (error !is kotlinx.coroutines.CancellationException) {
+                            if (!init.isCompleted) init.complete(Result.failure(error))
                             levelFlow.tryEmit(mapOf("error" to (error.message ?: "microphone failed")))
                         }
                     }
                 }
-                ActionResult.Success(mapOf("monitoring" to true, "intervalMs" to intervalMs))
+                // Espera real de la inicialización: success solo con el mic
+                // abierto (antes se respondía monitoring:true a ciegas).
+                val outcome = kotlinx.coroutines.withTimeoutOrNull(3_000) { init.await() }
+                when {
+                    outcome == null -> {
+                        monitor.stop()
+                        ActionResult.Error("El micrófono no llegó a inicializar en 3 s")
+                    }
+                    outcome.isSuccess -> ActionResult.Success(mapOf("monitoring" to true, "intervalMs" to intervalMs))
+                    else -> ActionResult.Error(
+                        "No se pudo abrir el micrófono: ${outcome.exceptionOrNull()?.message ?: "fallo desconocido"}",
+                    )
+                }
             }
         }
 

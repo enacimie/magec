@@ -46,10 +46,12 @@ class WebViewPlusPlugin : MagecPlugin {
 
     /** Contrato que implementa la pantalla abierta. */
     interface BrowserSession {
-        fun loadUrl(url: String)
+        /** False si la pantalla no tiene WebView vivo (nada que cargar). */
+        fun loadUrl(url: String): Boolean
         suspend fun evaluateJs(script: String): String
         fun goBack(): Boolean
-        fun setBlockedHosts(hosts: List<String>)
+        /** False si la pantalla no tiene WebView vivo (nada que bloquear). */
+        fun setBlockedHosts(hosts: List<String>): Boolean
         val currentUrl: String?
     }
 
@@ -100,8 +102,16 @@ class WebViewPlusPlugin : MagecPlugin {
             when {
                 url == null -> ActionResult.Error("webview-plus.load requires 'url'")
                 else -> withSession("webview-plus.load") { session ->
-                    session.loadUrl(url)
-                    ActionResult.Success(mapOf("url" to url))
+                    if (session.loadUrl(url)) {
+                        ActionResult.Success(mapOf("url" to url))
+                    } else {
+                        // Sin WebView no hay navegación: error honesto, no un
+                        // success que no cargó nada.
+                        ActionResult.Error(
+                            "webview-plus.load: la pantalla browser está abierta pero sin WebView " +
+                                "(ábrala con params {url: …} o navegue antes de cargar)",
+                        )
+                    }
                 }
             }
         }
@@ -135,8 +145,11 @@ class WebViewPlusPlugin : MagecPlugin {
                 ActionResult.Error("webview-plus.blockHosts requires 'hosts' (\"a.com, b.com\")")
             } else {
                 withSession("webview-plus.blockHosts") { session ->
-                    session.setBlockedHosts((config.blockedHosts + hosts).distinct())
-                    ActionResult.Success(mapOf("blocked" to hosts.joinToString(",")))
+                    if (session.setBlockedHosts((config.blockedHosts + hosts).distinct())) {
+                        ActionResult.Success(mapOf("blocked" to hosts.joinToString(",")))
+                    } else {
+                        ActionResult.Error("webview-plus.blockHosts: la pantalla browser no tiene WebView vivo")
+                    }
                 }
             }
         }

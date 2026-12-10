@@ -57,6 +57,34 @@ class OpenAiPayloadsTest {
         assertEquals("data:image/jpeg;base64,AAA", OpenAiPayloads.dataUrl("AAA", "image/jpeg"))
     }
 
+    // P6: sniff de magic bytes (camera entrega JPEG, canvas PNG, speak MP3…).
+    @Test
+    fun `image mime sniffing detects jpeg png and falls back to png`() {
+        assertEquals("image/jpeg", OpenAiPayloads.sniffImageMime("/9j/4AAQSkZJRgABAQ"))
+        assertEquals("image/png", OpenAiPayloads.sniffImageMime("iVBORw0KGgoAAAANSUhEUg"))
+        assertEquals("image/gif", OpenAiPayloads.sniffImageMime("R0lGODlhAQABAIAA"))
+        assertEquals("image/webp", OpenAiPayloads.sniffImageMime("UklGRhoAAABXRUJQV"))
+        assertEquals("image/png", OpenAiPayloads.sniffImageMime("QUJD"))
+        // Un JPEG real de cámara no debe viajar etiquetado como PNG.
+        val message = OpenAiPayloads.userMultimodalMessage(text = null, imageBase64 = "/9j/4AAQ")
+        assertTrue(
+            message.toString().contains("data:image/jpeg;base64,/9j/4AAQ"),
+            "jpeg must be sniffed into the data url — got: $message",
+        )
+    }
+
+    @Test
+    fun `audio mime sniffing and multipart extension`() {
+        assertEquals("audio/mpeg", OpenAiPayloads.sniffAudioMime("SUQzBAAAAAA"))
+        assertEquals("audio/ogg", OpenAiPayloads.sniffAudioMime("OGdTAAAAAA"))
+        assertEquals("audio/flac", OpenAiPayloads.sniffAudioMime("ZkxhQwAAACQ"))
+        assertEquals("audio/wav", OpenAiPayloads.sniffAudioMime("UklGRiQAAABXQVZF"))
+        assertEquals("audio/mp4", OpenAiPayloads.sniffAudioMime("AAAAHGZ0eXBNNFYg"))
+        assertEquals("mp3", OpenAiPayloads.audioExtensionFor("audio/mpeg"))
+        assertEquals("m4a", OpenAiPayloads.audioExtensionFor("audio/mp4"))
+        assertEquals("wav", OpenAiPayloads.audioExtensionFor("audio/wav"))
+    }
+
     @Test
     fun `chat request carries model, temperature and messages`() {
         val request = OpenAiPayloads.chatRequest(

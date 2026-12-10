@@ -49,8 +49,20 @@ class AlarmStore(private val context: Context) {
         return updated
     }
 
+    /**
+     * Nombre de canal persistido: el `AlarmReceiver` se instancia desde el
+     * manifiesto (sin acceso a la config del plugin), y sin esto usaba un
+     * canal fijo ignorando `config.channelName` (P3).
+     */
+    var channelName: String?
+        get() = preferences.getString(KEY_CHANNEL, null)
+        set(value) {
+            preferences.edit().putString(KEY_CHANNEL, value).apply()
+        }
+
     private companion object {
         const val KEY_RECORDS = "records"
+        const val KEY_CHANNEL = "channel_name"
     }
 }
 
@@ -178,9 +190,19 @@ class AlarmReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(AlarmIntents.EXTRA_ID) ?: return
         val title = intent.getStringExtra(AlarmIntents.EXTRA_TITLE).orEmpty().ifBlank { "Recordatorio" }
         val body = intent.getStringExtra(AlarmIntents.EXTRA_BODY).orEmpty()
+        val store = AlarmStore(context)
 
-        AlarmNotifier.show(context, id, title, body, "Recordatorios")
-        AlarmStore(context).remove(id)
+        // Canal real: respeta config.channelName persistido (antes "Recordatorios"
+        // fijo, ignorando la config — P3).
+        val channel = store.channelName ?: "Recordatorios"
+        val shown = AlarmNotifier.show(context, id, title, body, channel)
+        if (!shown) {
+            android.util.Log.w(
+                "MagecAlarms",
+                "Recordatorio $id disparado pero la notificación no se mostró (permisos bloqueados)",
+            )
+        }
+        store.remove(id)
     }
 }
 

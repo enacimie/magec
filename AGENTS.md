@@ -68,7 +68,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `sensors` | Accelerometer/gyro/magnetic/light/pedometer/proximity/pressure/humidity/temperature (actions `start/stop/read`, screen `live`, events `motion` + `shake`; `config: {rate, smoothing, shakeThreshold, shakeDebounceMs}`) |
 | `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla). JSONPath admite `.campo`, `[n]`, `[*]` y filtros `[?(@.campo=='valor')]` / `[?(@.campo!=false)]` (devuelven array: encadena `[0]` para el primero) |
-| `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo), `transcribe`, `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
+| `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo; `imageMimeType?` —sniff de magic bytes si falta—), `transcribe` (`mimeType?` con sniff), `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono; timeout → Error con jobId, nunca success vacío), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
 | `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
 | `sound` | Synthesized tones + files/URLs + vibration + mic level input (actions `tone/play/stop/vibrate/monitor/stopMonitor`, screen `pad`, event `level`; `monitor` needs `RECORD_AUDIO` via `requestPermission: microphone`) |
 | `camera` | Foto con la cámara del sistema y conversión a base64 (acciones `toBase64/info`, pantalla `capture`) |
@@ -76,7 +76,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
 | `text` | Operaciones de cadena puras (todas devuelven `{value}`): `trim/upper/lower/after/before/afterLast/beforeLast/replace/replaceRegex/substring/length/contains/startsWith/endsWith/matches/isBlank/orDefault/urlEncode/urlDecode/extract` |
 | `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`; evento `webViewString` desde `window.Magec.setWebViewString(v)`) |
-| `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
+| `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo; `schedule` informa `notificationsBlocked` si los permisos de notificar están denegados, y el canal usa `config.channelName`) |
 | `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail/wizard (escribe en el campo de `props.field`) |
 | `arcade` | Minimal 2D engine (1000×1000 arena): `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip` (photo sprites via `image`/`faceImages`/`backImage`: URLs, content, files, assets; screen `arena` with `params: {tickMs, background}`; events `tick/touch/collide/goal/match/mismatch/win`) |
 | `timer` | Tic periódico compartido (equivalente a `Clock.Timer`): evento `tick` (`{t}` ms epoch); el ritmo lo marca el `throttleMs` de la suscripción; corre solo mientras hay suscriptores |

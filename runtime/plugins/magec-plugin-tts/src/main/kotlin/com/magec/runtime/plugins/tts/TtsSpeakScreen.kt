@@ -43,6 +43,9 @@ fun TtsSpeakScreen(
     var language by remember { mutableStateOf(defaultLanguage) }
     var rate by remember { mutableStateOf(defaultRate.toString()) }
     var pitch by remember { mutableStateOf(defaultPitch.toString()) }
+    // P5: el mensaje de error de speak() era descartado por la pantalla; ahora
+    // se anuncia (se limpia al intentarlo de nuevo con éxito).
+    var speakError by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -97,7 +100,9 @@ fun TtsSpeakScreen(
         ) {
             Button(
                 onClick = {
-                    engine.speak(text, TtsSettings.voice(language, rate, pitch))
+                    // El error del motor (idioma no soportado, sin servicio)
+                    // se muestra en pantalla: antes se descartaba en silencio.
+                    speakError = engine.speak(text, TtsSettings.voice(language, rate, pitch))
                 },
                 enabled = text.isNotBlank(),
                 modifier = Modifier
@@ -118,7 +123,7 @@ fun TtsSpeakScreen(
             }
         }
 
-        val statusText = when (val s = status) {
+        val statusText = speakError ?: when (val s = status) {
             is TtsStatus.Initializing -> "Inicializando motor de voz…"
             is TtsStatus.Idle -> "Listo"
             is TtsStatus.Speaking -> "Pronunciando: «${s.text}»"

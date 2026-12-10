@@ -78,9 +78,10 @@ private class BrowserSessionState(
     @Volatile
     var blocked: List<String> = initialBlocked
 
-    override fun loadUrl(url: String) {
-        val view = webView ?: return
+    override fun loadUrl(url: String): Boolean {
+        val view = webView ?: return false
         view.post { view.loadUrl(url) }
+        return true
     }
 
     override suspend fun evaluateJs(script: String): String = withContext(Dispatchers.Main) {
@@ -102,8 +103,12 @@ private class BrowserSessionState(
         }
     }
 
-    override fun setBlockedHosts(hosts: List<String>) {
+    override fun setBlockedHosts(hosts: List<String>): Boolean {
+        // El interceptor lee `blocked` en cada petición: basta con que el
+        // WebView exista (si la pantalla no está, no hay a quién bloquear).
+        webView ?: return false
         blocked = hosts
+        return true
     }
 
     override val currentUrl: String?

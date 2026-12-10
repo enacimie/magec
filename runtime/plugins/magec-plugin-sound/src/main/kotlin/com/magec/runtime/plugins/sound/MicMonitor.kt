@@ -25,10 +25,16 @@ class MicMonitor(
     /**
      * Captures until [stop] (or cancellation), emitting at most every
      * [intervalMs]. Returns failure when the device cannot open the mic
-     * (permission denied, another app holding it, no hardware).
+     * (permission denied, another app holding it, no hardware). [onInit]
+     * fires as soon as the recorder is initialized (success) or the attempt
+     * fails, so callers can answer `sound.monitor` with the truth instead
+     * of a premature success.
      */
-    suspend fun run(intervalMs: Long): Result<Unit> {
-        if (!running.compareAndSet(false, true)) return Result.success(Unit)
+    suspend fun run(intervalMs: Long, onInit: ((Result<Unit>) -> Unit)? = null): Result<Unit> {
+        if (!running.compareAndSet(false, true)) {
+            onInit?.invoke(Result.success(Unit))
+            return Result.success(Unit)
+        }
         return try {
             val minBuffer = AudioRecord.getMinBufferSize(
                 SoundLevel.SAMPLE_RATE,
@@ -49,6 +55,7 @@ class MicMonitor(
             record = recorder
             try {
                 recorder.startRecording()
+                onInit?.invoke(Result.success(Unit))
                 val chunk = ShortArray(minBuffer)
                 var lastEmit = 0L
                 while (running.get() && currentCoroutineContext().isActive) {
@@ -69,6 +76,7 @@ class MicMonitor(
             Result.success(Unit)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            onInit?.invoke(Result.failure(e))
             Result.failure(e)
         } finally {
             running.set(false)
