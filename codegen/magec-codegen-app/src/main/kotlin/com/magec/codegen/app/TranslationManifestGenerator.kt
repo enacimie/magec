@@ -192,6 +192,8 @@ class TranslationManifestGenerator : BaseGenerator() {
         put("common_pick_file", entry("Select file", "ui-action", "imperative", "general"))
         put("common_change_file", entry("Change file", "ui-action", "imperative", "general"))
         put("common_remove", entry("Remove", "ui-action", "imperative", "general"))
+        put("common_filter_from", entry("From", "ui-label", "neutral", "easy-read"))
+        put("common_filter_to", entry("To", "ui-label", "neutral", "easy-read"))
         put("a11y_progress", entry("Step %1\$d of %2\$d", "a11y", "neutral", "general"))
         put("a11y_stat_value", entry("%1\$s: %2\$s", "a11y", "neutral", "general"))
         put("a11y_image", entry("Image: %1\$s", "a11y", "neutral", "general"))

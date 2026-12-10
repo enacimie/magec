@@ -13,6 +13,7 @@ import com.magec.dsl.model.Entity
 import com.magec.dsl.model.Field
 import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.FilterType
 import com.magec.dsl.model.KnownPermissions
 import com.magec.dsl.model.fieldComponents
 import com.magec.dsl.model.fieldNames
@@ -326,13 +327,53 @@ class ScreenGenerator : BaseGenerator() {
             for (filter in screen.filter) {
                 val f = entity.fields[filter.field]
                 if (f != null) {
-                    filterFun.addStatement("filters[%S]?.let { filterValue ->", filter.field)
-                    if (f.type == FieldType.ENUM || f.type == FieldType.TEXT) {
-                        filterFun.addStatement("    result = result.filter { it.${filter.field} == filterValue }")
+                    when {
+                        f.type == FieldType.BOOLEAN && filter.type == FilterType.TOGGLE -> {
+                            // T9: chip de dos estados; "true" deja pasar solo
+                            // los items con el flag activo.
+                            filterFun.addStatement("filters[%S]?.let { filterValue ->", filter.field)
+                            filterFun.addStatement("    if (filterValue == \"true\") result = result.filter { it.${filter.field} == true }")
+                            filterFun.addStatement("}")
+                        }
+                        f.type == FieldType.DATE && filter.type == FilterType.DATE_RANGE -> {
+                            // T9: rango inclusivo por ISO yyyy-MM-dd; bound
+                            // vacío o inválido no filtra (nunca todo oculto).
+                            filterFun.addStatement("filters[\"${filter.field}.from\"]?.let { raw ->")
+                            filterFun.addStatement("    val from = runCatching { java.time.LocalDate.parse(raw) }.getOrNull()")
+                            filterFun.addStatement("    if (from != null) result = result.filter { it.${filter.field}?.let { d -> d >= from } == true }")
+                            filterFun.addStatement("}")
+                            filterFun.addStatement("filters[\"${filter.field}.to\"]?.let { raw ->")
+                            filterFun.addStatement("    val to = runCatching { java.time.LocalDate.parse(raw) }.getOrNull()")
+                            filterFun.addStatement("    if (to != null) result = result.filter { it.${filter.field}?.let { d -> d <= to } == true }")
+                            filterFun.addStatement("}")
+                        }
+                        f.type == FieldType.ENUM || f.type == FieldType.TEXT -> {
+                            filterFun.addStatement("filters[%S]?.let { filterValue ->", filter.field)
+                            filterFun.addStatement("    result = result.filter { it.${filter.field} == filterValue }")
+                            filterFun.addStatement("}")
+                        }
                     }
-                    filterFun.addStatement("}")
                 }
             }
+        }
+
+        // T9: los límites del filtro dateRange viajan por activeFilters con
+        // claves "<field>.from" / "<field>.to"; vacío == sin límite.
+        if (screen.filter.any { it.type == FilterType.DATE_RANGE }) {
+            classBuilder.addFunction(
+                FunSpec.builder("setDateBound")
+                    .addParameter("key", String::class)
+                    .addParameter("value", String::class)
+                    .addStatement("_state.update { s ->")
+                    .addStatement("    val map = when {")
+                    .addStatement("        value.isBlank() -> s.activeFilters - key")
+                    .addStatement("        s.activeFilters[key] == value -> s.activeFilters")
+                    .addStatement("        else -> s.activeFilters + (key to value)")
+                    .addStatement("    }")
+                    .addStatement("    s.copy(activeFilters = map)")
+                    .addStatement("}")
+                    .build()
+            )
         }
 
         val sort = screen.sort
@@ -1014,10 +1055,33 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),")
             funBuilder.addStatement("            horizontalArrangement = Arrangement.spacedBy(8.dp),")
             funBuilder.addStatement("        ) {")
-            for (filter in screen.filter) {
-                val field = entity?.fields?.get(filter.field)
-                val values = field?.values
-                if (values != null) {
+                for (filter in screen.filter) {
+                    val field = entity?.fields?.get(filter.field)
+                    val values = field?.values
+                    val filterLabelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(filter.field)}_label)"
+                    if (filter.type == FilterType.TOGGLE && field?.type == FieldType.BOOLEAN) {
+                        // T9: chip de dos estados para booleanos (activo = solo true).
+                        funBuilder.addStatement("            FilterChip(")
+                        funBuilder.addStatement("                selected = state.activeFilters[%S] == \"true\",", filter.field)
+                        funBuilder.addStatement("                onClick = { viewModel.onFilterChanged(%S, \"true\") },", filter.field)
+                        funBuilder.addStatement("                label = { Text($filterLabelRes) },")
+                        funBuilder.addStatement("                modifier = Modifier.semantics { stateDescription = if (state.activeFilters[%S] == \"true\") \"selected\" else \"not selected\" },", filter.field)
+                        funBuilder.addStatement("            )")
+                    } else if (filter.type == FilterType.DATE_RANGE && field?.type == FieldType.DATE) {
+                        // T9: rango inclusivo con dos campos ISO; bound vacio = abierto.
+                        for (bound in listOf("from" to "common_filter_from", "to" to "common_filter_to")) {
+                            val (boundKey, boundRes) = bound
+                            funBuilder.addStatement("            MagecOutlinedTextField(")
+                            funBuilder.addStatement("                value = state.activeFilters[%S] ?: \"\",", "${filter.field}.$boundKey")
+                            funBuilder.addStatement("                onValueChange = { viewModel.setDateBound(%S, it) },", "${filter.field}.$boundKey")
+                            funBuilder.addStatement("                label = { Text($filterLabelRes + \" \u00b7 \" + stringResource(R.string.$boundRes)) },")
+                            funBuilder.addStatement("                placeholder = { Text(\"YYYY-MM-DD\") },")
+                            funBuilder.addStatement("                singleLine = true,")
+                            funBuilder.addStatement("                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),")
+                            funBuilder.addStatement("                modifier = Modifier.weight(1f).semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", (field.label ?: filter.field.replaceFirstChar { c -> c.uppercase() }) + " " + boundKey)
+                            funBuilder.addStatement("            )")
+                        }
+                    } else if (values != null) {
                     val valuesLiteral = values.joinToString(", ") { kotlinStringLiteral(it) }
                     funBuilder.addStatement("            FilterChip(")
                     funBuilder.addStatement("                selected = state.activeFilters[%S] != null,", filter.field)

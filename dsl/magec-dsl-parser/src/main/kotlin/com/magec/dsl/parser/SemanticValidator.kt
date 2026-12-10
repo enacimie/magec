@@ -1631,21 +1631,31 @@ class SemanticValidator(private val spec: AppSpec) {
                                 suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
                             )
                         )
-                        // La UI emite chips para campos con values; dateRange y
-                        // toggle no tienen UI todavía: rechazo honesto.
+                        // T9: chips/select en enums, toggle en booleanos y
+                        // dateRange en fechas; todo con UI y VM reales.
+                        filter.type == com.magec.dsl.model.FilterType.TOGGLE -> {
+                            if (f.type != FieldType.BOOLEAN) errors.add(
+                                ValidationError(
+                                    message = "Filter 'toggle' on '${filter.field}' needs a boolean field (it is ${f.type.name.lowercase()})",
+                                    path = "$path.filter[$index]",
+                                    suggestion = "Usa type: toggle solo sobre campos boolean, o chips/select sobre enums.",
+                                )
+                            )
+                        }
+                        filter.type == com.magec.dsl.model.FilterType.DATE_RANGE -> {
+                            if (f.type != FieldType.DATE) errors.add(
+                                ValidationError(
+                                    message = "Filter 'dateRange' on '${filter.field}' needs a date field (it is ${f.type.name.lowercase()})",
+                                    path = "$path.filter[$index]",
+                                    suggestion = "Usa type: dateRange solo sobre campos date (datetime próximamente).",
+                                )
+                            )
+                        }
                         f.type != FieldType.ENUM || f.values.isNullOrEmpty() -> errors.add(
                             ValidationError(
-                                message = "Filter field '${filter.field}' is ${f.type.name.lowercase()}: filters only support enum fields with values (chips)",
+                                message = "Filter field '${filter.field}' is ${f.type.name.lowercase()}: chips/select necesitan enum con values (toggle → boolean, dateRange → date)",
                                 path = "$path.filter[$index].field",
-                                suggestion = "Declara el campo como enum con values, o quita el filtro.",
-                            )
-                        )
-                        filter.type != com.magec.dsl.model.FilterType.CHIPS &&
-                            filter.type != com.magec.dsl.model.FilterType.SELECT -> errors.add(
-                            ValidationError(
-                                message = "Filter type '${filter.type.name.lowercase()}' has no UI implementation yet",
-                                path = "$path.filter[$index].type",
-                                suggestion = "Usa chips o select (mismo render), o espera a dateRange/toggle reales.",
+                                suggestion = "Declara el campo como enum con values, o usa el filter type adecuado.",
                             )
                         )
                     }

@@ -34,6 +34,7 @@ class ScreenGeneratorDashboardTest {
                     "title" to Field(type = FieldType.TEXT, required = true),
                     "amount" to Field(type = FieldType.INT, optional = true),
                     "status" to Field(type = FieldType.ENUM, optional = true, values = listOf("Open", "Done")),
+                    "due" to Field(type = FieldType.DATE, optional = true),
                 )
             )
         ),
@@ -129,6 +130,49 @@ class ScreenGeneratorDashboardTest {
         val sortAt = viewModel.indexOf("sortedWith")
         val takeAt = viewModel.indexOf("take(5)")
         assertTrue(sortAt in 0 until takeAt, "sort must precede take(limit) — got:\n$viewModel")
+    }
+
+    @Test
+    fun `toggle and dateRange filters emit real controls and VM application`() {
+        val spec = spec(
+            mapOf(
+                "TaskList" to Screen(
+                    type = ScreenType.LIST,
+                    entity = "Task",
+                    filter = listOf(
+                        FilterConfig(field = "status", type = FilterType.CHIPS),
+                        FilterConfig(field = "due", type = FilterType.DATE_RANGE),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskListScreen.kt")
+        val viewModel = screenFile("TaskListViewModel.kt")
+
+        // T9: dos campos ISO con claves "<field>.from"/"<field>.to".
+        assertTrue(
+            screen.contains("state.activeFilters[\"due.from\"] ?: \"\""),
+            "from bound missing — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("viewModel.setDateBound(\"due.to\", it)"),
+            "to bound must write through the VM — got:\n$screen",
+        )
+        // El VM aplica el rango inclusivo parseando ISO.
+        assertTrue(
+            viewModel.contains("java.time.LocalDate.parse(raw)"),
+            "range parsing in VM missing — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("d >= from") && viewModel.contains("d <= to"),
+            "inclusive bounds missing — got:\n$viewModel",
+        )
+        // Un bound vacío o inválido no oculta la lista entera.
+        assertTrue(
+            viewModel.contains("if (from != null) result = result.filter"),
+            "invalid bound must not filter everything away — got:\n$viewModel",
+        )
     }
 
     @Test

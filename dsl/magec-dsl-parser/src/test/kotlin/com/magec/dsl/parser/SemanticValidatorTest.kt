@@ -1847,7 +1847,8 @@ class SemanticValidatorTest {
     }
 
     @Test
-    fun `filters only support enum fields with chips or select`() {
+    fun `filter types demand their field kind (T9 unblocked chips-only)`() {
+        // chips/select siguen necesitando enum con values…
         val textFilter = SemanticValidator(
             listSpec(
                 filter = listOf(
@@ -1855,8 +1856,19 @@ class SemanticValidatorTest {
                 )
             )
         ).validate()
-        assertTrue(textFilter.any { it.message.contains("filters only support enum fields") }, "got: $textFilter")
+        assertTrue(textFilter.any { it.message.contains("chips/select necesitan enum") }, "got: $textFilter")
 
+        // …toggle exige boolean…
+        val toggleOnEnum = SemanticValidator(
+            listSpec(
+                filter = listOf(
+                    com.magec.dsl.model.FilterConfig(field = "status", type = com.magec.dsl.model.FilterType.TOGGLE)
+                )
+            )
+        ).validate()
+        assertTrue(toggleOnEnum.any { it.message.contains("toggle") && it.message.contains("needs a boolean") }, "got: $toggleOnEnum")
+
+        // …y dateRange exige date (status es enum).
         val dateRange = SemanticValidator(
             listSpec(
                 filter = listOf(
@@ -1864,7 +1876,18 @@ class SemanticValidatorTest {
                 )
             )
         ).validate()
-        assertTrue(dateRange.any { it.message.contains("has no UI implementation yet") }, "got: $dateRange")
+        assertTrue(dateRange.any { it.message.contains("dateRange") && it.message.contains("needs a date") }, "got: $dateRange")
+
+        // Casos válidos: toggle sobre boolean y chips sobre enum.
+        val good = SemanticValidator(
+            listSpec(
+                filter = listOf(
+                    com.magec.dsl.model.FilterConfig(field = "done", type = com.magec.dsl.model.FilterType.TOGGLE),
+                    com.magec.dsl.model.FilterConfig(field = "status", type = com.magec.dsl.model.FilterType.CHIPS),
+                )
+            )
+        ).validate()
+        assertTrue(good.none { it.message.contains("Filter") }, "valid filters must pass — got: $good")
     }
 
     @Test

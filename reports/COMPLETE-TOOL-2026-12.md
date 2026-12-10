@@ -27,7 +27,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   form/wizard (en detail ya se emite predicado; replicar).
 - [x] T7. Componentes embebidos (F4) en wizard (comparten runtime de form).
 - [x] T8. Navegación `rail`: `NavigationRail` real en el scaffold generado.
-- [ ] T9. Filtros de lista `dateRange` (rango con dos selectores) y `toggle`
+- [x] T9. Filtros de lista `dateRange` (rango con dos selectores) y `toggle`
   (campo booleano) con UI real.
 - [x] T10. `settings` numéricos con `min`/`max`: validación real en la
   pantalla de ajustes (desbloquear validador).
@@ -286,3 +286,11 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   resincronizadas, `REJECTED_NAV_TYPES` queda vacío (guard activo). Tests:
   codegen rail + validator (allow con tabs / reject sin tabs); E2E rail
   2-tabs → APK (NavigationRailItem x2 + import).
+- ✅ T9 (2026-12-10): filtros `toggle` (chip de dos estados sobre boolean,
+  aplica `== true`) y `dateRange` (dos campos ISO con claves
+  `<field>.from/.to` en activeFilters, rango inclusivo parseado en el VM;
+  bound vacío o inválido no oculta la lista). VM `setDateBound`. Validador:
+  ya no rechaza estos tipos pero exige el kind de campo (toggle→boolean,
+  dateRange→date, chips/select→enum+values). Strings common_filter_from/to.
+  AGENTS actualizado. Tests: validator (4 casos), codegen, E2E con los tres
+  filtros → APK.
