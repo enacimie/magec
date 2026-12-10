@@ -109,6 +109,22 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `apiKey auth demands apiKeyName and apiKey (T22 gate)`() {
+        val spec = baseSpec(
+            data = DataConfig(backend = Backend.REST, auth = AuthType.API_KEY),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.any { it.message.contains("requires data.apiKeyName") },
+            "auth apiKey without name must fail — got: $errors",
+        )
+        assertTrue(
+            errors.any { it.message.contains("requires data.apiKey") },
+            "auth apiKey without value must fail — got: $errors",
+        )
+    }
+
+    @Test
     fun `detects undeclared secret reference`() {
         val spec = baseSpec(
             secrets = emptyList(),

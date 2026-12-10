@@ -1546,7 +1546,7 @@ routes:
 | `internet` | `INTERNET`, `ACCESS_NETWORK_STATE` | Mismos | — |
 | `camera` | `CAMERA` | `CAMERA` | Feature declaration |
 | `notifications` | — | `POST_NOTIFICATIONS` | Obligatorio API 33+ |
-| `biometrics` | `USE_FINGERPRINT` (26-27) / `USE_BIOMETRIC` (28+) | `USE_BIOMETRIC` | AndroidX abstrae |
+| `biometrics` | `USE_FINGERPRINT` (26-27) / `USE_BIOMETRIC` (28+) | `USE_BIOMETRIC` | **Retirado (T23)**: sin puerta biométrica real en codegen/runtime; vuelve con ella. No declarar permisos huérfanos |
 | `location` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Mismos | Foreground disclosure |
 | `locationBackground` | `ACCESS_BACKGROUND_LOCATION` | Mismo | Justificación Play Store |
 | `storage` | `READ/WRITE_EXTERNAL_STORAGE` | `READ_MEDIA_*` | Solo si se declara |

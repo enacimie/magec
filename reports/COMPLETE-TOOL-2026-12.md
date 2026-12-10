@@ -48,12 +48,18 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   `getString` los devuelve fielmente. El codegen SÍ los persiste y recupera
   (testeado en T17). Cerrado sin cambio: no había bug. Queda como mejora
   futura tipar el UiState si hacen falta aritmética sobre ajustes.
-- [ ] T22. `data.auth.apiKey`: declarado y validado pero no cableado al
-  `HttpClientFactory` generado (solo `data.apiKey` de nivel config existía) →
-  conectar el interceptor header/query real o bloquear la clave en validación.
-- [ ] T23. `use: [biometrics]`: token de manifiesto sin ningún consumidor en
-  runtime (no hay BiometricPrompt generado) → implementar pantalla/acción
-  biométrica real o retirar el token del vocabulario (0 stubs).
+- [x] T22. `data.auth.apiKey`: **FALSO POSITIVO verificado en código** —
+  AppGenerator sí cablea `auth: apiKey` a `HttpClientFactory.create(apiKeyName,
+  apiKeyValue, apiKeyIn)` (con resolución `secret.NAME`→constante) y el runtime
+  inyecta header/query. Refuerzo añadido: el validador ahora exige `apiKeyName`
+  y `apiKey` cuando `auth: apiKey` (antes, sin ellos, la config quedaba
+  silenciosamente inofensiva). No había gap de cableado.
+- [x] T23. `use: [biometrics]`: token de manifiesto sin ningún consumidor en
+  runtime (no hay BiometricPrompt generado) → RESUELTO retirando el token
+  del vocabulario (UseCatalog + schema + copias Studio + AGENTS +
+  ARCHITECTURE note), mismo criterio de higiene de manifiesto que P9
+  (CAMERA). Volverá con una puerta biométrica real (AuthManager ya existe
+  pero está sin cablear).
 - [ ] T24. `validate: false` en acciones save: el marker se emite pero el VM
   generado lo ignora (guarda igualmente) → respetarlo o quitarlo del modelo.
 - [x] T25. Acción `if` con `op: matches` usa `containsMatched(input)` (semántica
@@ -299,3 +305,18 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   dateRange→date, chips/select→enum+values). Strings common_filter_from/to.
   AGENTS actualizado. Tests: validator (4 casos), codegen, E2E con los tres
   filtros → APK.
+- ✅ T17 (2026-12-10): ajustes `date`/`time` con selectores M3 reales
+  (DatePickerDialog / AlertDialog+TimePicker) en la pantalla de ajustes,
+  persistiendo ISO canónico (date→`LocalDate.toString()`, time→`HH:mm`) que
+  redondea fielmente por DataStore String. Imports de picker disparados también
+  por tipos de ajuste. `SettingType` no tiene datetime (solo date/time). KotlinPoet
+  escapó `%02d`→`%%02d`. Test + E2E settings-only(date/time/decimal) → APK.
+- 🔎 (2026-12-10) T22 y T23 auditados con evidencia de código:
+  - T22 era FALSO POSITIVO: `data.auth: apiKey` ya se cablea al
+    `HttpClientFactory` (header/query + `secret.NAME`→constante, verificado en
+    AppGenerator:790-811 y HttpClientFactory:60-63). Refuerzo: el validador exige
+    ahora `apiKeyName`+`apiKey` (antes silencio si faltaban). Test del gate.
+  - T23 (biometrics) resuelto RETIRANDO el token `use: [biometrics]` (UseCatalog +
+    appspec-v1.json + copias studio + AGENTS + ARCHITECTURE): ningún código genera
+    BiometricPrompt, era permiso huérfano (mismo criterio que P9/CAMERA). Volverá
+    con puerta biométrica real. Suite completa + studio (30 tests) verdes.

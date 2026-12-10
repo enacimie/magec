@@ -1188,6 +1188,29 @@ class SemanticValidator(private val spec: AppSpec) {
                 )
             )
         }
+        // T22 (refuerzo): con auth: apiKey el codegen solo inyecta el
+        // interceptor si apiKeyName Y apiKey existen; sin ellos la config era
+        // silenciosamente inofensiva. Ahora se exige.
+        if (data.auth == com.magec.dsl.model.AuthType.API_KEY) {
+            if (data.apiKeyName.isNullOrBlank()) {
+                errors.add(
+                    ValidationError(
+                        message = "data.auth 'apiKey' requires data.apiKeyName (the header/query name)",
+                        path = "app.yaml:data.apiKeyName",
+                        suggestion = "Ej.: {auth: apiKey, apiKeyName: X-Api-Key, apiKey: secret.NOMBRE, apiKeyIn: header}.",
+                    )
+                )
+            }
+            if (data.apiKey.isNullOrBlank()) {
+                errors.add(
+                    ValidationError(
+                        message = "data.auth 'apiKey' requires data.apiKey (literal o secret.NOMBRE declarado en secrets:)",
+                        path = "app.yaml:data.apiKey",
+                        suggestion = "Usa 'apiKey: secret.NOMBRE' y declara el secreto; el valor va en .env.local, nunca en app.yaml.",
+                    )
+                )
+            }
+        }
     }
 
     private fun validateEventSubscriptions(errors: MutableList<ValidationError>) {

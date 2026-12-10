@@ -31,7 +31,7 @@ my-app/
 schema: "1.0"
 app: {name, id, version, versionCode, minSdk, targetSdk, description, category}
 theme: {primary, secondary, surface, darkMode, rounding}
-use: [internet]              # tokens: internet, camera, microphone, notifications, location, locationBackground, biometrics, storage, bluetooth, alarms
+use: [internet]              # tokens: internet, camera, microphone, notifications, location, locationBackground, storage, bluetooth, alarms
 entities: {EntityName: {label, pluralLabel, fields}}
 screens: {ScreenName: {type, entity, ...}}
 navigation: {start, type, tabs, routes}

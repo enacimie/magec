@@ -15,7 +15,6 @@ export const PERMISSIONS = [
   "notifications",
   "location",
   "locationBackground",
-  "biometrics",
   "storage",
   "bluetooth",
   "alarms",
