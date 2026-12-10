@@ -2115,15 +2115,24 @@ class SemanticValidatorTest {
     }
 
     @Test
-    fun `settings enum without values min max and bad default are blocking`() {
+    fun `settings enum without values bad default and non-numeric min max are blocking`() {
         val spec = baseSpec(
             screens = mapOf("Settings" to Screen(type = ScreenType.SETTINGS)),
         ).copy(
             settings = mapOf(
                 "mode" to com.magec.dsl.model.Setting(type = com.magec.dsl.model.SettingType.ENUM),
                 "size" to com.magec.dsl.model.Setting(
-                    type = com.magec.dsl.model.SettingType.INT,
+                    type = com.magec.dsl.model.SettingType.TEXT,
                     min = "1",
+                ),
+                "ratio" to com.magec.dsl.model.Setting(
+                    type = com.magec.dsl.model.SettingType.INT,
+                    min = "cinco",
+                ),
+                "span" to com.magec.dsl.model.Setting(
+                    type = com.magec.dsl.model.SettingType.INT,
+                    min = "5",
+                    max = "2",
                 ),
                 "count" to com.magec.dsl.model.Setting(
                     type = com.magec.dsl.model.SettingType.INT,
@@ -2133,8 +2142,31 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("requires a 'values' array") }, "got: $errors")
-        assertTrue(errors.any { it.message.contains("min/max but they have no effect") }, "got: $errors")
+        // T10: min/max en numéricos ya es legal (validación real en UI); se
+        // rechaza solo lo que no puede funcionar: tipo no numérico, bounds no
+        // parseables o min > max.
+        assertTrue(errors.any { it.message.contains("but is 'text' (not numeric)") }, "got: $errors")
+        assertTrue(errors.any { it.message.contains("min 'cinco' is not a number") }, "got: $errors")
+        assertTrue(errors.any { it.message.contains("greater than max") }, "got: $errors")
         assertTrue(errors.any { it.message.contains("not valid for a int setting") }, "got: $errors")
+    }
+
+    @Test
+    fun `numeric settings with valid min max are allowed (wired since T10)`() {
+        val spec = baseSpec(
+            screens = mapOf("Settings" to Screen(type = ScreenType.SETTINGS)),
+        ).copy(
+            settings = mapOf(
+                "volume" to com.magec.dsl.model.Setting(
+                    type = com.magec.dsl.model.SettingType.INT,
+                    min = "0",
+                    max = "10",
+                    default = "5",
+                ),
+            )
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(errors.isEmpty(), "valid ranged numeric setting must pass — got: $errors")
     }
 
     @Test

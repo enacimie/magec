@@ -29,7 +29,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [ ] T8. Navegación `rail`: `NavigationRail` real en el scaffold generado.
 - [ ] T9. Filtros de lista `dateRange` (rango con dos selectores) y `toggle`
   (campo booleano) con UI real.
-- [ ] T10. `settings` numéricos con `min`/`max`: validación real en la
+- [x] T10. `settings` numéricos con `min`/`max`: validación real en la
   pantalla de ajustes (desbloquear validador).
 - [ ] T11. Cadenas `call` en `onSave`/`onDelete` (post-guardado), si la
   semántica queda limpia; si no, documentar el bloqueo como diseño.

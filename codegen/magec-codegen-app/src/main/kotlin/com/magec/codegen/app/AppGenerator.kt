@@ -553,23 +553,26 @@ class AppGenerator(
             .addImport("${spec.app.id}", "BuildConfig")
             .addImport("org.koin.core.module", "Module")
 
+        val hasEntities = spec.entities.isNotEmpty()
         fileBuilder.addProperty(
             PropertySpec.builder("databaseModule", ClassName("org.koin.core.module", "Module"))
                 .initializer(buildString {
                     append("module {\n")
-                    append("    single {\n")
-                    append("        val builder = Room.databaseBuilder(\n")
-                    append("            androidContext(),\n")
-                    append("            $entityPkg.AppDatabase::class.java,\n")
-                    append("            \"magec.db\",\n")
-                    append("        )\n")
-                    append("        if (BuildConfig.DEBUG) {\n")
-                    append("            builder.fallbackToDestructiveMigration()\n")
-                    append("        }\n")
-                    append("        builder.build()\n")
-                    append("    }\n")
-                    for (entityName in spec.entities.keys) {
-                        append("    single { get<$entityPkg.AppDatabase>().${entityName.lowercase()}Dao() }\n")
+                    if (hasEntities) {
+                        append("    single {\n")
+                        append("        val builder = Room.databaseBuilder(\n")
+                        append("            androidContext(),\n")
+                        append("            $entityPkg.AppDatabase::class.java,\n")
+                        append("            \"magec.db\",\n")
+                        append("        )\n")
+                        append("        if (BuildConfig.DEBUG) {\n")
+                        append("            builder.fallbackToDestructiveMigration()\n")
+                        append("        }\n")
+                        append("        builder.build()\n")
+                        append("    }\n")
+                        for (entityName in spec.entities.keys) {
+                            append("    single { get<$entityPkg.AppDatabase>().${entityName.lowercase()}Dao() }\n")
+                        }
                     }
                     append("}")
                 })

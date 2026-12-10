@@ -36,7 +36,7 @@ entities: {EntityName: {label, pluralLabel, fields}}
 screens: {ScreenName: {type, entity, ...}}
 navigation: {start, type, tabs, routes}
 rules: {ruleName: "SEL expression"}
-settings: {settingName: {type, default, label, values}}
+settings: {settingName: {type, default, label, values, min, max}}   # min/max: solo int/decimal/currency; la pantalla de ajustes valida al escribir y no persiste fuera de rango
 plugins: [{id, version, source: local, config: {k: v}}]
 secrets: [OPENAI_API_KEY]    # valores en .env.local o entorno; NUNCA en app.yaml
 ```

@@ -596,6 +596,9 @@ class EntityGenerator : BaseGenerator() {
     }
 
     private fun generateAppDatabase(spec: AppSpec, entities: Map<String, com.magec.dsl.model.Entity>, outputDir: Path): List<Path> {
+        // App sin entidades (p. ej. solo ajustes/plugins): @Database exige al
+        // menos una entidad; sin ellas no hay base de datos que generar.
+        if (entities.isEmpty()) return emptyList()
         val pkg = entityPackage(spec)
         val entityPkg = pkg
 

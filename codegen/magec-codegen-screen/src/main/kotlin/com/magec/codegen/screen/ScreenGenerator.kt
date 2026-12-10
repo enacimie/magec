@@ -2602,13 +2602,63 @@ class ScreenGenerator : BaseGenerator() {
                             SettingType.CURRENCY -> "CurrencyFormatter.parse(it)"
                             else -> "it"
                         }
+                        // T10: min/max en ajustes numéricos se validan AL
+                        // escribir: fuera de rango no se persiste y el error
+                        // se anuncia en vivo (antes: min/max bloqueados por no
+                        // tener ningún efecto).
+                        val numeric = setting.type in setOf(SettingType.INT, SettingType.DECIMAL, SettingType.CURRENCY)
+                        val hasRange = numeric && (setting.min != null || setting.max != null)
+                        if (hasRange) {
+                            funBuilder.addStatement("        var ${fieldName}Range by remember { mutableStateOf<String?>(null) }")
+                        }
                         funBuilder.addStatement("        MagecOutlinedTextField(")
                         funBuilder.addStatement("            value = state.$fieldName.toString(),")
-                        funBuilder.addStatement("            onValueChange = { viewModel.$setterName($parseExpr) },")
+                        if (hasRange) {
+                            // `input` (no `it`): la lambda del rango declara el
+                            // parámetro explícito porque anida varias sentencias.
+                            val parseNull = when (setting.type) {
+                                SettingType.INT -> "input.toIntOrNull()"
+                                SettingType.DECIMAL -> "input.toDoubleOrNull()"
+                                else -> "runCatching { CurrencyFormatter.parse(input) }.getOrNull()"
+                            }
+                            val minD = setting.min?.toDoubleOrNull()
+                            val maxD = setting.max?.toDoubleOrNull()
+                            funBuilder.addStatement("            onValueChange = { input ->")
+                            funBuilder.addStatement("                val parsed = $parseNull")
+                            funBuilder.addStatement("                val outOfRange = parsed != null && (${
+                                listOfNotNull(
+                                    minD?.let { "parsed.toDouble() < ${it}" },
+                                    maxD?.let { "parsed.toDouble() > ${it}" },
+                                ).joinToString(" || ").ifEmpty { "false" }
+                            })")
+                            funBuilder.addStatement("                ${fieldName}Range = when {")
+                            funBuilder.addStatement("                    input.isNotBlank() && parsed == null -> %S", "$label must be a number")
+                            funBuilder.addStatement("                    outOfRange -> %S", "$label must be between ${setting.min ?: "-∞"} and ${setting.max ?: "∞"}")
+                            funBuilder.addStatement("                    else -> null")
+                            funBuilder.addStatement("                }")
+                            val saveExpr = when (setting.type) {
+                                SettingType.INT -> "input.toIntOrNull() ?: 0"
+                                SettingType.CURRENCY -> "CurrencyFormatter.parse(input)"
+                                else -> "input"
+                            }
+                            funBuilder.addStatement("                if (${fieldName}Range == null) viewModel.$setterName($saveExpr)")
+                            funBuilder.addStatement("            },")
+                        } else {
+                            funBuilder.addStatement("            onValueChange = { viewModel.$setterName($parseExpr) },")
+                        }
                         funBuilder.addStatement("            label = { Text($labelRes) },")
                         funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                        if (numeric) {
+                            val kbd = if (setting.type == SettingType.DECIMAL) "Decimal" else "Number"
+                            funBuilder.addStatement("            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.$kbd),")
+                        }
                         funBuilder.addStatement("            singleLine = true,")
                         funBuilder.addStatement("        )")
+                        if (hasRange) {
+                            funBuilder.addStatement("        ${fieldName}Range?.let { message ->")
+                            funBuilder.addStatement("            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })")
+                            funBuilder.addStatement("        }")
+                        }
                     }
                 }
             }

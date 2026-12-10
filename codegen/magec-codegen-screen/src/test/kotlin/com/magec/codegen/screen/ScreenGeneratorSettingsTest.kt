@@ -57,4 +57,55 @@ class ScreenGeneratorSettingsTest {
         assertTrue(uiState.contains("fontSize: Int = 14"), "UiState default missing — got:\n$uiState")
         assertTrue(uiState.contains("sync: Boolean = true"), "UiState default missing — got:\n$uiState")
     }
+
+    @Test
+    fun `numeric setting with min max validates on input and gates the write`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            screens = mapOf("AppSettings" to Screen(type = ScreenType.SETTINGS)),
+            settings = mapOf(
+                "volume" to Setting(type = SettingType.INT, default = "5", min = "0", max = "10"),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("AppSettingsScreen.kt")
+        val viewModel = screenFile("AppSettingsViewModel.kt")
+
+        // T10: min/max ya no está bloqueado: el codegen emite validación real.
+        assertTrue(
+            screen.contains("var volumeRange by remember { mutableStateOf<String?>(null) }"),
+            "range error state must exist — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("parsed.toDouble() > 10.0") && screen.contains("parsed.toDouble() < 0.0"),
+            "bounds must be compared — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("if (volumeRange == null) viewModel.setVolume(input.toIntOrNull() ?: 0)"),
+            "write must be gated by validity — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("KeyboardOptions(keyboardType = KeyboardType.Number)"),
+            "numeric keyboard missing — got:\n$screen",
+        )
+        // El default sigue llegando al DataStore.
+        assertTrue(viewModel.contains("getInt(\"volume\", 5)"), "default missing — got:\n$viewModel")
+    }
+
+    @Test
+    fun `decimal and currency settings get their keyboard type`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            screens = mapOf("AppSettings" to Screen(type = ScreenType.SETTINGS)),
+            settings = mapOf(
+                "ratio" to Setting(type = SettingType.DECIMAL, default = "1.5"),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("AppSettingsScreen.kt")
+        assertTrue(
+            screen.contains("KeyboardOptions(keyboardType = KeyboardType.Decimal)"),
+            "decimal keyboard missing — got:\n$screen",
+        )
+    }
 }

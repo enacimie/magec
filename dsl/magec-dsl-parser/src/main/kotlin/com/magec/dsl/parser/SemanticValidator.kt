@@ -1089,13 +1089,45 @@ class SemanticValidator(private val spec: AppSpec) {
                 )
             }
             if (setting.min != null || setting.max != null) {
-                errors.add(
-                    ValidationError(
-                        message = "Setting '$name' declares min/max but they have no effect yet",
-                        path = path,
-                        suggestion = "Remove them until validation with UI real exists.",
-                    )
+                // T10: la pantalla de ajustes valida el rango AL escribir
+                // (no persiste fuera de rango y anuncia el error). Solo tiene
+                // sentido en ajustes numéricos.
+                val numericTypes = setOf(
+                    com.magec.dsl.model.SettingType.INT,
+                    com.magec.dsl.model.SettingType.DECIMAL,
+                    com.magec.dsl.model.SettingType.CURRENCY,
                 )
+                if (setting.type !in numericTypes) {
+                    errors.add(
+                        ValidationError(
+                            message = "Setting '$name' declares min/max but is '${setting.type.name.lowercase()}' (not numeric)",
+                            path = path,
+                            suggestion = "Remove min/max, or change the setting type to int/decimal/currency.",
+                        )
+                    )
+                }
+                for ((boundKey, boundValue) in listOf("min" to setting.min, "max" to setting.max)) {
+                    if (boundValue != null && boundValue.toDoubleOrNull() == null) {
+                        errors.add(
+                            ValidationError(
+                                message = "Setting '$name' $boundKey '$boundValue' is not a number",
+                                path = "$path.$boundKey",
+                                suggestion = "Use a numeric literal matching the setting type.",
+                            )
+                        )
+                    }
+                }
+                val lo = setting.min?.toDoubleOrNull()
+                val hi = setting.max?.toDoubleOrNull()
+                if (lo != null && hi != null && lo > hi) {
+                    errors.add(
+                        ValidationError(
+                            message = "Setting '$name' declares min ($lo) greater than max ($hi)",
+                            path = path,
+                            suggestion = "Invert the bounds.",
+                        )
+                    )
+                }
             }
             setting.default?.let { default ->
                 val valid = when (setting.type) {
