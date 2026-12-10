@@ -87,7 +87,7 @@ se usan iconos fuera del subset core.
   executing»; hoy genera recursos de string decorativos y delete/save ejecuta
   directo (`ScreenGenerator.kt` no consume `action.confirm`). Wirear diálogo
   real (patrón `emitDialogStateAndHost`) en detail/form/list. **(0-stubs)**
-- [ ] T16. Dashboard: `chart.kind` pie/bar/line renderiza idéntico (filas
+- [x] T16. Dashboard: `chart.kind` pie/bar/line renderiza idéntico (filas
   label/valor) y el widget `list` muestra solo `item.id`. Charts reales
   (barras/linea con Canvas, pie con arcos) o quitar `kind` del vocabulario;
   título del list widget por campo title/name/label.

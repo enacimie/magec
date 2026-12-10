@@ -194,6 +194,8 @@ class TranslationManifestGenerator : BaseGenerator() {
         put("common_remove", entry("Remove", "ui-action", "imperative", "general"))
         put("common_filter_from", entry("From", "ui-label", "neutral", "easy-read"))
         put("common_filter_to", entry("To", "ui-label", "neutral", "easy-read"))
+        put("common_chart_line", entry("Line chart", "ui-label", "neutral", "general"))
+        put("common_chart_pie", entry("Pie chart", "ui-label", "neutral", "general"))
         put("a11y_progress", entry("Step %1\$d of %2\$d", "a11y", "neutral", "general"))
         put("a11y_stat_value", entry("%1\$s: %2\$s", "a11y", "neutral", "general"))
         put("a11y_image", entry("Image: %1\$s", "a11y", "neutral", "general"))

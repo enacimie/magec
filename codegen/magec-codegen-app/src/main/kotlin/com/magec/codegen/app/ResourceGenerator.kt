@@ -91,6 +91,8 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"common_remove\">Remove</string>")
             appendLine("    <string name=\"common_filter_from\">From</string>")
             appendLine("    <string name=\"common_filter_to\">To</string>")
+            appendLine("    <string name=\"common_chart_line\">Line chart</string>")
+            appendLine("    <string name=\"common_chart_pie\">Pie chart</string>")
             appendLine("    <string name=\"a11y_next_heading\">Next section</string>")
             appendLine("    <string name=\"a11y_prev_heading\">Previous section</string>")
             appendLine("    <string name=\"web_no_headings\">No sections found on this page</string>")

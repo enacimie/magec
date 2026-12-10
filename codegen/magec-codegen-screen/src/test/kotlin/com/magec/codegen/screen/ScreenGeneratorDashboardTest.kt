@@ -10,6 +10,7 @@ import com.magec.dsl.model.FilterType
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
 import com.magec.dsl.model.Widget
+import com.magec.dsl.model.WidgetKind
 import com.magec.dsl.model.WidgetType
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -173,6 +174,42 @@ class ScreenGeneratorDashboardTest {
             viewModel.contains("if (from != null) result = result.filter"),
             "invalid bound must not filter everything away — got:\n$viewModel",
         )
+    }
+
+    @Test
+    fun `chart kinds render distinct graphics and titled list widgets`() {
+        val spec = spec(
+            mapOf(
+                "Charts" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(type = WidgetType.CHART, kind = WidgetKind.BAR, entity = "Task", groupBy = "status", value = "amount", label = "Barras"),
+                        Widget(type = WidgetType.CHART, kind = WidgetKind.LINE, entity = "Task", groupBy = "status", value = "amount", label = "Linea"),
+                        Widget(type = WidgetType.CHART, kind = WidgetKind.PIE, entity = "Task", groupBy = "status", value = "amount", label = "Pastel"),
+                        Widget(type = WidgetType.LIST, entity = "Task", label = "Recientes"),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("ChartsScreen.kt")
+
+        // T16: cada kind dibuja algo distinto (antes: idénticas filas).
+        assertTrue(screen.contains("RoundedCornerShape(7.dp)"), "bar graphics missing — got:\n$screen")
+        assertTrue(screen.contains("drawPath(chartPath"), "line graphics missing — got:\n$screen")
+        assertTrue(screen.contains("drawArc(color = piePalette"), "pie graphics missing — got:\n$screen")
+        assertTrue(screen.contains("val chartColor = MaterialTheme.colorScheme.primary"), "line color must be hoisted (DrawScope isn't composable) — got:\n$screen")
+        assertTrue(screen.contains("common_chart_pie"), "pie needs an a11y contentDescription — got:\n$screen")
+        // Leyendas accesibles etiqueta+valor (+% en pastel).
+        assertTrue(
+            screen.contains("contentDescription = \"${'$'}label: ${'$'}value\""),
+            "legend semantics missing — got:\n$screen",
+        )
+        assertTrue(screen.contains("(value * 100 / pastelTotal)"), "pie percentages missing — got:\n$screen")
+        // List widget con título real (title en Task es requerida → sin `?:`).
+        assertTrue(screen.contains("headlineContent = { Text(item.title) }"), "list title field missing — got:\n$screen")
+        // Imports de graphics condicionados a dashboards con charts.
+        assertTrue(screen.contains("import androidx.compose.foundation.Canvas"), "canvas import missing — got:\n$screen")
     }
 
     @Test

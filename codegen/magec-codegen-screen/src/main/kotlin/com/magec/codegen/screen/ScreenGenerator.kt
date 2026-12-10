@@ -20,6 +20,7 @@ import com.magec.dsl.model.fieldNames
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
 import com.magec.dsl.model.SettingType
+import com.magec.dsl.model.WidgetKind
 import com.magec.dsl.model.WidgetType
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
@@ -954,6 +955,14 @@ class ScreenGenerator : BaseGenerator() {
         }
         if (spec.entities.values.any { e -> e.fields.values.any { it.type == FieldType.IMAGE } }) {
             fileBuilder.addImport("coil.compose", "AsyncImage")
+        }
+        // T16: gráficos reales (barra/línea/pastel) en dashboards.
+        if (spec.screens.values.any { s ->
+                s.type == ScreenType.DASHBOARD && s.widgets.any { it.type == WidgetType.CHART }
+            }
+        ) {
+            fileBuilder.addImport("androidx.compose.foundation", "Canvas", "background")
+            fileBuilder.addImport("androidx.compose.foundation.layout", "fillMaxHeight")
         }
         // T2: selectores reales de fecha/hora en form/wizard.
         if (spec.entities.values.any { e ->
@@ -2543,29 +2552,115 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("        }")
                 }
                 WidgetType.CHART -> {
+                    // T16: `kind` deja de ser decorativo: barra, línea y
+                    // pastel dibujan gráficos reales; la leyenda etiqueta +
+                    // valor (+%) mantiene los datos legibles por TalkBack.
+                    val chartKind = widget.kind ?: WidgetKind.BAR
                     funBuilder.addStatement("        Card(")
                     funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
                     funBuilder.addStatement("        ) {")
                     funBuilder.addStatement("            Column(modifier = Modifier.padding(16.dp)) {")
                     funBuilder.addStatement("                Text(stringResource(R.string.screen_${screenKey}_widget_${widgetKey}), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })")
-                    funBuilder.addStatement("                Spacer(modifier = Modifier.height(8.dp))")
-                    funBuilder.addStatement("                state.$propName.forEach { (label, value) ->")
-                    funBuilder.addStatement("                    Row(")
-                    funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {},")
-                    funBuilder.addStatement("                        horizontalArrangement = Arrangement.SpaceBetween,")
-                    funBuilder.addStatement("                    ) {")
-                    funBuilder.addStatement("                        Text(label, style = MaterialTheme.typography.bodyMedium)")
-                    funBuilder.addStatement("                        Text(value.toString(), style = MaterialTheme.typography.bodyMedium)")
-                    funBuilder.addStatement("                    }")
-                    funBuilder.addStatement("                }")
+                    funBuilder.addStatement("                val ${propName}Entries = state.$propName.toList()")
+                    funBuilder.addStatement("                val ${propName}Max = state.$propName.values.maxOrNull() ?: 0L")
+                    funBuilder.addStatement("                val ${propName}Total = state.$propName.values.sum().coerceAtLeast(1L)")
+                    when (chartKind) {
+                        WidgetKind.BAR -> {
+                            funBuilder.addStatement("                Spacer(modifier = Modifier.height(8.dp))")
+                            funBuilder.addStatement("                ${propName}Entries.forEach { (label, value) ->")
+                            funBuilder.addStatement("                    Row(")
+                            funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) { contentDescription = \"${'$'}label: ${'$'}value\" },")
+                            funBuilder.addStatement("                        verticalAlignment = Alignment.CenterVertically,")
+                            funBuilder.addStatement("                    ) {")
+                            funBuilder.addStatement("                        Text(label, modifier = Modifier.width(96.dp), style = MaterialTheme.typography.bodyMedium)")
+                            funBuilder.addStatement("                        Box(modifier = Modifier.weight(1f).height(14.dp)) {")
+                            funBuilder.addStatement("                            Box(")
+                            funBuilder.addStatement("                                modifier = Modifier.fillMaxWidth(")
+                            funBuilder.addStatement("                                    if (${propName}Max > 0L) value.toFloat() / ${propName}Max.toFloat() else 0f")
+                            funBuilder.addStatement("                                ).fillMaxHeight().background(MaterialTheme.colorScheme.primary, RoundedCornerShape(7.dp)),")
+                            funBuilder.addStatement("                            ) {}")
+                            funBuilder.addStatement("                        }")
+                            funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
+                            funBuilder.addStatement("                        Text(value.toString(), style = MaterialTheme.typography.bodyMedium)")
+                            funBuilder.addStatement("                    }")
+                            funBuilder.addStatement("                }")
+                        }
+                        WidgetKind.LINE -> {
+                            funBuilder.addStatement("                Spacer(modifier = Modifier.height(8.dp))")
+                            funBuilder.addStatement("                if (${propName}Entries.size >= 2 && ${propName}Max > 0L) {")
+                            funBuilder.addStatement("                    val chartColor = MaterialTheme.colorScheme.primary")
+                            funBuilder.addStatement("                    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = context.getString(R.string.common_chart_line) }) {")
+                            funBuilder.addStatement("                        val stepX = size.width / (${propName}Entries.size - 1)")
+                            funBuilder.addStatement("                        val chartPath = androidx.compose.ui.graphics.Path()")
+                            funBuilder.addStatement("                        ${propName}Entries.forEachIndexed { i, entry ->")
+                            funBuilder.addStatement("                            val y = size.height * (1f - entry.second.toFloat() / ${propName}Max.toFloat())")
+                            funBuilder.addStatement("                            if (i == 0) chartPath.moveTo(0f, y) else chartPath.lineTo(stepX * i, y)")
+                            funBuilder.addStatement("                        }")
+                            funBuilder.addStatement("                        drawPath(chartPath, color = chartColor, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f))")
+                            funBuilder.addStatement("                    }")
+                            funBuilder.addStatement("                }")
+                            funBuilder.addStatement("                ${propName}Entries.forEach { (label, value) ->")
+                            funBuilder.addStatement("                    Row(")
+                            funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) { contentDescription = \"${'$'}label: ${'$'}value\" },")
+                            funBuilder.addStatement("                        horizontalArrangement = Arrangement.SpaceBetween,")
+                            funBuilder.addStatement("                    ) {")
+                            funBuilder.addStatement("                        Text(label, style = MaterialTheme.typography.bodySmall)")
+                            funBuilder.addStatement("                        Text(value.toString(), style = MaterialTheme.typography.bodySmall)")
+                            funBuilder.addStatement("                    }")
+                            funBuilder.addStatement("                }")
+                        }
+                        WidgetKind.PIE -> {
+                            funBuilder.addStatement("                Spacer(modifier = Modifier.height(8.dp))")
+                            funBuilder.addStatement("                Row(")
+                            funBuilder.addStatement("                    verticalAlignment = Alignment.CenterVertically,")
+                            funBuilder.addStatement("                    horizontalArrangement = Arrangement.spacedBy(12.dp),")
+                            funBuilder.addStatement("                ) {")
+                            funBuilder.addStatement("                    var sliceStart = -90f")
+                            funBuilder.addStatement("                    val piePalette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.outline)")
+                            funBuilder.addStatement("                    Canvas(modifier = Modifier.size(140.dp).semantics { contentDescription = context.getString(R.string.common_chart_pie) }) {")
+                            funBuilder.addStatement("                        ${propName}Entries.forEachIndexed { i, entry ->")
+                            funBuilder.addStatement("                            val sweep = 360f * entry.second / ${propName}Total")
+                            funBuilder.addStatement("                            drawArc(color = piePalette[i %% piePalette.size], startAngle = sliceStart, sweepAngle = sweep, useCenter = true)")
+                            funBuilder.addStatement("                            sliceStart += sweep")
+                            funBuilder.addStatement("                        }")
+                            funBuilder.addStatement("                    }")
+                            funBuilder.addStatement("                    Column(modifier = Modifier.weight(1f)) {")
+                            funBuilder.addStatement("                        ${propName}Entries.forEach { (label, value) ->")
+                            funBuilder.addStatement("                            Row(")
+                            funBuilder.addStatement("                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) { contentDescription = \"${'$'}label: ${'$'}value\" },")
+                            funBuilder.addStatement("                                horizontalArrangement = Arrangement.SpaceBetween,")
+                            funBuilder.addStatement("                            ) {")
+                            funBuilder.addStatement("                                Text(label, style = MaterialTheme.typography.bodySmall)")
+                            funBuilder.addStatement("                                Text(\"${'$'}value · \" + (value * 100 / ${propName}Total) + \"%%\", style = MaterialTheme.typography.bodySmall)")
+                            funBuilder.addStatement("                            }")
+                            funBuilder.addStatement("                        }")
+                            funBuilder.addStatement("                    }")
+                            funBuilder.addStatement("                }")
+                        }
+                    }
                     funBuilder.addStatement("            }")
                     funBuilder.addStatement("        }")
                 }
                 WidgetType.LIST -> {
+                    // T16: la lista usa un campo de título real (title/name/
+                    // label como en las listas CRUD); id solo como último
+                    // recurso (antes mostraba el UUID en cada fila).
+                    val listEntityName = widget.entity ?: spec.entities.keys.firstOrNull()
+                    val listEntity = listEntityName?.let { spec.entities[it] }
+                    val titleField = listOf("title", "name", "label").firstOrNull { f ->
+                        val ft = listEntity?.fields?.get(f)?.type
+                        ft == FieldType.TEXT || ft == FieldType.LONG_TEXT || ft == FieldType.ENUM
+                    }
+                    val headline = when {
+                        titleField == null -> "item.id"
+                        listEntity != null && CodegenUtils.isNullable(listEntity.fields.getValue(titleField)) ->
+                            "item.$titleField ?: item.id"
+                        else -> "item.$titleField"
+                    }
                     funBuilder.addStatement("        Text(stringResource(R.string.screen_${screenKey}_widget_${widgetKey}), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })")
                     funBuilder.addStatement("        state.$propName.forEach { item ->")
                     funBuilder.addStatement("            ListItem(")
-                    funBuilder.addStatement("                headlineContent = { Text(item.id) },")
+                    funBuilder.addStatement("                headlineContent = { Text($headline) },")
                     funBuilder.addStatement("                modifier = Modifier.semantics(mergeDescendants = true) {},")
                     funBuilder.addStatement("            )")
                     funBuilder.addStatement("            HorizontalDivider()")
