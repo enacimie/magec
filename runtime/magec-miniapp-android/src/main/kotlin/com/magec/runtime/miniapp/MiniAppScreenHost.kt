@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -39,10 +40,16 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.shape.CircleShape
+import coil.compose.AsyncImage
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -150,7 +157,7 @@ fun MiniAppScreenHost(
                     miniAppId, currentScreen, controller, executor, applyEffects, onNavigate,
                 )
 
-                MiniAppScreenType.SETTINGS -> MiniAppSettingsScreen(currentScreen)
+                MiniAppScreenType.SETTINGS -> MiniAppSettingsScreen(miniAppId, currentScreen, controller)
                 MiniAppScreenType.DASHBOARD -> MiniAppDashboardScreen(miniAppId, currentScreen, controller)
                 MiniAppScreenType.WEB -> MiniAppWebScreen(currentScreen, onNavigate)
                 MiniAppScreenType.PLUGIN -> MiniAppPluginScreen(currentScreen, navController)
@@ -282,14 +289,46 @@ private fun MiniAppActionButtons(
                     applyEffects = applyEffects,
                 )
 
-                else -> Button(
-                    onClick = { runAction(scope, executor, action, environment(), onLocal, applyEffects) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .semantics { contentDescription = action.label ?: action.type.name.lowercase() },
-                ) {
+                else -> {
+                    if (action.confirm != null) {
+                        // P8: `confirm` deja de ser decorativo también en
+                        // mini-apps: el botón abre el diálogo y solo ACEPTAR
+                        // ejecuta la cadena.
+                        var confirmOpen by remember(action) { mutableStateOf(false) }
+                        Button(
+                            onClick = { confirmOpen = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = action.label ?: action.type.name.lowercase() },
+                        ) {
+                            Text(action.label ?: action.type.name.lowercase())
+                        }
+                        if (confirmOpen) {
+                            AlertDialog(
+                                onDismissRequest = { confirmOpen = false },
+                                title = { Text(action.label ?: "Confirmar") },
+                                text = { Text(action.confirm) },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        confirmOpen = false
+                                        runAction(scope, executor, action, environment(), onLocal, applyEffects)
+                                    }) { Text("OK") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { confirmOpen = false }) { Text("Cancelar") }
+                                },
+                            )
+                        }
+                    } else Button(
+                        onClick = { runAction(scope, executor, action, environment(), onLocal, applyEffects) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = action.label ?: action.type.name.lowercase() },
+                    ) {
                     Text(action.label ?: action.action ?: action.type.name.lowercase())
+                }
                 }
             }
         }
@@ -411,7 +450,9 @@ private fun MiniAppChooseButton(
         val option1 = action.options.getOrNull(1)?.let { MiniAppActionParams.resolve(it, fields, null) }
             ?.takeIf { it.isNotBlank() } ?: "No"
         AlertDialog(
-            onDismissRequest = { open = false },
+            // P8: `cancelable: false` bloquea el cierre por fuera/Back, como
+            // en el showChoose nativo (las ramas siguen cerrando).
+            onDismissRequest = { if (action.cancelable != false) open = false },
             title = { if (title.isNotEmpty()) Text(title) },
             text = { Text(message) },
             confirmButton = {
@@ -545,7 +586,10 @@ private fun MiniAppListScreen(
     onNavigate: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val rows = remember(miniAppId, screen) { controller.listRows(miniAppId, screen) }
+    // P8: `search`/`sort`/`items.image` del vocabulario de lista ahora se
+    // aplican (antes se parseaban y se ignoraban en silencio).
+    var query by remember(miniAppId, screen) { mutableStateOf("") }
+    val rows = remember(miniAppId, screen, query) { controller.listRows(miniAppId, screen, query) }
     val label = screen.label ?: "Items"
     val detailScreen = screen.detail?.trim()?.takeIf { it.isNotEmpty() }
     val environment = MiniAppActionExecutor.Environment(miniAppId, screen)
@@ -557,6 +601,23 @@ private fun MiniAppListScreen(
             .semantics { contentDescription = "$label screen" },
     ) {
         ScreenHeader(label)
+
+        if (screen.search.isNotEmpty()) {
+            MagecOutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search $label" },
+                label = { Text("Search") },
+                singleLine = true,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Recuento anunciado para lectores de pantalla (igual que CRUD).
+            Text(
+                text = "${rows.size} items",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
 
         MiniAppActionButtons(
             actions = screen.actions,
@@ -597,10 +658,26 @@ private fun MiniAppListScreen(
                                 }
                             },
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(text = row.title, style = MaterialTheme.typography.titleMedium)
-                            row.subtitle?.takeIf { it.isNotBlank() }?.let {
-                                Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            row.image?.let { source ->
+                                // 48dp como en las listas CRUD; decorativa:
+                                // la fusión de semánticos ya anuncia el título.
+                                AsyncImage(
+                                    model = source,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(48.dp).clip(CircleShape),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = row.title, style = MaterialTheme.typography.titleMedium)
+                                row.subtitle?.takeIf { it.isNotBlank() }?.let {
+                                    Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                                }
                             }
                             row.trailing?.takeIf { it.isNotBlank() }?.let {
                                 Text(text = it, style = MaterialTheme.typography.bodySmall)
@@ -941,7 +1018,19 @@ private fun MiniAppWizardScreen(
 }
 
 @Composable
-private fun MiniAppSettingsScreen(screen: MiniAppScreen) {
+private fun MiniAppSettingsScreen(
+    miniAppId: String,
+    screen: MiniAppScreen,
+    controller: MiniAppScreenController,
+) {
+    // P8: ajustes de mini-app reales y persistentes (antes texto estático
+    // sin inputs). Se guardan como un registro por clave bajo la entidad
+    // reservada `_settings`; valores de cadena (el modelo runtime de pantalla
+    // no declara tipos).
+    val saved = remember(miniAppId, screen) { controller.settingsValues(miniAppId) }
+    val values = remember(miniAppId, screen) { mutableStateMapOf<String, String>().apply { putAll(saved) } }
+    var confirmation by remember { mutableStateOf<String?>(null) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -949,14 +1038,32 @@ private fun MiniAppSettingsScreen(screen: MiniAppScreen) {
             .semantics { contentDescription = "Settings screen" },
     ) {
         ScreenHeader(screen.label ?: "Settings")
-        if (screen.fields.isEmpty()) {
+        if (screen.fieldNames.isEmpty()) {
             Text(text = "No settings", style = MaterialTheme.typography.bodyMedium)
         } else {
             screen.fieldNames.forEach { field ->
+                MagecOutlinedTextField(
+                    value = values[field] ?: "",
+                    onValueChange = { values[field] = it },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = field },
+                    label = { Text(field.replaceFirstChar { it.uppercase() }) },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Button(
+                onClick = {
+                    controller.saveSettings(miniAppId, values.toMap())
+                    confirmation = "Settings saved"
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text("Save")
+            }
+            confirmation?.let { message ->
                 Text(
-                    text = field.replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }

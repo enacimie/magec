@@ -419,13 +419,17 @@ mi-miniapp.zip
 ```
 
 Pantallas: `type: list|detail|form|wizard|dashboard|settings|web|plugin`.
+La lista aplica `search`/`sort`/`items.image` (igual que app.yaml); `settings`
+renderiza inputs persistentes (entidad reservada `_settings` del store de la
+mini-app).
 
 - `web` → WebView real (`url: "https://…"`).
 - `plugin` → `plugin: canvas`, `screen: draw`, `params: {…}` opcional.
 - `actions:` → `call` (a un plugin del anfitrión), `set`, `navigate` (ruta
   relativa a la mini-app), `back`, `openUrl`, `share`, `showSnackbar`,
   `showDialog`, `showChoose` (botón: `message` + dos `options` + `then`/`else`),
-  `requestPermission`, `if` (`left`/`op`/`right` + `then`/`else`).
+  `requestPermission`, `if` (`left`/`op`/`right` + `then`/`else`). Los botones
+  aceptan `confirm` (diálogo real) y `showChoose` honra `cancelable: false`.
   Params: literal, `=campo` (formulario o registro) y `${result.clave}` en
   cadenas `call` → `call` → `set` (hasta 6 niveles).
 

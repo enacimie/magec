@@ -150,11 +150,18 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
 - [x] P7. **[M]** `file-storage`: subida http(s) sin timeouts ni tope de
   bytes (`URL(source).openStream()`, `FileStoragePlugin.kt:152`); `list`
   disco en Main (:112).
-- [ ] P8. **[M]** Mini-apps: pantalla `settings` decorativa (nombres sin
+- [x] P8. **[M]** Mini-apps: pantalla `settings` decorativa (nombres sin
   input, `MiniAppScreenHost.kt:932-954`) — contradice «mismo vocabulario»;
   `screen.search`/`sort`, `items.image`, `action.confirm` parseados y
   descartados en list (`MiniAppScreenController.kt:39-51`); records
-  solo-string. Implementar o rechazar en instalación. (Amplía T20.)
+  solo-string. IMPLEMENTADO: settings con inputs + persistencia (entidad
+  reservada `_settings` del store), list aplica search (campos declarados)
+  +sort+`items.image` (coil en el módulo), `confirm` abre diálogo real en
+  botones y `cancelable:false` se honra en showChoose. Records solo-string
+  queda como límite documentado (el modelo de pantalla mini-app no declara
+  tipos) — no stub. Tests: controller (search/sort/image, settings
+  round-trip) + host Robolectric (settings escribe y persiste); E2E host
+  con dibujo-ia empaquetado → APK.
 - [x] P9. **[L]** `camera`: `CAMERA` declarado «por política» conviviendo
   con un comentario que dice que no se usa (`CameraPlugin.kt:42-46`) →
   decidir: quitar del catálogo o arreglar la justificación/doc.
@@ -326,3 +333,9 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   un `plugin.yaml` que nada consume (falla honesto como publish/audit);
   `magec init`/`create` dejaron de crear `extensions/` (no hay punto de
   extensión documentado; era promesa vacía). CLI tests verdes.
+- ✅ P8 (2026-12-10): mini-apps sin superficie decorativa: `settings` con
+  inputs persistentes (`_settings`), `search`/`sort`/`items.image` aplicados
+  en list (coil al módulo), `confirm` como diálogo real en botones y
+  `cancelable:false` honrado en showChoose; records solo-string queda como
+  límite documentado del modelo. Tests: controller + host Robolectric; E2E
+  dibujo-ia empaquetado → APK.

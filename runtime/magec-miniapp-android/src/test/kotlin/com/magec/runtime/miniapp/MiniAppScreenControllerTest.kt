@@ -221,4 +221,52 @@ class MiniAppScreenControllerTest {
         dataStore.save(miniAppId, "Note", buildJsonObject { put("title", "One") })
         assertEquals(1, controller.recordCount(miniAppId, screen))
     }
+
+    @Test
+    fun `list search sort and image are applied, not ignored (P8)`() {
+        File(File(installRoot(), miniAppId), "screens/list2.yaml").writeText(
+            """
+            type: list
+            entity: Task
+            search: [title, body]
+            sort: "title desc"
+            items: {title: title, subtitle: body, image: img}
+            """.trimIndent()
+        )
+        dataStore.save(miniAppId, "Task", buildJsonObject {
+            put("title", "Alpha"); put("body", "uno"); put("img", "content://x/1")
+        })
+        dataStore.save(miniAppId, "Task", buildJsonObject {
+            put("title", "Beta"); put("body", "alpha-adjacent")
+        })
+        val screen = controller.loadScreen(miniAppId, "list2")
+
+        // Sin query: orden sort desc.
+        val all = controller.listRows(miniAppId, screen)
+        assertEquals(listOf("Beta", "Alpha"), all.map { it.title })
+        // image solo cuando el registro la trae.
+        assertEquals("content://x/1", all.first { it.title == "Alpha" }.image)
+        assertTrue(all.first { it.title == "Beta" }.image.isNullOrEmpty())
+
+        // Query sobre campos search (incluye body).
+        val filtered = controller.listRows(miniAppId, screen, "ALPHA")
+        assertEquals(2, filtered.size, "title 'Alpha' y body 'alpha-adjacent' coinciden")
+        val onlyBody = controller.listRows(miniAppId, screen, "uno")
+        assertEquals(listOf("Alpha"), onlyBody.map { it.title })
+    }
+
+    @Test
+    fun `mini-app settings persist across reloads (P8)`() {
+        assertEquals(emptyMap<String, String>(), controller.settingsValues(miniAppId))
+
+        controller.saveSettings(miniAppId, mapOf("nombre" to "Ana", "idioma" to "es"))
+        val reloaded = controller.settingsValues(miniAppId)
+        assertEquals("Ana", reloaded["nombre"])
+        assertEquals("es", reloaded["idioma"])
+
+        // Sobrescritura: no se acumulan registros.
+        controller.saveSettings(miniAppId, mapOf("nombre" to "Ana B"))
+        assertEquals("Ana B", controller.settingsValues(miniAppId)["nombre"])
+        assertEquals("", controller.settingsValues(miniAppId).getOrDefault("idioma", ""))
+    }
 }

@@ -26,6 +26,8 @@ dependencies {
     implementation(libs.kaml)
     implementation(libs.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    // P8: `items.image` en listas de mini-app (AsyncImage como en CRUD nativo).
+    implementation(libs.coil.compose)
 
     testImplementation(libs.junit.api)
     testRuntimeOnly(libs.junit.engine)

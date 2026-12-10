@@ -84,6 +84,13 @@ class MiniAppScreenHostTest {
               - component: {plugin: test, component: swatch, props: {field: color}}
             """.trimIndent()
         )
+        File(screensDir, "ajustes.yaml").writeText(
+            """
+            type: settings
+            label: Ajustes
+            fields: [nombre, idioma]
+            """.trimIndent()
+        )
         File(screensDir, "home.yaml").writeText(
             """
             type: list
@@ -333,6 +340,24 @@ class MiniAppScreenHostTest {
             "plugin work must run off Main — ran on: ${pluginThread?.name}",
             pluginThread != null && pluginThread != mainThread,
         )
+    }
+
+    @Test
+    fun `settings screen renders inputs and persists them (P8)`() {
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "ajustes", controller, executor)
+        }
+        composeRule.waitForIdle()
+
+        // P8: antes era texto estático sin inputs ni persistencia.
+        composeRule.onNodeWithText("Nombre").performTextInput("Ana")
+        composeRule.onNodeWithText("Idioma").performTextInput("es")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.waitForIdle()
+
+        val persisted = controller.settingsValues(miniAppId)
+        assertEquals("Ana", persisted["nombre"])
+        assertEquals("es", persisted["idioma"])
     }
 }
 
