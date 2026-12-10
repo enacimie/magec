@@ -286,6 +286,10 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   ```
 - En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
   form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
+  En form/wizard, `visibleIf`/`enabledIf` de los botones (`call`,
+  `requestPermission`, `showDialog`, `showChoose`) se evalúan contra el estado
+  vivo del formulario; las comparaciones de orden con campos opcionales se
+  emiten seguras (`campo?.let { it > n } == true`).
 - `onSuccess`/`onError` en acciones que no son `call` es error de validación.
 - `onError` ausente → snackbar con el mensaje del plugin. `onError: []`
   explícito → silencio deliberado (útil para sondeos periódicos, donde un

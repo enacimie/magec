@@ -6,6 +6,7 @@ import com.magec.dsl.model.Entity
 import com.magec.dsl.model.Field
 import com.magec.dsl.model.FieldRef
 import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.PluginRef
 import com.magec.dsl.model.Screen
 import com.magec.dsl.model.ScreenType
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -521,6 +522,73 @@ class ScreenGeneratorFormTypesTest {
             stepAt < 0 || launcherAt < stepAt,
             "launcher must live outside the step conditionals (M12) — got:\n$wizard",
         )
+    }
+
+    @Test
+    fun `form call and permission buttons honor visibleIf and enabledIf live`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            plugins = listOf(PluginRef(id = "tts", version = "1.0.0")),
+            use = listOf("microphone"),
+            entities = mapOf(
+                "Nota" to Entity(
+                    fields = mapOf(
+                        "title" to Field(type = FieldType.TEXT, required = true),
+                        "count" to Field(type = FieldType.INT, optional = true),
+                    )
+                )
+            ),
+            screens = mapOf(
+                "NotaForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Nota",
+                    actions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "=title"),
+                            visibleIf = "count != empty",
+                            enabledIf = "count > 3",
+                        ),
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
+                            permission = "microphone",
+                            onSuccess = listOf(
+                                com.magec.dsl.model.Action(
+                                    type = com.magec.dsl.model.ActionType.SET,
+                                    field = "count",
+                                    value = "1",
+                                )
+                            ),
+                            visibleIf = "count > 3",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val form = screenFile("NotaFormScreen.kt")
+
+        // T6: la condición se evalúa contra el estado vivo del formulario.
+        assertTrue(
+            Regex("if \\(+(state\\.form[^\\n]*count[^\\n]*)\\)? \\{").containsMatchIn(form),
+            "visibleIf must wrap the buttons against the live form state — got:\n$form",
+        )
+        assertTrue(
+            Regex("enabled = .*count.*> 3").containsMatchIn(form),
+            "enabledIf must gate the call button — got:\n$form",
+        )
+        // Mutation-check: si SelHelper perdiera `nullableFields` o el guard
+        // de ordenación fuera smart-cast, el Kotlin de una cadena delegada
+        // (`state.form?.entity?.count`, Int?) no compila.
+        assertTrue(
+            form.contains("count?.let { it > 3 } == true"),
+            "nullable ordering must propagate through ?.let — got:\n$form",
+        )
+        // Dos botones envueltos (call + requestPermission), no uno.
+        val wrappers = Regex("if \\(state\\.form|if \\(\\(state\\.form").findAll(form).count()
+        assertTrue(wrappers >= 2, "both buttons must honor visibility — got:\n$form")
     }
 
     @Test

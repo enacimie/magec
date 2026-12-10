@@ -125,19 +125,6 @@ class SemanticValidator(private val spec: AppSpec) {
                             )
                         )
                     }
-                    if (screen.type == com.magec.dsl.model.ScreenType.FORM ||
-                        screen.type == com.magec.dsl.model.ScreenType.WIZARD
-                    ) {
-                        if (action.visibleIf != null || action.enabledIf != null) {
-                            errors.add(
-                                ValidationError(
-                                    message = "'visibleIf'/'enabledIf' on call actions are not supported on form/wizard screens yet",
-                                    path = path,
-                                    suggestion = "Remove the condition or use a detail screen action.",
-                                )
-                            )
-                        }
-                    }
                     validateCallRef(action, path, declared, errors)
                     validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors)
                     validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
@@ -755,18 +742,6 @@ class SemanticValidator(private val spec: AppSpec) {
                         )
                     )
                     return@forEachIndexed
-                }
-                if ((screen.type == com.magec.dsl.model.ScreenType.FORM ||
-                        screen.type == com.magec.dsl.model.ScreenType.WIZARD) &&
-                    (action.visibleIf != null || action.enabledIf != null)
-                ) {
-                    errors.add(
-                        ValidationError(
-                            message = "'visibleIf'/'enabledIf' on requestPermission actions are not supported on form/wizard screens yet",
-                            path = path,
-                            suggestion = "Remove the condition or use a detail screen action.",
-                        )
-                    )
                 }
                 val raw = action.permission?.trim().orEmpty()
                 if (raw.isEmpty()) {

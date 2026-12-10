@@ -93,6 +93,7 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"common_pick_image\">Select image</string>")
             appendLine("    <string name=\"common_change_image\">Change image</string>")
             appendLine("    <string name=\"common_pick_file\">Select file</string>")
+            appendLine("    <string name=\"common_change_file\">Change file</string>")
             appendLine("    <string name=\"common_remove\">Remove</string>")
             appendLine("    <string name=\"a11y_next_heading\">Next section</string>")
             appendLine("    <string name=\"a11y_prev_heading\">Previous section</string>")

@@ -211,7 +211,7 @@ class SelTranspilerTest {
     @Test
     fun `ordering on nullable field gets non-null guard`() {
         assertEquals(
-            "(item.dueDate != null && (item.dueDate < LocalDate.now()))",
+            "(item.dueDate?.let { it < LocalDate.now() } == true)",
             transpileNullable("dueDate < today", setOf("dueDate")),
         )
     }
@@ -255,7 +255,7 @@ class SelTranspilerTest {
             transpileNullable("count(tasks where project == empty) == 0", setOf("project")),
         )
         assertEquals(
-            "(tasks.filter { it -> (it.dueDate != null && (it.dueDate < LocalDate.now())) }.count() > 0)",
+            "(tasks.filter { it -> (it.dueDate?.let { it < LocalDate.now() } == true) }.count() > 0)",
             transpileNullable("count(tasks where dueDate < today) > 0", setOf("dueDate")),
         )
     }

@@ -91,7 +91,7 @@ object SelHelper {
     ): String? {
         return transpile(
             expression, entityName, currencyFields, itemVar,
-            knownCollections, settingsPlaceholders,
+            knownCollections, settingsPlaceholders, nullableFields,
         )
     }
 
@@ -107,7 +107,7 @@ object SelHelper {
     ): String {
         return transpileStrict(
             expression, site, entityName, currencyFields, itemVar,
-            knownCollections, settingsPlaceholders,
+            knownCollections, settingsPlaceholders, nullableFields,
         )
     }
 }

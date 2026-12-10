@@ -2304,4 +2304,42 @@ class SemanticValidatorTest {
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("not supported in plugin screen params") }, "got: $errors")
     }
+
+    @Test
+    fun `visibleIf and enabledIf on form and wizard call or permission actions are allowed`() {
+        // T6: el bloqueo honesto cayó cuando el codegen empezó a emitir los
+        // predicados; el validador solo debe pedir una SEL válida.
+        val callWithConditions = com.magec.dsl.model.Action(
+            type = com.magec.dsl.model.ActionType.CALL,
+            plugin = "tts",
+            action = "speak",
+            params = mapOf("text" to "=title"),
+            visibleIf = "count != empty",
+            enabledIf = "count > 3",
+        )
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(
+                    fields = mapOf(
+                        "title" to Field(type = FieldType.TEXT, required = true),
+                        "count" to Field(type = FieldType.INT, optional = true),
+                    )
+                )
+            ),
+            screens = mapOf(
+                "TaskForm" to Screen(type = ScreenType.FORM, entity = "Task", actions = listOf(callWithConditions)),
+                "TaskWizard" to Screen(
+                    type = ScreenType.WIZARD, entity = "Task",
+                    steps = mapOf("p" to listOf("title")),
+                    actions = listOf(callWithConditions),
+                ),
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0")),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.none { it.message.contains("visibleIf") || it.message.contains("enabledIf") },
+            "conditions on form/wizard must not be blocked — got: $errors",
+        )
+    }
 }

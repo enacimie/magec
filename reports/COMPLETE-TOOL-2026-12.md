@@ -23,7 +23,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [x] T5. `location` en form: editor real (lat/lng validados + "usar
   ubicación actual" vía `LocationManager` cuando `use: [location]`).
   Hoy solo-lectura.
-- [ ] T6. `visibleIf`/`enabledIf` en acciones `call`/`requestPermission` de
+- [x] T6. `visibleIf`/`enabledIf` en acciones `call`/`requestPermission` de
   form/wizard (en detail ya se emite predicado; replicar).
 - [ ] T7. Componentes embebidos (F4) en wizard (comparten runtime de form).
 - [ ] T8. Navegación `rail`: `NavigationRail` real en el scaffold generado.
@@ -41,6 +41,31 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [ ] T14. Paper EN+ES a herramienta completa: stage 3 (tipos de pantalla
   reales + `plugin`), `tab:screens`, §Expressiveness (capa de capacidades:
   21 plugins, eventos, mini-apps, evidencia Puntal), figures, recompilar.
+- [ ] T21. `settings`: `decimal`/`date`/`time` no persisten valor tipado (la
+  pantalla escribe String en DataStore y la lectura typada cae → el ajuste se
+  ve vacío tras reiniciar). Escribir por tipo (fix junto a T17).
+- [ ] T22. `data.auth.apiKey`: declarado y validado pero no cableado al
+  `HttpClientFactory` generado (solo `data.apiKey` de nivel config existía) →
+  conectar el interceptor header/query real o bloquear la clave en validación.
+- [ ] T23. `use: [biometrics]`: token de manifiesto sin ningún consumidor en
+  runtime (no hay BiometricPrompt generado) → implementar pantalla/acción
+  biométrica real o retirar el token del vocabulario (0 stubs).
+- [ ] T24. `validate: false` en acciones save: el marker se emite pero el VM
+  generado lo ignora (guarda igualmente) → respetarlo o quitarlo del modelo.
+- [ ] T25. Acción `if` con `op: matches` usa `containsMatched(input)` (semántica
+  de contención, no regex) → `Regex(pattern).matches(input)`.
+- [ ] T26. Dashboard `stat` con `count(<e> where <cond>)`: el codegen hace
+  `items.size` e IGNORA el where (el validador lo acepta) → aplicar la
+  condición (reutilizar `summaryUpdateExpression`).
+- [ ] T27. Detail de `file`: muestra la ruta cruda; mejorar a nombre de
+  fichero + abrir con intent (menor).
+- [ ] T28. FAB de lista ignora `icon`/`confirm` de la acción (sumar a T15).
+
+Notas del cruce con la subauditoría final (claims NO confirmados, verificados
+en output generado): el wizard SÍ emite launcher media, toggle de password y
+envoltorios `if(...)` (media-e2e/cond-e2e), `sum()` del dashboard funciona
+(Long es Number), y GradleGenerator sí emite `material-icons-extended` cuando
+se usan iconos fuera del subset core.
 
 ## Cola ampliada (inventario de superficie, subagente 2026-12-10)
 
@@ -177,6 +202,20 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   strings base son EN y se localizan por TMF (sugerencia de la re-audiación).
   Tests codegen (form/wizard/gates); E2E scratch (image+file, form y wizard)
   → APK con el AAR republicado (FormMedia verificado dentro).
+- ✅ T6 (2026-12-10): `visibleIf`/`enabledIf` en botones `call`,
+  `requestPermission`, `showDialog` y `showChoose` de form/wizard: el codegen
+  envuelve el botón en `if (cond)` (estado vivo del form) y pasa
+  `enabled = cond` a los emitidores (dialog/choose ganan el parámetro). El
+  E2E destapó un bug de redondo: SelHelper.transpileCondition(Strict)
+  **descartaba** `nullableFields` al delegar, y el guard clásico
+  (`x != null && x > 3`) no smart-castea sobre cadenas delegadas
+  (`state.form?.entity?.count`) → las comparaciones de orden con operandos
+  nullable ahora se emiten `x?.let { it > 3 } == true` (mismo significado:
+  null no ordena). Fix aplica también a detail (misma llamada) y a reglas
+  (pasaban nullableFields correctamente por transpileStrict). Tests: validador
+  (ya no bloquea), transpiler (formas nuevas), codegen con mutation-check.
+  E2E: form+wizard con call/permission/dialog condicionados → APK. Label
+  `common_change_file` corregido (usaba change_image también en ficheros).
 - ✅ T5 (2026-12-10): `location` editor real en form/wizard — campo «lat, lng»
   con escritura validada (`LocationCurrent.parse`, estados `*Text`
   incondicionales + resync `LaunchedEffect`), y botón «Usar ubicación actual»

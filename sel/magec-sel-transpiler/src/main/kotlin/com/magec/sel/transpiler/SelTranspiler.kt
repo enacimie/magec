@@ -118,6 +118,28 @@ class SelTranspiler(
      */
     private fun guardNullableComparison(expr: Expr.Comparison): String? {
         if (isNullLikeLiteral(expr.left) || isNullLikeLiteral(expr.right)) return null
+        if (expr.operator in ORDERING_OPS) {
+            val leftExpr = expr.left
+            val rightExpr = expr.right
+            val leftNullable = leftExpr is Expr.Path && hasNullableRoot(leftExpr)
+            val rightNullable = rightExpr is Expr.Path && hasNullableRoot(rightExpr)
+            if (leftNullable || rightNullable) {
+                // El smart-cast no aplica sobre receptores en cadena
+                // delegada (`state.form?.entity?.count`), así que la
+                // comparación de ordenación se propaga por `?.let`: con
+                // null el conjunto es `false`, que es justo la semántica
+                // de orden que tiene null (null no es >, <, >= ni <=).
+                val op = opSymbol(expr.operator)
+                val left = transpile(expr.left)
+                val right = transpile(expr.right)
+                return when {
+                    leftNullable && rightNullable ->
+                        "($left?.let { lv -> $right?.let { lv $op it } } == true)"
+                    leftNullable -> "($left?.let { it $op $right } == true)"
+                    else -> "($right?.let { $left $op it } == true)"
+                }
+            }
+        }
         val guards = if (expr.operator in ORDERING_OPS) {
             listOfNotNull(nullableValueText(expr.left), nullableValueText(expr.right))
         } else {

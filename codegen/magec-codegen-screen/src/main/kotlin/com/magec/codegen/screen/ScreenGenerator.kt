@@ -1320,11 +1320,21 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("        }")
         }
 
-        // Acciones del formulario: botones `call` y `requestPermission` (F5).
-        // `visibleIf`/`enabledIf` están bloqueados en validación (igual que call).
+        // Acciones del formulario: botones `call`, `showDialog`, `showChoose`
+        // y `requestPermission` (F5), con `visibleIf`/`enabledIf` evaluados
+        // contra el estado vivo del form (T6).
         var formPermissionIndex = 0
         var formChooseIndex = 0
         for (formAction in screen.actions) {
+            val formVisible = formConditionExpr(
+                formAction.visibleIf, spec, screen,
+                "form screen '$name' action '${formAction.label ?: formAction.type}' visibleIf",
+            )
+            val formEnabled = formConditionExpr(
+                formAction.enabledIf, spec, screen,
+                "form screen '$name' action '${formAction.label ?: formAction.type}' enabledIf",
+            )
+            if (formVisible != null) funBuilder.addStatement("        if ($formVisible) {")
             when (formAction.type) {
                 ActionType.CALL -> emitCallButton(
                     funBuilder = funBuilder,
@@ -1341,6 +1351,7 @@ class ScreenGenerator : BaseGenerator() {
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
                     },
                     indent = "        ",
+                    enabledExpr = formEnabled,
                 )
                 ActionType.SHOW_DIALOG -> emitDialogButton(
                     funBuilder = funBuilder,
@@ -1354,6 +1365,7 @@ class ScreenGenerator : BaseGenerator() {
                         settings = spec.settings,
                     ),
                     indent = "        ",
+                    enabledExpr = formEnabled,
                 )
                 ActionType.SHOW_CHOOSE -> emitChooseButton(
                     funBuilder = funBuilder,
@@ -1371,6 +1383,7 @@ class ScreenGenerator : BaseGenerator() {
                     },
                     indent = "        ",
                     index = formChooseIndex++,
+                    enabledExpr = formEnabled,
                 )
                 ActionType.REQUEST_PERMISSION -> emitPermissionButton(
                     funBuilder = funBuilder,
@@ -1388,9 +1401,11 @@ class ScreenGenerator : BaseGenerator() {
                     },
                     indent = "        ",
                     index = formPermissionIndex++,
+                    enabledExpr = formEnabled,
                 )
                 else -> Unit
             }
+            if (formVisible != null) funBuilder.addStatement("        }")
         }
 
         funBuilder.addStatement("    }")
@@ -2077,6 +2092,9 @@ class ScreenGenerator : BaseGenerator() {
         for (action in screen.actions) {
             val entityName = screen.entity
             val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
+            val conditionNullableFields = entityName?.let { e ->
+                spec.entities[e]?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys
+            } ?: emptySet()
 
             val visibleIfExpr = action.visibleIf?.let {
                 expandSettingsPlaceholders(
@@ -2085,6 +2103,7 @@ class ScreenGenerator : BaseGenerator() {
                         site = "detail screen '$name' action '${action.label ?: action.type}' visibleIf",
                         entityName, currencyFields, "item.data",
                         settingsPlaceholders = true,
+                        nullableFields = conditionNullableFields,
                     ),
                     spec.settings,
                     "detail screen '$name' action '${action.label ?: action.type}' visibleIf",
@@ -2103,6 +2122,7 @@ class ScreenGenerator : BaseGenerator() {
                                 site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                                 entityName, currencyFields, "item.data",
                                 settingsPlaceholders = true,
+                                nullableFields = conditionNullableFields,
                             ),
                             spec.settings,
                             "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
@@ -2146,6 +2166,7 @@ class ScreenGenerator : BaseGenerator() {
                                 site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                                 entityName, currencyFields, "item.data",
                                 settingsPlaceholders = true,
+                                nullableFields = conditionNullableFields,
                             ),
                             spec.settings,
                             "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
@@ -2213,6 +2234,7 @@ class ScreenGenerator : BaseGenerator() {
                                 site = "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                                 entityName, currencyFields, "item.data",
                                 settingsPlaceholders = true,
+                                nullableFields = conditionNullableFields,
                             ),
                             spec.settings,
                             "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
@@ -2274,6 +2296,7 @@ class ScreenGenerator : BaseGenerator() {
                                 site = "detail screen '$name' action '${action.label ?: action.permission}' enabledIf",
                                 entityName, currencyFields, "item.data",
                                 settingsPlaceholders = true,
+                                nullableFields = conditionNullableFields,
                             ),
                             spec.settings,
                             "detail screen '$name' action '${action.label ?: action.permission}' enabledIf",
@@ -2879,12 +2902,21 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("        }")
         }
 
-        // Acciones del wizard: botones `call` y `requestPermission` (F5),
-        // igual que en form. Antes se descartaban en silencio aunque el
-        // validador las acepta.
+        // Acciones del wizard: botones `call`, `showDialog`, `showChoose` y
+        // `requestPermission` (F5), con `visibleIf`/`enabledIf` sobre el
+        // estado vivo del formulario (T6), igual que en form.
         var wizardPermissionIndex = 0
         var wizardChooseIndex = 0
         for (wizardAction in screen.actions) {
+            val wizardVisible = formConditionExpr(
+                wizardAction.visibleIf, spec, screen,
+                "wizard screen '$name' action '${wizardAction.label ?: wizardAction.type}' visibleIf",
+            )
+            val wizardEnabled = formConditionExpr(
+                wizardAction.enabledIf, spec, screen,
+                "wizard screen '$name' action '${wizardAction.label ?: wizardAction.type}' enabledIf",
+            )
+            if (wizardVisible != null) funBuilder.addStatement("        if ($wizardVisible) {")
             when (wizardAction.type) {
                 ActionType.CALL -> emitCallButton(
                     funBuilder = funBuilder,
@@ -2901,6 +2933,7 @@ class ScreenGenerator : BaseGenerator() {
                         "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
                     },
                     indent = "        ",
+                    enabledExpr = wizardEnabled,
                 )
                 ActionType.SHOW_DIALOG -> emitDialogButton(
                     funBuilder = funBuilder,
@@ -2914,6 +2947,7 @@ class ScreenGenerator : BaseGenerator() {
                         settings = spec.settings,
                     ),
                     indent = "        ",
+                    enabledExpr = wizardEnabled,
                 )
                 ActionType.SHOW_CHOOSE -> emitChooseButton(
                     funBuilder = funBuilder,
@@ -2931,6 +2965,7 @@ class ScreenGenerator : BaseGenerator() {
                     },
                     indent = "        ",
                     index = wizardChooseIndex++,
+                    enabledExpr = wizardEnabled,
                 )
                 ActionType.REQUEST_PERMISSION -> emitPermissionButton(
                     funBuilder = funBuilder,
@@ -2948,9 +2983,11 @@ class ScreenGenerator : BaseGenerator() {
                     },
                     indent = "        ",
                     index = wizardPermissionIndex++,
+                    enabledExpr = wizardEnabled,
                 )
                 else -> Unit
             }
+            if (wizardVisible != null) funBuilder.addStatement("        }")
         }
 
         funBuilder.addStatement("    }")
@@ -3088,6 +3125,33 @@ class ScreenGenerator : BaseGenerator() {
             screenHasEvents(screen) || screenHasDialogActions(screen) || screenHasChooseActions(screen)
 
     /**
+     * Condición SEL de una acción de form/wizard transpilada contra el estado
+     * vivo del formulario (T6): mismo ámbito que los valores `=campo`.
+     */
+    private fun formConditionExpr(
+        raw: String?,
+        spec: AppSpec,
+        screen: Screen,
+        site: String,
+    ): String? = raw?.let {
+        val entityName = screen.entity
+        val currencyFields = entityName?.let { e ->
+            spec.entities[e]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys
+        } ?: emptySet()
+        val nullableFields = entityName?.let { e ->
+            spec.entities[e]?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys
+        } ?: emptySet()
+        expandSettingsPlaceholders(
+            SelHelper.transpileConditionStrict(
+                it, site, entityName, currencyFields, "state.form?.entity?",
+                settingsPlaceholders = true, nullableFields = nullableFields,
+            ),
+            spec.settings,
+            site,
+        )
+    }
+
+    /**
      * Campos `image`/`file` que la pantalla de edición muestra (T4): con
      * ellos el form/wizard necesita launcher de picker + snackbar de error
      * aunque no declare acciones.
@@ -3161,9 +3225,10 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}Spacer(modifier = Modifier.height(8.dp))")
         funBuilder.addStatement("${indent}Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {")
         funBuilder.addStatement(
-            "${indent}    OutlinedButton(onClick = { ${fieldName}PickLauncher.launch(%S) }) { Text(stringResource(if (%L) R.string.common_change_image else R.string.$pickRes)) }",
+            "${indent}    OutlinedButton(onClick = { ${fieldName}PickLauncher.launch(%S) }) { Text(stringResource(if (%L) R.string.%L else R.string.$pickRes)) }",
             mime,
             if (isImage) "form.entity.$fieldName != null" else "com.magec.runtime.form.FormMedia.storedName(form.entity.$fieldName).isNotEmpty()",
+            if (isImage) "common_change_image" else "common_change_file",
         )
         if (nullable) {
             funBuilder.addStatement("${indent}    OutlinedButton(onClick = { $updateMethod(null) }) { Text(stringResource(R.string.common_remove)) }")
@@ -3895,12 +3960,16 @@ class ScreenGenerator : BaseGenerator() {
         action: Action,
         ctx: CallCtx,
         indent: String,
+        enabledExpr: String? = null,
     ) {
         funBuilder.addStatement("${indent}OutlinedButton(")
         funBuilder.addStatement("${indent}    onClick = {")
         emitDialogOpen(funBuilder, site, action, ctx, "$indent        ")
         funBuilder.addStatement("${indent}    },")
         funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        if (enabledExpr != null) {
+            funBuilder.addStatement("${indent}    enabled = $enabledExpr,")
+        }
         funBuilder.addStatement("${indent}) {")
         val icon = action.icon
         if (icon != null) {
@@ -3975,6 +4044,7 @@ class ScreenGenerator : BaseGenerator() {
         setStatement: (field: String, valueExpr: String) -> String,
         indent: String,
         index: Int,
+        enabledExpr: String? = null,
     ) {
         val options = action.options.orEmpty()
         val varName = "showChoose$index"
@@ -4013,6 +4083,9 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}OutlinedButton(")
         funBuilder.addStatement("${indent}    onClick = { $varName = true },")
         funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
+        if (enabledExpr != null) {
+            funBuilder.addStatement("${indent}    enabled = $enabledExpr,")
+        }
         funBuilder.addStatement("${indent}) {")
         val icon = action.icon
         if (icon != null) {
