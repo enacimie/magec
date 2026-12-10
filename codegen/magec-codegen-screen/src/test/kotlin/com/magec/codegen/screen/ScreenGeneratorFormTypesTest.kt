@@ -454,4 +454,71 @@ class ScreenGeneratorFormTypesTest {
             "wizard password must be masked too — got:\n$wizard",
         )
     }
+
+    @Test
+    fun `image and file fields get real system pickers`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Adjunto" to Entity(
+                    fields = mapOf(
+                        "foto" to Field(type = FieldType.IMAGE, optional = true),
+                        "doc" to Field(type = FieldType.FILE, required = true),
+                    )
+                )
+            ),
+            screens = mapOf(
+                "AdjuntoForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Adjunto",
+                    fields = listOf(FieldRef.Field("foto"), FieldRef.Field("doc")),
+                ),
+                "AdjuntoWizard" to Screen(
+                    type = ScreenType.WIZARD,
+                    entity = "Adjunto",
+                    fields = listOf(FieldRef.Field("foto"), FieldRef.Field("doc")),
+                    steps = mapOf("Adjuntos" to listOf("foto", "doc")),
+                ),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val form = screenFile("AdjuntoFormScreen.kt")
+
+        assertTrue(
+            form.contains("val fotoPickLauncher = rememberLauncherForActivityResult("),
+            "image needs an unconditional picker launcher — got:\n$form",
+        )
+        assertTrue(form.contains("GetContent()"), "system content picker missing — got:\n$form")
+        assertTrue(
+            form.contains("FormMedia.persist(context, picked, com.magec.runtime.form.FormMedia.MAX_IMAGE_BYTES)"),
+            "image import must cap size and copy privately — got:\n$form",
+        )
+        assertTrue(form.contains(".onSuccess { path -> viewModel.updateFoto(path) }"), "image write missing — got:\n$form")
+        assertTrue(form.contains("launch(\"image/*\")"), "image launcher must filter images — got:\n$form")
+        assertTrue(form.contains("viewModel.updateFoto(null)"), "optional image must be removable — got:\n$form")
+        assertTrue(form.contains("MAX_FILE_BYTES"), "file cap missing — got:\n$form")
+        assertTrue(form.contains("launch(\"*/*\")"), "file launcher must accept any type — got:\n$form")
+        assertFalse(form.contains("viewModel.updateDoc(null)"), "required file must not be clearable — got:\n$form")
+        assertTrue(
+            form.contains("R.string.a11y_media_import_failed"),
+            "import failure must be announced, never silent — got:\n$form",
+        )
+        assertTrue(
+            form.contains("val snackbarHostState = remember { SnackbarHostState() }"),
+            "media fields must bring the action runtime — got:\n$form",
+        )
+        assertTrue(
+            form.contains("snackbarHost = { SnackbarHost(snackbarHostState) },"),
+            "snackbar must be mounted — got:\n$form",
+        )
+
+        val wizard = screenFile("AdjuntoWizardScreen.kt")
+        val launcherAt = wizard.indexOf("val fotoPickLauncher")
+        val stepAt = wizard.indexOf("if (currentStep == 0)")
+        assertTrue(launcherAt >= 0, "wizard launcher missing — got:\n$wizard")
+        assertTrue(
+            stepAt < 0 || launcherAt < stepAt,
+            "launcher must live outside the step conditionals (M12) — got:\n$wizard",
+        )
+    }
 }

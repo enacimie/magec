@@ -17,7 +17,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   `DateRange` que sugiere clic falso (anti-afordancia).
 - [x] T3. `relationList` en form: multiselección real (opciones de la
   relación + checkboxes), como `relation`. Hoy solo-lectura.
-- [ ] T4. `image`/`file` en form: picker real (photo picker / `GetContent`,
+- [x] T4. `image`/`file` en form: picker real (photo picker / `GetContent`,
   URI persistible) sobre el preview que ya existe. Hoy no hay forma de
   asignarlos desde el form.
 - [ ] T5. `location` en form: editor real (lat/lng validados + "usar
@@ -41,6 +41,30 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [ ] T14. Paper EN+ES a herramienta completa: stage 3 (tipos de pantalla
   reales + `plugin`), `tab:screens`, §Expressiveness (capa de capacidades:
   21 plugins, eventos, mini-apps, evidencia Puntal), figures, recompilar.
+
+## Cola ampliada (inventario de superficie, subagente 2026-12-10)
+
+- [ ] T15. **`action.confirm` sin cablear**: AGENTS dice «shows dialog before
+  executing»; hoy genera recursos de string decorativos y delete/save ejecuta
+  directo (`ScreenGenerator.kt` no consume `action.confirm`). Wirear diálogo
+  real (patrón `emitDialogStateAndHost`) en detail/form/list. **(0-stubs)**
+- [ ] T16. Dashboard: `chart.kind` pie/bar/line renderiza idéntico (filas
+  label/valor) y el widget `list` muestra solo `item.id`. Charts reales
+  (barras/linea con Canvas, pie con arcos) o quitar `kind` del vocabulario;
+  título del list widget por campo title/name/label.
+- [ ] T17. `settings` de tipo `date`/`time`/`datetime`: sin editor dedicado
+  (caen a texto). Reutilizar los pickers de T2 en la pantalla de ajustes.
+- [ ] T18. Login/register: el codegen sigue emitiendo pantallas cosméticas
+  (ScreenGenerator ~2498–2561) aunque el validador las bloquea → eliminar
+  código muerto + sus strings/TMF (política B5).
+- [ ] T19. `data.backend: rest` es pull-only: columnas `SyncState`/
+  `PENDING_UPLOAD` sin pipeline de escritura. Decidir: implementar push
+  write-back real (WorkManager ya en catálogo pero sin uso) o reducir el
+  modelo/docs a sync de lectura honesta.
+- [ ] T20. Mini-apps vs app.yaml (amplía P8): wizard sin paginación por paso;
+  registros solo-string (sin tipos de campo); `screen.search`/`sort`/
+  `items.image`/`confirm`/`cancelable` parseados sin efecto; instalador de
+  red sin UI de store cableada (el downloader del DI lanza error honesto).
 
 ## Se mantienen bloqueados (honestos, con motivo; NO son stubs)
 
@@ -116,3 +140,12 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   `Json.encodeToString<List<String>>` (+import de la extensión; test nuevo en
   el módulo entity, que no tenía tests). Detail: `joinToString` en lugar de
   `List.toString`. Tests: form/wizard/detail + entity converters; E2E → APK.
+- ✅ T4 (2026-12-10): `image`/`file` con picker del sistema en form/wizard.
+  Runtime nuevo `FormMedia` (copia a `filesDir/magec_form_media` con límites
+  32/128 MB, nombre vía DISPLAY_NAME, limpieza del parcial en fallo); el
+  campo launcher se emite incondicional (M12) y la pantalla gana runtime de
+  snackbar aunque no declare acciones (fail loud, nunca silencio). Botonera
+  Seleccionar/Cambiar + Quitar (si opcional). AGENTS.md: nota de que los
+  strings base son EN y se localizan por TMF (sugerencia de la re-audiación).
+  Tests codegen (form/wizard/gates); E2E scratch (image+file, form y wizard)
+  → APK con el AAR republicado (FormMedia verificado dentro).

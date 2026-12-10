@@ -99,11 +99,21 @@ plugins:
 > botón accesible Mostrar/Ocultar; el detail nunca la imprime en claro
 > (muestra «Valor establecido (oculto)»).
 >
+> `image`/`file`: editor real en form/wizard (T4) — el campo abre el picker
+> del sistema (`GetContent`, `image/*` o cualquier tipo), copia el contenido a
+> almacenamiento privado (`FormMedia.persist`, límites 32/128 MB) y guarda la
+> ruta; opcional ofrece «Quitar». El fallo de importación se anuncia por
+> snackbar (nunca silencio). En detail: `image` se previsualiza (Coil).
+>
 > `date`/`time`/`datetime`: editor real en form/wizard con los selectores
 > nativos de Material 3 (`DatePickerDialog`, `TimePicker`); el campo abre el
 > selector al tocarlo (icono accesible «Seleccionar fecha/hora»), Aceptar
 > escribe el valor y, si el campo es opcional, «Limpiar» lo pone a null.
 > `datetime` pide fecha y luego hora (combinadas en la zona del dispositivo).
+
+> Nota: los textos de UI generados viven en inglés en `strings.xml` y se
+> localizan vía el translation manifest (TMF); las citas en español de esta
+> guía son descriptivas, no literales.
 
 ### Field Properties
 

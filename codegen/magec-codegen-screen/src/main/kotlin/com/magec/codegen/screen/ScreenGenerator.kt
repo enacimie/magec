@@ -883,10 +883,15 @@ class ScreenGenerator : BaseGenerator() {
         if (screen.type == ScreenType.WIZARD) {
             fileBuilder.addImport("androidx.compose.material3", "LinearProgressIndicator")
         }
-        if (screenHasCallActions(screen) || screenHasPermissionActions(screen)) {
+        if (screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
+            mediaFieldNames(spec, screen).isNotEmpty()
+        ) {
             fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
             fileBuilder.addImport("androidx.compose.runtime", "rememberCoroutineScope")
             fileBuilder.addImport("kotlinx.coroutines", "launch")
+        }
+        if (mediaFieldNames(spec, screen).isNotEmpty()) {
+            fileBuilder.addImport("android.net", "Uri")
         }
         if (screenHasEvents(screen)) {
             fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
@@ -1154,12 +1159,18 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
         funBuilder.addStatement("    if (state.saveSuccess) onNavigate(\"back\")")
         funBuilder.addStatement("}")
-        if (screenNeedsActionRuntime(screen)) {
+        // T4: los campos image/file traen runtime de importación (launcher +
+        // snackbar) aunque la pantalla no declare acciones.
+        val mediaFields = mediaFieldNames(spec, screen)
+        if (screenNeedsActionRuntime(screen) || mediaFields.isNotEmpty()) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
             if (screenHasDialogActions(screen)) {
                 emitDialogStateAndHost(funBuilder, "")
             }
+        }
+        if (mediaFields.isNotEmpty()) {
+            emitMediaLauncherDeclarations(funBuilder, mediaFields, entity)
         }
         emitResultObservers(funBuilder, spec, screen) { field, value ->
             "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -1221,7 +1232,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
-        if (screenNeedsActionRuntime(screen)) {
+        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty()) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -1756,6 +1767,23 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                    }")
                 funBuilder.addStatement("                }")
                 funBuilder.addStatement("            }")
+                emitMediaFieldButtons(funBuilder, fieldName, field, updateMethod, isImage = true, indent = "            ")
+                funBuilder.addStatement("        }")
+            }
+            FieldType.FILE -> {
+                // T4: el fichero se elige con el picker del sistema y se
+                // copia a almacenamiento privado; el campo guarda la ruta.
+                funBuilder.addStatement("        Column {")
+                funBuilder.addStatement("            Text($labelRes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { heading() })")
+                funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
+                funBuilder.addStatement("            MagecOutlinedTextField(")
+                funBuilder.addStatement("                value = com.magec.runtime.form.FormMedia.storedName(form.entity.$fieldName),")
+                funBuilder.addStatement("                onValueChange = {},")
+                funBuilder.addStatement("                readOnly = true,")
+                funBuilder.addStatement("                label = { Text($labelRes) },")
+                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("            )")
+                emitMediaFieldButtons(funBuilder, fieldName, field, updateMethod, isImage = false, indent = "            ")
                 funBuilder.addStatement("        }")
             }
             FieldType.RELATION_LIST -> {
@@ -1951,7 +1979,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("            },")
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
-        if (screenNeedsActionRuntime(screen)) {
+        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty()) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -2690,12 +2718,17 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
         funBuilder.addStatement("    if (state.saveSuccess) onNavigate(%S)", "back")
         funBuilder.addStatement("}")
-        if (screenNeedsActionRuntime(screen)) {
+        // T4: igual que el form, los campos image/file activan el runtime.
+        val wizardMediaFields = mediaFieldNames(spec, screen)
+        if (screenNeedsActionRuntime(screen) || wizardMediaFields.isNotEmpty()) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
             if (screenHasDialogActions(screen)) {
                 emitDialogStateAndHost(funBuilder, "")
             }
+        }
+        if (wizardMediaFields.isNotEmpty()) {
+            emitMediaLauncherDeclarations(funBuilder, wizardMediaFields, entity)
         }
         emitResultObservers(funBuilder, spec, screen) { field, value ->
             "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
@@ -2742,7 +2775,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(title = { Text(${formTitleExpr(spec, screen, name, screen.entity, currencyFields, screenKey)}) })")
         funBuilder.addStatement("    },")
-        if (screenNeedsActionRuntime(screen)) {
+        if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty()) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
         funBuilder.addStatement(") { padding ->")
@@ -3014,6 +3047,90 @@ class ScreenGenerator : BaseGenerator() {
     private fun screenNeedsActionRuntime(screen: Screen): Boolean =
         screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
             screenHasEvents(screen) || screenHasDialogActions(screen) || screenHasChooseActions(screen)
+
+    /**
+     * Campos `image`/`file` que la pantalla de edición muestra (T4): con
+     * ellos el form/wizard necesita launcher de picker + snackbar de error
+     * aunque no declare acciones.
+     */
+    private fun mediaFieldNames(spec: AppSpec, screen: Screen): List<String> {
+        if (screen.type != ScreenType.FORM && screen.type != ScreenType.WIZARD) return emptyList()
+        val entity = spec.entities[screen.entity ?: ""] ?: return emptyList()
+        val visible = when {
+            screen.type == ScreenType.WIZARD && screen.steps.isNotEmpty() ->
+                screen.steps.values.flatten().distinct()
+            screen.fieldNames.isNotEmpty() -> screen.fieldNames
+            else -> entity.fields.entries.filter { it.value.computed == null }.map { it.key }
+        }
+        return visible.filter { name ->
+            val f = entity.fields[name]
+            f != null && f.computed == null && (f.type == FieldType.IMAGE || f.type == FieldType.FILE)
+        }
+    }
+
+    /**
+     * Launchers de picker por campo `image`/`file` (T4): se emiten en la
+     * parte incondicional (M12: el contrato del launcher no admite registro
+     * condicional) y copian lo elegido a almacenamiento privado vía
+     * `FormMedia.persist`, escribiendo la ruta en el campo. El fallo de
+     * importación se anuncia por snackbar (nunca silencio).
+     */
+    private fun emitMediaLauncherDeclarations(
+        funBuilder: FunSpec.Builder,
+        fieldNames: List<String>,
+        entity: Entity?,
+    ) {
+        for (fieldName in fieldNames) {
+            val field = entity?.fields?.get(fieldName) ?: continue
+            val isImage = field.type == FieldType.IMAGE
+            val cap = if (isImage) {
+                "com.magec.runtime.form.FormMedia.MAX_IMAGE_BYTES"
+            } else {
+                "com.magec.runtime.form.FormMedia.MAX_FILE_BYTES"
+            }
+            val update = "viewModel.update${fieldName.replaceFirstChar { it.uppercase() }}"
+            funBuilder.addStatement(
+                "val ${fieldName}PickLauncher = %M(contract = %T.GetContent()) { picked: Uri? ->",
+                rememberLauncherMember,
+                activityResultContractsType,
+            )
+            funBuilder.addStatement("    if (picked != null) {")
+            funBuilder.addStatement("        actionScope.launch {")
+            funBuilder.addStatement("            runCatching { com.magec.runtime.form.FormMedia.persist(context, picked, $cap) }")
+            funBuilder.addStatement("                .onSuccess { path -> $update(path) }")
+            funBuilder.addStatement(
+                "                .onFailure { error -> snackbarHostState.showSnackbar(context.getString(R.string.a11y_media_import_failed, error.message ?: \"\")) }",
+            )
+            funBuilder.addStatement("        }")
+            funBuilder.addStatement("    }")
+            funBuilder.addStatement("}")
+        }
+    }
+
+    /** Botonera de picker/quitar para un campo `image`/`file` (T4). */
+    private fun emitMediaFieldButtons(
+        funBuilder: FunSpec.Builder,
+        fieldName: String,
+        field: Field,
+        updateMethod: String,
+        isImage: Boolean,
+        indent: String,
+    ) {
+        val nullable = CodegenUtils.isNullable(field)
+        val mime = if (isImage) "image/*" else "*/*"
+        val pickRes = if (isImage) "common_pick_image" else "common_pick_file"
+        funBuilder.addStatement("${indent}Spacer(modifier = Modifier.height(8.dp))")
+        funBuilder.addStatement("${indent}Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {")
+        funBuilder.addStatement(
+            "${indent}    OutlinedButton(onClick = { ${fieldName}PickLauncher.launch(%S) }) { Text(stringResource(if (%L) R.string.common_change_image else R.string.$pickRes)) }",
+            mime,
+            if (isImage) "form.entity.$fieldName != null" else "com.magec.runtime.form.FormMedia.storedName(form.entity.$fieldName).isNotEmpty()",
+        )
+        if (nullable) {
+            funBuilder.addStatement("${indent}    OutlinedButton(onClick = { $updateMethod(null) }) { Text(stringResource(R.string.common_remove)) }")
+        }
+        funBuilder.addStatement("${indent}}")
+    }
 
     /** True si el form/wizard tiene campos con required/min/max que validar. */
     private fun formHasValidation(spec: AppSpec, screen: Screen): Boolean {
