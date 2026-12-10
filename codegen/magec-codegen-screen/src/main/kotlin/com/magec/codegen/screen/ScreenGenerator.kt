@@ -1323,13 +1323,25 @@ class ScreenGenerator : BaseGenerator() {
 
         val deleteAction = resolveActions(screen.onDelete).firstOrNull { it.type == ActionType.DELETE }
         if (deleteAction != null) {
+            val delConfirm = confirmResName(name, deleteAction)
+            if (delConfirm != null) {
+                funBuilder.addStatement("        var formDeleteConfirm by remember { mutableStateOf(false) }")
+            }
             funBuilder.addStatement("        OutlinedButton(")
-            funBuilder.addStatement("            onClick = { viewModel.delete() },")
+            funBuilder.addStatement(
+                "            onClick = { ${if (delConfirm != null) "formDeleteConfirm = true" else "viewModel.delete()"} },",
+            )
             funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
             funBuilder.addStatement("            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),")
             funBuilder.addStatement("        ) {")
             funBuilder.addStatement("            Text(stringResource(R.string.common_delete))")
             funBuilder.addStatement("        }")
+            if (delConfirm != null) {
+                emitConfirmDialog(
+                    funBuilder, "        ", "formDeleteConfirm", delConfirm,
+                    deleteAction.label ?: "Eliminar", "viewModel.delete()",
+                )
+            }
         }
 
         // Acciones del formulario: botones `call`, `showDialog`, `showChoose`
@@ -1337,7 +1349,10 @@ class ScreenGenerator : BaseGenerator() {
         // contra el estado vivo del form (T6).
         var formPermissionIndex = 0
         var formChooseIndex = 0
+        var formActionIndex = 0
         for (formAction in screen.actions) {
+            val formConfirmVar = "formConfirm$formActionIndex"
+            formActionIndex++
             val formVisible = formConditionExpr(
                 formAction.visibleIf, spec, screen,
                 "form screen '$name' action '${formAction.label ?: formAction.type}' visibleIf",
@@ -1364,6 +1379,8 @@ class ScreenGenerator : BaseGenerator() {
                     },
                     indent = "        ",
                     enabledExpr = formEnabled,
+                    confirmRes = confirmResName(name, formAction),
+                    confirmVar = formConfirmVar,
                 )
                 ActionType.SHOW_DIALOG -> emitDialogButton(
                     funBuilder = funBuilder,
@@ -1414,6 +1431,8 @@ class ScreenGenerator : BaseGenerator() {
                     indent = "        ",
                     index = formPermissionIndex++,
                     enabledExpr = formEnabled,
+                    confirmRes = confirmResName(name, formAction),
+                    confirmVar = formConfirmVar,
                 )
                 else -> Unit
             }
@@ -2101,7 +2120,10 @@ class ScreenGenerator : BaseGenerator() {
         // (permissionGrantedN/permissionLauncherN) de esta pantalla.
         var permissionButtonIndex = 0
         var detailChooseIndex = 0
+        var detailActionIndex = 0
         for (action in screen.actions) {
+            val detailConfirmVar = "detailConfirm$detailActionIndex"
+            detailActionIndex++
             val entityName = screen.entity
             val currencyFields = entityName?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
             val conditionNullableFields = entityName?.let { e ->
@@ -2154,8 +2176,14 @@ class ScreenGenerator : BaseGenerator() {
                     )
                     val navExpr = navigateParamsExpr(action, navCtx, "detail screen '$name' action '${action.label ?: action.type}'")
                         ?: if (routeHasParams) "${kotlinStringLiteral(routeName)} + \"/\" + item.data.id" else kotlinStringLiteral(routeName)
+                    val navConfirm = confirmResName(name, action)
+                    if (navConfirm != null) {
+                        funBuilder.addStatement("                    var $detailConfirmVar by remember { mutableStateOf(false) }")
+                    }
                     funBuilder.addStatement("                    Button(")
-                    funBuilder.addStatement("                        onClick = { onNavigate($navExpr) },")
+                    funBuilder.addStatement(
+                        "                        onClick = { ${if (navConfirm != null) "$detailConfirmVar = true" else "onNavigate($navExpr)"} },",
+                    )
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     if (enabledIfExpr != null) {
                         funBuilder.addStatement("                        enabled = $enabledIfExpr,")
@@ -2169,6 +2197,12 @@ class ScreenGenerator : BaseGenerator() {
                     val labelStr = action.label ?: "Edit"
                     funBuilder.addStatement("                        Text(%S)", labelStr)
                     funBuilder.addStatement("                    }")
+                    if (navConfirm != null) {
+                        emitConfirmDialog(
+                            funBuilder, "                    ", detailConfirmVar, navConfirm,
+                            action.label ?: "Abrir", "onNavigate($navExpr)",
+                        )
+                    }
                 }
                 ActionType.DELETE -> {
                     val enabledIfExpr = action.enabledIf?.let {
@@ -2184,8 +2218,14 @@ class ScreenGenerator : BaseGenerator() {
                             "detail screen '$name' action '${action.label ?: action.type}' enabledIf",
                         )
                     }
+                    val detailDelConfirm = confirmResName(name, action)
+                    if (detailDelConfirm != null) {
+                        funBuilder.addStatement("                    var $detailConfirmVar by remember { mutableStateOf(false) }")
+                    }
                     funBuilder.addStatement("                    OutlinedButton(")
-                    funBuilder.addStatement("                        onClick = { viewModel.delete() },")
+                    funBuilder.addStatement(
+                        "                        onClick = { ${if (detailDelConfirm != null) "$detailConfirmVar = true" else "viewModel.delete()"} },",
+                    )
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     if (enabledIfExpr != null) {
                         funBuilder.addStatement("                        enabled = $enabledIfExpr,")
@@ -2200,6 +2240,12 @@ class ScreenGenerator : BaseGenerator() {
                     val labelStr = action.label ?: "Delete"
                     funBuilder.addStatement("                        Text(%S)", labelStr)
                     funBuilder.addStatement("                    }")
+                    if (detailDelConfirm != null) {
+                        emitConfirmDialog(
+                            funBuilder, "                    ", detailConfirmVar, detailDelConfirm,
+                            action.label ?: "Eliminar", "viewModel.delete()",
+                        )
+                    }
                 }
                 ActionType.SET -> {
                     // `=expr` se transpila y `secret.X` se resuelve, igual que
@@ -2216,8 +2262,17 @@ class ScreenGenerator : BaseGenerator() {
                         setCtx,
                         "detail screen '$name' action set value",
                     )
+                    val setConfirm = confirmResName(name, action)
+                    val setFieldName = action.field ?: ""
+                    if (setConfirm != null) {
+                        funBuilder.addStatement("                    var ${detailConfirmVar}S by remember { mutableStateOf(false) }")
+                    }
                     funBuilder.addStatement("                    OutlinedButton(")
-                    funBuilder.addStatement("                        onClick = { viewModel.setField(%S, $setValueExpr) },", action.field ?: "")
+                    if (setConfirm != null) {
+                        funBuilder.addStatement("                        onClick = { ${detailConfirmVar}S = true },")
+                    } else {
+                        funBuilder.addStatement("                        onClick = { viewModel.setField(%S, $setValueExpr) },", setFieldName)
+                    }
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     funBuilder.addStatement("                    ) {")
                     val setIcon = action.icon
@@ -2228,15 +2283,36 @@ class ScreenGenerator : BaseGenerator() {
                     val labelStr = action.label ?: "Set"
                     funBuilder.addStatement("                        Text(%S)", labelStr)
                     funBuilder.addStatement("                    }")
+                    if (setConfirm != null) {
+                        emitConfirmDialog(
+                            funBuilder, "                    ", "${detailConfirmVar}S", setConfirm,
+                            action.label ?: "Cambiar valor",
+                            "viewModel.setField(${kotlinStringLiteral(setFieldName)}, $setValueExpr)",
+                        )
+                    }
                 }
                 ActionType.BACK -> {
+                    val backConfirm = confirmResName(name, action)
+                    if (backConfirm != null) {
+                        funBuilder.addStatement("                    var ${detailConfirmVar}B by remember { mutableStateOf(false) }")
+                    }
                     funBuilder.addStatement("                    OutlinedButton(")
-                    funBuilder.addStatement("                        onClick = { onNavigate(\"back\") },")
+                    if (backConfirm != null) {
+                        funBuilder.addStatement("                        onClick = { ${detailConfirmVar}B = true },")
+                    } else {
+                        funBuilder.addStatement("                        onClick = { onNavigate(\"back\") },")
+                    }
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     funBuilder.addStatement("                    ) {")
                     val labelStr = action.label ?: "Back"
                     funBuilder.addStatement("                        Text(%S)", labelStr)
                     funBuilder.addStatement("                    }")
+                    if (backConfirm != null) {
+                        emitConfirmDialog(
+                            funBuilder, "                    ", "${detailConfirmVar}B", backConfirm,
+                            action.label ?: "Volver", "onNavigate(\"back\")",
+                        )
+                    }
                 }
                 ActionType.CALL -> {
                     val enabledIfExpr = action.enabledIf?.let {
@@ -2268,6 +2344,8 @@ class ScreenGenerator : BaseGenerator() {
                         },
                         indent = "                    ",
                         enabledExpr = enabledIfExpr,
+                        confirmRes = confirmResName(name, action),
+                        confirmVar = detailConfirmVar,
                     )
                 }
                 ActionType.SHOW_DIALOG -> emitDialogButton(
@@ -2331,6 +2409,8 @@ class ScreenGenerator : BaseGenerator() {
                         indent = "                    ",
                         index = permissionButtonIndex++,
                         enabledExpr = enabledIfExpr,
+                        confirmRes = confirmResName(name, action),
+                        confirmVar = detailConfirmVar,
                     )
                 }
                 else -> {}
@@ -2939,7 +3019,10 @@ class ScreenGenerator : BaseGenerator() {
         // estado vivo del formulario (T6), igual que en form.
         var wizardPermissionIndex = 0
         var wizardChooseIndex = 0
+        var wizardActionIndex = 0
         for (wizardAction in screen.actions) {
+            val wizardConfirmVar = "wizardConfirm$wizardActionIndex"
+            wizardActionIndex++
             val wizardVisible = formConditionExpr(
                 wizardAction.visibleIf, spec, screen,
                 "wizard screen '$name' action '${wizardAction.label ?: wizardAction.type}' visibleIf",
@@ -2966,6 +3049,8 @@ class ScreenGenerator : BaseGenerator() {
                     },
                     indent = "        ",
                     enabledExpr = wizardEnabled,
+                    confirmRes = confirmResName(name, wizardAction),
+                    confirmVar = wizardConfirmVar,
                 )
                 ActionType.SHOW_DIALOG -> emitDialogButton(
                     funBuilder = funBuilder,
@@ -3016,6 +3101,8 @@ class ScreenGenerator : BaseGenerator() {
                     indent = "        ",
                     index = wizardPermissionIndex++,
                     enabledExpr = wizardEnabled,
+                    confirmRes = confirmResName(name, wizardAction),
+                    confirmVar = wizardConfirmVar,
                 )
                 else -> Unit
             }
@@ -3610,6 +3697,47 @@ class ScreenGenerator : BaseGenerator() {
      * onSuccess/onError (con `${result.x}` disponible). Requiere que la pantalla
      * haya declarado `actionScope` / `snackbarHostState` / `context`.
      */
+    /** Clave de recurso del mensaje `confirm` (espejo de ResourceGenerator), o null. */
+    private fun confirmResName(screenName: String, action: Action): String? {
+        if (action.confirm.isNullOrBlank()) return null
+        val actionLabel = action.label ?: when (action.type) {
+            ActionType.NAVIGATE -> "Open"
+            ActionType.SAVE -> "Save"
+            ActionType.DELETE -> "Delete"
+            ActionType.BACK -> "Back"
+            else -> "Action"
+        }
+        return "screen_${CodegenUtils.snakeCase(screenName)}_action_${CodegenUtils.snakeCase(actionLabel)}_confirm"
+    }
+
+    /**
+     * Diálogo de confirmación (T15): `confirm` dejó de ser decorativo — el
+     * botón abre este AlertDialog y `onConfirm` (una o más sentencias Kotlin)
+     * se ejecuta solo con Aceptar. Cancelar/descartar no ejecuta nada.
+     */
+    private fun emitConfirmDialog(
+        funBuilder: FunSpec.Builder,
+        indent: String,
+        varName: String,
+        confirmRes: String,
+        title: String,
+        onConfirm: String,
+    ) {
+        funBuilder.addStatement("${indent}if ($varName) {")
+        funBuilder.addStatement("${indent}    %M(", alertDialogMember)
+        funBuilder.addStatement("${indent}        onDismissRequest = { $varName = false },")
+        funBuilder.addStatement("${indent}        title = { Text(%S) },", title)
+        funBuilder.addStatement("${indent}        text = { Text(stringResource(R.string.$confirmRes)) },")
+        funBuilder.addStatement("${indent}        confirmButton = {")
+        funBuilder.addStatement("${indent}            TextButton(onClick = { $varName = false; $onConfirm }) { Text(stringResource(R.string.common_ok)) }")
+        funBuilder.addStatement("${indent}        },")
+        funBuilder.addStatement("${indent}        dismissButton = {")
+        funBuilder.addStatement("${indent}            TextButton(onClick = { $varName = false }) { Text(stringResource(R.string.common_cancel)) }")
+        funBuilder.addStatement("${indent}        },")
+        funBuilder.addStatement("${indent}    )")
+        funBuilder.addStatement("${indent}}")
+    }
+
     private fun emitCallButton(
         funBuilder: FunSpec.Builder,
         site: String,
@@ -3618,14 +3746,35 @@ class ScreenGenerator : BaseGenerator() {
         setStatement: (field: String, valueExpr: String) -> String,
         indent: String,
         enabledExpr: String? = null,
+        confirmRes: String? = null,
+        confirmVar: String = "confirmAction",
     ) {
-        funBuilder.addStatement("${indent}Button(")
-        funBuilder.addStatement("${indent}    onClick = {")
-        funBuilder.addStatement("${indent}        actionScope.launch {")
-        resultSeq = 0
-        emitPluginCall(funBuilder, site, action, ctx, "$indent            ", setStatement, resultPrefix = "pluginResult")
-        funBuilder.addStatement("${indent}        }")
-        funBuilder.addStatement("${indent}    },")
+        if (confirmRes != null) {
+            // T15: el cuerpo vive UNA vez en un lambda que comparten el botón
+            // (que solo abre el diálogo) y el Aceptar del diálogo.
+            funBuilder.addStatement("${indent}var $confirmVar by remember { mutableStateOf(false) }")
+            funBuilder.addStatement("${indent}val ${confirmVar}Body: () -> Unit = {")
+            funBuilder.addStatement("${indent}    actionScope.launch {")
+            resultSeq = 0
+            emitPluginCall(funBuilder, site, action, ctx, "$indent        ", setStatement, resultPrefix = "pluginResult")
+            funBuilder.addStatement("${indent}    }")
+            funBuilder.addStatement("${indent}}")
+            emitConfirmDialog(
+                funBuilder, indent, confirmVar, confirmRes,
+                action.label ?: "Confirmar acción",
+                "$confirmVar" + "Body()",
+            )
+            funBuilder.addStatement("${indent}Button(")
+            funBuilder.addStatement("${indent}    onClick = { $confirmVar = true },")
+        } else {
+            funBuilder.addStatement("${indent}Button(")
+            funBuilder.addStatement("${indent}    onClick = {")
+            funBuilder.addStatement("${indent}        actionScope.launch {")
+            resultSeq = 0
+            emitPluginCall(funBuilder, site, action, ctx, "$indent            ", setStatement, resultPrefix = "pluginResult")
+            funBuilder.addStatement("${indent}        }")
+            funBuilder.addStatement("${indent}    },")
+        }
         funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
         if (enabledExpr != null) {
             funBuilder.addStatement("${indent}    enabled = $enabledExpr,")
@@ -3768,6 +3917,8 @@ class ScreenGenerator : BaseGenerator() {
         indent: String,
         index: Int,
         enabledExpr: String? = null,
+        confirmRes: String? = null,
+        confirmVar: String = "confirmPerm",
     ) {
         // Validado en build; si llegara algo irresoluble, botón honesto
         // en vez de código que no compila.
@@ -3784,6 +3935,33 @@ class ScreenGenerator : BaseGenerator() {
         val manifest = entry.manifest
         val grantedVar = "permissionGranted$index"
         val launcherVar = "permissionLauncher$index"
+        if (confirmRes != null) {
+            // T15: cuerpo único en un lambda compartido por el botón y el
+            // Aceptar del diálogo de confirmación.
+            funBuilder.addStatement("${indent}var $confirmVar by remember { mutableStateOf(false) }")
+            funBuilder.addStatement("${indent}val ${confirmVar}Body: () -> Unit = {")
+            funBuilder.addStatement("${indent}    if ($grantedVar.value) {")
+            emitPermissionBranch(
+                funBuilder = funBuilder,
+                site = "$site.onSuccess",
+                branch = action.onSuccess,
+                ctx = ctx,
+                setStatement = setStatement,
+                indent = "$indent        ",
+                nullFallback = null,
+            )
+            funBuilder.addStatement("${indent}    } else {")
+            funBuilder.addStatement("${indent}        $launcherVar.launch(\"$manifest\")")
+            funBuilder.addStatement("${indent}    }")
+            funBuilder.addStatement("${indent}}")
+            emitConfirmDialog(
+                funBuilder, indent, confirmVar, confirmRes,
+                action.label ?: "Conceder permiso",
+                "$confirmVar" + "Body()",
+            )
+            funBuilder.addStatement("${indent}Button(")
+            funBuilder.addStatement("${indent}    onClick = { $confirmVar = true },")
+        } else {
         funBuilder.addStatement("${indent}Button(")
         funBuilder.addStatement("${indent}    onClick = {")
         funBuilder.addStatement("${indent}        if ($grantedVar.value) {")
@@ -3800,6 +3978,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}            $launcherVar.launch(\"$manifest\")")
         funBuilder.addStatement("${indent}        }")
         funBuilder.addStatement("${indent}    },")
+        }
         funBuilder.addStatement("${indent}    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
         if (enabledExpr != null) {
             funBuilder.addStatement("${indent}    enabled = $enabledExpr,")

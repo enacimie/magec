@@ -2470,4 +2470,49 @@ class SemanticValidatorTest {
             "sum over a text field must fail at validation, not at compile — got: $errors",
         )
     }
+
+    @Test
+    fun `confirm is wired on delete but decorative elsewhere is rejected`() {
+        // T15: confirm en un botón de borrar del detail se cablea como diálogo.
+        val okDelete = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
+            screens = mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    actions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.DELETE,
+                            confirm = "¿Seguro?",
+                        )
+                    ),
+                )
+            ),
+        )
+        assertTrue(
+            SemanticValidator(okDelete).validate().none { it.message.contains("'confirm' is not wired") },
+            "confirm on delete must be allowed — got: ${SemanticValidator(okDelete).validate()}",
+        )
+
+        // confirm en onSave (guardar) NO está cableado → rechazo explícito.
+        val badSave = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
+            screens = mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    onSave = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.SAVE,
+                            confirm = "¿Guardar?",
+                        )
+                    ),
+                )
+            ),
+        )
+        assertTrue(
+            SemanticValidator(badSave).validate().any { it.message.contains("'confirm' is not wired") },
+            "confirm on save must be rejected (decorative) — got: ${SemanticValidator(badSave).validate()}",
+        )
+    }
 }

@@ -52,7 +52,79 @@ class SemanticValidator(private val spec: AppSpec) {
         validateListAndDashboard(errors)
         validateSettings(errors)
         validateDataConfig(errors)
+        validateActionConfirm(errors)
         return errors
+    }
+
+    // ─── confirm (T15) ───────────────────────────────────────────────────
+
+    /**
+     * `confirm` se cablea como diálogo real SOLO en delete, call,
+     * requestPermission, set y back (y navigate fuera de listas, donde es el
+     * FAB). En el resto sería un string decorativo que no confirma nada: se
+     * rechaza aquí (política cero-stubs) en vez de ignorarse en silencio.
+     */
+    private fun validateActionConfirm(errors: MutableList<ValidationError>) {
+        val wiredButtons = setOf(
+            com.magec.dsl.model.ActionType.DELETE,
+            com.magec.dsl.model.ActionType.CALL,
+            com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
+            com.magec.dsl.model.ActionType.SET,
+            com.magec.dsl.model.ActionType.BACK,
+        )
+        for ((screenName, screen) in spec.screens) {
+            val buttonAllowed = when (screen.type) {
+                com.magec.dsl.model.ScreenType.LIST -> emptySet()
+                com.magec.dsl.model.ScreenType.DETAIL -> wiredButtons + com.magec.dsl.model.ActionType.NAVIGATE
+                else -> wiredButtons
+            }
+            fun reject(action: com.magec.dsl.model.Action, path: String, where: String) {
+                errors.add(
+                    ValidationError(
+                        message = "Action 'confirm' is not wired for '${action.type?.name?.lowercase() ?: "null"}' $where",
+                        path = "$path.confirm",
+                        suggestion = "Use confirm on delete/call/requestPermission/set/back buttons (navigate too, outside list " +
+                            "screens); in chains, onSave and event branches it would be a decorative string.",
+                    )
+                )
+            }
+            fun checkChain(action: com.magec.dsl.model.Action, path: String, rootAllowed: Boolean, rootType: com.magec.dsl.model.ActionType?) {
+                // rootAllowed=true marca el nodo raíz cuya confirm ya validó el
+                // llamador (p.ej. delete en onDelete). Los descendientes son
+                // siempre cadenas: allí confirm no está cableado.
+                if (!rootAllowed && action.confirm != null) reject(action, path, "inside a chain")
+                action.onSuccess?.forEachIndexed { k, a -> checkChain(a, "$path.onSuccess[$k]", rootAllowed = false, rootType = null) }
+                action.onError?.forEachIndexed { k, a -> checkChain(a, "$path.onError[$k]", rootAllowed = false, rootType = null) }
+                action.thenActions?.forEachIndexed { k, a -> checkChain(a, "$path.then[$k]", rootAllowed = false, rootType = null) }
+                action.elseActions?.forEachIndexed { k, a -> checkChain(a, "$path.else[$k]", rootAllowed = false, rootType = null) }
+            }
+            screen.actions.forEachIndexed { idx, action ->
+                if (action.confirm != null && action.type !in buttonAllowed) {
+                    reject(action, "app.yaml:screens.$screenName.actions[$idx]",
+                        "on '${screen.type.name.lowercase()}' screens")
+                }
+                checkChain(action, "app.yaml:screens.$screenName.actions[$idx]", rootAllowed = true, rootType = action.type)
+            }
+            // En onSave cada acción es raíz del botón de guardado, pero el
+            // diálogo de confirmación del save no existe (el save dispara y
+            // navega): todo confirm ahí sería decorativo → se rechaza.
+            screen.onSave?.forEachIndexed { k, action ->
+                checkChain(action, "app.yaml:screens.$screenName.onSave[$k]", rootAllowed = false, rootType = null)
+            }
+            screen.onDelete?.forEachIndexed { k, action ->
+                // El botón de borrado del form vive en onDelete y SÍ honra
+                // confirm; solo se rechaza confirm en otros tipos o anidado.
+                if (action.confirm != null && action.type != com.magec.dsl.model.ActionType.DELETE) {
+                    reject(action, "app.yaml:screens.$screenName.onDelete[$k]", "in onDelete")
+                }
+                checkChain(action, "app.yaml:screens.$screenName.onDelete[$k]", rootAllowed = true, rootType = action.type)
+            }
+            screen.events.forEachIndexed { k, sub ->
+                sub.onEvent.forEachIndexed { m, action ->
+                    checkChain(action, "app.yaml:screens.$screenName.events[$k].onEvent[$m]", rootAllowed = false, rootType = null)
+                }
+            }
+        }
     }
 
     // ─── Acciones type: call (F2) ────────────────────────────────────────

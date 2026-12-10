@@ -71,7 +71,7 @@ se usan iconos fuera del subset core.
 
 ## Cola ampliada (inventario de superficie, subagente 2026-12-10)
 
-- [ ] T15. **`action.confirm` sin cablear**: AGENTS dice «shows dialog before
+- [x] T15. **`action.confirm` sin cablear**: AGENTS dice «shows dialog before
   executing»; hoy genera recursos de string decorativos y delete/save ejecuta
   directo (`ScreenGenerator.kt` no consume `action.confirm`). Wirear diálogo
   real (patrón `emitDialogStateAndHost`) en detail/form/list. **(0-stubs)**
@@ -262,3 +262,12 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   reales: retornos no locales dentro de `withContext` y orden de
   declaración (estados antes que launchers — reordenado el form).
   Tests form (con/sin use); E2E form+wizard+detail → APK.
+- 🔧 (2026-12-10) T15 `confirm` cableado de verdad (era decorativo): delete
+  (detail+form), call/requestPermission (detail/form/wizard) y navigate/set/
+  back (detail) con `confirm` emiten un AlertDialog con el mensaje del YAML;
+  el botón abre el diálogo y SOLO Aceptar ejecuta. En call/permission el
+  cuerpo vive en un lambda capturado una vez (sin duplicar el dispatch). El
+  validador rechaza `confirm` en tipos no cableados (save, showDialog,
+  showChoose, if, cadenas, onSave, navigate de lista): nunca decorativo.
+  Tests: codegen (detail delete + form call), validator (delete ok, save
+  rejected). E2E detail+form con 3 confirms → APK.

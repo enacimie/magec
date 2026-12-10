@@ -221,7 +221,7 @@ no tenían implementación real; `showDialog`/`showChoose` sí existen.)
   route: ScreenName       # for navigate
   field: fieldName        # for set
   value: "newValue"       # for set
-  confirm: "Are you sure?" # shows dialog before executing
+  confirm: "Are you sure?" # diálogo real antes de ejecutar (wireado en delete/call/requestPermission/set/back; navigate salvo en list; en cadenas, onSave u otros tipos el validador lo rechaza)
   visibleIf: "SEL expr"   # condition to show button
   enabledIf: "SEL expr"   # condition to enable button
   message: "text"         # for showSnackbar
