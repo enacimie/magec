@@ -32,6 +32,8 @@ object ConditionEval {
             "contains" -> l.contains(r)
             "startsWith" -> l.startsWith(r)
             "endsWith" -> l.endsWith(r)
+            // `matches` = el patrón aparece en algún punto (búsqueda no
+            // anclada: `\d+` casa "abc123"); para anclar usa ^…$ explícitos.
             "matches" -> Regex(r).containsMatchIn(l)
             "isBlank" -> l.isBlank()
             "isNotEmpty" -> l.isNotEmpty()

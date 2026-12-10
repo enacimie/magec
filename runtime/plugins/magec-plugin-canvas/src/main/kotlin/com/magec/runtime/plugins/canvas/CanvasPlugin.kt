@@ -35,18 +35,37 @@ class CanvasPlugin : MagecPlugin {
 
     override fun register(registry: PluginRegistry) {
         registry.registerAction("canvas.clear") {
-            state.clear()
-            ActionResult.Success(mapOf("cleared" to true))
+            // Mismo contrato honesto que toBase64: sin pantalla abierta no hay
+            // lienzo que limpiar (el estado es global del plugin y limpiarlo a
+            // ciegas sorprendería; P5).
+            if (state.viewport.value == null) {
+                ActionResult.Error(
+                    "El lienzo no está abierto: la pantalla 'draw' del plugin canvas debe estar abierta para limpiarlo",
+                )
+            } else {
+                state.clear()
+                ActionResult.Success(mapOf("cleared" to true))
+            }
         }
 
         registry.registerAction("canvas.undo") {
-            ActionResult.Success(mapOf("undone" to state.undo()))
+            if (state.viewport.value == null) {
+                ActionResult.Error(
+                    "El lienzo no está abierto: la pantalla 'draw' del plugin canvas debe estar abierta para deshacer",
+                )
+            } else {
+                ActionResult.Success(mapOf("undone" to state.undo()))
+            }
         }
 
         registry.registerAction("canvas.setColor") { input ->
             val argb = CanvasColors.parseArgb(input.params["color"] as? String)
             if (argb == null) {
                 ActionResult.Error("canvas.setColor requires a 'color' parameter like \"#RRGGBB\"")
+            } else if (state.viewport.value == null) {
+                ActionResult.Error(
+                    "El lienzo no está abierto: la pantalla 'draw' del plugin canvas debe estar abierta para fijar el color",
+                )
             } else {
                 state.setColor(argb)
                 ActionResult.Success(mapOf("color" to CanvasColors.formatArgb(argb)))
@@ -57,8 +76,12 @@ class CanvasPlugin : MagecPlugin {
             val viewport = state.viewport.value
             if (viewport == null) {
                 ActionResult.Error(
-                    "El lienzo todavía no tiene dimensiones: abre la pantalla 'draw' del plugin canvas al menos una vez"
+                    "El lienzo todavía no tiene dimensiones: abre la pantalla 'draw' del plugin canvas al menos una vez",
                 )
+            } else if (state.isEmpty()) {
+                // Exportar un lienzo vacío es técnicamente válido, pero casi
+                // siempre indica que la cadena se lanzó antes de dibujar.
+                ActionResult.Error("El lienzo está vacío: nada que exportar")
             } else {
                 val base64 = DrawingRenderer.toBase64(state, viewport.first, viewport.second)
                 ActionResult.Success(

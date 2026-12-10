@@ -2437,4 +2437,37 @@ class SemanticValidatorTest {
             "component targeting a field absent from all steps must be rejected",
         )
     }
+
+    @Test
+    fun `dashboard stat sum on a non-numeric value field is blocked`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(
+                    fields = mapOf(
+                        "title" to Field(type = FieldType.TEXT, required = true),
+                        "status" to Field(type = FieldType.TEXT, optional = true),
+                    )
+                )
+            ),
+            screens = mapOf(
+                "Panel" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.STAT,
+                            entity = "Task",
+                            label = "Importe",
+                            expression = "sum(tasks)",
+                            value = "status",
+                        )
+                    ),
+                )
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.any { it.message.contains("must be numeric") },
+            "sum over a text field must fail at validation, not at compile — got: $errors",
+        )
+    }
 }

@@ -80,6 +80,9 @@ class DrawingState {
         _currentStroke.value = null
     }
 
+    /** true si no hay trazo terminado ni en curso (lienzo vacío). */
+    fun isEmpty(): Boolean = _strokes.value.isEmpty() && _currentStroke.value == null
+
     /** true si había algo que deshacer. */
     fun undo(): Boolean {
         val current = _strokes.value
@@ -94,6 +97,4 @@ class DrawingState {
         drawing = false
         _currentStroke.value = null
     }
-
-    fun isEmpty(): Boolean = _strokes.value.isEmpty() && _currentStroke.value == null
 }

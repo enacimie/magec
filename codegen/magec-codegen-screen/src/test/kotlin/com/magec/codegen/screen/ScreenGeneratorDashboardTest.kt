@@ -130,4 +130,42 @@ class ScreenGeneratorDashboardTest {
         val takeAt = viewModel.indexOf("take(5)")
         assertTrue(sortAt in 0 until takeAt, "sort must precede take(limit) — got:\n$viewModel")
     }
+
+    @Test
+    fun `stat widgets honor the where clause of their expression`() {
+        val spec = spec(
+            mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(
+                            type = WidgetType.STAT,
+                            entity = "Task",
+                            label = "Hechas",
+                            expression = "count(tasks where status == \"Done\")",
+                        ),
+                        Widget(
+                            type = WidgetType.STAT,
+                            entity = "Task",
+                            label = "Abiertas",
+                            expression = "sum(tasks where status != \"Done\")",
+                            value = "amount",
+                        ),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("StatsViewModel.kt")
+
+        // T26: el where ya no se ignora (antes: count = items.size y sum sin filtro).
+        assertTrue(
+            viewModel.contains("items.filter { (it.status == \"Done\") }.size.toLong()"),
+            "count-where must filter — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("items.filter { (it.status != \"Done\") }.sumOf"),
+            "sum-where must filter — got:\n$viewModel",
+        )
+    }
 }

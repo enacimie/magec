@@ -66,7 +66,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `keyvalue` | Almacén clave→valor persistente (acciones `get/set/remove/clearAll`, pantalla `store`) |
 | `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`; eventos `done` y `beforeSpeaking`, ambos `{text}`) |
 | `sensors` | Accelerometer/gyro/magnetic/light/pedometer/proximity/pressure/humidity/temperature (actions `start/stop/read`, screen `live`, events `motion` + `shake`; `config: {rate, smoothing, shakeThreshold, shakeDebounceMs}`) |
-| `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`) |
+| `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`; requieren la pantalla `draw` abierta — contrato honesto; `toBase64` falla si el lienzo está vacío) |
 | `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla). JSONPath admite `.campo`, `[n]`, `[*]` y filtros `[?(@.campo=='valor')]` / `[?(@.campo!=false)]` (devuelven array: encadena `[0]` para el primero) |
 | `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo; `imageMimeType?` —sniff de magic bytes si falta—), `transcribe` (`mimeType?` con sniff), `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono; timeout → Error con jobId, nunca success vacío), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
 | `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
@@ -273,7 +273,7 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   `${event.x}`; `op` is one of `eq, neq, gt, gte, lt, lte, contains, startsWith,
   endsWith, matches, isBlank, isNotEmpty, isNull, isNotNull` (numeric compare
   when both sides are numbers, lexicographic otherwise; `right` is optional for
-  the unary ops). Example:
+  the unary ops; `matches` is an unanchored search —use `^…$` to anchor). Example:
   ```yaml
   - type: if
     left: "${event.accelerometerX}"

@@ -83,6 +83,7 @@ object TextOps {
     fun endsWith(text: String, suffix: String): Boolean = text.endsWith(suffix)
 
     /** True when [text] matches [pattern] entirely or partially. */
+    /** El patrón aparece en algún punto de [text] (búsqueda no anclada; usa ^…$ para anclar). */
     fun matches(text: String, pattern: String): Boolean = Regex(pattern).containsMatchIn(text)
 
     fun isBlank(text: String): Boolean = text.isBlank()

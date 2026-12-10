@@ -85,6 +85,14 @@ class MediaPlugin : MagecPlugin {
         this.pluginConfig = PluginConfigImpl(config)
     }
 
+    override fun onTeardown() {
+        // El MediaPlayer del plugin es propio (vive fuera de la pantalla), así
+        // que el teardown debe liberar la sesión nativa aunque el audio siga
+        // sonando: stop() suelta y nullifica (P14). Idempotente: sin reproductor
+        // activo no hace nada.
+        runCatching { stop() }
+    }
+
     override fun config(): PluginConfig? = pluginConfig
 
     override fun register(registry: PluginRegistry) {

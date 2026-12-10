@@ -741,16 +741,28 @@ class ScreenGenerator : BaseGenerator() {
                 WidgetType.STAT -> {
                     val expr = widget.expression ?: ""
                     val valueField = widget.value ?: "amount"
-                    loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
-                    if (expr.contains("sum(")) {
-                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L }) }")
-                    } else if (expr.contains("count(")) {
-                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.size.toLong()) }")
-                    } else if (expr.contains("avg(")) {
-                        loadDataFun.addStatement("        _state.update { it.copy($propName = if (items.isEmpty()) 0L else items.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } / items.size) }")
+                    // T26: el where ya no se ignora. Se reutiliza el mismo
+                    // parser que los summaries de list (soporta
+                    // `count(e where c)`, `sum(e, field)` y `sum(e where c, field)`);
+                    // si falta el campo inline se sintetiza desde `value`.
+                    val statEntityKey = widget.entity ?: defaultEntity
+                    val statEntity = spec.entities[statEntityKey]
+                    val statCurrency = statEntity?.fields
+                        ?.filter { it.value.type == FieldType.CURRENCY }?.keys ?: emptySet()
+                    val isAggregate = expr.startsWith("sum(") || expr.startsWith("avg(")
+                    val hasInlineField = isAggregate &&
+                        Regex("^[a-zA-Z]+\\([^,()]+,[^()]*\\)$").matches(expr)
+                    val effective = if (!hasInlineField && (expr.startsWith("sum(") || expr.startsWith("avg("))) {
+                        expr.trim().removeSuffix(")").trimEnd() + ", $valueField)"
                     } else {
-                        loadDataFun.addStatement("        _state.update { it.copy($propName = items.size.toLong()) }")
+                        expr
                     }
+                    val assignment = summaryUpdateExpression(
+                        propName, effective, statEntity, statEntityKey, statCurrency,
+                        site = "dashboard stat widget '${widget.label ?: statEntityKey}'",
+                    ) ?: "$propName = items.size.toLong()"
+                    loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
+                    loadDataFun.addStatement("        _state.update { it.copy($assignment) }")
                     loadDataFun.addStatement("        _state.update { it.copy(isLoading = false) }")
                     loadDataFun.addStatement("    }")
                 }

@@ -127,8 +127,10 @@ object PluginCatalog {
             permissions = listOf("android.permission.VIBRATE", "android.permission.RECORD_AUDIO")),
         Entry("camera", "magec-plugin-camera", "plugins/magec-plugin-camera", "camera", "CameraPlugin", Kind.CODE_PLUGIN,
             actions = listOf("toBase64", "info"),
-            screens = listOf("capture"),
-            permissions = listOf("android.permission.CAMERA")),
+            // Sin permiso CAMERA en manifiesto: la captura usa la app de
+            // cámara del sistema vía ACTION_IMAGE_CAPTURE (P9); declarar
+            // permiso sin consumidor sería puro ruido de permisos.
+            screens = listOf("capture")),
         Entry("media", "magec-plugin-media", "plugins/magec-plugin-media", "media", "MediaPlugin", Kind.CODE_PLUGIN,
             actions = listOf("play", "pause", "resume", "stop", "seek", "state"),
             screens = listOf("player"),

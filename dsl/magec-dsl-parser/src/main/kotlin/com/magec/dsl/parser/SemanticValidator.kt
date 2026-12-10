@@ -1735,6 +1735,28 @@ class SemanticValidator(private val spec: AppSpec) {
                                 )
                             )
                         }
+                        // Para sum/avg, `value` debe ser numérico: el codegen
+                        // hace sumOf/average sobre él y un campo de texto no
+                        // compila (silencioso antes).
+                        val valueField = widget.value?.trim()
+                        if (valueField != null &&
+                            (expression?.contains("sum(") == true || expression?.contains("avg(") == true)
+                        ) {
+                            val target = widgetEntity?.second?.fields?.get(valueField)
+                            if (target != null &&
+                                target.type != com.magec.dsl.model.FieldType.INT &&
+                                target.type != com.magec.dsl.model.FieldType.DECIMAL &&
+                                target.type != com.magec.dsl.model.FieldType.CURRENCY
+                            ) {
+                                errors.add(
+                                    ValidationError(
+                                        message = "Widget $index value '$valueField' must be numeric (int/decimal/currency), not ${target.type.name.lowercase()}",
+                                        path = "$path.widgets[$index].value",
+                                        suggestion = "Pick a numeric field for sum/avg.",
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
             }

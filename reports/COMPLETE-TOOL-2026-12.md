@@ -52,9 +52,11 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   biométrica real o retirar el token del vocabulario (0 stubs).
 - [ ] T24. `validate: false` en acciones save: el marker se emite pero el VM
   generado lo ignora (guarda igualmente) → respetarlo o quitarlo del modelo.
-- [ ] T25. Acción `if` con `op: matches` usa `containsMatched(input)` (semántica
-  de contención, no regex) → `Regex(pattern).matches(input)`.
-- [ ] T26. Dashboard `stat` con `count(<e> where <cond>)`: el codegen hace
+- [x] T25. Acción `if` con `op: matches` usa `containsMatched(input)` (semántica
+  de contención, no regex) → decisión: se MANTIENE `containsMatchIn` (los tests
+  codifican búsqueda deliberadamente; `^…$` ancla si se quiere full-match) y
+  queda documentada en KDoc de ConditionEval/TextOps y AGENTS.
+- [x] T26. Dashboard `stat` con `count(<e> where <cond>)`: el codegen hace
   `items.size` e IGNORA el where (el validador lo acepta) → aplicar la
   condición (reutilizar `summaryUpdateExpression`).
 - [ ] T27. Detail de `file`: muestra la ruta cruda; mejorar a nombre de
@@ -123,7 +125,7 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   (`WebViewPlusPlugin.kt:102-105` + `BrowserScreen.kt:80-85`); `blockHosts`
   Success con lista vacía que no bloquea nada (:135-142); `evalJs` devuelve
   `"null"` como éxito si la pantalla cerró (:113-122).
-- [ ] P5. **[M]** `canvas`: `clear`/`undo` Success sin lienzo medido (ramas
+- [x] P5. **[M]** `canvas`: `clear`/`undo` Success sin lienzo medido (ramas
   no alcanzables) y `toBase64` en lienzo vacío dice «abre la pantalla»
   cuando sí está abierto — mensajes que mienten; además `clear`/`undo`
   operan estado global del plugin sin pantalla abierta (sorprendente).
@@ -140,7 +142,7 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   `screen.search`/`sort`, `items.image`, `action.confirm` parseados y
   descartados en list (`MiniAppScreenController.kt:39-51`); records
   solo-string. Implementar o rechazar en instalación. (Amplía T20.)
-- [ ] P9. **[L]** `camera`: `CAMERA` declarado «por política» conviviendo
+- [x] P9. **[L]** `camera`: `CAMERA` declarado «por política» conviviendo
   con un comentario que dice que no se usa (`CameraPlugin.kt:42-46`) →
   decidir: quitar del catálogo o arreglar la justificación/doc.
 - [x] P10. **[L]** `sound.monitor`: Success `{monitoring:true}` antes del
@@ -157,7 +159,7 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   `.map` o corregir doc); claims `throttleMs` solo documentan `motion` y
   `media.completed` (faltan `shake`/`level`); `tts` screen param `language`
   sin doc; `analytics` Main-thread por evento (nota).
-- [ ] P14. **[L]** `media`: sin `onTeardown` explícito — sin fuga confirmada
+- [x] P14. **[L]** `media`: sin `onTeardown` explícito — sin fuga confirmada
   (dispose de pantalla libera), pero añadir `onTeardown { stop() }` como
   garantía barata igual que tts.
 - [x] P15. **[M]** `tts`: la pantalla `speak` descarta el String de error de
@@ -185,6 +187,17 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   P1/P2 cerrados en `a34a8a0`. Pendientes de la lista: P5 (canvas), P8
   (mini-apps), P9 (camera-permission), P11 (PluginResults), P12 (payments),
   P13 (docs), P14 (media onTeardown).
+- 🔧 (2026-12-10) Tanda 2 de plugins + stats: canvas (P5: `clear/undo/setColor`
+  exigen pantalla `draw` abierta — antes operaban estado global a ciegas;
+  `toBase64` distingue lienzo vacío de cerrado), camera (P9: permiso
+  `CAMERA` fuera del catálogo — ACTION_IMAGE_CAPTURE no lo usa; verificado en
+  manifiesto E2E: 0 apariciones), media (P14: `onTeardown { stop() }` libera
+  el MediaPlayer del plugin), dashboard stats (T26: `where` respetado
+  reutilizando `summaryUpdateExpression` — cazado por el fixture expenses,
+  cuya expresión inline `sum(tasks where …, amount)` destapó dos fallos míos:
+  regex que tragaba el campo y emisión sin nombre de prop), validador (nuevo:
+  `value` de sum/avg debe ser numérico), `matches` (T25: decisión documentada
+  — semántica de búsqueda sin anclar, KDoc + AGENTS). Suite completa verde.
 - ✅ T1 (2026-12-10): `password` enmascarada en form/wizard con toggle
   accesible Texto (no icono: el proyecto depende solo de `icons-core`; el
   E2E lo demostró al descartar `Visibility/VisibilityOff`); detail nunca la
