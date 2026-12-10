@@ -86,7 +86,6 @@ class ScreenGeneratorFormTypesTest {
                     type = ScreenType.FORM,
                     entity = "Task",
                     fields = listOf(
-                        FieldRef.Field("when"),
                         FieldRef.Field("where"),
                         FieldRef.Field("tags"),
                     ),
@@ -96,14 +95,10 @@ class ScreenGeneratorFormTypesTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskFormScreen.kt")
 
-        // Tres campos sin editor dedicado → tres readOnly, sin updaters tipados.
+        // Dos campos sin editor dedicado (T3/T5) → dos readOnly, sin updaters tipados.
         assertTrue(
-            screen.split("readOnly = true").size - 1 == 3,
-            "time/location/relationList must render read-only — got:\n$screen",
-        )
-        assertFalse(
-            screen.contains("viewModel.updateWhen(it)"),
-            "LocalTime updater must not receive a raw String — got:\n$screen",
+            screen.split("readOnly = true").size - 1 == 2,
+            "location/relationList must render read-only — got:\n$screen",
         )
         assertFalse(
             screen.contains("viewModel.updateWhere(it)"),
@@ -113,6 +108,76 @@ class ScreenGeneratorFormTypesTest {
             screen.contains("form.entity.tags?.joinToString(\", \") ?: \"\""),
             "relationList must render its values — got:\n$screen",
         )
+    }
+
+    @Test
+    fun `date time and datetime render real Material 3 pickers`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Evento" to Entity(
+                    fields = mapOf(
+                        "fecha" to Field(type = FieldType.DATE, required = true),
+                        "hora" to Field(type = FieldType.TIME, optional = true),
+                        "inicio" to Field(type = FieldType.DATETIME, optional = true),
+                    )
+                )
+            ),
+            screens = mapOf(
+                "EventoForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Evento",
+                    fields = listOf(
+                        FieldRef.Field("fecha"),
+                        FieldRef.Field("hora"),
+                        FieldRef.Field("inicio"),
+                    ),
+                ),
+                "EventoWizard" to Screen(
+                    type = ScreenType.WIZARD,
+                    entity = "Evento",
+                    fields = listOf(
+                        FieldRef.Field("fecha"),
+                        FieldRef.Field("hora"),
+                        FieldRef.Field("inicio"),
+                    ),
+                    steps = mapOf("Datos" to listOf("fecha", "hora", "inicio")),
+                ),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val form = screenFile("EventoFormScreen.kt")
+
+        // DATE: picker real; required → Cancel (no Clear).
+        assertTrue(form.contains("var fechaPicking by remember { mutableStateOf(false) }"), "fecha state missing — got:\n$form")
+        assertTrue(form.contains("rememberDatePickerState("), "date picker state missing — got:\n$form")
+        assertTrue(form.contains("DatePickerDialog("), "date picker dialog missing — got:\n$form")
+        assertTrue(form.contains("viewModel.updateFecha(java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate())"), "date write missing — got:\n$form")
+        assertTrue(form.contains("R.string.common_cancel"), "required date must offer cancel — got:\n$form")
+
+        // TIME: picker real; optional → Clear escribe null.
+        assertTrue(form.contains("rememberTimePickerState("), "time picker state missing — got:\n$form")
+        assertTrue(form.contains("viewModel.updateHora(java.time.LocalTime.of(horaTimeState.hour, horaTimeState.minute))"), "time write missing — got:\n$form")
+        assertTrue(form.contains("viewModel.updateHora(null)"), "optional time must be clearable — got:\n$form")
+
+        // DATETIME: dos pasos combinados en un Instant con zona del dispositivo.
+        assertTrue(form.contains("var inicioDatePicking by remember { mutableStateOf(false) }"), "datetime date state missing — got:\n$form")
+        assertTrue(form.contains("var inicioPendingDate by remember { mutableStateOf<java.time.LocalDate?>(null) }"), "pending date state missing — got:\n$form")
+        assertTrue(
+            form.contains("viewModel.updateInicio(java.time.ZonedDateTime.of(day, java.time.LocalTime.of(inicioTimeState.hour, inicioTimeState.minute), java.time.ZoneId.systemDefault()).toInstant())"),
+            "datetime combine missing — got:\n$form",
+        )
+        assertTrue(form.contains("inicioDatePicking = false\n"), "date step must hand off to time step — got:\n$form")
+
+        // Wizard: los estados de picker se declaran fuera de los pasos (M12b).
+        val wizard = screenFile("EventoWizardScreen.kt")
+        for (decl in listOf("fechaPicking", "horaPicking", "inicioDatePicking", "inicioTimePicking", "inicioPendingDate")) {
+            assertTrue(
+                wizard.contains("var $decl by remember {"),
+                "wizard must declare $decl unconditionally — got:\n$wizard",
+            )
+        }
+        assertTrue(wizard.contains("DatePickerDialog("), "wizard must render date pickers — got:\n$wizard")
     }
 
     @Test

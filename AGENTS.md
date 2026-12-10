@@ -98,6 +98,12 @@ plugins:
 > `password`: el form la enmascara (`PasswordVisualTransformation`) con un
 > botón accesible Mostrar/Ocultar; el detail nunca la imprime en claro
 > (muestra «Valor establecido (oculto)»).
+>
+> `date`/`time`/`datetime`: editor real en form/wizard con los selectores
+> nativos de Material 3 (`DatePickerDialog`, `TimePicker`); el campo abre el
+> selector al tocarlo (icono accesible «Seleccionar fecha/hora»), Aceptar
+> escribe el valor y, si el campo es opcional, «Limpiar» lo pone a null.
+> `datetime` pide fecha y luego hora (combinadas en la zona del dispositivo).
 
 ### Field Properties
 

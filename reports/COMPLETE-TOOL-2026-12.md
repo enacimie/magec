@@ -12,7 +12,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 
 - [x] T1. `password` en form: máscara real (`PasswordVisualTransformation`)
   + toggle de visibilidad accesible. Hoy se escribe en claro en pantalla.
-- [ ] T2. `date`/`datetime`/`time` en form: selectores reales (Material3
+- [x] T2. `date`/`datetime`/`time` en form: selectores reales (Material3
   `DatePickerDialog`/`TimePickerDialog`). Hoy son solo-lectura con icono
   `DateRange` que sugiere clic falso (anti-afordancia).
 - [ ] T3. `relationList` en form: multiselección real (opciones de la
@@ -51,10 +51,59 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   plataforma (marketplace), fuera del alcance del paper.
 - Plugins `push`/`social-auth`/`chat`/`sync`: exigen FCM/OAuth/backend.
 
+## Frente P — huecos de plugins (auditoría 2026-12-10)
+
+- [ ] P1. `media`: sin `onTeardown` → MediaPlayer sigue sonando/tras teardown
+  (`MediaPlugin.kt:65-73,304`). Override `onTeardown { stop() }`. **(High)**
+- [ ] P2. `sensors`: sin `onTeardown` (listeners de `start` nunca se liberan;
+  `SensorHub.shutdown()` es código muerto) **(High)**; `start` devuelve
+  `{running:true}` sin SensorManager/sensores (fake-success,
+  `SensorsPlugin.kt:77-85`) **(Med)**; `read` todo-null indistinguible de
+  "no iniciado".
+- [ ] P3. `alarms`: `AlarmReceiver` ignora `config.channelName`
+  (`AlarmRuntime.kt:182`); `schedule` Success con notificaciones bloqueadas
+  (reminder invisible) → reportar `notificationsBlocked` en el resultado.
+- [ ] P4. `webview-plus`: `load` fake-Success sin WebView vivo
+  (`BrowserScreen.kt:81-84` + `WebViewPlusPlugin.kt:102-105`) → Error honesto.
+- [ ] P5. `tts`: pantalla speak descarta el error de `engine.speak`
+  (`TtsSpeakScreen.kt:100`) → mostrar snackbar.
+- [ ] P6. `openai`: JPEG de camera/canvas etiquetado `data:image/png`
+  (`OpenAiPayloads.kt:133` no recibe mimeType del `toBase64` que sí devuelve
+  `mimeType`); `transcribe` hardcodea `audio.m4a`.
+- [ ] P7. `file-storage`: upload http(s) sin timeouts (`FileStoragePlugin.kt:152-153`);
+  `list` IO en Main.
+- [ ] P8. Mini-apps: pantalla `settings` placeholder (texto estático sin
+  inputs — `MiniAppScreenHost.kt:932-952`); claves declaradas sin efecto en
+  list (`search`, `sort`, `items.image`, `action.confirm`, `action.cancelable`,
+  `manifest.permissions`) → implementar o bloquear en la instalación (0 stubs).
+- [ ] P9. `camera`: `android.permission.CAMERA` declarado sin uso (se usa
+  intent del sistema) → quitar del catálogo.
+- [ ] P10. `sound.monitor`: Success `{monitoring:true}` antes de abrir el mic;
+  fallo solo vía evento `level {error}` no documentado → propagar error.
+- [ ] P11. `PluginResults`: solo `camera/capture` publica; `resultField` se
+  documenta genérico → publicar desde canvas/draw, speech/listen, file
+  picker (o acotar docs). Menor: drift `throttledEvents` validator vs
+  miniapps; docs faltantes (config keys, payloads); KDoc JsonPath
+  `$.items[*].url` falsa; claims 44dp canvas.
+
 ## Registro
 
+- 📋 (2026-12-10) Inventario AI2 (subagente, 85 componentes + lenguaje de
+  bloques, en `/tmp/opencode/ai2/AI2-inventory.md`) y auditoría de plugins
+  (subagente): el catálogo coincide con el código en los 23 plugins; huecos
+  reales volcados como P1–P11. Cruce AI2↔Magec pendiente de consolidar con
+  el inventario de superficie Magec (subagente en curso).
 - ✅ T1 (2026-12-10): `password` enmascarada en form/wizard con toggle
   accesible Texto (no icono: el proyecto depende solo de `icons-core`; el
   E2E lo demostró al descartar `Visibility/VisibilityOff`); detail nunca la
   imprime en claro. `MagecOutlinedTextField` gana `visualTransformation`.
   Tests: codegen (form/detail/wizard) + E2E scratch app → APK.
+- ✅ T2 (2026-12-10): `date`/`time`/`datetime` con selectores reales Material 3
+  en form/wizard: `DatePickerDialog` (+`DatePicker`) y `AlertDialog`
+  (+`TimePicker`); tocar el campo o el icono accesible abre el selector;
+  opcional → «Limpiar» (null), requerido → «Cancelar». `datetime` = fecha→hora
+  combinadas en la zona del dispositivo (`ZonedDateTime.of(… ).toInstant()`).
+  Estados `*Picking`/`*PendingDate` declarados incondicionales (M12b).
+  El E2E cazó dos fallos reales: `AlertDialog` sin import (se emite con FQN) y
+  strings `a11y_pick_*` que faltaban en `strings.xml`. Tests codegen form +
+  wizard; scratch app con 2 entidades → APK.
