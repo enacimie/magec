@@ -2344,6 +2344,44 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `i18n languages must be BCP-47 tags (xml manifest injection)`() {
+        val spec = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT)))),
+            screens = mapOf("Home" to Screen(type = ScreenType.LIST, entity = "Task")),
+        ).copy(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(
+                    id = "i18n",
+                    version = "1.0.0",
+                    config = mapOf("languages" to "es, en-US\"><locale android:name=\"evil"),
+                )
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.any { it.message.contains("not a BCP-47 language tag") },
+            "malformed i18n tag must be blocked — got: $errors",
+        )
+
+        val good = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT)))),
+            screens = mapOf("Home" to Screen(type = ScreenType.LIST, entity = "Task")),
+        ).copy(
+            plugins = listOf(
+                com.magec.dsl.model.PluginRef(
+                    id = "i18n",
+                    version = "1.0.0",
+                    config = mapOf("languages" to "es,en-US,zh-Hans"),
+                )
+            ),
+        )
+        assertTrue(
+            SemanticValidator(good).validate().none { it.message.contains("BCP-47") },
+            "valid tags must pass",
+        )
+    }
+
+    @Test
     fun `wizard embedded component allowed when its field shows in a step, rejected otherwise`() {
         val component = com.magec.dsl.model.FieldRef.Component(
             com.magec.dsl.model.ComponentRef(

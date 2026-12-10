@@ -119,12 +119,18 @@ class SensorHub(context: Context, private val config: SensorConfig) {
 
     /**
      * Registra los listeners de los sensores disponibles.
-     * Devuelve avisos legibles de los sensores no disponibles (no es un error
-     * fatal: los demás siguen funcionando).
+     * Devuelve avisos legibles de los sensores no disponibles. `_running`
+     * solo queda en `true` si al menos un sensor se registró de verdad: sin
+     * SensorManager o sin ningún sensor, la pantalla está parada (nada de
+     * "running:true" falso).
      */
     fun start(): List<String> {
-        val sm = manager ?: return listOf("Este dispositivo no expone SensorManager")
+        val sm = manager ?: run {
+            _running.value = false
+            return listOf("Este dispositivo no expone SensorManager")
+        }
         val warnings = mutableListOf<String>()
+        var registered = 0
 
         fun register(type: Int, name: String) {
             val sensor = sm.getDefaultSensor(type)
@@ -132,6 +138,7 @@ class SensorHub(context: Context, private val config: SensorConfig) {
                 warnings.add("Sensor no disponible: $name")
             } else {
                 sm.registerListener(listener, sensor, config.delayMicros)
+                registered++
             }
         }
 
@@ -146,11 +153,15 @@ class SensorHub(context: Context, private val config: SensorConfig) {
 
         if (hasStepSensor && stepsPermissionGranted) {
             sm.registerListener(listener, sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER), config.delayMicros)
+            registered++
         } else if (hasStepSensor && stepsPermissionNeeded) {
             warnings.add("Podómetro sin permiso ACTIVITY_RECOGNITION")
         }
 
-        _running.value = true
+        if (registered == 0) {
+            warnings.add("Ningún sensor disponible para registrar")
+        }
+        _running.value = registered > 0
         return warnings
     }
 

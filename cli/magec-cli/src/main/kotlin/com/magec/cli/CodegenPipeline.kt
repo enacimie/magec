@@ -399,6 +399,10 @@ class CodegenPipeline(
                 appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
                 appendLine("<locale-config xmlns:android=\"http://schemas.android.com/apk/res/android\">")
                 locales.forEach { locale ->
+                    // Defensa en profundidad: el validador DSL ya rechaza tags
+                    // fuera de BCP-47; aquí se propaga el fallo en vez de
+                    // escribir XML arbitrario (P1).
+                    require(LOCALE_TAG.matches(locale)) { "invalid locale tag written to manifest: '$locale'" }
                     appendLine("    <locale android:name=\"$locale\" />")
                 }
                 appendLine("</locale-config>")
@@ -470,6 +474,8 @@ class CodegenPipeline(
     companion object {
         /** Generated Gradle project directory name (git-ignored by `magec init`). */
         const val OUTPUT_DIR_NAME = ".android-generated"
+
+        private val LOCALE_TAG = Regex("^[a-zA-Z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 
         private const val RUNTIME_GROUP = "com.magec"
         private const val RUNTIME_ARTIFACT = "magec-runtime-android"

@@ -50,9 +50,26 @@ class SensorsPlugin : MagecPlugin {
     private var config: PluginConfig? = null
     private var sensorConfig: SensorConfig = SensorConfig.from(rate = null, smoothing = null)
 
-    private val hub: SensorHub by lazy {
+    // Holder re-armable: `onTeardown` apaga el hub y rearma el lazy para que
+    // el plugin siga utilizable tras un cierre de app (hook M11/B14). El hub
+    // se construye al registrar (los eventos referencian sus flujos), pero
+    // es barato: no enlaza listeners del sistema hasta `start()`.
+    private var hubHolder: Lazy<SensorHub> = lazy {
         val context = KoinJavaComponent.getKoin().get<Context>()
         SensorHub(context, sensorConfig)
+    }
+    private val hub: SensorHub get() = hubHolder.value
+
+    override fun onTeardown() {
+        // Sin uso no hay hub que apagar (crearlo para apagarlo ataría el
+        // SensorManager para nada); tras apagar, el lazy se rearma.
+        if (hubHolder.isInitialized()) {
+            runCatching { hubHolder.value.shutdown() }
+            hubHolder = lazy {
+                val context = KoinJavaComponent.getKoin().get<Context>()
+                SensorHub(context, sensorConfig)
+            }
+        }
     }
 
     override fun configure(config: Map<String, String>) {
@@ -76,6 +93,13 @@ class SensorsPlugin : MagecPlugin {
 
         registry.registerAction("sensors.start") {
             val warnings = hub.start()
+            if (!hub.running.value) {
+                // Nada registrado de verdad: error accionable, no un success
+                // con running:true (era el viejo fake-success).
+                return@registerAction ActionResult.Error(
+                    "Ningún sensor quedó activo: ${warnings.joinToString("; ")}",
+                )
+            }
             ActionResult.Success(
                 mapOf(
                     "running" to true,
@@ -90,6 +114,11 @@ class SensorsPlugin : MagecPlugin {
         }
 
         registry.registerAction("sensors.read") {
+            if (!hub.running.value) {
+                return@registerAction ActionResult.Error(
+                    "Los sensores no están en marcha: llama sensors.start primero",
+                )
+            }
             ActionResult.Success(SensorFormat.asActionMap(hub.snapshot.value))
         }
     }

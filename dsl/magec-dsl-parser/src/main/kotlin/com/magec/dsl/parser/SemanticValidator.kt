@@ -1344,6 +1344,27 @@ class SemanticValidator(private val spec: AppSpec) {
                         )
                     }
                 }
+                // `i18n.languages` viaja a `magec_locale_config.xml`: un tag
+                // malformado rompería el build del proyecto generado (o
+                // inyectaría recursos), así que se valida aquí (P1).
+                if (plugin.id == "i18n") {
+                    val tag = Regex("^[a-zA-Z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+                    plugin.config["languages"].orEmpty()
+                        .split(',')
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .forEach { locale ->
+                            if (!tag.matches(locale)) {
+                                errors.add(
+                                    ValidationError(
+                                        message = "i18n config.languages contains '$locale', which is not a BCP-47 language tag",
+                                        path = "$path.config.languages",
+                                        suggestion = "Use tags like es, en-US, pt-BR, zh-Hans.",
+                                    )
+                                )
+                            }
+                        }
+                }
             }
             if (plugin.source != PluginSource.AUTO && plugin.source != PluginSource.LOCAL) {
                 errors.add(
