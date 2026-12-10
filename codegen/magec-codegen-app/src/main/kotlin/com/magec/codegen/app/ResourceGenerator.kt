@@ -59,12 +59,6 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"common_error\">Something went wrong</string>")
             appendLine("    <string name=\"common_yes\">Yes</string>")
             appendLine("    <string name=\"common_no\">No</string>")
-            appendLine("    <string name=\"common_sign_in\">Sign In</string>")
-            appendLine("    <string name=\"common_create_account\">Create Account</string>")
-            appendLine("    <string name=\"common_email\">Email</string>")
-            appendLine("    <string name=\"common_password\">Password</string>")
-            appendLine("    <string name=\"common_name\">Name</string>")
-            appendLine("    <string name=\"common_confirm_password\">Confirm Password</string>")
             appendLine()
 
             appendLine("    <!-- Accessibility: content descriptions -->")

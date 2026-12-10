@@ -162,12 +162,6 @@ class TranslationManifestGenerator : BaseGenerator() {
         put("common_error", entry("Something went wrong", "status", "neutral", "general"))
         put("common_yes", entry("Yes", "ui-action", "neutral", "general"))
         put("common_no", entry("No", "ui-action", "neutral", "general"))
-        put("common_sign_in", entry("Sign In", "ui-action", "imperative", "general"))
-        put("common_create_account", entry("Create Account", "ui-action", "imperative", "general"))
-        put("common_email", entry("Email", "form-field", "neutral", "general"))
-        put("common_password", entry("Password", "form-field", "neutral", "general"))
-        put("common_name", entry("Name", "form-field", "neutral", "general"))
-        put("common_confirm_password", entry("Confirm Password", "form-field", "neutral", "general"))
     }
 
     private fun kotlinx.serialization.json.JsonObjectBuilder.putA11yStrings() {
