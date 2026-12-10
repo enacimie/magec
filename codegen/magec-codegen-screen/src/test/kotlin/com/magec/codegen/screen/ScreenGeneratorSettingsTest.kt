@@ -108,4 +108,36 @@ class ScreenGeneratorSettingsTest {
             "decimal keyboard missing — got:\n$screen",
         )
     }
+
+    @Test
+    fun `date and time settings get real Material 3 pickers persisting ISO strings`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            screens = mapOf("AppSettings" to Screen(type = ScreenType.SETTINGS)),
+            settings = mapOf(
+                "cumple" to Setting(type = SettingType.DATE, default = "2000-01-01"),
+                "alarma" to Setting(type = SettingType.TIME, default = "08:30"),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("AppSettingsScreen.kt")
+        val viewModel = screenFile("AppSettingsViewModel.kt")
+
+        // T17: DatePickerDialog y TimePicker reales, no texto libre.
+        assertTrue(screen.contains("DatePickerDialog("), "date picker missing — got:\n$screen")
+        assertTrue(screen.contains("TimePicker(state = alarmaTimeState)"), "time picker missing — got:\n$screen")
+        assertTrue(
+            screen.contains("viewModel.setCumple(java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString())"),
+            "date confirm must persist ISO — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("viewModel.setAlarma(\"%02d:%02d\".format(alarmaTimeState.hour, alarmaTimeState.minute))"),
+            "time confirm must persist HH:mm — got:\n$screen",
+        )
+        // El default llega al DataStore (String canónico).
+        assertTrue(
+            viewModel.contains("getString(\"cumple\", \"2000-01-01\")") && viewModel.contains("getString(\"alarma\", \"08:30\")"),
+            "defaults must round-trip as strings — got:\n$viewModel",
+        )
+    }
 }

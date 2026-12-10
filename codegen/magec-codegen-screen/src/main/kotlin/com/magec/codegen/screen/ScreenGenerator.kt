@@ -958,6 +958,10 @@ class ScreenGenerator : BaseGenerator() {
         // T2: selectores reales de fecha/hora en form/wizard.
         if (spec.entities.values.any { e ->
                 e.fields.values.any { it.type == FieldType.DATE || it.type == FieldType.DATETIME || it.type == FieldType.TIME }
+            } ||
+            // T17: también cuando un ajuste es date/time.
+            spec.settings.values.any {
+                it.type == SettingType.DATE || it.type == SettingType.TIME
             }
         ) {
             fileBuilder.addImport(
@@ -2661,6 +2665,86 @@ class ScreenGenerator : BaseGenerator() {
                     }
                     else -> {
                         val setterName = "set${fieldName.replaceFirstChar { it.uppercase() }}"
+                        // T17: date/time/datetime en ajustes usan los mismos
+                        // selectores M3 que los campos de formulario; se
+                        // persisten como ISO canónico (LocalDate/LocalTime
+                        // toString) para que el round-trip con DataStore sea
+                        // fiel (String) y legible.
+                        if (setting.type == SettingType.DATE) {
+                            funBuilder.addStatement("        var ${fieldName}DatePicking by remember { mutableStateOf(false) }")
+                            funBuilder.addStatement("        MagecOutlinedTextField(")
+                            funBuilder.addStatement("            value = state.$fieldName,")
+                            funBuilder.addStatement("            onValueChange = {},")
+                            funBuilder.addStatement("            readOnly = true,")
+                            funBuilder.addStatement("            label = { Text($labelRes) },")
+                            funBuilder.addStatement("            trailingIcon = {")
+                            funBuilder.addStatement("                IconButton(onClick = { ${fieldName}DatePicking = true }) {")
+                            funBuilder.addStatement("                    Icon(Icons.Default.DateRange, contentDescription = stringResource(R.string.a11y_pick_date))")
+                            funBuilder.addStatement("                }")
+                            funBuilder.addStatement("            },")
+                            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().clickable { ${fieldName}DatePicking = true }.padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                            funBuilder.addStatement("        )")
+                            funBuilder.addStatement("        if (${fieldName}DatePicking) {")
+                            funBuilder.addStatement("            val ${fieldName}DateState = rememberDatePickerState(")
+                            funBuilder.addStatement("                initialSelectedDateMillis = runCatching { java.time.LocalDate.parse(state.$fieldName).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull(),")
+                            funBuilder.addStatement("            )")
+                            funBuilder.addStatement("            DatePickerDialog(")
+                            funBuilder.addStatement("                onDismissRequest = { ${fieldName}DatePicking = false },")
+                            funBuilder.addStatement("                confirmButton = {")
+                            funBuilder.addStatement("                    TextButton(onClick = {")
+                            funBuilder.addStatement("                        ${fieldName}DateState.selectedDateMillis?.let { millis ->")
+                            funBuilder.addStatement("                            viewModel.$setterName(java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString())")
+                            funBuilder.addStatement("                        }")
+                            funBuilder.addStatement("                        ${fieldName}DatePicking = false")
+                            funBuilder.addStatement("                    }) { Text(stringResource(R.string.common_ok)) }")
+                            funBuilder.addStatement("                },")
+                            funBuilder.addStatement("                dismissButton = {")
+                            funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}DatePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                            funBuilder.addStatement("                },")
+                            funBuilder.addStatement("            ) {")
+                            funBuilder.addStatement("                Column {")
+                            funBuilder.addStatement("                    Text($labelRes, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp).semantics { heading() })")
+                            funBuilder.addStatement("                    DatePicker(state = ${fieldName}DateState)")
+                            funBuilder.addStatement("                }")
+                            funBuilder.addStatement("            }")
+                            funBuilder.addStatement("        }")
+                        } else if (setting.type == SettingType.TIME) {
+                            funBuilder.addStatement("        var ${fieldName}TimePicking by remember { mutableStateOf(false) }")
+                            funBuilder.addStatement("        MagecOutlinedTextField(")
+                            funBuilder.addStatement("            value = state.$fieldName,")
+                            funBuilder.addStatement("            onValueChange = {},")
+                            funBuilder.addStatement("            readOnly = true,")
+                            funBuilder.addStatement("            label = { Text($labelRes) },")
+                            funBuilder.addStatement("            trailingIcon = {")
+                            funBuilder.addStatement("                IconButton(onClick = { ${fieldName}TimePicking = true }) {")
+                            funBuilder.addStatement("                    Icon(Icons.Default.DateRange, contentDescription = stringResource(R.string.a11y_pick_time))")
+                            funBuilder.addStatement("                }")
+                            funBuilder.addStatement("            },")
+                            funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().clickable { ${fieldName}TimePicking = true }.padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                            funBuilder.addStatement("        )")
+                            funBuilder.addStatement("        if (${fieldName}TimePicking) {")
+                            funBuilder.addStatement("            val parts = state.$fieldName.split(\":\")")
+                            funBuilder.addStatement("            val ${fieldName}TimeState = rememberTimePickerState(")
+                            funBuilder.addStatement("                initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 9,")
+                            funBuilder.addStatement("                initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0,")
+                            funBuilder.addStatement("                is24Hour = true,")
+                            funBuilder.addStatement("            )")
+                            funBuilder.addStatement("        androidx.compose.material3.AlertDialog(")
+                            funBuilder.addStatement("                onDismissRequest = { ${fieldName}TimePicking = false },")
+                            funBuilder.addStatement("                title = { Text($labelRes) },")
+                            funBuilder.addStatement("                text = { TimePicker(state = ${fieldName}TimeState) },")
+                            funBuilder.addStatement("                confirmButton = {")
+                            funBuilder.addStatement("                    TextButton(onClick = {")
+                            funBuilder.addStatement("                        viewModel.$setterName(\"%%02d:%%02d\".format(${fieldName}TimeState.hour, ${fieldName}TimeState.minute))")
+                            funBuilder.addStatement("                        ${fieldName}TimePicking = false")
+                            funBuilder.addStatement("                    }) { Text(stringResource(R.string.common_ok)) }")
+                            funBuilder.addStatement("                },")
+                            funBuilder.addStatement("                dismissButton = {")
+                            funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}TimePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                            funBuilder.addStatement("                },")
+                            funBuilder.addStatement("            )")
+                            funBuilder.addStatement("        }")
+                        } else {
                         val parseExpr = when (setting.type) {
                             SettingType.INT -> "it.toIntOrNull() ?: 0"
                             SettingType.CURRENCY -> "CurrencyFormatter.parse(it)"
@@ -2722,6 +2806,7 @@ class ScreenGenerator : BaseGenerator() {
                             funBuilder.addStatement("        ${fieldName}Range?.let { message ->")
                             funBuilder.addStatement("            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })")
                             funBuilder.addStatement("        }")
+                        }
                         }
                     }
                 }

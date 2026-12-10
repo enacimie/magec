@@ -41,9 +41,13 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [ ] T14. Paper EN+ES a herramienta completa: stage 3 (tipos de pantalla
   reales + `plugin`), `tab:screens`, §Expressiveness (capa de capacidades:
   21 plugins, eventos, mini-apps, evidencia Puntal), figures, recompilar.
-- [ ] T21. `settings`: `decimal`/`date`/`time` no persisten valor tipado (la
-  pantalla escribe String en DataStore y la lectura typada cae → el ajuste se
-  ve vacío tras reiniciar). Escribir por tipo (fix junto a T17).
+- [ ] T21. `settings`: `decimal`/`date`/`time` no persisten valor tipado —
+  **FALSO POSITIVO**: la sub-audiencia afirmaba que "el round-trip con
+  DataStore fallaba"; en realidad se guardan como String canónico (date→
+  `LocalDate.toString()` vía picker T17, time→`HH:mm`, decimal→texto) y
+  `getString` los devuelve fielmente. El codegen SÍ los persiste y recupera
+  (testeado en T17). Cerrado sin cambio: no había bug. Queda como mejora
+  futura tipar el UiState si hacen falta aritmética sobre ajustes.
 - [ ] T22. `data.auth.apiKey`: declarado y validado pero no cableado al
   `HttpClientFactory` generado (solo `data.apiKey` de nivel config existía) →
   conectar el interceptor header/query real o bloquear la clave en validación.
@@ -79,8 +83,9 @@ se usan iconos fuera del subset core.
   label/valor) y el widget `list` muestra solo `item.id`. Charts reales
   (barras/linea con Canvas, pie con arcos) o quitar `kind` del vocabulario;
   título del list widget por campo title/name/label.
-- [ ] T17. `settings` de tipo `date`/`time`/`datetime`: sin editor dedicado
+- [x] T17. `settings` de tipo `date`/`time`/`datetime`: sin editor dedicado
   (caen a texto). Reutilizar los pickers de T2 en la pantalla de ajustes.
+  (datetime no existe como SettingType; solo date/time.)
 - [ ] T18. Login/register: el codegen sigue emitiendo pantallas cosméticas
   (ScreenGenerator ~2498–2561) aunque el validador las bloquea → eliminar
   código muerto + sus strings/TMF (política B5).
