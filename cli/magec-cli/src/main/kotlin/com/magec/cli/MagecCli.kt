@@ -157,7 +157,8 @@ class InitCommand : MagecSubcommand(name = "init") {
         }
 
         File(dir, "assets").mkdirs()
-        File(dir, "extensions/src/main/kotlin").mkdirs()
+        // T13: `extensions/` ya no se crea — no existe punto de extensión
+        // documentado que lo consuma (era una promesa vacía).
         val gitignore = File(dir, ".gitignore")
         if (!gitignore.exists()) {
             gitignore.writeText(
@@ -216,7 +217,6 @@ class InitCommand : MagecSubcommand(name = "init") {
         emit("Initialized Magec project:")
         emit("  app.yaml        — $appName ($appId)")
         emit("  assets/")
-        emit("  extensions/")
         emit("  .gitignore")
         emit("")
         emit("Next: magec run")
@@ -374,7 +374,6 @@ class CreateCommand : MagecSubcommand(name = "create") {
         if (dir.exists()) fail("Directory '$name' already exists.")
         dir.mkdirs()
         File(dir, "assets").mkdirs()
-        File(dir, "extensions/src/main/kotlin").mkdirs()
 
         val appId = "com.magec.apps.${appIdSegment(name)}"
         val template = """
@@ -461,7 +460,6 @@ class CreateCommand : MagecSubcommand(name = "create") {
         emit("Created project '$name'")
         emit("  $name/app.yaml")
         emit("  $name/assets/")
-        emit("  $name/extensions/")
         emit("")
         emit("Next steps:")
         emit("  cd $name")
@@ -975,40 +973,17 @@ class PluginCommand : MagecSubcommand(name = "plugin") {
 class PluginCreateCommand : MagecSubcommand(name = "create") {
     val name by argument(help = "Plugin name")
     override fun runCommand() {
-        val dir = File("plugins/$name")
-        dir.mkdirs()
-        File(dir, "plugin.yaml").writeText(
-            """
-            |plugin:
-            |  id: magec-$name
-            |  name: ${name.replaceFirstChar { it.uppercase() }}
-            |  version: 1.0.0
-            |  description: TODO
-            |  author: TODO
-            |  license: Apache-2.0
-            |
-            |trust:
-            |  level: custom
-            |  signatureVerified: false
-            |
-            |capabilities:
-            |  network: false
-            |  fileSystem: false
-            |  location: false
-            |  background: false
-            |
-            |platform:
-            |  android:
-            |    minSdk: 26
-            |    permissions: []
-            |    features: []
-            |    dependencies: []
-            |
-            |actions: {}
-            |components: {}
-            """.trimMargin()
+        // T13: los plugins de fábrica son código de la plataforma compilado en
+        // el runtime y expuesto vía PluginCatalog; `source: git/maven` y el
+        // marketplace siguen bloqueados. Generar un plugin.yaml que NADA
+        // consume sería un stub, así que se falla honesto (igual que publish y
+        // audit) hasta que exista un cargador de plugins externos real.
+        fail(
+            "plugin create is not supported yet: factory plugins are platform code " +
+                "compiled into the runtime (see PluginCatalog); external plugin scaffolding " +
+                "has no consumer in this build. Add a real loader before enabling this.",
+            code = 2,
         )
-        emit("Created plugin scaffold at plugins/$name/")
     }
 }
 

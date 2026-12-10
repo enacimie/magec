@@ -35,9 +35,11 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   semántica queda limpia; si no, documentar el bloqueo como diseño.
 - [ ] T12. Acciones en list/dashboard/settings (FAB múltiple/botones) —
   evaluar valor real vs. mantener bloqueo documentado.
-- [ ] T13. Residuos de andamiaje: `magec init` plugin scaffold (plugin.yaml
-  con TODO, `trust`, marketplace no conectado) → eliminar lo que nada
-  consume o conectarlo a algo real (store de mini-apps sí existe).
+- [x] T13. Residuos de andamiaje: `magec init` plugin scaffold (plugin.yaml
+  con TODO, `trust`, marketplace no conectado) → eliminado lo que nada
+  consume: `plugin create` falla honesto (no emite scaffold muerto),
+  `extensions/` ya no se crea en init/create (sin punto de extensión real),
+  publish/audit ya fallaban honesto.
 - [ ] T14. Paper EN+ES a herramienta completa: stage 3 (tipos de pantalla
   reales + `plugin`), `tab:screens`, §Expressiveness (capa de capacidades:
   21 plugins, eventos, mini-apps, evidencia Puntal), figures, recompilar.
@@ -320,3 +322,7 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
     appspec-v1.json + copias studio + AGENTS + ARCHITECTURE): ningún código genera
     BiometricPrompt, era permiso huérfano (mismo criterio que P9/CAMERA). Volverá
     con puerta biométrica real. Suite completa + studio (30 tests) verdes.
+- 🔧 (2026-12-10) T13 andamiaje honesto: `magec plugin create` ya no escribe
+  un `plugin.yaml` que nada consume (falla honesto como publish/audit);
+  `magec init`/`create` dejaron de crear `extensions/` (no hay punto de
+  extensión documentado; era promesa vacía). CLI tests verdes.
