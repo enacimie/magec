@@ -77,7 +77,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `text` | Operaciones de cadena puras (todas devuelven `{value}`): `trim/upper/lower/after/before/afterLast/beforeLast/replace/replaceRegex/substring/length/contains/startsWith/endsWith/matches/isBlank/orDefault/urlEncode/urlDecode/extract` |
 | `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`; evento `webViewString` desde `window.Magec.setWebViewString(v)`) |
 | `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo) |
-| `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail (escribe en el campo de `props.field`) |
+| `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail/wizard (escribe en el campo de `props.field`) |
 | `arcade` | Minimal 2D engine (1000×1000 arena): `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip` (photo sprites via `image`/`faceImages`/`backImage`: URLs, content, files, assets; screen `arena` with `params: {tickMs, background}`; events `tick/touch/collide/goal/match/mismatch/win`) |
 | `timer` | Tic periódico compartido (equivalente a `Clock.Timer`): evento `tick` (`{t}` ms epoch); el ritmo lo marca el `throttleMs` de la suscripción; corre solo mientras hay suscriptores |
 | `miniapps` | Capacidad: runtime de mini-apps — acciones `call` a los plugins del anfitrión, pantallas `type: plugin`, `uses:` verificado al instalar, WebView real; paquetes en `assets/miniapps/`. Ver «Mini-apps» abajo |
@@ -368,8 +368,9 @@ screens:
 
 ### Componentes embebidos (`fields:` con `component:`, F4)
 
-`fields:` de form/detail acepta nombres de campo o componentes de plugin, en
-orden de renderizado:
+`fields:` de form/detail/wizard acepta nombres de campo o componentes de
+plugin, en orden de renderizado (en el wizard, el componente se renderiza tras
+el campo de `props.field`, dentro del paso donde ese campo vive):
 
 ```yaml
 screens:
@@ -384,8 +385,9 @@ screens:
 - El componente escribe su valor en el campo de `props.field` (`select` →
   `set` del formulario); `selected` sigue el valor vivo del campo al editar.
 - Componente desconocido, plugin sin declarar, `field` ausente o con campo
-  inexistente/computed, props desconocidas, o componentes fuera de
-  form/detail: todo es error de validación bloqueante.
+  inexistente/computed, props desconocidas, componentes fuera de
+  form/detail/wizard, o en un wizard cuyo campo-objetivo no aparece en ningún
+  paso: todo es error de validación bloqueante.
 - Las mini-apps usan el mismo vocabulario en sus `fields:`; la instalación
   rechaza componentes que el anfitrión no expone.
 

@@ -72,6 +72,18 @@ class MiniAppScreenHostTest {
               - component: {plugin: test, component: swatch, props: {field: color}}
             """.trimIndent()
         )
+        File(screensDir, "wizard-component.yaml").writeText(
+            """
+            type: wizard
+            entity: notes
+            steps:
+              Datos: [title]
+              Color: [color]
+            fields:
+              - title
+              - component: {plugin: test, component: swatch, props: {field: color}}
+            """.trimIndent()
+        )
         File(screensDir, "home.yaml").writeText(
             """
             type: list
@@ -180,6 +192,28 @@ class MiniAppScreenHostTest {
         assertEquals(1, records.size)
         assertTrue(
             "component selection must reach the saved record — got: ${records[0]}",
+            records[0].toString().contains("#FF0000"),
+        )
+    }
+
+    @Test
+    fun `wizard renders the embedded component after its field and saves it`() {
+        registry.registerComponent("test/swatch", TestSwatch)
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "wizard-component", controller, executor)
+        }
+        composeRule.waitForIdle()
+
+        // T7: el paso "Color" declara el campo objetivo: el componente debe
+        // aparecer ahí y su selección guardarse con el registro.
+        composeRule.onNodeWithText("Rojo").performClick()
+        composeRule.onNodeWithText("Finish").performClick()
+        composeRule.waitForIdle()
+
+        val records = dataStore.list(miniAppId, "notes")
+        assertEquals(1, records.size)
+        assertTrue(
+            "wizard component selection must reach the saved record — got: ${records[0]}",
             records[0].toString().contains("#FF0000"),
         )
     }

@@ -579,14 +579,15 @@ class SemanticValidator(private val spec: AppSpec) {
         val declared = spec.plugins.map { it.id }.toSet()
         for ((screenName, screen) in spec.screens) {
             if (screen.type != com.magec.dsl.model.ScreenType.FORM &&
-                screen.type != com.magec.dsl.model.ScreenType.DETAIL
+                screen.type != com.magec.dsl.model.ScreenType.DETAIL &&
+                screen.type != com.magec.dsl.model.ScreenType.WIZARD
             ) {
                 if (screen.fieldComponents.isNotEmpty()) {
                     errors.add(
                         ValidationError(
                             message = "Embedded components are not supported on '${screen.type.name.lowercase()}' screens yet",
                             path = "app.yaml:screens.$screenName.fields",
-                            suggestion = "Use them in form or detail 'fields:'.",
+                            suggestion = "Use them in form, detail or wizard 'fields:'.",
                         )
                     )
                 }
@@ -686,6 +687,16 @@ class SemanticValidator(private val spec: AppSpec) {
                                     message = "Embedded component '$fullId' cannot write computed field '$field'",
                                     path = path,
                                     suggestion = "Computed fields are read-only getters.",
+                                )
+                            )
+                        } else if (screen.type == com.magec.dsl.model.ScreenType.WIZARD &&
+                            field !in screen.steps.values.flatten() + screen.fieldNames
+                        ) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Embedded component '$fullId' targets '$field', which the wizard never shows",
+                                    path = path,
+                                    suggestion = "Add '$field' to a step (or to 'fields:') so the component renders with its field.",
                                 )
                             )
                         }

@@ -25,6 +25,7 @@ object MiniAppCapabilities {
     val componentCapableTypes = setOf(
         MiniAppScreenType.DETAIL,
         MiniAppScreenType.FORM,
+        MiniAppScreenType.WIZARD,
     )
 
     /** Tipos de pantalla que renderizan botones `requestPermission`. */

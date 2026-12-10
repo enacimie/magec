@@ -25,7 +25,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   Hoy solo-lectura.
 - [x] T6. `visibleIf`/`enabledIf` en acciones `call`/`requestPermission` de
   form/wizard (en detail ya se emite predicado; replicar).
-- [ ] T7. Componentes embebidos (F4) en wizard (comparten runtime de form).
+- [x] T7. Componentes embebidos (F4) en wizard (comparten runtime de form).
 - [ ] T8. Navegación `rail`: `NavigationRail` real en el scaffold generado.
 - [ ] T9. Filtros de lista `dateRange` (rango con dos selectores) y `toggle`
   (campo booleano) con UI real.
@@ -214,7 +214,15 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   null no ordena). Fix aplica también a detail (misma llamada) y a reglas
   (pasaban nullableFields correctamente por transpileStrict). Tests: validador
   (ya no bloquea), transpiler (formas nuevas), codegen con mutation-check.
-  E2E: form+wizard con call/permission/dialog condicionados → APK. Label
+  E2E: form+wizard con call/permission/dialog condicionados → APK.
+- ✅ T7 (2026-12-10): componentes embebidos (F4) también en wizard. Nativo:
+  el componente se renderiza dentro del paso que contiene su campo objetivo
+  (justo tras el campo); el validador lo permite en wizard y rechaza
+  objetivo no visible en ningún paso. Mini-app en paridad: `componentCapableTypes`
+  gana WIZARD y `MiniAppWizardScreen` renderiza el componente tras su campo
+  con escritura viva. AGENTS y tabla palette actualizadas.
+  Tests: codegen wizard, validador (permitir/rechazar), host Robolectric
+  wizard-component → registro guardado; E2E wizard+palette → APK. Label
   `common_change_file` corregido (usaba change_image también en ficheros).
 - ✅ T5 (2026-12-10): `location` editor real en form/wizard — campo «lat, lng»
   con escritura validada (`LocationCurrent.parse`, estados `*Text`

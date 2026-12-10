@@ -913,6 +913,18 @@ private fun MiniAppWizardScreen(
                     label = { Text(field.replaceFirstChar { it.uppercase() }) },
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+                // Componentes embebidos (F4/T7): se renderizan tras el campo
+                // al que escriben, igual que en el wizard nativo.
+                screen.fields.forEach { ref ->
+                    if (ref is MiniAppField.Component && ref.component.props["field"]?.trim() == field) {
+                        MiniAppComponentField(
+                            ref = ref.component,
+                            currentValue = values[field] ?: "",
+                            onSelect = { selected -> values[field] = selected },
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
             }
         }
 

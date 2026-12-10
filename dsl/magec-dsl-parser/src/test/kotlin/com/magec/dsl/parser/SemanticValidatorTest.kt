@@ -2342,4 +2342,61 @@ class SemanticValidatorTest {
             "conditions on form/wizard must not be blocked — got: $errors",
         )
     }
+
+    @Test
+    fun `wizard embedded component allowed when its field shows in a step, rejected otherwise`() {
+        val component = com.magec.dsl.model.FieldRef.Component(
+            com.magec.dsl.model.ComponentRef(
+                plugin = "palette",
+                component = "swatches",
+                props = mapOf("field" to "color"),
+            )
+        )
+        val entities = mapOf(
+            "Nota" to Entity(
+                fields = mapOf(
+                    "title" to Field(type = FieldType.TEXT, required = true),
+                    "color" to Field(type = FieldType.TEXT, optional = true),
+                )
+            )
+        )
+        val plugins = listOf(com.magec.dsl.model.PluginRef(id = "palette", version = "1.0.0"))
+
+        val shown = baseSpec(entities = entities, plugins = plugins).copy(
+            screens = mapOf(
+                "W" to Screen(
+                    type = ScreenType.WIZARD,
+                    entity = "Nota",
+                    fields = listOf(
+                        com.magec.dsl.model.FieldRef.Field("title"),
+                        com.magec.dsl.model.FieldRef.Field("color"),
+                        component,
+                    ),
+                    steps = mapOf("Datos" to listOf("title"), "Color" to listOf("color")),
+                )
+            ),
+        )
+        assertTrue(
+            SemanticValidator(shown).validate().isEmpty(),
+            "wizard with a visible component target must pass — got: ${SemanticValidator(shown).validate()}",
+        )
+
+        val hidden = baseSpec(entities = entities, plugins = plugins).copy(
+            screens = mapOf(
+                "W" to Screen(
+                    type = ScreenType.WIZARD,
+                    entity = "Nota",
+                    fields = listOf(
+                        com.magec.dsl.model.FieldRef.Field("title"),
+                        component,
+                    ),
+                    steps = mapOf("Datos" to listOf("title")),
+                )
+            ),
+        )
+        assertTrue(
+            SemanticValidator(hidden).validate().any { it.message.contains("never shows") },
+            "component targeting a field absent from all steps must be rejected",
+        )
+    }
 }

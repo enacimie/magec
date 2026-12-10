@@ -2753,7 +2753,8 @@ class ScreenGenerator : BaseGenerator() {
         val currencyFields = screen.entity?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
 
         // Steps: declared order wins; fields not listed go to the final step.
-        // (Wizard steps only take plain field names; components live in form/detail.)
+        // (Wizard steps take plain field names; embedded components render
+        // after the field they write to — T7.)
         val declared = screen.steps.ifEmpty { mapOf("Step 1" to screen.fieldNames) }
         val stepFields = LinkedHashMap<String, List<String>>()
         for ((title, fs) in declared) stepFields[title] = fs
@@ -2862,10 +2863,29 @@ class ScreenGenerator : BaseGenerator() {
         // Emit each step; only the active one is composed (including step 0:
         // antes se quedaba siempre visible y se solapaba con los demás).
         var index = 0
+        val emittedComponents = mutableSetOf<Int>()
         for ((_, fieldsInStep) in stepFields) {
             funBuilder.addStatement("        if (currentStep == $index) {")
             for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
                 generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity", allowCurrentLocation = spec.use.contains("location"))
+                // T7: los componentes embebidos (F4) se renderizan tras el
+                // campo al que escriben, en el paso donde ese campo vive.
+                screen.fieldComponents.forEachIndexed { componentIndex, component ->
+                    if (componentIndex in emittedComponents) return@forEachIndexed
+                    if (component.props["field"]?.trim() != fieldName) return@forEachIndexed
+                    emitComponent(
+                        funBuilder = funBuilder,
+                        site = "wizard screen '$name'",
+                        component = component,
+                        index = componentIndex,
+                        setStatement = { targetField, value ->
+                            "viewModel.setFromResult(${kotlinStringLiteral(targetField)}, $value)"
+                        },
+                        liveValue = { targetField -> "(state.form?.entity?.$targetField?.toString() ?: \"\")" },
+                        indent = "            ",
+                    )
+                    emittedComponents += componentIndex
+                }
             }
             funBuilder.addStatement("        }")
             index++

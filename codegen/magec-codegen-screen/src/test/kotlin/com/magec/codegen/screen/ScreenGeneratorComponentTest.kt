@@ -110,4 +110,35 @@ class ScreenGeneratorComponentTest {
             "selected must follow the record value — got:\n$screen"
         )
     }
+
+    @Test
+    fun `wizard renders embedded component after its field inside the step`() {
+        val spec = spec(
+            mapOf(
+                "NotaWizard" to Screen(
+                    type = ScreenType.WIZARD,
+                    entity = "Nota",
+                    fields = listOf(FieldRef.Field("title"), FieldRef.Field("color"), paletteComponent()),
+                    steps = mapOf("Texto" to listOf("title"), "Color" to listOf("color")),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("NotaWizardScreen.kt")
+
+        val stepColorAt = screen.indexOf("if (currentStep == 1)")
+        val fieldAt = screen.indexOf("value = form.entity.color")
+        val paletteAt = screen.indexOf("getComponent(\"palette/swatches\")")
+        assertTrue(stepColorAt >= 0, "step 1 missing — got:\n$screen")
+        assertTrue(paletteAt > stepColorAt, "component must live inside its step — got:\n$screen")
+        assertTrue(paletteAt > fieldAt, "component must render after its field — got:\n$screen")
+        assertTrue(
+            screen.contains("viewModel.setFromResult(\"color\", value)"),
+            "select must write the form field — got:\n$screen"
+        )
+        assertTrue(
+            screen.contains("\"selected\" to (state.form?.entity?.color?.toString() ?: \"\")"),
+            "selected must follow the live value — got:\n$screen"
+        )
+    }
 }
