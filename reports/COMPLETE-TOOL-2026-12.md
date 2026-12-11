@@ -47,6 +47,9 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [ ] T14. Paper EN+ES a herramienta completa: stage 3 (tipos de pantalla
   reales + `plugin`), `tab:screens`, §Expressiveness (capa de capacidades:
   21 plugins, eventos, mini-apps, evidencia Puntal), figures, recompilar.
+  Materiales permanentes: inventario AI2 en `reports/ai2/`; fixture único de
+  verificación en `examples/toolcheck/` (cubre toda la tanda T/P para el
+  pase en dispositivo).
 - [ ] T21. `settings`: `decimal`/`date`/`time` no persisten valor tipado —
   **FALSO POSITIVO**: la sub-audiencia afirmaba que "el round-trip con
   DataStore fallaba"; en realidad se guardan como String canónico (date→
@@ -211,7 +214,7 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
 ## Registro
 
 - 📋 (2026-12-10) Inventario AI2 (subagente, 85 componentes + lenguaje de
-  bloques, en `/tmp/opencode/ai2/AI2-inventory.md`) y auditoría de plugins
+  bloques, permanente en `reports/ai2/AI2-inventory.md`) y auditoría de plugins
   (subagente): el catálogo coincide con el código en los 23 plugins; huecos
   reales volcados como P1–P11. Cruce AI2↔Magec pendiente de consolidar con
   el inventario de superficie Magec (subagente en curso).
