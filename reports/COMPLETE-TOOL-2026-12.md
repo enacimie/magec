@@ -37,8 +37,10 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   éxito ejecutando las cadenas ANTES del `onNavigate("back")`, con bandera
   `deleted` propia en el UiState de form/wizard (delete ya no reusa
   saveSuccess). El E2E cazó dos bugs de orden/props reales antes de cerrar.
-- [ ] T12. Acciones en list/dashboard/settings (FAB múltiple/botones) —
-  evaluar valor real vs. mantener bloqueo documentado.
+- [x] T12. Acciones en list/dashboard/settings: DECISIÓN (2026-12-11) — se
+  mantienen bloqueadas por diseño: la lista tiene un FAB único con `navigate`
+  (icono respetado desde T15); las cadenas `call` ya viven en detail/form/
+  wizard, donde AI2 tampoco las ofrece. El bloqueo es honesto y accionable.
 - [x] T13. Residuos de andamiaje: `magec init` plugin scaffold (plugin.yaml
   con TODO, `trust`, marketplace no conectado) → eliminado lo que nada
   consume: `plugin create` falla honesto (no emite scaffold muerto),
@@ -50,7 +52,7 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   Materiales permanentes: inventario AI2 en `reports/ai2/`; fixture único de
   verificación en `examples/toolcheck/` (cubre toda la tanda T/P para el
   pase en dispositivo).
-- [ ] T21. `settings`: `decimal`/`date`/`time` no persisten valor tipado —
+- [x] T21. `settings`: `decimal`/`date`/`time` no persisten valor tipado —
   **FALSO POSITIVO**: la sub-audiencia afirmaba que "el round-trip con
   DataStore fallaba"; en realidad se guardan como String canónico (date→
   `LocalDate.toString()` vía picker T17, time→`HH:mm`, decimal→texto) y
@@ -69,8 +71,9 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   ARCHITECTURE note), mismo criterio de higiene de manifiesto que P9
   (CAMERA). Volverá con una puerta biométrica real (AuthManager ya existe
   pero está sin cablear).
-- [ ] T24. `validate: false` en acciones save: el marker se emite pero el VM
-  generado lo ignora (guarda igualmente) → respetarlo o quitarlo del modelo.
+- [x] T24. `validate: false` en acciones save: IMPLEMENTADO y testeado — el
+  codegen lee el flag del `save` en `onSave` y, si es false, omite los checks
+  (test `onSave save action with validate false skips validation`).
 - [x] T25. Acción `if` con `op: matches` usa `containsMatched(input)` (semántica
   de contención, no regex) → decisión: se MANTIENE `containsMatchIn` (los tests
   codifican búsqueda deliberadamente; `^…$` ancla si se quiere full-match) y
@@ -80,7 +83,10 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   condición (reutilizar `summaryUpdateExpression`).
 - [ ] T27. Detail de `file`: muestra la ruta cruda; mejorar a nombre de
   fichero + abrir con intent (menor).
-- [ ] T28. FAB de lista ignora `icon`/`confirm` de la acción (sumar a T15).
+- [x] T28. FAB de lista: el icono de la acción `navigate` SÍ se respeta
+  (`CodegenUtils.iconRef`, T15); `confirm` en ese destino queda RECHAZADO por
+  el validador (no está cableado en la ruta del FAB → sería decorativo), que
+  es el cierre honesto del hallazgo.
 
 Notas del cruce con la subauditoría final (claims NO confirmados, verificados
 en output generado): el wizard SÍ emite launcher media, toggle de password y
@@ -101,9 +107,9 @@ se usan iconos fuera del subset core.
 - [x] T17. `settings` de tipo `date`/`time`/`datetime`: sin editor dedicado
   (caen a texto). Reutilizar los pickers de T2 en la pantalla de ajustes.
   (datetime no existe como SettingType; solo date/time.)
-- [ ] T18. Login/register: el codegen sigue emitiendo pantallas cosméticas
-  (ScreenGenerator ~2498–2561) aunque el validador las bloquea → eliminar
-  código muerto + sus strings/TMF (política B5).
+- [x] T18. Login/register: codegen, strings y TMF cosméticos ELIMINADOS
+  (`2c24862`): el dispatch ahora errora como PLUGIN (bloqueados por el
+  validador, sin superficie falsa). Solo queda el bloqueo documentado.
 - [x] T19. `data.backend: rest`: el E2E destapó que la sync REST **nunca
   compiló** (la API generada usaba anotaciones `@GET` estilo Retrofit que Ktor
   no procesa y el DI instanciaba una interfaz; cero examples lo ejercitaban).
@@ -192,18 +198,8 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   campos; encadena `[0]`), KDoc de TextPlugin (`http`+`tick` → `timer`),
   AGENTS: payments/canvas/openai/alarms/sensors/settings/filtros/confirm/
   onSave-call actualizados durante la tanda.
-- [x] T12. Acciones en list/dashboard/settings: DECISIÓN — se mantienen
-  bloqueadas por diseño (la lista tiene un FAB único con `navigate`; añadir
-  botones de cadena ahí no tiene demanda en equivalencia AI2 y el bloqueo
-  es honesto con mensaje accionable). Sin cambio de código.
-- [ ] P12. **[L]** `payments`: pantalla `checkout` no rellena `{amount}`
-  (botón sin cantidad); config `currency` sin doc; `isUsableCheckoutUrl`
-  solo usado en tests.
-- [ ] P13. **[L]** Docs: `text` KDoc/AGENTS con `http`+`tick` (es `timer`);
-  JsonPath KDoc promete `$.items[*].url` (no soportado: devolver array con
-  `.map` o corregir doc); claims `throttleMs` solo documentan `motion` y
-  `media.completed` (faltan `shake`/`level`); `tts` screen param `language`
-  sin doc; `analytics` Main-thread por evento (nota).
+- [x] T12. Acciones en list/dashboard/settings: DECISIÓN — ver T12 en la cola
+  (bloqueo por diseño, honesto con mensaje accionable). Sin cambio de código.
 - [x] P14. **[L]** `media`: sin `onTeardown` explícito — sin fuga confirmada
   (dispose de pantalla libera), pero añadir `onTeardown { stop() }` como
   garantía barata igual que tts.
