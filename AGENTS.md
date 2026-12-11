@@ -559,7 +559,6 @@ screens:
     entity: Item
     fields: [name, notes]
     onSave: [{type: save, validate: true}, {type: back}]
-
 navigation:
   start: ItemList
   type: stack
@@ -567,6 +566,12 @@ navigation:
     ItemDetail: {screen: ItemDetail, params: {id: string}}
     ItemForm: {screen: ItemForm}
 ```
+
+`onSave`/`onDelete` aceptan además acciones `call` (T11): tras el guardado/
+borrado con éxito se ejecutan en orden (con sus cadenas `onSuccess`/`onError`
+y `${result.x}`) ANTES de volver; el back es automático. `set` dentro de esas
+cadenas está prohibido (la pantalla se destruye); `requestPermission` tampoco
+aplica (requiere interacción previa).
 
 ### Multi-entity with relations
 

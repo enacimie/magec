@@ -227,26 +227,53 @@ class SemanticValidator(private val spec: AppSpec) {
                 checkNoResultTemplates(action, path, allowed = false, errors)
             }
 
-            // onSave/onDelete aún no ejecutan acciones en codegen: fallamos
-            // honestamente si se usan call/templates ahí.
+            // T11: onSave/onDelete SÍ ejecutan cadenas `call` tras el
+            // guardado/borrado (antes bloqueadas): la pantalla espera a que
+            // terminen antes de volver. `set` en esas cadenas se rechaza
+            // porque la pantalla se destruye y el valor se perdería.
             for ((listName, list) in listOf("onSave" to screen.onSave, "onDelete" to screen.onDelete)) {
                 list.orEmpty().forEachIndexed { index, action ->
                     val path = "$basePath.$listName[$index]"
-                    if (action.type == com.magec.dsl.model.ActionType.CALL ||
-                        action.onSuccess != null || action.onError != null
-                    ) {
-                        errors.add(
-                            ValidationError(
-                                message = "'call' actions in $listName are not supported yet",
-                                path = path,
-                                suggestion = "Use screen.actions (buttons) for call actions.",
+                    if (action.type == com.magec.dsl.model.ActionType.CALL) {
+                        validateCallRef(action, path, declared, errors)
+                        validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors)
+                        validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
+                        findNestedActionType(action, com.magec.dsl.model.ActionType.SET)?.let { where ->
+                            errors.add(
+                                ValidationError(
+                                    message = "'set' inside $listName chains writes a field the screen leaves immediately (value lost)",
+                                    path = "$path.$where",
+                                    suggestion = "Quita el set: tras guardarse el registro, el destino es otra pantalla.",
+                                )
                             )
-                        )
+                        }
                     }
                     checkNoResultTemplates(action, path, allowed = false, errors)
                 }
             }
         }
+    }
+
+    /** Busca un tipo de acción anidado en cadenas; devuelve su ruta relativa. */
+    private fun findNestedActionType(
+        action: com.magec.dsl.model.Action,
+        type: com.magec.dsl.model.ActionType,
+        prefix: String = "",
+    ): String? {
+        val groups = listOf(
+            "onSuccess" to action.onSuccess,
+            "onError" to action.onError,
+            "then" to action.thenActions,
+            "else" to action.elseActions,
+        )
+        for ((name, list) in groups) {
+            for ((i, child) in (list ?: emptyList()).withIndex()) {
+                val path = if (prefix.isEmpty()) "$name[$i]" else "$prefix.$name[$i]"
+                if (child.type == type) return path
+                findNestedActionType(child, type, path)?.let { return it }
+            }
+        }
+        return null
     }
 
     private fun validateCallRef(
@@ -2569,6 +2596,7 @@ class SemanticValidator(private val spec: AppSpec) {
         /** Acciones con efecto real en onSave/onDelete (save/delete/back). */
         private val FORM_SAVE_ACTIONS = setOf(
             com.magec.dsl.model.ActionType.SAVE,
+            com.magec.dsl.model.ActionType.CALL,
             com.magec.dsl.model.ActionType.DELETE,
             com.magec.dsl.model.ActionType.BACK,
         )

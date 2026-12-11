@@ -31,8 +31,12 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   (campo booleano) con UI real.
 - [x] T10. `settings` numéricos con `min`/`max`: validación real en la
   pantalla de ajustes (desbloquear validador).
-- [ ] T11. Cadenas `call` en `onSave`/`onDelete` (post-guardado), si la
-  semántica queda limpia; si no, documentar el bloqueo como diseño.
+- [x] T11. Cadenas `call` en `onSave`/`onDelete` (post-guardado) — IMPLEMENTADO:
+  el validador permite `call` (con cadenas y `${result.x}`) y rechaza `set`
+  anidado (la pantalla se destruye); el codegen emite el `LaunchedEffect` de
+  éxito ejecutando las cadenas ANTES del `onNavigate("back")`, con bandera
+  `deleted` propia en el UiState de form/wizard (delete ya no reusa
+  saveSuccess). El E2E cazó dos bugs de orden/props reales antes de cerrar.
 - [ ] T12. Acciones en list/dashboard/settings (FAB múltiple/botones) —
   evaluar valor real vs. mantener bloqueo documentado.
 - [x] T13. Residuos de andamiaje: `magec init` plugin scaffold (plugin.yaml

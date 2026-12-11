@@ -120,6 +120,9 @@ class ScreenGenerator : BaseGenerator() {
                 props.add("form" to (formStateType.copy(nullable = true) to "null"))
                 props.add("isSaving" to (ClassName("kotlin", "Boolean") to "false"))
                 props.add("saveSuccess" to (ClassName("kotlin", "Boolean") to "false"))
+                // T11: borrado con señal propia: la cadena de onDelete se
+                // ejecuta antes del back y no debe confundirse con guardar.
+                props.add("deleted" to (ClassName("kotlin", "Boolean") to "false"))
                 props.add("validationMessage" to (ClassName("kotlin", "String").copy(nullable = true) to "null"))
                 for ((fieldName, field) in relationFields(spec.entities[screen.entity])) {
                     val optionList = ClassName("kotlin.collections", "List")
@@ -650,7 +653,7 @@ class ScreenGenerator : BaseGenerator() {
                 .addStatement("viewModelScope.launch {")
                 .addStatement("    val form = _state.value.form ?: return@launch")
                 .addStatement("    repository.delete(form.original)")
-                .addStatement("    _state.update { it.copy(saveSuccess = true) }")
+                .addStatement("    _state.update { it.copy(deleted = true) }")
                 .addStatement("}")
                 .build()
         )
@@ -938,7 +941,8 @@ class ScreenGenerator : BaseGenerator() {
             fileBuilder.addImport("androidx.compose.material3", "LinearProgressIndicator")
         }
         if (screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
-            mediaFieldNames(spec, screen).isNotEmpty() || locationFieldNames(spec, screen).isNotEmpty()
+            mediaFieldNames(spec, screen).isNotEmpty() || locationFieldNames(spec, screen).isNotEmpty() ||
+            screenHasPostCommitCalls(screen)
         ) {
             fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
             fileBuilder.addImport("androidx.compose.runtime", "rememberCoroutineScope")
@@ -1248,14 +1252,13 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
         funBuilder.addStatement("}")
-        funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
-        funBuilder.addStatement("    if (state.saveSuccess) onNavigate(\"back\")")
-        funBuilder.addStatement("}")
         // T4: los campos image/file traen runtime de importación (launcher +
         // snackbar) aunque la pantalla no declare acciones.
         val mediaFields = mediaFieldNames(spec, screen)
         val locationFields = locationFieldNames(spec, screen)
-        if (screenNeedsActionRuntime(screen) || mediaFields.isNotEmpty() || locationFields.isNotEmpty()) {
+        if (screenNeedsActionRuntime(screen) || mediaFields.isNotEmpty() || locationFields.isNotEmpty() ||
+            screenHasPostCommitCalls(screen)
+        ) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
             if (screenHasDialogActions(screen)) {
@@ -1277,6 +1280,40 @@ class ScreenGenerator : BaseGenerator() {
         if (locationFields.isNotEmpty()) {
             emitLocationLauncherDeclarations(funBuilder, locationFields, entity)
         }
+        funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
+        funBuilder.addStatement("    if (state.saveSuccess) {")
+        emitPostCommitChain(
+            funBuilder = funBuilder,
+            site = "form screen '$name' onSave",
+            list = resolveActions(screen.onSave),
+            ctx = CallCtx(
+                entityName = screen.entity,
+                currencyFields = currencyFields,
+                itemVar = "state.form?.entity?",
+                secretsFqn = "${packageName(spec)}.Secrets",
+                settings = spec.settings,
+            ),
+        )
+        funBuilder.addStatement("        onNavigate(\"back\")")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
+        funBuilder.addStatement("LaunchedEffect(state.deleted) {")
+        funBuilder.addStatement("    if (state.deleted) {")
+        emitPostCommitChain(
+            funBuilder = funBuilder,
+            site = "form screen '$name' onDelete",
+            list = resolveActions(screen.onDelete),
+            ctx = CallCtx(
+                entityName = screen.entity,
+                currencyFields = currencyFields,
+                itemVar = "state.form?.entity?",
+                secretsFqn = "${packageName(spec)}.Secrets",
+                settings = spec.settings,
+            ),
+        )
+        funBuilder.addStatement("        onNavigate(\"back\")")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
         emitResultObservers(funBuilder, spec, screen) { field, value ->
             "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
         }
@@ -3043,12 +3080,28 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
         funBuilder.addStatement("}")
         funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
-        funBuilder.addStatement("    if (state.saveSuccess) onNavigate(%S)", "back")
+        funBuilder.addStatement("    if (state.saveSuccess) {")
+        emitPostCommitChain(
+            funBuilder = funBuilder,
+            site = "wizard screen '$name' onSave",
+            list = resolveActions(screen.onSave),
+            ctx = CallCtx(
+                entityName = screen.entity,
+                currencyFields = currencyFields,
+                itemVar = "state.form?.entity?",
+                secretsFqn = "${packageName(spec)}.Secrets",
+                settings = spec.settings,
+            ),
+        )
+        funBuilder.addStatement("        onNavigate(%S)", "back")
+        funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
         // T4: igual que el form, los campos image/file activan el runtime.
         val wizardMediaFields = mediaFieldNames(spec, screen)
         val wizardLocationFields = locationFieldNames(spec, screen)
-        if (screenNeedsActionRuntime(screen) || wizardMediaFields.isNotEmpty() || wizardLocationFields.isNotEmpty()) {
+        if (screenNeedsActionRuntime(screen) || wizardMediaFields.isNotEmpty() ||
+            wizardLocationFields.isNotEmpty() || screenHasPostCommitCalls(screen)
+        ) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
             if (screenHasDialogActions(screen)) {
@@ -3061,6 +3114,23 @@ class ScreenGenerator : BaseGenerator() {
         if (wizardLocationFields.isNotEmpty()) {
             emitLocationLauncherDeclarations(funBuilder, wizardLocationFields, entity)
         }
+        funBuilder.addStatement("LaunchedEffect(state.deleted) {")
+        funBuilder.addStatement("    if (state.deleted) {")
+        emitPostCommitChain(
+            funBuilder = funBuilder,
+            site = "wizard screen '$name' onDelete",
+            list = resolveActions(screen.onDelete),
+            ctx = CallCtx(
+                entityName = screen.entity,
+                currencyFields = currencyFields,
+                itemVar = "state.form?.entity?",
+                secretsFqn = "${packageName(spec)}.Secrets",
+                settings = spec.settings,
+            ),
+        )
+        funBuilder.addStatement("        onNavigate(%S)", "back")
+        funBuilder.addStatement("    }")
+        funBuilder.addStatement("}")
         emitResultObservers(funBuilder, spec, screen) { field, value ->
             "viewModel.setFromResult(${kotlinStringLiteral(field)}, $value)"
         }
@@ -3417,6 +3487,11 @@ class ScreenGenerator : BaseGenerator() {
      * `call`, botones `requestPermission` o suscripciones `events:` (todos
      * informan errores por snackbar y lanzan corrutinas).
      */
+    /** True si onSave/onDelete declaran cadenas `call` (T11). */
+    private fun screenHasPostCommitCalls(screen: Screen): Boolean =
+        resolveActions(screen.onSave).any { it.type == ActionType.CALL } ||
+            resolveActions(screen.onDelete).any { it.type == ActionType.CALL }
+
     private fun screenNeedsActionRuntime(screen: Screen): Boolean =
         screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
             screenHasEvents(screen) || screenHasDialogActions(screen) || screenHasChooseActions(screen)
@@ -4486,6 +4561,40 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /** Acción dentro de onSuccess/onError (un nivel; validado en SemanticValidator). */
+    /**
+     * Cadenas de `onSave`/`onDelete` (T11): se emiten dentro del
+     * LaunchedEffect de éxito, ANTES del back, de modo que los `call`
+     * terminan de despachar mientras la pantalla vive. `save`/`back`/`delete`
+     * se omiten (el flujo ya los ejecuta); `set` está vetado por el
+     * validador.
+     */
+    private fun emitPostCommitChain(
+        funBuilder: FunSpec.Builder,
+        site: String,
+        list: List<Action>,
+        ctx: CallCtx,
+    ) {
+        var idx = 0
+        var emitted = false
+        for (action in list) {
+            if (action.type == ActionType.CALL) {
+                if (emitted) funBuilder.addStatement("")
+                resultSeq = 0
+                emitChainAction(
+                    funBuilder = funBuilder,
+                    site = "$site[$idx]",
+                    action = action,
+                    ctx = ctx,
+                    indent = "            ",
+                    setStatement = { _, _ -> error("$site: set is rejected by validation") },
+                    resultPrefix = "postSaveResult",
+                )
+                emitted = true
+            }
+            idx++
+        }
+    }
+
     private fun emitChainAction(
         funBuilder: FunSpec.Builder,
         site: String,

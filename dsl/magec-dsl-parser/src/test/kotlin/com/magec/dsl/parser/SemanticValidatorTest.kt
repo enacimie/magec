@@ -2195,6 +2195,60 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `call chains in onSave and onDelete are validated, nested set rejected (T11)`() {
+        val call = com.magec.dsl.model.Action(
+            type = com.magec.dsl.model.ActionType.CALL,
+            plugin = "tts",
+            action = "speak",
+            params = mapOf("text" to "=title"),
+        )
+        val ok = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
+            screens = mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    onSave = listOf(
+                        com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.SAVE),
+                        call,
+                    ),
+                )
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0")),
+        )
+        assertTrue(
+            SemanticValidator(ok).validate().none { it.message.contains("onSave") },
+            "onSave call chain must be allowed — got: ${SemanticValidator(ok).validate()}",
+        )
+
+        val withSet = baseSpec(
+            entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
+            screens = mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    onSave = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.CALL,
+                            plugin = "tts",
+                            action = "speak",
+                            params = mapOf("text" to "=title"),
+                            onSuccess = listOf(
+                                com.magec.dsl.model.Action(type = com.magec.dsl.model.ActionType.SET, field = "title", value = "ok"),
+                            ),
+                        )
+                    ),
+                )
+            ),
+            plugins = listOf(com.magec.dsl.model.PluginRef(id = "tts", version = "1.0.0")),
+        )
+        assertTrue(
+            SemanticValidator(withSet).validate().any { it.message.contains("set inside onSave") || it.message.contains("'set' inside onSave") },
+            "nested set in onSave must be rejected — got: ${SemanticValidator(withSet).validate()}",
+        )
+    }
+
+    @Test
     fun `rail is allowed now but still requires tabs (T8)`() {
         val noTabs = baseSpec(
             entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
