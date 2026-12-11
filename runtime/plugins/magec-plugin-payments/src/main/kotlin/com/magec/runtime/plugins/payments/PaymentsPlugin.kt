@@ -79,10 +79,19 @@ class PaymentsPlugin : MagecPlugin {
     // ─── API usada también por la pantalla ───────────────────────────────
 
     /** Abre la pasarela con una referencia nueva; devuelve la URL abierta. */
-    fun checkout(reference: String? = null): Result<String> {
+    fun checkout(
+        reference: String? = null,
+        amount: String? = null,
+        description: String? = null,
+    ): Result<String> {
+        // P12: el botón de la pantalla puede ahora rellenar `{amount}` y
+        // `{description}` (antes solo la acción `call` podía, y la pantalla
+        // los dejaba vacíos).
         val values = mapOf(
             "reference" to (reference ?: System.currentTimeMillis().toString()),
             "currency" to config.currency,
+            "amount" to amount.orEmpty(),
+            "description" to description.orEmpty(),
         )
         val url = PaymentsSupport.buildCheckoutUrl(config.checkoutUrl, values).getOrElse { error ->
             return Result.failure(error)

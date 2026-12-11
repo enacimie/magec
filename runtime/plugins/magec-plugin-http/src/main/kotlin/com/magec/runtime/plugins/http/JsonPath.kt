@@ -14,8 +14,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * Pure JVM logic with no Android dependency. Supported selectors:
  * - `.field` — object member.
  * - `[n]` — array index.
- * - `[*]` — every array element (yields an array; combine with `[0]` to pick
- *   the first, e.g. `$.items[*].url` is the list of urls).
+ * - `[*]` — every array element, producing an array. Chain `[0]`, `[1]`, …
+ *   to pick one (e.g. `$.items[*][0]` = first element). Field selectors do
+ *   NOT distribute over a wildcard: `$.items[*].url` yields no result.
  * - `[?(@.field==literal)]` / `[?(@.field!=literal)]` — filtering an array by
  *   member equality. Literals: `'text'`/`"text"`, numbers and `true`/`false`.
  *   The filter yields an array too, so `[?(@.videoOnly==false)][0].url` picks

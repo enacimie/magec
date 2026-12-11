@@ -179,9 +179,20 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
 - [x] P10. **[L]** `sound.monitor`: Success `{monitoring:true}` antes del
   primer frame (aceptable si se documenta el retardo; el `{error}` del evento
   `level` es indocumentado → AGENTS o quitar).
-- [ ] P11. **[L]** `PluginResults`: solo `camera/capture` publica; AGENTS lo
-  documenta genérico → publicar desde `canvas/draw` (PNG base64) y
-  `speech/listen` (texto) o acotar la doc.
+- [x] P11. **[L]** `PluginResults`: ahora publican `camera/capture` (URI),
+  `canvas/draw` (base64 al copiar) y `speech/listen` (texto dictado); AGENTS
+  lista explícitamente los publicadores.
+- [x] P12. **[L]** `payments`: la pantalla tiene inputs de importe/concepto
+  que rellenan `{amount}`/`{description}` (antes solo la acción podía);
+  config `currency` documentada; placeholders documentados en AGENTS.
+- [x] P13. **[L]** Docs: KDoc de JsonPath corregido (`[*]` no distribuye
+  campos; encadena `[0]`), KDoc de TextPlugin (`http`+`tick` → `timer`),
+  AGENTS: payments/canvas/openai/alarms/sensors/settings/filtros/confirm/
+  onSave-call actualizados durante la tanda.
+- [x] T12. Acciones en list/dashboard/settings: DECISIÓN — se mantienen
+  bloqueadas por diseño (la lista tiene un FAB único con `navigate`; añadir
+  botones de cadena ahí no tiene demanda en equivalencia AI2 y el bloqueo
+  es honesto con mensaje accionable). Sin cambio de código.
 - [ ] P12. **[L]** `payments`: pantalla `checkout` no rellena `{amount}`
   (botón sin cantidad); config `currency` sin doc; `isUsableCheckoutUrl`
   solo usado en tests.
@@ -350,3 +361,11 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   `cancelable:false` honrado en showChoose; records solo-string queda como
   límite documentado del modelo. Tests: controller + host Robolectric; E2E
   dibujo-ia empaquetado → APK.
+- ✅ T11 (2026-12-11): cadenas `call` reales en `onSave`/`onDelete` (ver
+  cola). E2E destapó orden de emisión (cadena antes del snackbar) y prop
+  `deleted` añadida al UiState de form/wizard.
+- 🔧 (2026-12-11) P11–P13/T12: canvas/draw y speech/listen publican
+  `PluginResults` (AGENTS lista publicadores); pantalla de pagos con inputs
+  importe/concepto que rellenan `{amount}`/`{description}`; KDocs corregidos
+  (JsonPath `[*]`, TextPlugin→timer); T12 cerrado como decisión de diseño
+  (bloqueo honesto). Suite completa verde.

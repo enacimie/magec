@@ -68,7 +68,7 @@ bloqueante, con el motivo. Ids disponibles:
 | `analytics` | Analítica local real: `track/screenView/clear` + pantalla `dashboard` con datos del dispositivo |
 | `file-storage` | Almacén de ficheros app-private: `upload/download/delete/list` + pantalla `picker` (importar/compartir/borrar) |
 | `maps` | Mapas por intents: `search/directions/open` (app de mapas; si no hay, navegador con OpenStreetMap) |
-| `payments` | Pago por pasarela externa: `checkout` abre `config.checkoutUrl` (**obligatoria**); no procesa tarjetas |
+| `payments` | Pago por pasarela externa: `checkout` abre `config.checkoutUrl` (**obligatoria**; placeholders `{amount}`, `{currency}`, `{description}`, `{reference}`; config `currency` por defecto); pantalla `checkout` con inputs de importe/concepto; no procesa tarjetas |
 | `i18n` | Idioma por app (Android 13+): `setLanguage/getLanguage/languages` + pantalla `settings`; `config.languages` obligatoria |
 | `theme` | Tema claro/oscuro real: `set/get` + pantalla `settings`; persiste y recompone toda la app |
 | `keyvalue` | Almacén clave→valor persistente (acciones `get/set/remove/clearAll`, pantalla `store`) |
@@ -188,7 +188,9 @@ screens:
   `resultField: <field>`. The target plugin screen publishes a value under its
   canonical route (`<pluginId>/<screenId>`, e.g. `camera/capture`) through
   `com.magec.runtime.plugin.PluginResults`; the caller stores it into the field
-  and consumes it. Example: `{type: navigate, route: Foto, resultField: imagen}`.
+  and consumes it. Publishers today: `camera/capture` (URI de la foto),
+  `canvas/draw` (PNG base64 al pulsar «Copiar base64») y `speech/listen`
+  (texto dictado). Example: `{type: navigate, route: Foto, resultField: imagen}`.
 
 ### Widget Properties (dashboard)
 

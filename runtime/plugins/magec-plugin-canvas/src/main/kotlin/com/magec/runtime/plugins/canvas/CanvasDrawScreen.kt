@@ -160,6 +160,10 @@ fun CanvasDrawScreen(navController: NavController, state: DrawingState) {
                     } else {
                         val base64 = DrawingRenderer.toBase64(state, viewport.first, viewport.second)
                         clipboard.setText(AnnotatedString(base64))
+                        // P11: publica el resultado para `resultField` (igual
+                        // que camera/capture): navegar de vuelta entrega el
+                        // base64 al campo del llamante.
+                        com.magec.runtime.plugin.PluginResults.put("canvas/draw", base64)
                         "PNG en base64 copiado al portapapeles (${base64.length} caracteres)"
                     }
                 },

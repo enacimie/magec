@@ -160,6 +160,9 @@ fun SpeechListenScreen(navController: NavController, plugin: SpeechPlugin) {
                             plugin.listen(context = context, onPartial = { text -> partial = text })
                                 .onSuccess { result ->
                                     outcome = result
+                                    // P11: el dictado queda disponible para
+                                    // `resultField` al volver de esta pantalla.
+                                    com.magec.runtime.plugin.PluginResults.put("speech/listen", result.text)
                                     status = "Reconocido: ${result.text}"
                                 }
                                 .onFailure { error ->

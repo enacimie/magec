@@ -22,7 +22,7 @@ import com.magec.runtime.plugin.PluginScreen
  * screens:
  *   Musica:
  *     events:
- *       - plugin: http
+ *       - plugin: timer
  *         event: tick
  *         onEvent:
  *           - type: call

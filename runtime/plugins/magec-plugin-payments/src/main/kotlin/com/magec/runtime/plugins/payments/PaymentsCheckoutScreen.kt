@@ -22,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -77,9 +80,32 @@ fun PaymentsCheckoutScreen(navController: NavController, plugin: PaymentsPlugin)
                 }
             }
 
+            var amount by remember { mutableStateOf("") }
+            var description by remember { mutableStateOf("") }
+            com.magec.runtime.ui.MagecOutlinedTextField(
+                value = amount,
+                onValueChange = { amount = it },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Importe" },
+                label = { Text("Importe") },
+                singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                ),
+            )
+            com.magec.runtime.ui.MagecOutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Concepto" },
+                label = { Text("Concepto") },
+                singleLine = true,
+            )
+
             Button(
                 onClick = {
-                    plugin.checkout().fold(
+                    plugin.checkout(
+                        amount = amount.takeIf { it.isNotBlank() },
+                        description = description.takeIf { it.isNotBlank() },
+                    ).fold(
                         onSuccess = { url ->
                             scope.launch { snackbarHostState.showSnackbar("Abriendo $url") }
                         },
