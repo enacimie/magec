@@ -97,10 +97,17 @@ se usan iconos fuera del subset core.
 - [ ] T18. Login/register: el codegen sigue emitiendo pantallas cosméticas
   (ScreenGenerator ~2498–2561) aunque el validador las bloquea → eliminar
   código muerto + sus strings/TMF (política B5).
-- [ ] T19. `data.backend: rest` es pull-only: columnas `SyncState`/
-  `PENDING_UPLOAD` sin pipeline de escritura. Decidir: implementar push
-  write-back real (WorkManager ya en catálogo pero sin uso) o reducir el
-  modelo/docs a sync de lectura honesta.
+- [x] T19. `data.backend: rest`: el E2E destapó que la sync REST **nunca
+  compiló** (la API generada usaba anotaciones `@GET` estilo Retrofit que Ktor
+  no procesa y el DI instanciaba una interfaz; cero examples lo ejercitaban).
+  Reparado de verdad: entidades REST `@Serializable` con serializadores ISO
+  para date/time/datetime/Instant (nuevo `IsoSerializers.kt`, cable ISO-8601
+  igual que el DSL), API generada como clase concreta Ktor
+  (`client.get(...).body()`), y se RETIRÓ la maquinaria de write-back sin
+  consumidor (`sync_state`, `getPendingSync`, enum `SyncState`). Sync queda
+  documentada como **pull-only** (NetworkBoundResource + tombstones
+  `deleted_at` + identidad `server_id`). Tests: serializers (round-trip +
+  fallo con basura), codegen REST (entidad/API/columnas), E2E rest app → APK.
 - [ ] T20. Mini-apps vs app.yaml (amplía P8): wizard sin paginación por paso;
   registros solo-string (sin tipos de campo); `screen.search`/`sort`/
   `items.image`/`confirm`/`cancelable` parseados sin efecto; instalador de

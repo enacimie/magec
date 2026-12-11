@@ -47,6 +47,14 @@ secrets: [OPENAI_API_KEY]    # valores en .env.local o entorno; NUNCA en app.yam
 > limitada, **no** para secretos de servidor. El APK también se genera con
 > `android:allowBackup="true"`.
 
+> **Sync REST (`data.backend: rest`)**: sincronización de **lectura**
+> (NetworkBoundResource: cache local + `refresh()` desde `GET api/<entidad>`;
+> tombstones por `deleted_at`, identidad por `server_id`, `version` ida y
+> vuelta). **No hay write-back** (no se suben creaciones/ediciones/borrados
+> al servidor): si tu backend lo necesita, hazlo por cuenta propia o no
+> declares `rest`. La maquinaria de cola de subida (sync_state/getPendingSync)
+> se retiró por no tener consumidor (T19, cero stubs).
+
 ### Plugins (compilación por necesidad)
 
 Cada entrada de `plugins:` compila en el APK **solo ese módulo** (gating en

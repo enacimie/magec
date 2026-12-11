@@ -13,6 +13,7 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
@@ -45,12 +46,19 @@ class EntityGenerator : BaseGenerator() {
         val pkg = entityPackage(spec)
         val className = CodegenUtils.entityClassName(name)
         val tableName = CodegenUtils.tableName(name)
+        val hasBackend = spec.data?.backend == com.magec.dsl.model.Backend.REST
 
         val classBuilder = TypeSpec.classBuilder(className)
             .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "Entity"))
                 .addMember("tableName = %S", tableName)
                 .build())
             .addModifiers(KModifier.DATA)
+        // T19: con backend REST la entidad viaja por JSON (Ktor content
+        // negotiation): sin @Serializable el cuerpo de `api/<entidad>` no
+        // puede deserializarse, así que la anotación es obligatoria ahí.
+        if (hasBackend) {
+            classBuilder.addAnnotation(ClassName("kotlinx.serialization", "Serializable"))
+        }
 
         val ctorBuilder = FunSpec.constructorBuilder()
 
@@ -80,6 +88,15 @@ class EntityGenerator : BaseGenerator() {
                 .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
                     .addMember("name = %S", fieldName)
                     .build())
+            if (hasBackend) {
+                isoSerializerFor(field.type)?.let { ser ->
+                    paramBuilder.addAnnotation(
+                        AnnotationSpec.builder(ClassName("kotlinx.serialization", "Serializable"))
+                            .addMember("with = %T::class", ser)
+                            .build(),
+                    )
+                }
+            }
 
             val default = field.default
             if (default != null) {
@@ -130,18 +147,7 @@ class EntityGenerator : BaseGenerator() {
             classBuilder.addProperty(PropertySpec.builder(fieldName, typeName).initializer(fieldName).build())
         }
 
-        val hasBackend = spec.data?.backend == com.magec.dsl.model.Backend.REST
         if (hasBackend) {
-            ctorBuilder.addParameter(
-                ParameterSpec.builder("syncState", ClassName("com.magec.runtime.data", "SyncState"))
-                    .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
-                        .addMember("name = %S", "sync_state")
-                        .build())
-                    .defaultValue("%T.LOCAL_ONLY", ClassName("com.magec.runtime.data", "SyncState"))
-                    .build()
-            )
-            classBuilder.addProperty(PropertySpec.builder("syncState", ClassName("com.magec.runtime.data", "SyncState")).initializer("syncState").build())
-
             ctorBuilder.addParameter(
                 ParameterSpec.builder("serverId", ClassName("kotlin", "String").copy(nullable = true))
                     .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
@@ -154,6 +160,7 @@ class EntityGenerator : BaseGenerator() {
 
             ctorBuilder.addParameter(
                 ParameterSpec.builder("deletedAt", ClassName("java.time", "Instant").copy(nullable = true))
+                    .addAnnotation(isoInstantAnnotation())
                     .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
                         .addMember("name = %S", "deleted_at")
                         .build())
@@ -175,7 +182,9 @@ class EntityGenerator : BaseGenerator() {
 
         if (!entity.fields.containsKey("createdAt")) {
             ctorBuilder.addParameter(
-                ParameterSpec.builder("createdAt", ClassName("java.time", "Instant"))
+                ParameterSpec.builder("createdAt", ClassName("java.time", "Instant")).apply {
+                    if (hasBackend) addAnnotation(isoInstantAnnotation())
+                }
                     .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
                         .addMember("name = %S", "createdAt")
                         .build())
@@ -187,7 +196,9 @@ class EntityGenerator : BaseGenerator() {
 
         if (!entity.fields.containsKey("updatedAt")) {
             ctorBuilder.addParameter(
-                ParameterSpec.builder("updatedAt", ClassName("java.time", "Instant"))
+                ParameterSpec.builder("updatedAt", ClassName("java.time", "Instant")).apply {
+                    if (hasBackend) addAnnotation(isoInstantAnnotation())
+                }
                     .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "ColumnInfo"))
                         .addMember("name = %S", "updatedAt")
                         .build())
@@ -269,18 +280,6 @@ class EntityGenerator : BaseGenerator() {
                 .returns(ClassName(pkg, entityClass).copy(nullable = true))
                 .build()
         )
-
-        if (hasBackend) {
-            interfaceBuilder.addFunction(
-                FunSpec.builder("getPendingSync")
-                    .addAnnotation(AnnotationSpec.builder(ClassName("androidx.room", "Query"))
-                        .addMember("%S", "SELECT * FROM $tableName WHERE sync_state IN ('PENDING_UPLOAD', 'PENDING_DELETE')")
-                        .build())
-                    .returns(ClassName("kotlin.collections", "List").parameterizedBy(ClassName(pkg, entityClass)))
-                    .addModifiers(KModifier.ABSTRACT, KModifier.SUSPEND)
-                    .build()
-            )
-        }
 
         interfaceBuilder.addFunction(
             FunSpec.builder("insert")
@@ -415,31 +414,49 @@ class EntityGenerator : BaseGenerator() {
         val className = CodegenUtils.apiClassName(name)
         val entityClass = CodegenUtils.entityClassName(name)
 
-        val interfaceBuilder = TypeSpec.interfaceBuilder(className)
-
-        interfaceBuilder.addFunction(
-            FunSpec.builder("getAll")
-                .addAnnotation(AnnotationSpec.builder(ClassName("io.ktor.client.request", "GET"))
-                    .addMember("%S", "api/${name.lowercase()}")
-                    .build())
-                .returns(ClassName("kotlin.collections", "List").parameterizedBy(ClassName(pkg, entityClass)))
-                .addModifiers(KModifier.ABSTRACT, KModifier.SUSPEND)
-                .build()
-        )
-
-        interfaceBuilder.addFunction(
-            FunSpec.builder("getById")
-                .addParameter("id", String::class)
-                .addAnnotation(AnnotationSpec.builder(ClassName("io.ktor.client.request", "GET"))
-                    .addMember("%S", "api/${name.lowercase()}/{id}")
-                    .build())
-                .returns(ClassName(pkg, entityClass))
-                .addModifiers(KModifier.ABSTRACT, KModifier.SUSPEND)
-                .build()
-        )
+        // T19: clase concreta con Ktor real. Antes se emitía una interfaz con
+        // anotaciones `@GET` (estilo Retrofit que Ktor no procesa) y el DI
+        // intentaba construir la interfaz: el backend REST NUNCA compiló.
+        val classBuilder = TypeSpec.classBuilder(className)
+            .primaryConstructor(
+                FunSpec.constructorBuilder()
+                    .addParameter("client", ClassName("io.ktor.client", "HttpClient"))
+                    .build(),
+            )
+            .addProperty(
+                PropertySpec.builder("client", ClassName("io.ktor.client", "HttpClient"))
+                    .initializer("client")
+                    .addModifiers(KModifier.PRIVATE)
+                    .build(),
+            )
+            .addFunction(
+                FunSpec.builder("getAll")
+                    .addModifiers(KModifier.SUSPEND)
+                    .returns(ClassName("kotlin.collections", "List").parameterizedBy(ClassName(pkg, entityClass)))
+                    .addStatement(
+                        "return client.%M(%S).%M()",
+                        MemberName("io.ktor.client.request", "get"),
+                        "api/${name.lowercase()}",
+                        MemberName("io.ktor.client.call", "body"),
+                    )
+                    .build(),
+            )
+            .addFunction(
+                FunSpec.builder("getById")
+                    .addParameter("id", String::class)
+                    .addModifiers(KModifier.SUSPEND)
+                    .returns(ClassName(pkg, entityClass))
+                    .addStatement(
+                        "return client.%M(%S + id).%M()",
+                        MemberName("io.ktor.client.request", "get"),
+                        "api/${name.lowercase()}/",
+                        MemberName("io.ktor.client.call", "body"),
+                    )
+                    .build(),
+            )
 
         val file = CodegenUtils.buildFileSpec(pkg, className) {
-            addType(interfaceBuilder.build())
+            addType(classBuilder.build())
         }
         file.writeTo(outputDir)
         return listOf(outputPath(outputDir, pkg, "$className.kt"))
@@ -509,26 +526,6 @@ class EntityGenerator : BaseGenerator() {
                 .build()
         )
 
-        classBuilder.addFunction(
-            FunSpec.builder("fromSyncState")
-                .addParameter("value", ClassName("com.magec.runtime.data", "SyncState").copy(nullable = true))
-                .returns(ClassName("kotlin", "String").copy(nullable = true))
-                .addAnnotation(ClassName("androidx.room", "TypeConverter"))
-                .addStatement("return value?.name")
-                .build()
-        )
-        classBuilder.addFunction(
-            FunSpec.builder("toSyncState")
-                .addParameter("value", ClassName("kotlin", "String").copy(nullable = true))
-                .returns(ClassName("com.magec.runtime.data", "SyncState").copy(nullable = true))
-                .addAnnotation(ClassName("androidx.room", "TypeConverter"))
-                .addStatement(
-                    "return kotlin.runCatching { value?.let { %T.valueOf(it) } }.getOrDefault(%T.LOCAL_ONLY)",
-                    ClassName("com.magec.runtime.data", "SyncState"),
-                    ClassName("com.magec.runtime.data", "SyncState"),
-                )
-                .build()
-        )
 
         if (hasRelationList) {
             classBuilder.addFunction(
@@ -594,6 +591,19 @@ class EntityGenerator : BaseGenerator() {
         file.writeTo(outputDir)
         return listOf(outputPath(outputDir, pkg, "Converters.kt"))
     }
+
+    /** Serializador ISO para los tipos temporales de entidades REST (T19). */
+    private fun isoSerializerFor(type: FieldType): ClassName? = when (type) {
+        FieldType.DATE -> ClassName("com.magec.runtime.data", "IsoLocalDateSerializer")
+        FieldType.TIME -> ClassName("com.magec.runtime.data", "IsoLocalTimeSerializer")
+        FieldType.DATETIME -> ClassName("com.magec.runtime.data", "IsoInstantSerializer")
+        else -> null
+    }
+
+    private fun isoInstantAnnotation(): AnnotationSpec =
+        AnnotationSpec.builder(ClassName("kotlinx.serialization", "Serializable"))
+            .addMember("with = %T::class", ClassName("com.magec.runtime.data", "IsoInstantSerializer"))
+            .build()
 
     private fun generateAppDatabase(spec: AppSpec, entities: Map<String, com.magec.dsl.model.Entity>, outputDir: Path): List<Path> {
         // App sin entidades (p. ej. solo ajustes/plugins): @Database exige al
