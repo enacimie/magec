@@ -15,7 +15,16 @@ data class ValidationError(
     val suggestion: String? = null,
 )
 
-class SemanticValidator(private val spec: AppSpec) {
+class SemanticValidator(
+    private val spec: AppSpec,
+    /**
+     * Rutas de mini-apps empaquetadas (`<miniAppId>/<pantalla>`), descubiertas
+     * por el CLI leyendo los ficheros zip de `assets/miniapps/` al validar: son
+     * destinos legítimos de `navigate` y tabs porque el NavGraph registra sus
+     * composables al arrancar (igual que el runtime de mini-apps).
+     */
+    private val miniAppRoutes: Set<String> = emptySet(),
+) {
 
     fun validate(): List<ValidationError> {
         val errors = mutableListOf<ValidationError>()
@@ -986,6 +995,7 @@ class SemanticValidator(private val spec: AppSpec) {
      */
     private fun validateNavigationActions(errors: MutableList<ValidationError>) {
         val routeNames = spec.screens.keys + (spec.navigation?.routes?.keys ?: emptySet())
+        val knownRoutes = routeNames + miniAppRoutes
 
         fun checkActions(
             actions: List<com.magec.dsl.model.Action>?,
@@ -1005,12 +1015,12 @@ class SemanticValidator(private val spec: AppSpec) {
                                     suggestion = "Destinos: ${routeNames.joinToString(", ")}.",
                                 )
                             )
-                        } else if (route !in routeNames) {
+                        } else if (route !in knownRoutes) {
                             errors.add(
                                 ValidationError(
                                     message = "'navigate' targets route '$route' which is not a screen or navigation route",
                                     path = path,
-                                    suggestion = "Known: ${routeNames.joinToString(", ")}.",
+                                    suggestion = "Known: ${knownRoutes.joinToString(", ")}.",
                                 )
                             )
                         }
@@ -1075,12 +1085,12 @@ class SemanticValidator(private val spec: AppSpec) {
             )
         }
         nav.tabs.forEachIndexed { index, tab ->
-            if (tab.route !in routeNames) {
+            if (tab.route !in knownRoutes) {
                 errors.add(
                     ValidationError(
                         message = "Tab '$index' targets route '${tab.route}' which is not a screen or navigation route",
                         path = "app.yaml:navigation.tabs[$index].route",
-                        suggestion = "Known: ${routeNames.joinToString(", ")}.",
+                        suggestion = "Known: ${knownRoutes.joinToString(", ")}.",
                     )
                 )
             }

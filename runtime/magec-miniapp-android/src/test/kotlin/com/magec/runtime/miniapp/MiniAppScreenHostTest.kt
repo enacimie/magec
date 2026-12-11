@@ -4,6 +4,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -211,8 +213,10 @@ class MiniAppScreenHostTest {
         }
         composeRule.waitForIdle()
 
-        // T7: el paso "Color" declara el campo objetivo: el componente debe
-        // aparecer ahí y su selección guardarse con el registro.
+        // T7/T20: el wizard pagina. El componente vive en el paso "Color"
+        // (2º), así que hay que avanzary ahí aparece; su selección se guarda.
+        composeRule.onNodeWithText("Next").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Rojo").performClick()
         composeRule.onNodeWithText("Finish").performClick()
         composeRule.waitForIdle()
@@ -222,6 +226,44 @@ class MiniAppScreenHostTest {
         assertTrue(
             "wizard component selection must reach the saved record — got: ${records[0]}",
             records[0].toString().contains("#FF0000"),
+        )
+    }
+
+    @Test
+    fun `wizard paginates by step and keeps values across steps (T20)`() {
+        composeRule.setContent {
+            MiniAppScreenHost(miniAppId, "wizard-component", controller, executor)
+        }
+        composeRule.waitForIdle()
+
+        // Paso 1: único campo (title), sin Finish hasta el último paso.
+        composeRule.onNodeWithContentDescription("Paso 1 de 2").assertExists()
+        composeRule.onNodeWithText("Finish").assertDoesNotExist()
+        composeRule.onNodeWithText("Back").assertDoesNotExist()
+        composeRule.onNode(hasSetTextAction()).performTextInput("primer")
+
+        // Avanzar: el anuncio progresa, aparece Back y Finish sustituye a Next.
+        composeRule.onNodeWithText("Next").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Paso 2 de 2").assertExists()
+        composeRule.onNodeWithText("Next").assertDoesNotExist()
+        composeRule.onNodeWithText("Finish").assertExists()
+
+        // Regresar al paso 1 no pierde lo escrito (modelo compartido por paso).
+        composeRule.onNodeWithText("Back").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasSetTextAction()).assertExists()
+
+        // Volver al final y guardar: el valor del paso 1 llega al registro.
+        composeRule.onNodeWithText("Next").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Finish").performClick()
+        composeRule.waitForIdle()
+        val records = dataStore.list(miniAppId, "notes")
+        assertEquals("wizard must save once on Finish", 1, records.size)
+        assertTrue(
+            "step-1 value must survive pagination and persist — got: ${records[0]}",
+            records[0].toString().contains("primer"),
         )
     }
 

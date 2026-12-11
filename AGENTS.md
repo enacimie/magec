@@ -439,6 +439,15 @@ renderiza inputs persistentes (entidad reservada `_settings` del store de la
 mini-app).
 
 - `web` → WebView real (`url: "https://…"`).
+- `wizard` → paginación real por paso (barra de progreso + «paso N de M» en
+  región viva, campos del paso activo únicamente, Atrás/Siguiente y Guardar en
+  el último; el modelo de valores es compartido entre pasos, nada se pierde al
+  navegar). Sin `steps:` declarados es un formulario de un solo paso.
+- Registros de mini-app son **solo cadenas**: el modelo runtime de pantalla no
+  declara tipos de campo, así que los `fields:` de form/wizard/settings se
+  editan como texto (sin pickers de fecha, multiselección relation, etc.). Es
+  un límite del formato, no un pendiente: quien necesite tipos define la
+  entidad en el `app.yaml` del anfitrión.
 - `plugin` → `plugin: canvas`, `screen: draw`, `params: {…}` opcional.
 - `actions:` → `call` (a un plugin del anfitrión), `set`, `navigate` (ruta
   relativa a la mini-app), `back`, `openUrl`, `share`, `showSnackbar`,
@@ -449,8 +458,11 @@ mini-app).
   cadenas `call` → `call` → `set` (hasta 6 niveles).
 
 Los paquetes en `assets/miniapps/*.zip` se instalan al arrancar (confianza:
-viajan dentro del APK). La instalación desde red (store) exige hash SHA-256 +
-firma ECDSA. Ejemplo completo: `examples/miniapps/dibujo-ia/`.
+viajan dentro del APK). Sus pantallas son destinos reales de `navigate` y
+tabs en el `app.yaml` del anfitrión con la ruta `<miniAppId>/<screenId>` (el
+CLI lee los manifiestos de los zips al validar; sin zip que declare la
+pantalla, seguiría siendo error bloqueante). La instalación desde red (store)
+exige hash SHA-256 + firma ECDSA. Ejemplo completo: `examples/miniapps/dibujo-ia/`.
 
 ### Navigation
 

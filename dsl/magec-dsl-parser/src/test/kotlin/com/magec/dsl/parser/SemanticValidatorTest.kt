@@ -361,6 +361,54 @@ class SemanticValidatorTest {
         assertTrue(errors.any { it.message.contains("params for plugin screen") }, "got: $errors")
     }
 
+    // ─── Rutas de mini-apps empaquetadas (T20) ───────────────────────────
+
+    private fun miniAppNavSpec() = baseSpec(
+        entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
+        screens = mapOf(
+            "Home" to Screen(
+                type = ScreenType.LIST,
+                entity = "Task",
+                actions = listOf(
+                    com.magec.dsl.model.Action(
+                        type = com.magec.dsl.model.ActionType.NAVIGATE,
+                        route = "com.example.wiz/alta",
+                    ),
+                ),
+            ),
+        ),
+        plugins = listOf(com.magec.dsl.model.PluginRef(id = "miniapps", version = "1.0.0")),
+    ).copy(
+        navigation = com.magec.dsl.model.Navigation(
+            start = "Home",
+            type = com.magec.dsl.model.NavigationType.BOTTOM_TABS,
+            tabs = listOf(
+                com.magec.dsl.model.TabConfig(label = "Home", icon = "home", route = "Home"),
+                com.magec.dsl.model.TabConfig(label = "Wiz", icon = "add", route = "com.example.wiz/alta"),
+            ),
+        ),
+    )
+
+    @Test
+    fun `bundled mini-app routes are valid navigate and tab targets when discovered`() {
+        val spec = miniAppNavSpec()
+        val errors = SemanticValidator(spec, setOf("com.example.wiz/alta")).validate()
+        assertTrue(
+            errors.none { it.message.contains("not a screen or navigation route") },
+            "discovered mini-app route must be accepted — got: $errors",
+        )
+    }
+
+    @Test
+    fun `mini-app route not backed by a bundled zip stays rejected`() {
+        val spec = miniAppNavSpec()
+        val errors = SemanticValidator(spec, emptySet()).validate()
+        assertTrue(
+            errors.any { it.message.contains("com.example.wiz/alta") },
+            "unknown route must still be rejected when no zip declares it — got: $errors",
+        )
+    }
+
     // ─── Acciones type: call (F2) ────────────────────────────────────────
 
     private fun detailWithCall(

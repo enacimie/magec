@@ -27,9 +27,12 @@ class AppSpecParser {
         return parse(content)
     }
 
-    fun parseAndValidate(yamlContent: String): Result<Pair<AppSpec, List<ValidationError>>> {
+    fun parseAndValidate(
+        yamlContent: String,
+        miniAppRoutes: Set<String> = emptySet(),
+    ): Result<Pair<AppSpec, List<ValidationError>>> {
         return parse(yamlContent).map { spec ->
-            val validator = SemanticValidator(spec)
+            val validator = SemanticValidator(spec, miniAppRoutes)
             spec to validator.validate()
         }
     }

@@ -47,7 +47,8 @@ class CodegenPipeline(
             )
         }
 
-        val parseResult = AppSpecParser().parseAndValidate(appYamlFile.readText())
+        val miniAppRoutes = discoverMiniAppRoutes()
+        val parseResult = AppSpecParser().parseAndValidate(appYamlFile.readText(), miniAppRoutes)
 
         val (spec, validationErrors) = parseResult.getOrElse { e ->
             return PipelineResult(
@@ -384,6 +385,51 @@ class CodegenPipeline(
         }
 
         Files.writeString(manifestDir.resolve("AndroidManifest.xml"), manifest)
+    }
+
+    /**
+     * Rutas de mini-apps empaquetadas (`<id>/<pantalla>`) que la app puede
+     * declarar como destinos de `navigate`/tabs. Solo si la app declara la
+     * capacidad `plugins: [miniapps]` (sin ella el NavGraph no registra los
+     * composables y navegar sería un callejón). Se lee el `manifest.json` de
+     * cada zip de `assets/miniapps/`, replicando la semántica de runtime:
+     * `screens` del manifiesto o, si falta, los ficheros yaml dentro de
+     * `screens/`. Un zip ilegible no aporta rutas ni rompe el build (la
+     * instalación lo reportará honesto al arrancar).
+     */
+    private fun discoverMiniAppRoutes(): Set<String> {
+        val preSpec = runCatching { AppSpecParser().parse(appYamlFile.readText()).getOrNull() }.getOrNull()
+            ?: return emptySet()
+        if (preSpec.plugins.none { it.id == "miniapps" }) return emptySet()
+        val dir = File(projectDir, "assets/miniapps")
+        if (!dir.isDirectory) return emptySet()
+        val routes = mutableSetOf<String>()
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        dir.listFiles { f -> f.isFile && f.name.endsWith(".zip", ignoreCase = true) }
+            ?.sortedBy { it.name }?.forEach { zipFile ->
+                runCatching {
+                    java.util.zip.ZipFile(zipFile).use { zip ->
+                        val manifestEntry = zip.getEntry("manifest.json") ?: return@use
+                        val manifest = json.parseToJsonElement(
+                            zip.getInputStream(manifestEntry).bufferedReader().readText(),
+                        ) as? kotlinx.serialization.json.JsonObject ?: return@use
+                        val id = (manifest["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                            ?: return@use
+                        val declared = (manifest["screens"] as? kotlinx.serialization.json.JsonArray)
+                            ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                            .orEmpty()
+                        val screens = declared.ifEmpty {
+                            zip.entries().asSequence()
+                                .filter { !it.isDirectory && it.name.startsWith("screens/") && it.name.endsWith(".yaml") }
+                                .map { it.name.removePrefix("screens/").removeSuffix(".yaml") }
+                                .sorted()
+                                .toList()
+                        }
+                        screens.forEach { screenId -> routes += "$id/$screenId" }
+                    }
+                }
+            }
+        return routes
     }
 
     private fun copyAssets(spec: AppSpec) {

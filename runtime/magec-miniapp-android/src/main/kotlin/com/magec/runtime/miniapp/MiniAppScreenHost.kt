@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -922,12 +923,20 @@ private fun MiniAppWizardScreen(
     onNavigate: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    // Sin `steps:` declarados, un wizard es un formulario de un solo paso con
+    // sus campos (igual que el wizard nativo: lo no agrupado cae en el último).
+    val stepEntries: List<Pair<String, List<String>>> =
+        if (screen.steps.isNotEmpty()) screen.steps.map { (title, fields) -> title to fields }
+        else listOf((screen.label ?: "Details") to screen.fieldNames)
+    val totalSteps = stepEntries.size.coerceAtLeast(1)
+    val allStepFields = stepEntries.flatMap { it.second }.distinct()
     val values = rememberFormValues(
         miniAppId = miniAppId,
-        screen = screen.copy(fields = screen.steps.values.flatten().map { MiniAppField.Field(it) }),
+        screen = screen.copy(fields = allStepFields.map { MiniAppField.Field(it) }),
         recordId = null,
         existing = null,
     )
+    var currentStep by rememberSaveable { mutableStateOf(0) }
 
     fun environment() = MiniAppActionExecutor.Environment(
         miniAppId = miniAppId,
@@ -974,45 +983,81 @@ private fun MiniAppWizardScreen(
             applyEffects = applyEffects,
         )
 
-        screen.steps.forEach { (stepTitle, fields) ->
-            Text(
-                text = stepTitle,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .padding(top = 8.dp, bottom = 4.dp)
-                    .semantics { heading() },
+        // T20: paginación real por paso (igual que el wizard nativo): barra de
+        // progreso, anuncio de "paso N de M" en región viva, y SOLO los campos
+        // del paso activo componibles (antes salían todos de golpe).
+        LinearProgressIndicator(
+            progress = { (currentStep + 1).toFloat() / totalSteps },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "Paso ${currentStep + 1} de $totalSteps" },
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Step ${currentStep + 1} of $totalSteps",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
+        )
+        val (stepTitle, stepFields) = stepEntries.getOrElse(currentStep) { stepEntries.last() }
+        Text(
+            text = stepTitle,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .padding(top = 8.dp, bottom = 4.dp)
+                .semantics { heading() },
+        )
+        stepFields.forEach { field ->
+            MagecOutlinedTextField(
+                value = values[field] ?: "",
+                onValueChange = { values[field] = it },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = field },
+                label = { Text(field.replaceFirstChar { it.uppercase() }) },
             )
-            fields.forEach { field ->
-                MagecOutlinedTextField(
-                    value = values[field] ?: "",
-                    onValueChange = { values[field] = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(field.replaceFirstChar { it.uppercase() }) },
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                // Componentes embebidos (F4/T7): se renderizan tras el campo
-                // al que escriben, igual que en el wizard nativo.
-                screen.fields.forEach { ref ->
-                    if (ref is MiniAppField.Component && ref.component.props["field"]?.trim() == field) {
-                        MiniAppComponentField(
-                            ref = ref.component,
-                            currentValue = values[field] ?: "",
-                            onSelect = { selected -> values[field] = selected },
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
+            Spacer(modifier = Modifier.height(8.dp))
+            // Componentes embebidos (F4/T7): se renderizan tras el campo
+            // al que escriben, igual que en el wizard nativo.
+            screen.fields.forEach { ref ->
+                if (ref is MiniAppField.Component && ref.component.props["field"]?.trim() == field) {
+                    MiniAppComponentField(
+                        ref = ref.component,
+                        currentValue = values[field] ?: "",
+                        onSelect = { selected -> values[field] = selected },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }
 
-        Button(
-            onClick = {
-                controller.saveRecord(miniAppId, screen, values.toMap())
-                onNavigate("back")
-            },
-            modifier = Modifier.heightIn(min = 48.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Finish")
+            if (currentStep > 0) {
+                OutlinedButton(
+                    onClick = { currentStep-- },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Back")
+                }
+            }
+            if (currentStep < totalSteps - 1) {
+                Button(
+                    onClick = { currentStep++ },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Next")
+                }
+            } else {
+                Button(
+                    onClick = {
+                        controller.saveRecord(miniAppId, screen, values.toMap())
+                        onNavigate("back")
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Finish")
+                }
+            }
         }
     }
 }

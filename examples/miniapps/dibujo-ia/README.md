@@ -46,6 +46,19 @@ Al arrancar, la app instala las mini-apps empaquetadas en `assets/miniapps/`
 (confianza: van dentro del propio APK). El store remoto llegará después; la
 instalación desde red exige hash + firma ECDSA del paquete.
 
+Para **abrir** la mini-app desde el anfitrión, sus pantallas son destinos de
+navegación con la ruta `<id>/<pantalla>` (el CLI valida contra los zips
+empaquetados):
+
+```yaml
+screens:
+  Home:
+    type: list
+    entity: Nota
+    actions:
+      - {type: navigate, label: Dibujo IA, route: com.magec.miniapps.dibujo/inicio}
+```
+
 ## Vocabulario de pantallas
 
 El mismo que `app.yaml`:

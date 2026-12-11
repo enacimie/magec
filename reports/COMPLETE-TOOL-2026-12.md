@@ -133,10 +133,25 @@ se usan iconos fuera del subset core.
   documentada como **pull-only** (NetworkBoundResource + tombstones
   `deleted_at` + identidad `server_id`). Tests: serializers (round-trip +
   fallo con basura), codegen REST (entidad/API/columnas), E2E rest app → APK.
-- [ ] T20. Mini-apps vs app.yaml (amplía P8): wizard sin paginación por paso;
-  registros solo-string (sin tipos de campo); `screen.search`/`sort`/
-  `items.image`/`confirm`/`cancelable` parseados sin efecto; instalador de
-  red sin UI de store cableada (el downloader del DI lanza error honesto).
+- [x] T20. Mini-apps vs app.yaml (amplía P8) — CERRADO: wizard con
+  **paginación real por paso** (barra `LinearProgressIndicator` + «paso N de
+  M» en región viva + Atrás/Siguiente/Guardar; modelo de valores compartido
+  entre pasos, sin `steps:` = un solo paso). `search`/`sort`/`items.image`/
+  `confirm`/`cancelable` ya se cablearon en P8. **Entrada real a las
+  mini-apps empaquetadas**: el CLI lee los `manifest.json` de
+  `assets/miniapps/` y el validador admite `<miniAppId>/<screenId>` como
+  destino de `navigate`/tabs solo si la capacidad `miniapps` está declarada y
+  un zip la aporta (fallback a `screens/*.yaml` como en runtime; zip ilegible
+  no rompe el build, lo reportará la instalación). **Registros solo-cadena
+  queda como límite documentado del formato** (el modelo runtime no declara
+  tipos de campo; para tipos se define la entidad en el `app.yaml` del
+  anfitrión) y se añadió a AGENTS. Eliminado el andamiaje huérfano
+  `StoreService` (+test): un cliente de catálogo que nada consume (la
+  instalación desde red ya falla honesto en el DI sin backend de store; los
+  docs de diseño son planes, no superficie). Tests: host Robolectric
+  (paginación + persistencia entre pasos + el existente de componente
+  adaptado), validador (2), pipeline (zip declarado/fallback/negativa);
+  E2E host con tab a mini-app wizard → APK con el zip empaquetado.
 
 ## Se mantienen bloqueados (honestos, con motivo; NO son stubs)
 
@@ -386,3 +401,9 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   marcador de `~/.magec/runtime` era solo la versión: ahora lleva el digest
   del bundle (`expectedMarker`) para no dar por bueno un runtime obsoleto.
   Tests codegen+runtime+bundle; suite JVM + studio (30) verde; E2E → APK.
+- ✅ T20 (2026-12-11): paginación real del wizard en mini-apps (host
+  Robolectric), entrada navegable a las mini-apps empaquetadas (CLI descubre
+  `<id>/<screen>` desde los zips; validador lo admite en navigate/tabs solo
+  con capacidad declarada), `StoreService` huérfano eliminado y límite
+  solo-cadena documentado en AGENTS. E2E host+tab→wizard → APK con zip
+  empaquetado. Suite completa verde.
