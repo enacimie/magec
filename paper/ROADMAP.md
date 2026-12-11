@@ -18,6 +18,35 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 
 ---
 
+## Estado (2026-12-11) — HANDOFF
+
+**Track de ingeniería: CERRADO.** `reports/COMPLETE-TOOL-2026-12.md` quedó 44/44 (T1–T28 + P1–P15):
+herramienta completa, 0 stubs, todo commiteado con tests + E2E a APK. Hoy además: paper
+actualizado a la herramienta real (T14) y la verificación de claims produjo fixes reales
+(`validation/static_conformance.py` = Capa 3 archivada y cableada a `validate.sh`; 17 textos
+hardcodeados y varios botones <48dp eliminados de raíz con `Action.buttonLabel()` canónico).
+Materiales vivos: `examples/toolcheck` (lista de comprobación en dispositivo),
+`examples/miniapps/dibujo-ia` + `examples/miniapps/host-wizard` (mini-apps),
+`reports/ai2/AI2-inventory.md` (paridad AI2), `reports/PUNTAL-COVERAGE.md`.
+
+**Qué sigue para la sumisión, en orden de dependencia:**
+1. (yo, requiere hardware/emulador) Pase en dispositivo: `examples/toolcheck` con TalkBack
+   (último ⬜ de la auditoría 2026-10), capa 4 sobre `examples/puntal` (réplica AI2), y
+   capturas para el panel VLM (Fase 1, `paper/evaluation/vlm_panel.py`).
+2. (personas, cuellos de botella) Ética ULL + reclutamiento (semana 1; sigue ⬜), 2º experto
+   en `paper/evaluation/expert-evaluation/data-collection.csv` (hoy solo E1), κ de doble
+   codificación del baseline (B2 de REVIEW-Q1).
+3. (personas) Completar la cita ref27 (Interacción 2026, aún con placeholder).
+4. (personas, seguridad) Rotar las claves del `.aia` de Puntal (OpenAI + service-account
+   Google embebidas en el paquete original; fuera de este repo pero expuestas si se publica).
+5. (yo, sin depender de lo anterior) Fase 1: ampliar baseline 40–60 pantallas, pulido de
+   figuras, compliance de la revista elegida; Fase 5 (comparativa con App Inventor/Thunkable
+   sobre la misma app) como reforzamiento opcional fuerte.
+6. (camera-ready) Publicar el depósito Zenodo (DOI reservado) con `static_conformance.py` y
+   los fixtures incluidos.
+
+---
+
 ## Camino crítico — lanzar en SEMANA 1 (paralelo a todo)
 
 - [ ] (personas) Solicitar aprobación al Comité de Ética de la ULL (cuello de botella: semanas/meses)
@@ -34,9 +63,9 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 - [ ] Paquete de replicabilidad: DOI Zenodo (code + datos baseline + scripts) + enlazar en Data Availability
 - [~] Compliance revista objetivo (HCI): verificar guías de autor (límite palabras, abstract estructurado —ya hecho—, declaraciones)
 - [ ] Pulido de figuras (estética de publicación)
-- [ ] (ingeniería) Alinear docs/código que sostienen afirmaciones: **reglas SEL son stubs** (F1), relation≠dropdown en AGENTS.md, enum darkMode en guía -> docs/ENGINEERING-ROADMAP.md §5/§7
-- [ ] (ingeniería) Medir APK **release+R8** y actualizar cifra de rendimiento (~20 MB actual = debug con icons-extended) -> §2/§7
-- [ ] (ingeniería) Normalizar hex en colors.xml para que el claim de contraste cubra también recursos estáticos -> §2/§7
+- [x] (ingeniería) Alinear docs/código que sostienen afirmaciones: ~~reglas SEL son stubs (F1)~~ (F1 implementado: `rules:` evalúa de verdad), ~~relation≠dropdown~~ (dropdown accesible real desde la tanda T), ~~enum darkMode~~ (espejado en guía/schema) -> cerrado en `reports/COMPLETE-TOOL-2026-12.md`
+- [x] (ingeniería) Medir APK **release+R8** y actualizar cifra: 2,3 MB tras R8 (2,1 MB iconos core) — medido en la campaña Motorola y ya reflejado en §Setup (EN+ES)
+- [x] (ingeniería) Normalizar hex en colors.xml: `normalizeHex` (#RGB→#RRGGBB, alpha, inválido→default; coincide byte a byte con Compose) -> `reports/AUDIT-2026-10-06.md` S
 
 ## Fase 1 — Reforzar evaluación automatizada (yo)
 
@@ -57,8 +86,8 @@ Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutabl
 - [x] Fixes que afloró la Capa 4 y se resolvieron por construcción/instrumento: barra inferior oculta en rutas no-pestaña (WCAG 2.4.3, codegen), scroll programático ACTION_SCROLL_FORWARD (TalkBack 17 no reconoce el gesto de 2 dedos), fallback de proximidad en navegación, extracción del texto recorrido, receta de enlace (restricted settings, Android 13+), botón flotante de accesibilidad fuera
 - [x] Granularidad de texto (TEXT_NEXT/PREV) validada: la acción pública se ejecuta; documentada limitación de captura (Compose no puebla event.getText())
 - [x] Segunda campaña de instrumento (dispositivo Motorola) ✅ documentada en el paper: release R8 sin crashes, wizard E2E con Room, ciclo detección→fix→re-verificación de 2 violaciones WCAG (stats del dashboard), aserciones de identidad + echo-suppression en el pipeline
-- [ ] - [x] Revisión profunda lente JCR/Q1 completada → `paper/REVIEW-Q1.md` (3 bloqueadores: clustering estadístico, selección baseline, validez simulación) + material de instrumento separado en `paper/TECHNICAL-REPORT.md` ✅
-Estudio comparativo CRUD completo (generadas vs baseline): task completion, pasos y violaciones detectadas por interacción
+- [x] Revisión profunda lente JCR/Q1 completada → `paper/REVIEW-Q1.md` (3 bloqueadores: clustering estadístico, selección baseline, validez simulación) + material de instrumento separado en `paper/TECHNICAL-REPORT.md` ✅
+- [ ] Estudio comparativo CRUD completo (generadas vs baseline): task completion, pasos y violaciones detectadas por interacción
 - [ ] Completar tareas `read`/`update`/`delete` con el Blind Auditor
 
 ## Fase 2 — Evaluación con expertos (personas; yo diseño+analizo)

@@ -1,0 +1,18 @@
+schema: "1.0"
+app: {name: MAW, id: com.example.maw, version: "1.0.0", versionCode: 1}
+plugins:
+  - {id: miniapps, version: "1.0.0"}
+entities:
+  Nota: {fields: {titulo: {type: text, required: true}}}
+screens:
+  Home:
+    type: list
+    entity: Nota
+    actions:
+      - {type: navigate, label: Abrir mini-app, route: com.ejemplo.wiz/lista}
+navigation:
+  start: Home
+  type: bottomTabs
+  tabs:
+    - {label: Notas, icon: list, route: Home}
+    - {label: Wizard, icon: add, route: com.ejemplo.wiz/lista}

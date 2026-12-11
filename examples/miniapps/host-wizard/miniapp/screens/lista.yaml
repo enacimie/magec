@@ -1,0 +1,6 @@
+type: list
+entity: items
+label: Items
+search: [nombre]
+actions:
+  - {type: navigate, label: Alta, route: alta}

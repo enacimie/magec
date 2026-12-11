@@ -444,3 +444,10 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   `error_component_needs_field`. toolcheck generado: 0 errores/0 avisos;
   116 ficheros de capacidades: 0 errores. Tests: 4 aserciones a la forma
   recurso + test anti-regresión de 48dp. Suite JVM + studio (30) verde.
+- 🔚 **Sesión 2026-12-11 cierra la cola (44/44).** Commits de la sesión:
+  sincronización ledger (`41d5705`), T27 (`576e41e`), T20 (`e053210`), T14 +
+  fixes de conformidad estática (`6b05b10`), y este cierre. Handoff completo
+  para la próxima sesión en `paper/ROADMAP.md` §«Estado (2026-12-11) —
+  HANDOFF» (dispositivo/ética/expertos/ref27/keys/Zenodo). Todo lo
+  importante vive en el repo (incluidos los fixtures E2E: `examples/toolcheck`,
+  `examples/miniapps/host-wizard`); nada queda en /tmp.

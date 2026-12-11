@@ -1,0 +1,7 @@
+{
+  "id": "com.ejemplo.wiz",
+  "name": "Pasar Pasos",
+  "version": "1.0.0",
+  "uses": [],
+  "screens": ["alta", "lista"]
+}

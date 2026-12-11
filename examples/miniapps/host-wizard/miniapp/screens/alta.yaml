@@ -1,0 +1,9 @@
+type: wizard
+entity: items
+label: Alta
+steps:
+  Uno: [nombre]
+  Dos: [detalle]
+fields:
+  - nombre
+  - detalle
