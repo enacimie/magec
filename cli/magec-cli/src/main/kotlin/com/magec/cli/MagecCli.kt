@@ -533,7 +533,7 @@ class DoctorCommand : MagecSubcommand(name = "doctor") {
             when {
                 bundle.isUpToDate -> "${bundle.runtimeVersion} en ${bundle.runtimeRoot.absolutePath}"
                 bundle.installedRuntimeVersion != null ->
-                    "obsoleto (${bundle.installedRuntimeVersion} ≠ ${bundle.runtimeVersion}) → magec doctor --fix"
+                    "obsoleto (instalado ${bundle.installedRuntimeVersion?.take(12)}… ≠ actual ${bundle.expectedMarker.take(12)}…) → magec doctor --fix"
                 bundle.isInstalled ->
                     "instalación antigua sin marcador de versión → magec doctor --fix"
                 else -> "no instalado → magec doctor --fix"

@@ -13,7 +13,7 @@ con rango y pickers, componente embebido en wizard).
 | Campos de formulario | `password` (máscara + Mostrar/Ocultar), `date`/`time`/`datetime` (pickers M3), `location` (validado + «Usar ubicación actual» con `use: [location]`), `image`/`file` (picker del sistema → copia privada), `relation` (dropdown) y `relationList` (multiselección con checkbox) |
 | Componentes F4 | `palette/swatches` embebido en form **y wizard** (escribe `color`) |
 | Listas | filtro `toggle` (boolean) + `dateRange` (rango ISO) + `chips`, `summary` con `where`, FAB |
-| Detail | `confirm` real en delete/set/call, `visibleIf` sobre botón call, ocultación de `password` |
+| Detail | `confirm` real en delete/set/call, `visibleIf` sobre botón call, ocultación de `password`, `file` con nombre legible + «Abrir» (intent) |
 | Guardado | cadenas `call` en `onSave`/`onDelete` ejecutadas ANTES del back (con `onSuccess` → snackbar); señal `deleted` propia |
 | Wizard | pasos + picker + multiselección + componente + botones condicionados |
 | Settings | `min`/`max` validados al escribir (no persiste fuera de rango), pickers date/time, teclado numérico |

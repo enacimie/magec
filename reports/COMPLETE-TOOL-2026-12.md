@@ -81,8 +81,20 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
 - [x] T26. Dashboard `stat` con `count(<e> where <cond>)`: el codegen hace
   `items.size` e IGNORA el where (el validador lo acepta) → aplicar la
   condición (reutilizar `summaryUpdateExpression`).
-- [ ] T27. Detail de `file`: muestra la ruta cruda; mejorar a nombre de
-  fichero + abrir con intent (menor).
+- [x] T27. Detail de `file` resuelto: `FormMedia.storedName` (nombre, nunca
+  la ruta) + botón «Abrir» con `ACTION_VIEW` vía `FileProvider` (nuevo
+  `FormMedia.open`, MIME por extensión, permiso concedido; fichero perdido /
+  URI fuera del provider / ninguna app = snackbar con el motivo). El
+  pipeline declara el provider + `magec_file_paths.xml` cuando hay campos
+  `file` (antes solo con `file-storage`). `persist` conserva ahora el nombre
+  original saneado (`<token>-Nombre.ext`) en vez de un UUID opaco. E2E
+  destapó además un bug de infra real: el marcador `~/.magec/runtime` era
+  solo la versión, así que recompilar el CLI con runtime modificado SIN
+  subir `PLATFORM_VERSION` dejaba fuentes viejas «up to date» — el marcador
+  incluye hoy el digest SHA-256 del bundle (`BundleInstaller.expectedMarker`,
+  test de obsolescencia añadida). Tests: codegen (nombre+botón+snackbar,
+  detail sin `file` sin maquinaria), runtime (`destFileName`), bundle (3);
+  E2E detail con `file` sin acciones → APK.
 - [x] T28. FAB de lista: el icono de la acción `navigate` SÍ se respeta
   (`CodegenUtils.iconRef`, T15); `confirm` en ese destino queda RECHAZADO por
   el validador (no está cableado en la ruta del FAB → sería decorativo), que
@@ -368,3 +380,9 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   importe/concepto que rellenan `{amount}`/`{description}`; KDocs corregidos
   (JsonPath `[*]`, TextPlugin→timer); T12 cerrado como decisión de diseño
   (bloqueo honesto). Suite completa verde.
+- ✅ T27 (2026-12-11): detail de `file` con nombre legible + botón «Abrir»
+  (`FormMedia.open`, FileProvider declarado por el pipeline al haber campos
+  `file`); `persist` conserva el nombre original saneado. E2E destapó que el
+  marcador de `~/.magec/runtime` era solo la versión: ahora lleva el digest
+  del bundle (`expectedMarker`) para no dar por bueno un runtime obsoleto.
+  Tests codegen+runtime+bundle; suite JVM + studio (30) verde; E2E → APK.

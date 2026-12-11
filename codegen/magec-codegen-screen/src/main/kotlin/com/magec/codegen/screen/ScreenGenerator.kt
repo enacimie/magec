@@ -942,7 +942,7 @@ class ScreenGenerator : BaseGenerator() {
         }
         if (screenHasCallActions(screen) || screenHasPermissionActions(screen) ||
             mediaFieldNames(spec, screen).isNotEmpty() || locationFieldNames(spec, screen).isNotEmpty() ||
-            screenHasPostCommitCalls(screen)
+            screenHasPostCommitCalls(screen) || detailFileFieldNames(spec, screen).isNotEmpty()
         ) {
             fileBuilder.addImport("androidx.compose.material3", "SnackbarHost", "SnackbarHostState")
             fileBuilder.addImport("androidx.compose.runtime", "rememberCoroutineScope")
@@ -2091,6 +2091,26 @@ class ScreenGenerator : BaseGenerator() {
                         "item.data.$fieldName.joinToString(\", \")"
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = $listExpr)")
                 }
+                FieldType.FILE -> {
+                    // T27: nombre legible (nunca la ruta privada) + «Abrir»
+                    // con intent real; el motivo de fallo se anuncia por
+                    // snackbar (nunca silencio). La pantalla declara el
+                    // runtime de feedback cuando existe algún campo `file`.
+                    val varName = "${fieldName}Path"
+                    funBuilder.addStatement("                val $varName = item.data.$fieldName")
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = com.magec.runtime.form.FormMedia.storedName($varName).ifEmpty { \"—\" })")
+                    funBuilder.addStatement("                if (!$varName.isNullOrEmpty()) {")
+                    funBuilder.addStatement("                    Spacer(modifier = Modifier.height(4.dp))")
+                    funBuilder.addStatement("                    OutlinedButton(")
+                    funBuilder.addStatement("                        onClick = {")
+                    funBuilder.addStatement("                            com.magec.runtime.form.FormMedia.open(context, $varName)?.let { failure ->")
+                    funBuilder.addStatement("                                actionScope.launch { snackbarHostState.showSnackbar(failure) }")
+                    funBuilder.addStatement("                            }")
+                    funBuilder.addStatement("                        },")
+                    funBuilder.addStatement("                        modifier = Modifier.heightIn(min = 48.dp),")
+                    funBuilder.addStatement("                    ) { Text(stringResource(R.string.action_open_file)) }")
+                    funBuilder.addStatement("                }")
+                }
                 else -> {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = item.data.$fieldName?.toString() ?: \"—\")")
                 }
@@ -2104,7 +2124,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(state.deleted) {")
         funBuilder.addStatement("    if (state.deleted) onNavigate(\"back\")")
         funBuilder.addStatement("}")
-        if (screenNeedsActionRuntime(screen)) {
+        if (screenNeedsActionRuntime(screen) || detailFileFieldNames(spec, screen).isNotEmpty()) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
             funBuilder.addStatement("val snackbarHostState = remember { SnackbarHostState() }")
             if (screenHasDialogActions(screen)) {
@@ -2174,7 +2194,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        )")
         funBuilder.addStatement("    },")
         if (screenNeedsActionRuntime(screen) || mediaFieldNames(spec, screen).isNotEmpty() ||
-            locationFieldNames(spec, screen).isNotEmpty()
+            locationFieldNames(spec, screen).isNotEmpty() || detailFileFieldNames(spec, screen).isNotEmpty()
         ) {
             funBuilder.addStatement("    snackbarHost = { SnackbarHost(snackbarHostState) },")
         }
@@ -3540,6 +3560,24 @@ class ScreenGenerator : BaseGenerator() {
         return visible.filter { name ->
             val f = entity.fields[name]
             f != null && f.computed == null && (f.type == FieldType.IMAGE || f.type == FieldType.FILE)
+        }
+    }
+
+    /**
+     * Campos `file` que el DETAIL muestra (T27): la fila imprime el nombre
+     * legible (nunca la ruta privada) y ofrece «Abrir» con intent; el botón
+     * necesita snackbar para anunciar fallos, así que su presencia activa el
+     * runtime de feedback de la pantalla.
+     */
+    private fun detailFileFieldNames(spec: AppSpec, screen: Screen): List<String> {
+        if (screen.type != ScreenType.DETAIL) return emptyList()
+        val entity = spec.entities[screen.entity ?: ""] ?: return emptyList()
+        val visible = screen.fieldNames.ifEmpty {
+            entity.fields.entries.filter { it.value.computed == null }.map { it.key }
+        }
+        return visible.filter { name ->
+            val f = entity.fields[name]
+            f != null && f.computed == null && f.type == FieldType.FILE
         }
     }
 

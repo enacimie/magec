@@ -61,8 +61,17 @@ class BundleInstallerTest {
 
     @Test
     fun `a marker matching the CLI runtime is up to date`() {
-        fakeInstall(marker = BundleInstaller.runtimeVersion)
+        fakeInstall(marker = BundleInstaller.expectedMarker)
         assertTrue(BundleInstaller.isUpToDate)
+    }
+
+    @Test
+    fun `same version but different bundle content is stale`() {
+        // El escenario del desarrollo de la plataforma: recompilar el CLI sin
+        // subir PLATFORM_VERSION. Con marcador de solo versión, un runtime
+        // obsoleto pasaría por bueno; el digest del bundle lo impide.
+        fakeInstall(marker = "${BundleInstaller.runtimeVersion}+0000000000000000")
+        assertFalse(BundleInstaller.isUpToDate, "a foreign digest must not be trusted")
     }
 
     @Test
@@ -79,7 +88,7 @@ class BundleInstallerTest {
         leftover.writeText("// resto de una instalación antigua")
 
         assertTrue(BundleInstaller.ensureInstalled())
-        assertEquals(BundleInstaller.runtimeVersion, BundleInstaller.installedRuntimeVersion)
+        assertEquals(BundleInstaller.expectedMarker, BundleInstaller.installedRuntimeVersion)
         assertTrue(BundleInstaller.isUpToDate)
         assertFalse(leftover.exists(), "stale modules must be purged on refresh")
         assertTrue(

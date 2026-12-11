@@ -110,8 +110,13 @@ plugins:
 > `image`/`file`: editor real en form/wizard (T4) — el campo abre el picker
 > del sistema (`GetContent`, `image/*` o cualquier tipo), copia el contenido a
 > almacenamiento privado (`FormMedia.persist`, límites 32/128 MB) y guarda la
-> ruta; opcional ofrece «Quitar». El fallo de importación se anuncia por
-> snackbar (nunca silencio). En detail: `image` se previsualiza (Coil).
+> ruta; el fichero copiado conserva el nombre original saneado (prefijo único
+> anti-colisión). Opcional ofrece «Quitar». El fallo de importación se anuncia
+> por snackbar (nunca silencio). En detail: `image` se previsualiza (Coil);
+> `file` muestra el nombre (nunca la ruta) y botón «Abrir» con intent real
+> (FileProvider `<appId>.magec.files`, que el pipeline declara solo cuando
+> hacen falta campos `file` o el plugin); sin app capaz o fichero perdido,
+> snackbar con el motivo (T27).
 >
 > `date`/`time`/`datetime`: editor real en form/wizard con los selectores
 > nativos de Material 3 (`DatePickerDialog`, `TimePicker`); el campo abre el

@@ -77,6 +77,7 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"a11y_show_password\">Show password</string>")
             appendLine("    <string name=\"a11y_hide_password\">Hide password</string>")
             appendLine("    <string name=\"a11y_password_hidden\">Value set (hidden)</string>")
+            appendLine("    <string name=\"action_open_file\">Open file</string>")
             appendLine("    <string name=\"a11y_pick_date\">Select date</string>")
             appendLine("    <string name=\"a11y_pick_time\">Select time</string>")
             appendLine("    <string name=\"a11y_media_import_failed\">Could not import the file: %1\$s</string>")

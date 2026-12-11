@@ -180,6 +180,7 @@ class TranslationManifestGenerator : BaseGenerator() {
         put("a11y_show_password", entry("Show password", "a11y", "neutral", "general"))
         put("a11y_hide_password", entry("Hide password", "a11y", "neutral", "general"))
         put("a11y_password_hidden", entry("Value set (hidden)", "a11y", "neutral", "general"))
+        put("action_open_file", entry("Open file", "ui-action", "imperative", "general"))
         put("a11y_pick_date", entry("Select date", "a11y", "imperative", "general"))
         put("a11y_pick_time", entry("Select time", "a11y", "imperative", "general"))
         put("a11y_media_import_failed", entry("Could not import the file: %1\$s", "a11y", "neutral", "general"))

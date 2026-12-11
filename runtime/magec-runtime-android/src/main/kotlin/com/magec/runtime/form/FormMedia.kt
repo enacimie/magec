@@ -1,8 +1,12 @@
 package com.magec.runtime.form
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -29,6 +33,23 @@ object FormMedia {
 
     private const val DIR = "magec_form_media"
 
+    /**
+     * Nombre del fichero destino: preserva el nombre legible del origen
+     * (sanitizado, acotado) con un prefijo único para evitar colisiones
+     * (T27: sin él `storedName` mostraba solo un UUID, tan opaco como la
+     * ruta). Visible para tests: [destFileName].
+     */
+    internal fun destFileName(originalName: String, ext: String, token: String): String {
+        val base = originalName
+            .substringBeforeLast('.')
+            .map { if (it.isLetterOrDigit() || it in " .-_") it else '_' }
+            .joinToString("")
+            .trim()
+            .take(48)
+            .ifEmpty { "archivo" }
+        return if (ext.isEmpty()) "$token-$base" else "$token-$base.$ext"
+    }
+
     suspend fun persist(
         context: Context,
         uri: Uri,
@@ -41,7 +62,10 @@ object FormMedia {
             .takeIf { it.isNotEmpty() && it.length <= 8 && it.all { c -> c.isLetterOrDigit() } }
             ?: "bin"
         val dir = File(context.filesDir, DIR).apply { mkdirs() }
-        val dest = File(dir, "${UUID.randomUUID()}.$ext")
+        val dest = File(
+            dir,
+            destFileName(name, ext, UUID.randomUUID().toString().take(8)),
+        )
         var written = 0L
         try {
             val input = resolver.openInputStream(uri)
@@ -91,4 +115,34 @@ object FormMedia {
     /** Nombre de mostrar para un valor ya persistido (ruta devuelta por [persist]). */
     fun storedName(path: String?): String =
         path?.let { File(it).name } ?: ""
+
+    /**
+     * Abre un fichero persistido con una app del sistema (T27): URI de
+     * `FileProvider` (autoridad `<packageName>.magec.files`, declarada por el
+     * pipeline cuando la app tiene campos `file` o el plugin `file-storage`) +
+     * `ACTION_VIEW` con MIME por extensión y permiso de lectura concedido.
+     * Devuelve `null` si lanzó, o el motivo legible para anunciarlo por
+     * snackbar — nunca silencio: fichero borrado, URI fuera del provider o
+     * ninguna app capaz de abrirlo.
+     */
+    fun open(context: Context, path: String): String? {
+        val file = File(path)
+        if (!file.isFile) return "El fichero ya no está en el dispositivo"
+        val uri = try {
+            FileProvider.getUriForFile(context, "${context.packageName}.magec.files", file)
+        } catch (error: IllegalArgumentException) {
+            return "El fichero no está en el almacenamiento compartible de la app"
+        }
+        val mime = MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mime)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return try {
+            context.startActivity(intent)
+            null
+        } catch (error: ActivityNotFoundException) {
+            "Ninguna app puede abrir este fichero (${file.extension.ifEmpty { "sin extensión" }})"
+        }
+    }
 }

@@ -41,7 +41,18 @@ object BundleInstaller {
         get() = versionMarker.takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
 
     /**
-     * La instalación en disco corresponde al runtime de este CLI.
+     * Lo que debe contener el marcador: `versión+digestDelBundle`. El digest
+     * es imprescindible para el desarrollo de la propia plataforma: sin él,
+     * recompilar el CLI con runtime modificado pero sin subir
+     * `PLATFORM_VERSION` dejaba un `~/.magec/runtime` obsoleto considerado
+     * «up to date» (el modo copia compilaba apps contra fuentes viejas).
+     * Sin bundle digestible (p. ej. clases sueltas sin recursos), solo versión.
+     */
+    val expectedMarker: String
+        get() = bundledRuntimeDigest()?.let { "$runtimeVersion+$it" } ?: runtimeVersion
+
+    /**
+     * La instalación en disco corresponde al runtime empaquetado en este CLI.
      *
      * Sin esta comprobación un `~/.magec/runtime` antiguo sobrevivía para
      * siempre (el modo copia prefería el disco al bundle) y las apps generadas
@@ -49,7 +60,7 @@ object BundleInstaller {
      * `PluginScreenRoute` ni los plugins nuevos.
      */
     val isUpToDate: Boolean
-        get() = isInstalled && installedRuntimeVersion == runtimeVersion
+        get() = isInstalled && installedRuntimeVersion == expectedMarker
 
     /** True when the running artifact embeds runtime sources under bundle/runtime. */
     fun hasBundledRuntime(): Boolean =
@@ -101,7 +112,7 @@ object BundleInstaller {
         }
         runtimeRoot.mkdirs()
         extractResourceDir("bundle/runtime", runtimeRoot)
-        versionMarker.writeText(runtimeVersion)
+        versionMarker.writeText(expectedMarker)
     }
 
     private fun installWrapper() {
@@ -119,13 +130,31 @@ object BundleInstaller {
      * fuentes del runtime que se copiarán. Devuelve null si el bundle no
      * contiene el módulo.
      */
-    fun bundledModuleDigest(modulePath: String): String? {
-        val classLoader = javaClass.classLoader
-        val resourcePath = "bundle/runtime/$modulePath/src/main/kotlin"
+    fun bundledModuleDigest(modulePath: String): String? =
+        collectBundleFiles("bundle/runtime/$modulePath/src/main/kotlin")?.let(::digestOf)
+
+    /** Digest de TODO el árbol `bundle/runtime` (fuente del marcador). */
+    fun bundledRuntimeDigest(): String? = collectBundleFiles("bundle/runtime")?.let(::digestOf)
+
+    private fun digestOf(files: List<Pair<String, ByteArray>>): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
+        files.sortedBy { it.first }.forEach { (name, bytes) ->
+            digest.update(name.toByteArray())
+            digest.update(bytes)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * Reúne (ruta relativa, bytes) de un recurso de directorio del bundle:
+     * vía `index.txt` cuando existe (empaquetados formales) o walk del
+     * directorio/jar (tests y CLI en desarrollo). Null/empty si no existe.
+     */
+    private fun collectBundleFiles(resourcePath: String): List<Pair<String, ByteArray>>? {
+        val classLoader = javaClass.classLoader
+        val files = mutableListOf<Pair<String, ByteArray>>()
         val indexStream = classLoader.getResourceAsStream("$resourcePath/index.txt")
         if (indexStream != null) {
-            val files = mutableListOf<Pair<String, ByteArray>>()
             indexStream.bufferedReader().useLines { lines ->
                 for (line in lines) {
                     val trimmed = line.trim()
@@ -135,16 +164,9 @@ object BundleInstaller {
                     files += trimmed to bytes
                 }
             }
-            if (files.isEmpty()) return null
-            files.sortedBy { it.first }.forEach { (name, bytes) ->
-                digest.update(name.toByteArray())
-                digest.update(bytes)
-            }
-            return digest.digest().joinToString("") { "%02x".format(it) }
+            return files.ifEmpty { null }
         }
-        // Sin índice (tests/IDE): walk de recursos.
         val uri = classLoader.getResource(resourcePath) ?: return null
-        val files = mutableListOf<Pair<String, ByteArray>>()
         when (uri.protocol) {
             "file" -> {
                 val dir = File(uri.toURI())
@@ -165,13 +187,9 @@ object BundleInstaller {
                         }
                 }
             }
+            else -> return null
         }
-        if (files.isEmpty()) return null
-        files.sortedBy { it.first }.forEach { (name, bytes) ->
-            digest.update(name.toByteArray())
-            digest.update(bytes)
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return files.ifEmpty { null }
     }
 
     /** Extrae un directorio de recursos y devuelve cuántos ficheros escribió. */

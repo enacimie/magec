@@ -21,6 +21,25 @@ package com.magec.dsl.model
  */
 object PluginCatalog {
 
+    /**
+     * Proveedor de ficheros privado de la app. Lo necesitan el plugin
+     * `file-storage` y los campos `file` de formulario (T27: abrir desde el
+     * detail con `ACTION_VIEW`), así que el pipeline lo emite cuando algo de
+     * eso está presente. Las rutas expuestas (`magec_files/` del plugin,
+     * `magec_form_media/` de `FormMedia`) se generan en `magec_file_paths.xml`.
+     */
+    val FILE_PROVIDER_XML = """
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${'$'}{applicationId}.magec.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/magec_file_paths" />
+        </provider>
+    """.trimIndent()
+
     enum class Kind {
         /** Plugin con clase `MagecPlugin` que se registra en `PluginRegistry`. */
         CODE_PLUGIN,
@@ -68,17 +87,7 @@ object PluginCatalog {
         Entry("file-storage", "magec-plugin-file-storage", "plugins/magec-plugin-file-storage", "file_storage", "FileStoragePlugin", Kind.CODE_PLUGIN,
             actions = listOf("upload", "download", "delete", "list"),
             screens = listOf("picker"),
-            manifestXml = """
-                <provider
-                    android:name="androidx.core.content.FileProvider"
-                    android:authorities="${'$'}{applicationId}.magec.files"
-                    android:exported="false"
-                    android:grantUriPermissions="true">
-                    <meta-data
-                        android:name="android.support.FILE_PROVIDER_PATHS"
-                        android:resource="@xml/magec_file_paths" />
-                </provider>
-            """.trimIndent()),
+            manifestXml = FILE_PROVIDER_XML),
         Entry("i18n", "magec-plugin-i18n", "plugins/magec-plugin-i18n", "i18n", "I18nPlugin", Kind.CODE_PLUGIN,
             actions = listOf("setLanguage", "getLanguage", "languages"),
             screens = listOf("settings"),

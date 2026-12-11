@@ -10,6 +10,8 @@ import com.magec.codegen.entity.EntityGenerator
 import com.magec.codegen.gradle.GradleGenerator
 import com.magec.codegen.screen.ScreenGenerator
 import com.magec.dsl.model.AppSpec
+import com.magec.dsl.model.FieldType
+import com.magec.dsl.model.PluginCatalog
 import com.magec.dsl.parser.AppSpecParser
 import com.magec.dsl.parser.ValidationError
 import java.io.File
@@ -361,6 +363,22 @@ class CodegenPipeline(
                     if (line.isBlank()) appendLine() else appendLine("        $line")
                 }
             }
+            // T27: los campos `file` abren con ACTION_VIEW vía FileProvider;
+            // si ningún plugin declarado ya lo trajo, se emite aquí (sin
+            // duplicar autoridad: misma XML compartida del catálogo).
+            val hasFileFields = spec.entities.values.any { e ->
+                e.fields.values.any { it.type == FieldType.FILE }
+            }
+            if (hasFileFields && spec.plugins.none {
+                    com.magec.dsl.model.PluginCatalog.find(it.id)?.manifestXml
+                        ?.contains("FileProvider") == true
+                }
+            ) {
+                appendLine()
+                PluginCatalog.FILE_PROVIDER_XML.lines().forEach { line ->
+                    if (line.isBlank()) appendLine() else appendLine("        $line")
+                }
+            }
             appendLine("    </application>")
             appendLine("</manifest>")
         }
@@ -376,13 +394,17 @@ class CodegenPipeline(
         // Recursos que referencian los manifiestos de plugins (el modo copia
         // no copia res/ de los módulos, así que se generan aquí cuando el
         // plugin está declarado; en modo artefacto también se necesitan).
-        if (spec.plugins.any { it.id == "file-storage" }) {
+        // T27: también cuando hay campos `file` (el detail abre vía provider).
+        if (spec.plugins.any { it.id == "file-storage" } ||
+            spec.entities.values.any { e -> e.fields.values.any { it.type == FieldType.FILE } }
+        ) {
             val xmlDir = resDir.resolve("xml")
             Files.createDirectories(xmlDir)
             val paths = buildString {
                 appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
                 appendLine("<paths>")
                 appendLine("    <files-path name=\"magec_files\" path=\"magec_files/\" />")
+                appendLine("    <files-path name=\"magec_form_media\" path=\"magec_form_media/\" />")
                 appendLine("</paths>")
             }
             Files.writeString(xmlDir.resolve("magec_file_paths.xml"), paths)
