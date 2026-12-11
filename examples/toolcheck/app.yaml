@@ -1,0 +1,115 @@
+schema: "1.0"
+app:
+  name: Toolcheck
+  id: com.magec.toolcheck
+  version: "1.0.0"
+  versionCode: 1
+use: [location, microphone]
+plugins:
+  - {id: tts, version: "1.0.0"}
+  - {id: palette, version: "1.0.0"}
+settings:
+  volumen: {type: int, default: "5", min: "0", max: "10", label: Volumen}
+  ratio: {type: decimal, default: "1.5", min: "0.1", max: "2", label: Ratio}
+  cumple: {type: date, default: "2000-01-01", label: Cumpleaños}
+  alarma: {type: time, default: "08:30", label: Alarma}
+entities:
+  Proyecto:
+    fields:
+      name: {type: text, required: true}
+  Tarea:
+    fields:
+      title: {type: text, required: true}
+      pass: {type: password, required: true}
+      fecha: {type: date, required: true}
+      hora: {type: time, optional: true}
+      inicio: {type: datetime, optional: true}
+      donde: {type: location, optional: true}
+      foto: {type: image, optional: true}
+      doc: {type: file, required: true}
+      proyecto: {type: relation, relationTo: Proyecto, optional: true}
+      tags: {type: relationList, relationTo: Proyecto, required: true}
+      color: {type: text, optional: true}
+      done: {type: boolean, default: "false"}
+      amount: {type: int, optional: true, min: "0", max: "100"}
+screens:
+  Tareas:
+    type: list
+    entity: Tarea
+    filter:
+      - {field: done, type: toggle}
+      - {field: fecha, type: dateRange}
+    summary:
+      hechas: {label: Hechas, expression: "count(Tarea where done == true)"}
+    actions: [{type: navigate, icon: add, route: TareaForm}]
+  Proyectos: {type: list, entity: Proyecto}
+  TareaDetail:
+    type: detail
+    entity: Tarea
+    fields: [title, pass, fecha, hora, inicio, donde, foto, doc, color, tags]
+    actions:
+      - {type: delete, label: Borrar, confirm: "¿Seguro que quieres borrar la tarea?", icon: delete}
+      - {type: set, label: Archivar, field: done, value: "true", confirm: "¿Archivar tarea?"}
+      - {type: call, label: Hablar, plugin: tts, action: speak, params: {text: "=title"}, visibleIf: "done == false", confirm: "¿Pronunciar el título?"}
+      - {type: navigate, label: Editar, route: TareaForm}
+  TareaForm:
+    type: form
+    entity: Tarea
+    fields:
+      - title
+      - pass
+      - fecha
+      - hora
+      - inicio
+      - donde
+      - foto
+      - doc
+      - proyecto
+      - tags
+      - component: {plugin: palette, component: swatches, props: {field: color, columns: "6"}}
+      - color
+      - amount
+    onSave:
+      - {type: save, validate: true}
+      - {type: call, plugin: tts, action: speak, params: {text: "Guardada"}, onSuccess: [{type: showSnackbar, message: "Aviso enviado"}]}
+    onDelete:
+      - {type: delete}
+      - {type: call, plugin: tts, action: stop}
+  TareaWizard:
+    type: wizard
+    entity: Tarea
+    fields:
+      - title
+      - fecha
+      - donde
+      - pass
+      - tags
+      - doc
+      - component: {plugin: palette, component: swatches, props: {field: color}}
+      - color
+    steps:
+      Datos: [title, pass]
+      Cuándo: [fecha, donde]
+      Etiquetas: [tags, doc, color]
+  Ajustes:
+    type: settings
+    label: Ajustes
+    sections:
+      - {title: Numéricos, fields: [volumen, ratio]}
+      - {title: Fecha, fields: [cumple, alarma]}
+  Voz:
+    type: plugin
+    plugin: tts
+    screen: speak
+navigation:
+  start: Tareas
+  type: rail
+  tabs:
+    - {label: Tareas, icon: checklist, route: Tareas}
+    - {label: Proyectos, icon: folder, route: Proyectos}
+    - {label: Ajustes, icon: settings, route: Ajustes}
+    - {label: Voz, icon: play, route: Voz}
+  routes:
+    TareaDetail: {screen: TareaDetail, params: {id: string}}
+    TareaForm: {screen: TareaForm}
+    TareaWizard: {screen: TareaWizard}
