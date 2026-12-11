@@ -162,13 +162,13 @@ fun KeyValueStoreScreen(navController: NavController, store: KeyValueStore) {
             title = { Text("¿Vaciar el almacén?") },
             text = { Text("Se eliminarán ${entries.size} entradas. Esta acción no se puede deshacer.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     store.clearAll()
                     confirmClear = false
                 }) { Text("Vaciar") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { confirmClear = false }) { Text("Cancelar") }
             },
         )
     }

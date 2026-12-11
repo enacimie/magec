@@ -91,7 +91,7 @@ class ScreenGeneratorPermissionTest {
             "denied branch must inform — got:\n$screen",
         )
         assertTrue(
-            screen.contains("Text(\"Permitir cámara\")"),
+            screen.contains("_action_permitir_cmara)"),
             "custom label missing — got:\n$screen",
         )
     }
@@ -180,7 +180,7 @@ class ScreenGeneratorPermissionTest {
         val screen = screenFile("NotaDetailScreen.kt")
 
         assertTrue(
-            screen.contains("Text(\"Allow microphone\")"),
+            screen.contains("_action_allow_microphone)"),
             "default label missing — got:\n$screen",
         )
     }

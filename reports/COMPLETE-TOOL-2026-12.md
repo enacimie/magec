@@ -46,12 +46,28 @@ render de campos del `ScreenGenerator` (verificado en código, no en docs).
   consume: `plugin create` falla honesto (no emite scaffold muerto),
   `extensions/` ya no se crea en init/create (sin punto de extensión real),
   publish/audit ya fallaban honesto.
-- [ ] T14. Paper EN+ES a herramienta completa: stage 3 (tipos de pantalla
-  reales + `plugin`), `tab:screens`, §Expressiveness (capa de capacidades:
-  21 plugins, eventos, mini-apps, evidencia Puntal), figures, recompilar.
-  Materiales permanentes: inventario AI2 en `reports/ai2/`; fixture único de
-  verificación en `examples/toolcheck/` (cubre toda la tanda T/P para el
-  pase en dispositivo).
+- [x] T14. Paper EN+ES actualizado a la herramienta completa (2026-12-11):
+  stage 3 con los 8 tipos reales y la política de rechazo de login/register;
+  `tab:screens` sin Login/Register/Custom + párrafo `plugin` con ámbito honesto
+  de auditoría; nueva §4.5 «Capabilities Layer» (23 módulos + mini-apps,
+  acciones/eventos/componentes/rutas de mini-app, transferencia de garantías);
+  §Expressiveness reescrito (ya no niega canvas/juegos/gestos; límites reales:
+  lógica ad hoc, colaboración en tiempo real, servidores externos) con la
+  evidencia de paridad AI2 añadida a §Evaluation (10 pantallas, 395 componentes,
+  44 tipos, 113 eventos, 13 extensiones; G1–G8 cerrados, ≈97%, réplica de
+  1.220 líneas/18 módulos; explícitamente NO auditada aún en dispositivo);
+  Threats/Conclusion ampliados; ref35 AI2; apéndice YAML corregido (`dueDate`);
+  figuras comprobadas (sin texto obsoleto); PDFs recompilados EN 24p / ES 25p
+  (0 errores, paridad estructural verificada: secciones/labels/cites idénticos).
+  La revisión destapó y cerró de paso un déficit de la herramienta: la Capa 3
+  no tenía script archivado (creado `validation/static_conformance.py`, cableado
+  a `validate.sh`) y el escáner encontró 17 violaciones reales en superficies
+  nuevas (etiquetas de tabs/diálogos/permisos/componentes hardcodeadas y
+  botones sin 48dp): fix canónico `Action.buttonLabel()` (codegen↔recursos),
+  tests adaptados + test 48dp anti-regresión. PENDIENTES humanos del paper
+  (no de herramienta): κ de doble codificación B2, panel VLM con capturas
+  (requiere dispositivo), ref27 Interacción (datos de publicación), 2º experto
+  evaluación experta, rotación de claves del `.aia` de Puntal.
 - [x] T21. `settings`: `decimal`/`date`/`time` no persisten valor tipado —
   **FALSO POSITIVO**: la sub-audiencia afirmaba que "el round-trip con
   DataStore fallaba"; en realidad se guardan como String canónico (date→
@@ -407,3 +423,24 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   con capacidad declarada), `StoreService` huérfano eliminado y límite
   solo-cadena documentado en AGENTS. E2E host+tab→wizard → APK con zip
   empaquetado. Suite completa verde.
+- ✅ T14 (2026-12-11): paper EN+ES actualizado a la herramienta completa
+  (stage 3 con los 8 tipos reales y la política de rechazo, `tab:screens`
+  corregido + párrafo `plugin`, nueva §4.5 «Capabilities Layer»,
+  §Expressiveness reescrito con la evidencia de paridad AI2 en §Evaluation,
+  Threats/Conclusion ampliados, ref35, apéndice corregido, figuras verificadas,
+  PDFs recompilados 24/25 págs con paridad estructural EN↔ES). La verificación
+  de claims destapó además dos déficits de la propia herramienta: la Capa 3 no
+  tenía script archivado (creado `validation/static_conformance.py`, cableado a
+  `validate.sh` como paso 6/8) y 17 violaciones reales en superficies
+  recientes: textos hardcodeados (tabs del NavGraph —los recursos `nav_tab_*`
+  se emitían sin consumirse—, títulos de diálogos de confirmación, botones
+  call/permission/showDialog/showChoose, fallbacks de componente/evento,
+  placeholder ISO del filtro dateRange) y botones media/location sin
+  `heightIn(min = 48.dp)` (verificado en el AAR de Material 3 1.3.1: NO aplica
+  mínimo táctil a TextButton/OutlinedButton, solo a IconButton). Fix de raíz:
+  `Action.buttonLabel()` canónico en dsl-model, compartido por ScreenGenerator y
+  ResourceGenerator (la clave de recurso siempre existe), recursos nuevos
+  (+TMF) `hint_date_iso`, `error_event_unavailable`, `error_component_unavailable`,
+  `error_component_needs_field`. toolcheck generado: 0 errores/0 avisos;
+  116 ficheros de capacidades: 0 errores. Tests: 4 aserciones a la forma
+  recurso + test anti-regresión de 48dp. Suite JVM + studio (30) verde.

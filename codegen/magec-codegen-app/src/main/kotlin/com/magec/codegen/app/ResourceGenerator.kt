@@ -3,6 +3,7 @@ package com.magec.codegen.app
 import com.magec.codegen.core.BaseGenerator
 import com.magec.codegen.core.CodegenUtils
 import com.magec.dsl.model.ActionType
+import com.magec.dsl.model.buttonLabel
 import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.ScreenType
@@ -78,6 +79,11 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"a11y_hide_password\">Hide password</string>")
             appendLine("    <string name=\"a11y_password_hidden\">Value set (hidden)</string>")
             appendLine("    <string name=\"action_open_file\">Open file</string>")
+            appendLine("    <string name=\"hint_date_iso\">YYYY-MM-DD</string>")
+            // AAPT: los apóstrofos literales piden \'; en Kotlin el '$ se escapa con ${'$'}.
+            appendLine("    <string name=\"error_event_unavailable\">Event \\'%1${'$'}s\\' is not available</string>")
+            appendLine("    <string name=\"error_component_unavailable\">Component \\'%1${'$'}s\\' is not available</string>")
+            appendLine("    <string name=\"error_component_needs_field\">Component \\'%1${'$'}s\\' needs a \\'field\\' prop</string>")
             appendLine("    <string name=\"a11y_pick_date\">Select date</string>")
             appendLine("    <string name=\"a11y_pick_time\">Select time</string>")
             appendLine("    <string name=\"a11y_media_import_failed\">Could not import the file: %1\$s</string>")
@@ -154,13 +160,7 @@ class ResourceGenerator : BaseGenerator() {
 
                 val emittedKeys = mutableSetOf<String>()
                 for (action in screen.actions + resolveActions(screen.onSave) + resolveActions(screen.onDelete)) {
-                    val actionLabel = action.label ?: when (action.type) {
-                        ActionType.NAVIGATE -> "Open"
-                        ActionType.SAVE -> "Save"
-                        ActionType.DELETE -> "Delete"
-                        ActionType.BACK -> "Back"
-                        else -> "Action"
-                    }
+                    val actionLabel = action.buttonLabel()
                     val actionKey = "screen_${CodegenUtils.snakeCase(screenName)}_action_${CodegenUtils.snakeCase(actionLabel)}"
                     if (emittedKeys.add(actionKey)) {
                         appendLine("    <string name=\"$actionKey\">${esc(actionLabel)}</string>")

@@ -78,7 +78,7 @@ class ScreenGeneratorComponentTest {
             "select must write the form field — got:\n$screen"
         )
         assertTrue(
-            screen.contains("Component 'palette/swatches' is not available"),
+            screen.contains("stringResource(R.string.error_component_unavailable, \"palette/swatches\")"),
             "honest fallback required — got:\n$screen"
         )
     }

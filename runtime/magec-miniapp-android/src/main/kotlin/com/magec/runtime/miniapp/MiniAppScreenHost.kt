@@ -175,7 +175,7 @@ fun MiniAppScreenHost(
         AlertDialog(
             onDismissRequest = { miniDialog = null },
             confirmButton = {
-                TextButton(onClick = { miniDialog = null }) { Text("OK") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { miniDialog = null }) { Text("OK") }
             },
             title = { if (dialog.title.isNotEmpty()) Text(dialog.title) },
             text = { Text(dialog.message) },
@@ -311,13 +311,13 @@ private fun MiniAppActionButtons(
                                 title = { Text(action.label ?: "Confirmar") },
                                 text = { Text(action.confirm) },
                                 confirmButton = {
-                                    TextButton(onClick = {
+                                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                                         confirmOpen = false
                                         runAction(scope, executor, action, environment(), onLocal, applyEffects)
                                     }) { Text("OK") }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { confirmOpen = false }) { Text("Cancelar") }
+                                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { confirmOpen = false }) { Text("Cancelar") }
                                 },
                             )
                         }
@@ -457,13 +457,13 @@ private fun MiniAppChooseButton(
             title = { if (title.isNotEmpty()) Text(title) },
             text = { Text(message) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     open = false
                     runBranch(action.thenActions.orEmpty())
                 }) { Text(option0) }
             },
             dismissButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     open = false
                     runBranch(action.elseActions.orEmpty())
                 }) { Text(option1) }
@@ -642,6 +642,7 @@ private fun MiniAppListScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .then(
                                 if (navigable) {
                                     Modifier.clickable {

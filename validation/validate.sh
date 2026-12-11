@@ -48,7 +48,7 @@ echo "Package: $PACKAGE"
 echo "Output: $OUTPUT_DIR"
 echo ""
 
-echo "[0/7] Launching target app on foreground..."
+echo "[0/8] Launching target app on foreground..."
 $ADB shell input keyevent KEYCODE_WAKEUP
 $ADB shell wm dismiss-keyguard 2>/dev/null || true
 LAUNCHABLE=$($ADB shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PACKAGE" 2>/dev/null | tail -1 | tr -d '\r')
@@ -63,7 +63,7 @@ sleep 3
 echo "  [✓] $LAUNCHABLE in foreground"
 assert_foreground
 
-echo "[1/7] Checking accessibility services..."
+echo "[1/8] Checking accessibility services..."
 $ADB shell dumpsys accessibility > "$OUTPUT_DIR/accessibility_services.txt"
 TALKBACK=$($ADB shell dumpsys accessibility | grep -c "talkback" || true)
 if [ "$TALKBACK" -gt 0 ]; then
@@ -75,7 +75,7 @@ else
     sleep 2
 fi
 
-echo "[2/7] Dumping UI hierarchy..."
+echo "[2/8] Dumping UI hierarchy..."
 $ADB shell uiautomator dump /sdcard/ui_dump.xml 2>/dev/null
 $ADB pull /sdcard/ui_dump.xml "$OUTPUT_DIR/trees/screen_home.xml" 2>/dev/null
 assert_foreground
@@ -83,13 +83,13 @@ assert_tree_identity "$OUTPUT_DIR/trees/screen_home.xml"
 $ADB shell rm /sdcard/ui_dump.xml 2>/dev/null
 echo "  [✓] Home screen tree saved"
 
-echo "[3/7] Taking screenshot..."
+echo "[3/8] Taking screenshot..."
 $ADB shell screencap -p /sdcard/screenshot.png
 $ADB pull /sdcard/screenshot.png "$OUTPUT_DIR/screenshots/screen_home.png" 2>/dev/null
 $ADB shell rm /sdcard/screenshot.png 2>/dev/null
 echo "  [✓] Screenshot saved"
 
-echo "[4/7] Second capture (current state after step 3)..."
+echo "[4/8] Second capture (current state after step 3)..."
 $ADB shell uiautomator dump /sdcard/ui_dump.xml 2>/dev/null
 $ADB pull /sdcard/ui_dump.xml "$OUTPUT_DIR/trees/screen_form.xml" 2>/dev/null
 assert_tree_identity "$OUTPUT_DIR/trees/screen_form.xml"
@@ -99,14 +99,23 @@ $ADB pull /sdcard/screenshot.png "$OUTPUT_DIR/screenshots/screen_form.png" 2>/de
 $ADB shell rm /sdcard/screenshot.png 2>/dev/null
 echo "  [✓] Form screen captured"
 
-echo "[5/7] Running static analysis..."
+echo "[5/8] Running structural tree analysis (Layer 1)..."
 python3 "$(dirname "$0")/analyze_tree.py" "$OUTPUT_DIR/trees" "$OUTPUT_DIR/report.json"
 
-echo "[6/7] Running contrast analysis (WCAG AAA 7:1)..."
+echo "[6/8] Running static source-code conformance (Layer 3)..."
 PROJECT_DIR="${PROJECT_DIR:-.}"
+GEN_SRC="$PROJECT_DIR/.android-generated"
+if [ -d "$GEN_SRC/app/src/main/java" ]; then
+    python3 "$(dirname "$0")/static_conformance.py" "$GEN_SRC" ${RUNTIME_SRC:+--capability "$RUNTIME_SRC"} --json "$OUTPUT_DIR/static_report.json"
+    echo "  [✓] Static conformance: $(python3 -c "import json;r=json.load(open('$OUTPUT_DIR/static_report.json'));print(len(r['generated']['errors'])+len(r['capability']['errors']))" ) errors"
+else
+    echo "  [!] No generated sources at $GEN_SRC (run magec build first)" >&2; exit 4
+fi
+
+echo "[7/8] Running contrast analysis (WCAG AAA 7:1)..."
 python3 "$(dirname "$0")/check_contrast.py" "$PROJECT_DIR" --json "$OUTPUT_DIR/contrast_report.json"
 
-echo "[7/7] Running VLM analysis..."
+echo "[8/8] Running VLM analysis..."
 VLM_MODEL="${VLM_MODEL:-alibaba/qwen3.7-plus}"
 SCRIPT_DIR="$(dirname "$0")"
 for screenshot in "$OUTPUT_DIR"/screenshots/*.png; do

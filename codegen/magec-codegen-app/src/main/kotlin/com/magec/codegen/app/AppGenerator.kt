@@ -280,8 +280,8 @@ class AppGenerator(
                 funBuilder.addStatement("                        restoreState = true")
                 funBuilder.addStatement("                    }")
                 funBuilder.addStatement("                },")
-                funBuilder.addStatement("                icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = %S) },", tab.label)
-                funBuilder.addStatement("                label = { Text(%S) },", tab.label)
+                funBuilder.addStatement("                icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = stringResource(R.string.a11y_nav_tab_${CodegenUtils.snakeCase(tab.label)})) },")
+                funBuilder.addStatement("                label = { Text(stringResource(R.string.nav_tab_${CodegenUtils.snakeCase(tab.label)})) },")
                 funBuilder.addStatement("            )")
             }
             funBuilder.addStatement("        }")
@@ -310,8 +310,8 @@ class AppGenerator(
                 funBuilder.addStatement("                    restoreState = true")
                 funBuilder.addStatement("                }")
                 funBuilder.addStatement("            },")
-                funBuilder.addStatement("            icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = %S) },", tab.label)
-                funBuilder.addStatement("            label = { Text(%S) },", tab.label)
+                funBuilder.addStatement("            icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = stringResource(R.string.a11y_nav_tab_${CodegenUtils.snakeCase(tab.label)})) },")
+                funBuilder.addStatement("            label = { Text(stringResource(R.string.nav_tab_${CodegenUtils.snakeCase(tab.label)})) },")
                 funBuilder.addStatement("        )")
             }
             funBuilder.addStatement("    }")
@@ -335,7 +335,7 @@ class AppGenerator(
             funBuilder.addStatement("        %M {", modalDrawerSheet)
             for (tab in nav.tabs) {
                 funBuilder.addStatement("            %M(", navigationDrawerItem)
-                funBuilder.addStatement("                label = { Text(%S) },", tab.label)
+                funBuilder.addStatement("                label = { Text(stringResource(R.string.nav_tab_${CodegenUtils.snakeCase(tab.label)})) },")
                 funBuilder.addStatement("                icon = { Icon(imageVector = ${CodegenUtils.iconRef(tab.icon)}, contentDescription = null) },")
                 funBuilder.addStatement("                selected = currentRoute == %S,", tab.route)
                 funBuilder.addStatement("                onClick = {")
@@ -479,6 +479,10 @@ class AppGenerator(
         val file = CodegenUtils.buildFileSpec(pkg, "NavGraph") {
             addNavImports()
             addImport("androidx.compose.runtime", "LaunchedEffect")
+            // Etiquetas de tabs (drawer/rail/bar) vía recursos: cero literales.
+            if (nav != null && nav.tabs.isNotEmpty()) {
+                addImport("androidx.compose.ui.res", "stringResource")
+            }
             if (nav?.type == NavigationType.DRAWER) {
                 addImport("kotlinx.coroutines", "launch")
             }

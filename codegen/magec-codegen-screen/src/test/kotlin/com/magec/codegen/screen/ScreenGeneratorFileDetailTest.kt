@@ -89,4 +89,31 @@ class ScreenGeneratorFileDetailTest {
             "plain detail must not declare feedback runtime — got:\n$screen",
         )
     }
+
+    @Test
+    fun `media and dialog buttons enforce the 48dp target`() {
+        val formSpec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Doc" to Entity(
+                    fields = mapOf(
+                        "pdf" to Field(type = FieldType.FILE, optional = true),
+                        "fecha" to Field(type = FieldType.DATE, optional = true),
+                        "pass" to Field(type = FieldType.PASSWORD, required = true),
+                    ),
+                ),
+            ),
+            screens = mapOf("DocForm" to Screen(type = ScreenType.FORM, entity = "Doc")),
+        )
+        ScreenGenerator().generate(formSpec, tempDir)
+        val form = tempDir.resolve("com/example/app/generated/screen/DocFormScreen.kt").toFile().readText()
+
+        // Ningún botón generado puede depender del mínimo del componente:
+        // todos llevan el suyo (Material 3 no aplica 48dp a TextButton).
+        Regex("""\b(TextButton|OutlinedButton|Button)\(onClick""").findAll(form).forEach { m ->
+            throw AssertionError("button without explicit heightIn(min = 48.dp): ${m.value}")
+        }
+        assertTrue(form.contains("TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick"))
+        assertTrue(form.contains("OutlinedButton(modifier = Modifier.heightIn(min = 48.dp), onClick"))
+    }
 }

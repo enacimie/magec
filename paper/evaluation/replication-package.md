@@ -25,7 +25,10 @@ falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
 - `validation/analyze_tree.py` — Capa 1: análisis estructural del árbol de
   accesibilidad (uiautomator dump).
 - `validation/check_contrast.py` — verificación determinista de contraste AAA.
-- `validation/validate.sh` — pipeline completo (7 pasos).
+- `validation/static_conformance.py` — Capa 3: conformidad estática de fuentes
+  (cadenas hardcodeadas, contentDescription, objetivos 48dp, semantics; ámbitos
+  generado y capacidades).
+- `validation/validate.sh` — pipeline completo (8 pasos).
 - `validation/vlm_analyze.sh` — Capa 2 (VLM).
 - `validation/blind-auditor/` — Capa 4 (agente LLM conduciendo TalkBack),
   incluida la app de servicio Android.

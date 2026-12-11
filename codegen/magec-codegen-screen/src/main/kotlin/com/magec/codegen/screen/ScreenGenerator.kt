@@ -6,6 +6,7 @@ import com.magec.codegen.core.CodegenUtils.addComposeImports
 import com.magec.codegen.core.CodegenUtils.addViewModelImports
 import com.magec.codegen.core.SelHelper
 import com.magec.dsl.model.Action
+import com.magec.dsl.model.buttonLabel
 import com.magec.dsl.model.ActionType
 import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.Backend
@@ -1092,7 +1093,7 @@ class ScreenGenerator : BaseGenerator() {
                             funBuilder.addStatement("                value = state.activeFilters[%S] ?: \"\",", "${filter.field}.$boundKey")
                             funBuilder.addStatement("                onValueChange = { viewModel.setDateBound(%S, it) },", "${filter.field}.$boundKey")
                             funBuilder.addStatement("                label = { Text($filterLabelRes + \" \u00b7 \" + stringResource(R.string.$boundRes)) },")
-                            funBuilder.addStatement("                placeholder = { Text(\"YYYY-MM-DD\") },")
+                            funBuilder.addStatement("                placeholder = { Text(stringResource(R.string.hint_date_iso)) },")
                             funBuilder.addStatement("                singleLine = true,")
                             funBuilder.addStatement("                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),")
                             funBuilder.addStatement("                modifier = Modifier.weight(1f).semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", (field.label ?: filter.field.replaceFirstChar { c -> c.uppercase() }) + " " + boundKey)
@@ -1456,7 +1457,7 @@ class ScreenGenerator : BaseGenerator() {
             if (delConfirm != null) {
                 emitConfirmDialog(
                     funBuilder, "        ", "formDeleteConfirm", delConfirm,
-                    deleteAction.label ?: "Eliminar", "viewModel.delete()",
+                    actionLabelExpr(screenKey, deleteAction), "viewModel.delete()",
                 )
             }
         }
@@ -1484,6 +1485,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "form screen '$name' action '${formAction.label ?: formAction.action}'",
                     action = formAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -1503,6 +1505,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "form screen '$name' action '${formAction.label ?: "showDialog"}'",
                     action = formAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -1517,6 +1520,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "form screen '$name' action '${formAction.label ?: "showChoose"}'",
                     action = formAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -1535,6 +1539,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "form screen '$name' action '${formAction.label ?: formAction.permission}'",
                     action = formAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -1756,7 +1761,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            visualTransformation = if (${fieldName}Revealed) VisualTransformation.None else PasswordVisualTransformation(),")
                 funBuilder.addStatement("            trailingIcon = {")
                 funBuilder.addStatement("                // Texto, no icono: el proyecto depende solo de icons-core")
-                funBuilder.addStatement("                TextButton(onClick = { ${fieldName}Revealed = !${fieldName}Revealed }) {")
+                funBuilder.addStatement("                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}Revealed = !${fieldName}Revealed }) {")
                 funBuilder.addStatement("                    Text(stringResource(if (${fieldName}Revealed) R.string.a11y_hide_password else R.string.a11y_show_password))")
                 funBuilder.addStatement("                }")
                 funBuilder.addStatement("            },")
@@ -1786,7 +1791,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            DatePickerDialog(")
                 funBuilder.addStatement("                onDismissRequest = { ${fieldName}Picking = false },")
                 funBuilder.addStatement("                confirmButton = {")
-                funBuilder.addStatement("                    TextButton(onClick = {")
+                funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {")
                 funBuilder.addStatement("                        ${fieldName}DateState.selectedDateMillis?.let { millis ->")
                 funBuilder.addStatement("                            $updateMethod(java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate())")
                 funBuilder.addStatement("                        }")
@@ -1795,9 +1800,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("                dismissButton = {")
                 if (nullable) {
-                    funBuilder.addStatement("                    TextButton(onClick = { $updateMethod(null); ${fieldName}Picking = false }) { Text(stringResource(R.string.common_clear)) }")
+                    funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { $updateMethod(null); ${fieldName}Picking = false }) { Text(stringResource(R.string.common_clear)) }")
                 } else {
-                    funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}Picking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                    funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}Picking = false }) { Text(stringResource(R.string.common_cancel)) }")
                 }
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("            ) {")
@@ -1832,7 +1837,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("            DatePickerDialog(")
                 funBuilder.addStatement("                onDismissRequest = { ${fieldName}DatePicking = false },")
                 funBuilder.addStatement("                confirmButton = {")
-                funBuilder.addStatement("                    TextButton(onClick = {")
+                funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {")
                 funBuilder.addStatement("                        ${fieldName}DateState.selectedDateMillis?.let { millis ->")
                 funBuilder.addStatement("                            ${fieldName}PendingDate = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate()")
                 funBuilder.addStatement("                        }")
@@ -1842,9 +1847,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("                dismissButton = {")
                 if (nullable) {
-                    funBuilder.addStatement("                    TextButton(onClick = { $updateMethod(null); ${fieldName}DatePicking = false }) { Text(stringResource(R.string.common_clear)) }")
+                    funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { $updateMethod(null); ${fieldName}DatePicking = false }) { Text(stringResource(R.string.common_clear)) }")
                 } else {
-                    funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}DatePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                    funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}DatePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
                 }
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("            ) {")
@@ -1865,7 +1870,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                title = { Text($labelRes) },")
                 funBuilder.addStatement("                text = { TimePicker(state = ${fieldName}TimeState) },")
                 funBuilder.addStatement("                confirmButton = {")
-                funBuilder.addStatement("                    TextButton(onClick = {")
+                funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {")
                 funBuilder.addStatement("                        ${fieldName}PendingDate?.let { day ->")
                 funBuilder.addStatement("                            $updateMethod(java.time.ZonedDateTime.of(day, java.time.LocalTime.of(${fieldName}TimeState.hour, ${fieldName}TimeState.minute), java.time.ZoneId.systemDefault()).toInstant())")
                 funBuilder.addStatement("                        }")
@@ -1873,7 +1878,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                    }) { Text(stringResource(R.string.common_ok)) }")
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("                dismissButton = {")
-                funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}TimePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}TimePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("            )")
                 funBuilder.addStatement("        }")
@@ -1904,16 +1909,16 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                title = { Text($labelRes) },")
                 funBuilder.addStatement("                text = { TimePicker(state = ${fieldName}TimeState) },")
                 funBuilder.addStatement("                confirmButton = {")
-                funBuilder.addStatement("                    TextButton(onClick = {")
+                funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {")
                 funBuilder.addStatement("                        $updateMethod(java.time.LocalTime.of(${fieldName}TimeState.hour, ${fieldName}TimeState.minute))")
                 funBuilder.addStatement("                        ${fieldName}Picking = false")
                 funBuilder.addStatement("                    }) { Text(stringResource(R.string.common_ok)) }")
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("                dismissButton = {")
                 if (nullable) {
-                    funBuilder.addStatement("                    TextButton(onClick = { $updateMethod(null); ${fieldName}Picking = false }) { Text(stringResource(R.string.common_clear)) }")
+                    funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { $updateMethod(null); ${fieldName}Picking = false }) { Text(stringResource(R.string.common_clear)) }")
                 } else {
-                    funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}Picking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                    funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}Picking = false }) { Text(stringResource(R.string.common_cancel)) }")
                 }
                 funBuilder.addStatement("                },")
                 funBuilder.addStatement("            )")
@@ -2024,6 +2029,7 @@ class ScreenGenerator : BaseGenerator() {
                 if (allowCurrentLocation) {
                     funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
                     funBuilder.addStatement("            OutlinedButton(")
+                    funBuilder.addStatement("                modifier = Modifier.heightIn(min = 48.dp),")
                     funBuilder.addStatement("                onClick = {")
                     funBuilder.addStatement("                    if (com.magec.runtime.form.LocationCurrent.hasPermission(context)) {")
                     emitLocationFetch(funBuilder, fieldName, updateMethod, "                ")
@@ -2331,13 +2337,12 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(navIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
                         funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
                     }
-                    val labelStr = action.label ?: "Edit"
-                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                        Text(%L)", actionLabelExpr(screenKey, action))
                     funBuilder.addStatement("                    }")
                     if (navConfirm != null) {
                         emitConfirmDialog(
                             funBuilder, "                    ", detailConfirmVar, navConfirm,
-                            action.label ?: "Abrir", "onNavigate($navExpr)",
+                            actionLabelExpr(screenKey, action), "onNavigate($navExpr)",
                         )
                     }
                 }
@@ -2374,13 +2379,12 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(delIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
                         funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
                     }
-                    val labelStr = action.label ?: "Delete"
-                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                        Text(%L)", actionLabelExpr(screenKey, action))
                     funBuilder.addStatement("                    }")
                     if (detailDelConfirm != null) {
                         emitConfirmDialog(
                             funBuilder, "                    ", detailConfirmVar, detailDelConfirm,
-                            action.label ?: "Eliminar", "viewModel.delete()",
+                            actionLabelExpr(screenKey, action), "viewModel.delete()",
                         )
                     }
                 }
@@ -2417,13 +2421,12 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                        Icon(${CodegenUtils.iconRef(setIcon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
                         funBuilder.addStatement("                        Spacer(modifier = Modifier.width(8.dp))")
                     }
-                    val labelStr = action.label ?: "Set"
-                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                        Text(%L)", actionLabelExpr(screenKey, action))
                     funBuilder.addStatement("                    }")
                     if (setConfirm != null) {
                         emitConfirmDialog(
                             funBuilder, "                    ", "${detailConfirmVar}S", setConfirm,
-                            action.label ?: "Cambiar valor",
+                            actionLabelExpr(screenKey, action),
                             "viewModel.setField(${kotlinStringLiteral(setFieldName)}, $setValueExpr)",
                         )
                     }
@@ -2441,13 +2444,12 @@ class ScreenGenerator : BaseGenerator() {
                     }
                     funBuilder.addStatement("                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
                     funBuilder.addStatement("                    ) {")
-                    val labelStr = action.label ?: "Back"
-                    funBuilder.addStatement("                        Text(%S)", labelStr)
+                    funBuilder.addStatement("                        Text(%L)", actionLabelExpr(screenKey, action))
                     funBuilder.addStatement("                    }")
                     if (backConfirm != null) {
                         emitConfirmDialog(
                             funBuilder, "                    ", "${detailConfirmVar}B", backConfirm,
-                            action.label ?: "Volver", "onNavigate(\"back\")",
+                            actionLabelExpr(screenKey, action), "onNavigate(\"back\")",
                         )
                     }
                 }
@@ -2469,6 +2471,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder = funBuilder,
                         site = "detail screen '$name' action '${action.label ?: action.action}'",
                         action = action,
+                        screenKey = screenKey,
                         ctx = CallCtx(
                             entityName = entityName,
                             currencyFields = currencyFields,
@@ -2489,6 +2492,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "detail screen '$name' action '${action.label ?: "showDialog"}'",
                     action = action,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = entityName,
                         currencyFields = currencyFields,
@@ -2502,6 +2506,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "detail screen '$name' action '${action.label ?: "showChoose"}'",
                     action = action,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = entityName,
                         currencyFields = currencyFields,
@@ -2533,6 +2538,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder = funBuilder,
                         site = "detail screen '$name' action '${action.label ?: action.permission}'",
                         action = action,
+                        screenKey = screenKey,
                         ctx = CallCtx(
                             entityName = entityName,
                             currencyFields = currencyFields,
@@ -2843,7 +2849,7 @@ class ScreenGenerator : BaseGenerator() {
                             funBuilder.addStatement("            DatePickerDialog(")
                             funBuilder.addStatement("                onDismissRequest = { ${fieldName}DatePicking = false },")
                             funBuilder.addStatement("                confirmButton = {")
-                            funBuilder.addStatement("                    TextButton(onClick = {")
+                            funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {")
                             funBuilder.addStatement("                        ${fieldName}DateState.selectedDateMillis?.let { millis ->")
                             funBuilder.addStatement("                            viewModel.$setterName(java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString())")
                             funBuilder.addStatement("                        }")
@@ -2851,7 +2857,7 @@ class ScreenGenerator : BaseGenerator() {
                             funBuilder.addStatement("                    }) { Text(stringResource(R.string.common_ok)) }")
                             funBuilder.addStatement("                },")
                             funBuilder.addStatement("                dismissButton = {")
-                            funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}DatePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                            funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}DatePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
                             funBuilder.addStatement("                },")
                             funBuilder.addStatement("            ) {")
                             funBuilder.addStatement("                Column {")
@@ -2886,13 +2892,13 @@ class ScreenGenerator : BaseGenerator() {
                             funBuilder.addStatement("                title = { Text($labelRes) },")
                             funBuilder.addStatement("                text = { TimePicker(state = ${fieldName}TimeState) },")
                             funBuilder.addStatement("                confirmButton = {")
-                            funBuilder.addStatement("                    TextButton(onClick = {")
+                            funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {")
                             funBuilder.addStatement("                        viewModel.$setterName(\"%%02d:%%02d\".format(${fieldName}TimeState.hour, ${fieldName}TimeState.minute))")
                             funBuilder.addStatement("                        ${fieldName}TimePicking = false")
                             funBuilder.addStatement("                    }) { Text(stringResource(R.string.common_ok)) }")
                             funBuilder.addStatement("                },")
                             funBuilder.addStatement("                dismissButton = {")
-                            funBuilder.addStatement("                    TextButton(onClick = { ${fieldName}TimePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
+                            funBuilder.addStatement("                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}TimePicking = false }) { Text(stringResource(R.string.common_cancel)) }")
                             funBuilder.addStatement("                },")
                             funBuilder.addStatement("            )")
                             funBuilder.addStatement("        }")
@@ -3305,6 +3311,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "wizard screen '$name' action '${wizardAction.label ?: wizardAction.action}'",
                     action = wizardAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -3324,6 +3331,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "wizard screen '$name' action '${wizardAction.label ?: "showDialog"}'",
                     action = wizardAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -3338,6 +3346,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "wizard screen '$name' action '${wizardAction.label ?: "showChoose"}'",
                     action = wizardAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -3356,6 +3365,7 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder = funBuilder,
                     site = "wizard screen '$name' action '${wizardAction.label ?: wizardAction.permission}'",
                     action = wizardAction,
+                    screenKey = screenKey,
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
@@ -3635,13 +3645,13 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}Spacer(modifier = Modifier.height(8.dp))")
         funBuilder.addStatement("${indent}Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {")
         funBuilder.addStatement(
-            "${indent}    OutlinedButton(onClick = { ${fieldName}PickLauncher.launch(%S) }) { Text(stringResource(if (%L) R.string.%L else R.string.$pickRes)) }",
+            "${indent}    OutlinedButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { ${fieldName}PickLauncher.launch(%S) }) { Text(stringResource(if (%L) R.string.%L else R.string.$pickRes)) }",
             mime,
             if (isImage) "form.entity.$fieldName != null" else "com.magec.runtime.form.FormMedia.storedName(form.entity.$fieldName).isNotEmpty()",
             if (isImage) "common_change_image" else "common_change_file",
         )
         if (nullable) {
-            funBuilder.addStatement("${indent}    OutlinedButton(onClick = { $updateMethod(null) }) { Text(stringResource(R.string.common_remove)) }")
+            funBuilder.addStatement("${indent}    OutlinedButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { $updateMethod(null) }) { Text(stringResource(R.string.common_remove)) }")
         }
         funBuilder.addStatement("${indent}}")
     }
@@ -3991,15 +4001,17 @@ class ScreenGenerator : BaseGenerator() {
     /** Clave de recurso del mensaje `confirm` (espejo de ResourceGenerator), o null. */
     private fun confirmResName(screenName: String, action: Action): String? {
         if (action.confirm.isNullOrBlank()) return null
-        val actionLabel = action.label ?: when (action.type) {
-            ActionType.NAVIGATE -> "Open"
-            ActionType.SAVE -> "Save"
-            ActionType.DELETE -> "Delete"
-            ActionType.BACK -> "Back"
-            else -> "Action"
-        }
+        val actionLabel = action.buttonLabel()
         return "screen_${CodegenUtils.snakeCase(screenName)}_action_${CodegenUtils.snakeCase(actionLabel)}_confirm"
     }
+
+    /** Recurso de texto del botón (espejo de ResourceGenerator: cero literales). */
+    private fun actionResName(screenKey: String, action: Action): String =
+        "screen_${screenKey}_action_${CodegenUtils.snakeCase(action.buttonLabel())}"
+
+    /** Expresión Compose del rótulo: `stringResource(...)`, nunca literal. */
+    private fun actionLabelExpr(screenKey: String, action: Action): String =
+        "stringResource(R.string.${actionResName(screenKey, action)})"
 
     /**
      * Diálogo de confirmación (T15): `confirm` dejó de ser decorativo — el
@@ -4011,19 +4023,19 @@ class ScreenGenerator : BaseGenerator() {
         indent: String,
         varName: String,
         confirmRes: String,
-        title: String,
+        titleExpr: String,
         onConfirm: String,
     ) {
         funBuilder.addStatement("${indent}if ($varName) {")
         funBuilder.addStatement("${indent}    %M(", alertDialogMember)
         funBuilder.addStatement("${indent}        onDismissRequest = { $varName = false },")
-        funBuilder.addStatement("${indent}        title = { Text(%S) },", title)
+        funBuilder.addStatement("${indent}        title = { Text($titleExpr) },")
         funBuilder.addStatement("${indent}        text = { Text(stringResource(R.string.$confirmRes)) },")
         funBuilder.addStatement("${indent}        confirmButton = {")
-        funBuilder.addStatement("${indent}            TextButton(onClick = { $varName = false; $onConfirm }) { Text(stringResource(R.string.common_ok)) }")
+        funBuilder.addStatement("${indent}            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { $varName = false; $onConfirm }) { Text(stringResource(R.string.common_ok)) }")
         funBuilder.addStatement("${indent}        },")
         funBuilder.addStatement("${indent}        dismissButton = {")
-        funBuilder.addStatement("${indent}            TextButton(onClick = { $varName = false }) { Text(stringResource(R.string.common_cancel)) }")
+        funBuilder.addStatement("${indent}            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { $varName = false }) { Text(stringResource(R.string.common_cancel)) }")
         funBuilder.addStatement("${indent}        },")
         funBuilder.addStatement("${indent}    )")
         funBuilder.addStatement("${indent}}")
@@ -4033,6 +4045,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder: FunSpec.Builder,
         site: String,
         action: Action,
+        screenKey: String,
         ctx: CallCtx,
         setStatement: (field: String, valueExpr: String) -> String,
         indent: String,
@@ -4052,7 +4065,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}}")
             emitConfirmDialog(
                 funBuilder, indent, confirmVar, confirmRes,
-                action.label ?: "Confirmar acción",
+                actionLabelExpr(screenKey, action),
                 "$confirmVar" + "Body()",
             )
             funBuilder.addStatement("${indent}Button(")
@@ -4076,8 +4089,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
             funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
         }
-        val label = action.label ?: action.action?.replaceFirstChar { it.uppercase() } ?: "Ejecutar"
-        funBuilder.addStatement("${indent}    Text(%S)", label)
+        funBuilder.addStatement("${indent}    Text(%L)", actionLabelExpr(screenKey, action))
         funBuilder.addStatement("${indent}}")
     }
 
@@ -4203,6 +4215,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder: FunSpec.Builder,
         site: String,
         action: Action,
+        screenKey: String,
         ctx: CallCtx,
         setStatement: (field: String, valueExpr: String) -> String,
         indent: String,
@@ -4247,7 +4260,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}}")
             emitConfirmDialog(
                 funBuilder, indent, confirmVar, confirmRes,
-                action.label ?: "Conceder permiso",
+                actionLabelExpr(screenKey, action),
                 "$confirmVar" + "Body()",
             )
             funBuilder.addStatement("${indent}Button(")
@@ -4280,8 +4293,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
             funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
         }
-        val label = action.label ?: "Allow ${entry.humanName}"
-        funBuilder.addStatement("${indent}    Text(%S)", label)
+        funBuilder.addStatement("${indent}    Text(%L)", actionLabelExpr(screenKey, action))
         funBuilder.addStatement("${indent}}")
     }
 
@@ -4390,7 +4402,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}    val $registryVar = %T.getKoin().get<%T>()", koinType, pluginRegistryType)
             funBuilder.addStatement("${indent}    val $flowVar = $registryVar.getEvent(${kotlinStringLiteral("$pluginId.$eventId")})")
             funBuilder.addStatement("${indent}    if ($flowVar == null) {")
-            funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar(${kotlinStringLiteral("Event '$pluginId.$eventId' is not available")})")
+            funBuilder.addStatement("${indent}        snackbarHostState.showSnackbar(context.getString(R.string.error_event_unavailable, ${kotlinStringLiteral("$pluginId.$eventId")}))")
             funBuilder.addStatement("${indent}    } else {")
             val collected = if (throttle > 0) "$flowVar.sample(${throttle}L)" else flowVar
             funBuilder.addStatement("${indent}        $collected.collect { $eventVar ->")
@@ -4431,7 +4443,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}        onDismissRequest = { dialogMessage = null },")
         funBuilder.addStatement("${indent}        confirmButton = {")
         funBuilder.addStatement("${indent}            %M(onClick = { dialogMessage = null }) {", textButtonMember)
-        funBuilder.addStatement("${indent}                Text(%S)", "OK")
+        funBuilder.addStatement("${indent}                Text(stringResource(R.string.common_ok))")
         funBuilder.addStatement("${indent}            }")
         funBuilder.addStatement("${indent}        },")
         funBuilder.addStatement("${indent}        title = { Text(dialogTitle ?: \"\") },")
@@ -4460,6 +4472,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder: FunSpec.Builder,
         site: String,
         action: Action,
+        screenKey: String,
         ctx: CallCtx,
         indent: String,
         enabledExpr: String? = null,
@@ -4478,7 +4491,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
             funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
         }
-        funBuilder.addStatement("${indent}    Text(%S)", action.label ?: "Aviso")
+        funBuilder.addStatement("${indent}    Text(%L)", actionLabelExpr(screenKey, action))
         funBuilder.addStatement("${indent}}")
     }
 
@@ -4542,6 +4555,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder: FunSpec.Builder,
         site: String,
         action: Action,
+        screenKey: String,
         ctx: CallCtx,
         setStatement: (field: String, valueExpr: String) -> String,
         indent: String,
@@ -4594,7 +4608,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("${indent}    Icon(${CodegenUtils.iconRef(icon)}, contentDescription = null, modifier = Modifier.size(18.dp))")
             funBuilder.addStatement("${indent}    Spacer(modifier = Modifier.width(8.dp))")
         }
-        funBuilder.addStatement("${indent}    Text(%S)", action.label ?: "Elegir")
+        funBuilder.addStatement("${indent}    Text(%L)", actionLabelExpr(screenKey, action))
         funBuilder.addStatement("${indent}}")
     }
 
@@ -4725,10 +4739,10 @@ class ScreenGenerator : BaseGenerator() {
         val componentVar = "component$index"
         funBuilder.addStatement("${indent}val $componentVar = %T.getKoin().get<%T>().getComponent(%L)", koinType, pluginRegistryType, kotlinStringLiteral(fullId))
         funBuilder.addStatement("${indent}if ($componentVar == null) {")
-        funBuilder.addStatement("${indent}    Text(${kotlinStringLiteral("Component '$fullId' is not available")}, color = MaterialTheme.colorScheme.error)")
+        funBuilder.addStatement("${indent}    Text(stringResource(R.string.error_component_unavailable, ${kotlinStringLiteral("$fullId")}), color = MaterialTheme.colorScheme.error)")
         funBuilder.addStatement("${indent}} else {")
         if (field.isEmpty()) {
-            funBuilder.addStatement("${indent}    Text(${kotlinStringLiteral("Component '$fullId' needs a 'field' prop")}, color = MaterialTheme.colorScheme.error)")
+            funBuilder.addStatement("${indent}    Text(stringResource(R.string.error_component_needs_field, ${kotlinStringLiteral("$fullId")}), color = MaterialTheme.colorScheme.error)")
         } else {
             val staticProps = component.props.entries.joinToString(", ") { (key, value) ->
                 "${kotlinStringLiteral(key)} to ${kotlinStringLiteral(value)}"

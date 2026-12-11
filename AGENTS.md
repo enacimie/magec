@@ -531,6 +531,7 @@ For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + str
 - `computed` fields → read-only getter property (not stored in DB)
 - `relation` fields → stored as String (ID), rendered as an accessible dropdown in forms listing the related entities (label = title/name/label field, fallback id); `relationList` → `List<String>` rendered as a **multi-select** dropdown (checkbox per option; tap toggles membership). Detail shows both (list joined by commas). Converters persist `relationList` as JSON via `Json.encodeToString<List<String>>`
 - Every entity gets auto `id` (UUID), `createdAt`, `updatedAt` fields (unless explicitly defined)
+- All UI text in generated screens (actions, dialogs, permission prompts, tabs) references `string_resource` keys — never literals; action button text uses `Action.buttonLabel()` (label del autor o fallback determinista por tipo), compartida por ScreenGenerator y ResourceGenerator para que la clave `screen_<pantalla>_action_<snake>` exista siempre
 - Forms auto-initialize with `initNew()` via LaunchedEffect
 - Save/delete auto-navigate back via `saveSuccess` state observation
 - Detail screens load via `LaunchedEffect(id) { viewModel.loadItem(id) }`

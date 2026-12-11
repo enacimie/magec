@@ -113,7 +113,7 @@ class ScreenGeneratorEventTest {
             screen.contains("pluginResult0"),
             "event chains must not reuse button result vars — got:\n$screen"
         )
-        assertTrue(screen.contains("Event 'sensors.motion' is not available"), "honest fallback required")
+        assertTrue(screen.contains("context.getString(R.string.error_event_unavailable, \"sensors.motion\")"), "honest fallback required")
         assertTrue(screen.contains("viewModel.setField(\"response\""), "event set must store the field")
         assertTrue(screen.contains("snackbarHost = { SnackbarHost(snackbarHostState) }"), "snackbar host required")
     }

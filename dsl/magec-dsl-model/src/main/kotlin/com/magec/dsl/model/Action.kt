@@ -66,3 +66,21 @@ enum class ActionType {
     @SerialName("requestPermission") REQUEST_PERMISSION,
     @SerialName("if") IF,
 }
+
+/**
+ * Texto canónico del botón de esta acción: la etiqueta del autor o, si falta,
+ * un respaldo determinista por tipo. Es LA fuente compartida entre el codegen
+ * de pantallas y el de recursos: el botón siempre referencia
+ * `screen_<pantalla>_action_<snake(buttonLabel())>` y esa clave existe, así
+ * ningún texto de UI se emite como literal (invariante TMF, capa 3 estática).
+ */
+fun Action.buttonLabel(): String = label?.takeIf { it.isNotBlank() }
+    ?: when (type) {
+        ActionType.NAVIGATE -> "Open"
+        ActionType.SAVE -> "Save"
+        ActionType.DELETE -> "Delete"
+        ActionType.BACK -> "Back"
+        ActionType.CALL -> (action ?: "action").replaceFirstChar { it.uppercase() }
+        ActionType.REQUEST_PERMISSION -> "Allow ${(permission ?: "permission").substringAfterLast('.').lowercase()}"
+        else -> "Action"
+    }

@@ -432,7 +432,7 @@ class ScreenGeneratorFormTypesTest {
             "reveal button needs labelled states — got:\n$form",
         )
         assertTrue(
-            form.contains("TextButton(onClick = { passRevealed = !passRevealed })"),
+            form.contains("TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { passRevealed = !passRevealed })"),
             "reveal must be a real, labelled control — got:\n$form",
         )
 
