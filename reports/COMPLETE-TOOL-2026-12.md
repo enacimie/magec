@@ -466,11 +466,11 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   Evidencia: `paper/evaluation/device-validation/toolcheck/` — **44 pantallas
   del paquete, 0 errores, 0 avisos, 100% cobertura de etiquetas**. Suite JVM
   y E2E a APK verdes.
-  Límites conocidos (no bloquean): el detail no se refresca al volver de
-  editar (loadItem es one-shot; la persistencia es correcta); el detail de
-  `relationList` muestra los ids y no las etiquetas; la Capa 4
-  (Blind Auditor/TalkBack) sobre toolcheck y puntal sigue pendiente, igual
-  que la ampliación del baseline a 40–60 pantallas.
+  Corregidos después: el detail se refresca solo (Room Flow) y las
+  relaciones muestran etiquetas en vez de ids (barrida b4, 2026-12-12).
+  Límites conocidos (no bloquean): la Capa 4 (Blind Auditor/TalkBack) sobre
+  toolcheck y puntal sigue pendiente, igual que la ampliación del baseline
+  a 40–60 pantallas.
 - 🔧 **Capa 4 replicada en emulador (2026-12-12, post-cierre).** Con el
   servicio del Blind Auditor enlazado junto a TalkBack 15 (API 35), TaskFlow
   completó navegación (17 pasos, 67 s) y creación de proyecto + tarea con

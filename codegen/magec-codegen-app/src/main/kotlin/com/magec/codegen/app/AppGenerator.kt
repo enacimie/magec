@@ -6,6 +6,7 @@ import com.magec.codegen.core.CodegenUtils.addAppImports
 import com.magec.codegen.core.CodegenUtils.addNavImports
 import com.magec.dsl.model.AppSpec
 import com.magec.dsl.model.Backend
+import com.magec.dsl.model.fieldNames
 import com.magec.dsl.model.NavigationType
 import com.magec.dsl.model.PluginCatalog
 import com.magec.dsl.model.ScreenType
@@ -661,6 +662,15 @@ class AppGenerator(
                                             (it.value.type == com.magec.dsl.model.FieldType.RELATION ||
                                                 it.value.type == com.magec.dsl.model.FieldType.RELATION_LIST) &&
                                                 it.value.computed == null
+                                        }
+                                        ?.mapNotNull { (_, f) -> f.relationTo?.let(::repoGet) }
+                                        ?: emptyList()
+                                    com.magec.dsl.model.ScreenType.DETAIL -> entity?.fields
+                                        ?.filter {
+                                            (it.value.type == com.magec.dsl.model.FieldType.RELATION ||
+                                                it.value.type == com.magec.dsl.model.FieldType.RELATION_LIST) &&
+                                                it.value.computed == null &&
+                                                it.key in screen.fieldNames
                                         }
                                         ?.mapNotNull { (_, f) -> f.relationTo?.let(::repoGet) }
                                         ?: emptyList()

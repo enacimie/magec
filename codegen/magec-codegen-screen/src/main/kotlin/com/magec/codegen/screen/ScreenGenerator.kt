@@ -136,6 +136,13 @@ class ScreenGenerator : BaseGenerator() {
                 val asyncType = ClassName("com.magec.runtime.data", "AsyncValue").parameterizedBy(entityClass)
                 props.add("item" to (asyncType to "%T.Loading"))
                 props.add("deleted" to (ClassName("kotlin", "Boolean") to "false"))
+                // Etiquetas de relaciones mostradas en el detail (no sus ids).
+                for ((fieldName, _) in relationFields(spec.entities[screen.entity])
+                    .filter { it.first in screen.fieldNames }) {
+                    val optionList = ClassName("kotlin.collections", "List")
+                        .parameterizedBy(ClassName("com.magec.runtime.form", "RelationOption"))
+                    props.add(relationPropName(fieldName) to (optionList to "emptyList()"))
+                }
             }
             ScreenType.DASHBOARD -> {
                 props.add("isLoading" to (ClassName("kotlin", "Boolean") to "true"))
@@ -480,34 +487,8 @@ class ScreenGenerator : BaseGenerator() {
             )
         }
 
+        addRelationOptionsLoader(classBuilder, relations, spec)
         if (relations.isNotEmpty()) {
-            val initFun = FunSpec.builder("loadRelationOptions")
-            for ((fieldName, field) in relations) {
-                val depEntity = field.relationTo ?: continue
-                val prop = relationPropName(fieldName)
-                val dep = spec.entities[depEntity]
-                // Label resolution decided at codegen time from the target
-                // entity's fields (no runtime reflection on Android).
-                val labelField = dep?.fields?.keys
-                    ?.firstOrNull { it == "title" || it == "name" || it == "label" } ?: "id"
-                val labelAccessor =
-                    if (labelField == "id") "o.id" else "o.$labelField?.toString() ?: o.id"
-                // Cada collect necesita su propio launch: getAll() es un Flow
-                // infinita de Room y un collect secuencial nunca dejaría
-                // arrancar al siguiente dropdown (toolcheck, 2026-12-12).
-                initFun.addStatement("viewModelScope.launch {")
-                initFun.addStatement(
-                    "    ${CodegenUtils.snakeCase(fieldName)}Repo.getAll().collect { items ->",
-                )
-                initFun.addStatement(
-                    "        _state.update { it.copy(%N = items.map { o -> %T(o.id, $labelAccessor) }) }",
-                    prop,
-                    ClassName("com.magec.runtime.form", "RelationOption"),
-                )
-                initFun.addStatement("    }")
-                initFun.addStatement("}")
-            }
-            classBuilder.addFunction(initFun.build())
             // Sin esto las opciones de relación nunca se cargaban (dropdown
             // vacío): el collect queda vivo en viewModelScope y se cancela
             // con el ViewModel.
@@ -703,28 +684,53 @@ class ScreenGenerator : BaseGenerator() {
     ) {
         val entityName = screen.entity ?: "Entity"
         val repoClass = CodegenUtils.repositoryClassName(entityName)
+        val relations = relationFields(spec.entities[entityName])
+            .filter { it.first in screen.fieldNames }
 
-        classBuilder.primaryConstructor(
-            FunSpec.constructorBuilder()
-                .addParameter("repository", ClassName(entityPkg, repoClass))
-                .build()
-        )
+        val ctor = FunSpec.constructorBuilder()
+            .addParameter("repository", ClassName(entityPkg, repoClass))
+        for ((fieldName, field) in relations) {
+            val depEntity = field.relationTo ?: continue
+            ctor.addParameter(
+                "${CodegenUtils.snakeCase(fieldName)}Repo",
+                ClassName(entityPkg, CodegenUtils.repositoryClassName(depEntity)),
+            )
+        }
+        classBuilder.primaryConstructor(ctor.build())
         classBuilder.addProperty(
             PropertySpec.builder("repository", ClassName(entityPkg, repoClass))
                 .addModifiers(KModifier.PRIVATE)
                 .initializer("repository")
                 .build()
         )
+        for ((fieldName, field) in relations) {
+            val depEntity = field.relationTo ?: continue
+            val paramName = "${CodegenUtils.snakeCase(fieldName)}Repo"
+            classBuilder.addProperty(
+                PropertySpec.builder(paramName, ClassName(entityPkg, CodegenUtils.repositoryClassName(depEntity)))
+                    .addModifiers(KModifier.PRIVATE)
+                    .initializer(paramName)
+                    .build()
+            )
+        }
+        addRelationOptionsLoader(classBuilder, relations, spec)
 
         classBuilder.addFunction(
             FunSpec.builder("loadItem")
                 .addParameter("id", String::class)
+                .apply {
+                    if (relations.isNotEmpty()) addStatement("loadRelationOptions()")
+                }
+                // Colección reactiva: al volver de editar (o tras un set/delete)
+                // Room reemite y el detail no muestra datos obsoletos.
                 .addStatement("viewModelScope.launch {")
-                .addStatement("    val item = repository.getById(id)")
-                .addStatement("    if (item != null) {")
-                .addStatement("        _state.update { it.copy(item = %T.Success(item)) }", ClassName("com.magec.runtime.data", "AsyncValue"))
-                .addStatement("    } else {")
-                .addStatement("        _state.update { it.copy(item = %T.Empty) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("    repository.getAll().collect { items ->")
+                .addStatement("        val item = items.firstOrNull { it.id == id }")
+                .addStatement("        if (item != null) {")
+                .addStatement("            _state.update { it.copy(item = %T.Success(item)) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("        } else {")
+                .addStatement("            _state.update { it.copy(item = %T.Empty) }", ClassName("com.magec.runtime.data", "AsyncValue"))
+                .addStatement("        }")
                 .addStatement("    }")
                 .addStatement("}")
                 .build()
@@ -2121,13 +2127,24 @@ class ScreenGenerator : BaseGenerator() {
                     // informa de que hay valor sin revelarlo.
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = if ((item.data.$fieldName ?: \"\").isEmpty()) \"—\" else stringResource(R.string.a11y_password_hidden))")
                 }
+                FieldType.RELATION -> {
+                    // Etiqueta de la entidad relacionada, no su id (el
+                    // ViewModel carga las opciones al abrir el detail).
+                    val prop = relationPropName(fieldName)
+                    val raw = if (CodegenUtils.isNullable(field))
+                        "item.data.$fieldName ?: \"\"" else "item.data.$fieldName"
+                    val valueExpr =
+                        "($raw).let { id -> state.$prop.firstOrNull { it.id == id }?.label ?: id.ifEmpty { \"—\" } }"
+                    funBuilder.addStatement("                DetailRow(label = $labelRes, value = $valueExpr)")
+                }
                 FieldType.RELATION_LIST -> {
-                    // T3: la lista de relaciones se lee como lista, no como
-                    // toString de colecciones ("[a, b]" → "a, b").
+                    // T3: la lista de relaciones se lee como lista de
+                    // etiquetas ("Casa, Trabajo"), no como ids.
+                    val prop = relationPropName(fieldName)
                     val listExpr = if (CodegenUtils.isNullable(field))
-                        "item.data.$fieldName?.joinToString(\", \") ?: \"—\""
+                        "(item.data.$fieldName ?: emptyList()).joinToString(\", \") { id -> state.$prop.firstOrNull { it.id == id }?.label ?: id }.ifEmpty { \"—\" }"
                     else
-                        "item.data.$fieldName.joinToString(\", \")"
+                        "item.data.$fieldName.joinToString(\", \") { id -> state.$prop.firstOrNull { it.id == id }?.label ?: id }.ifEmpty { \"—\" }"
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = $listExpr)")
                 }
                 FieldType.FILE -> {
@@ -3535,6 +3552,43 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun resolveActions(actions: List<Action>?): List<Action> {
         return actions ?: emptyList()
+    }
+
+    /**
+     * Genera `loadRelationOptions()` para un ViewModel con dropdowns de
+     * relación (form, wizard o detail): un collect por campo, porque
+     * `Room.getAll()` es un Flow infinito y dos collects secuenciales
+     * dejarían el segundo menú sin cargar. Las etiquetas se resuelven en
+     * tiempo de codegen desde los campos de la entidad destino.
+     */
+    private fun addRelationOptionsLoader(
+        classBuilder: TypeSpec.Builder,
+        relations: List<Pair<String, Field>>,
+        spec: AppSpec,
+    ) {
+        if (relations.isEmpty()) return
+        val initFun = FunSpec.builder("loadRelationOptions")
+        for ((fieldName, field) in relations) {
+            val depEntity = field.relationTo ?: continue
+            val prop = relationPropName(fieldName)
+            val dep = spec.entities[depEntity]
+            val labelField = dep?.fields?.keys
+                ?.firstOrNull { it == "title" || it == "name" || it == "label" } ?: "id"
+            val labelAccessor =
+                if (labelField == "id") "o.id" else "o.$labelField?.toString() ?: o.id"
+            initFun.addStatement("viewModelScope.launch {")
+            initFun.addStatement(
+                "    ${CodegenUtils.snakeCase(fieldName)}Repo.getAll().collect { items ->",
+            )
+            initFun.addStatement(
+                "        _state.update { it.copy(%N = items.map { o -> %T(o.id, $labelAccessor) }) }",
+                prop,
+                ClassName("com.magec.runtime.form", "RelationOption"),
+            )
+            initFun.addStatement("    }")
+            initFun.addStatement("}")
+        }
+        classBuilder.addFunction(initFun.build())
     }
 
     private fun relationFields(entity: Entity?): List<Pair<String, Field>> =

@@ -1,0 +1,225 @@
+[
+  {
+    "retry_launch": true
+  },
+  {
+    "sleep": 2
+  },
+  {
+    "tap_text": "Proyectos"
+  },
+  {
+    "tap_text": "Add"
+  },
+  {
+    "tap_text": "Name"
+  },
+  {
+    "input": "Casa"
+  },
+  {
+    "tap_text": "Save"
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "tap_text": "Tareas"
+  },
+  {
+    "tap_text": "Add new item"
+  },
+  {
+    "tap_text": "Title"
+  },
+  {
+    "input": "Antes"
+  },
+  {
+    "tap_text": "Pass"
+  },
+  {
+    "input": "secreto123"
+  },
+  {
+    "tap_text": "Select date"
+  },
+  {
+    "sleep": 2
+  },
+  {
+    "tap_text": "Today, "
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "tap_text": "OK"
+  },
+  {
+    "tap_text": "Select file"
+  },
+  {
+    "sleep": 2
+  },
+  {
+    "tap_text": "doc-test.txt"
+  },
+  {
+    "sleep": 2
+  },
+  {
+    "tap_text": "Proyecto, dropdown"
+  },
+  {
+    "sleep": 1.5
+  },
+  {
+    "tap_text": "Casa"
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "tap_text": "Tags, multiple choice dropdown"
+  },
+  {
+    "sleep": 1.5
+  },
+  {
+    "tap_text": "Casa"
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "key": 111
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "tap_text": "Save"
+  },
+  {
+    "sleep": 3
+  },
+  {
+    "dump": "40_lista_creada"
+  },
+  {
+    "tap_text": "Antes"
+  },
+  {
+    "swipe": [
+      540,
+      1600,
+      540,
+      700
+    ]
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "swipe": [
+      540,
+      1600,
+      540,
+      700
+    ]
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "sleep": 1.5
+  },
+  {
+    "dump": "41_detail_antes"
+  },
+  {
+    "tap_text": "Editar"
+  },
+  {
+    "sleep": 1.5
+  },
+  {
+    "tap_text": "Form field: Title"
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "key": 123
+  },
+  {
+    "input": "Editado"
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "back": true
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "dump": "42_form_editado"
+  },
+  {
+    "tap_text": "Save"
+  },
+  {
+    "sleep": 3
+  },
+  {
+    "swipe": [
+      540,
+      700,
+      540,
+      1600
+    ]
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "swipe": [
+      540,
+      700,
+      540,
+      1600
+    ]
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "swipe": [
+      540,
+      700,
+      540,
+      1600
+    ]
+  },
+  {
+    "sleep": 1
+  },
+  {
+    "dump": "43_detail_reactivo"
+  },
+  {
+    "back": true
+  },
+  {
+    "sleep": 1.5
+  },
+  {
+    "dump": "44_lista_tras_editar"
+  }
+]

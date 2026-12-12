@@ -218,6 +218,42 @@ class AppGeneratorDashboardAndRoutesTest {
     }
 
     @Test
+    fun `detail viewmodel gets one repository per rendered relation`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Project" to Entity(fields = mapOf("name" to Field(type = FieldType.TEXT, required = true))),
+                "Task" to Entity(
+                    fields = mapOf(
+                        "title" to Field(type = FieldType.TEXT, required = true),
+                        "project" to Field(type = FieldType.RELATION, relationTo = "Project", optional = true),
+                        "tags" to Field(type = FieldType.RELATION_LIST, relationTo = "Project", required = true),
+                    )
+                ),
+            ),
+            screens = mapOf(
+                "TaskDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Task",
+                    fields = listOf(
+                        com.magec.dsl.model.FieldRef.Field("title"),
+                        com.magec.dsl.model.FieldRef.Field("project"),
+                        com.magec.dsl.model.FieldRef.Field("tags"),
+                    ),
+                ),
+            ),
+            navigation = null,
+        )
+        AppGenerator().generate(spec, tempDir)
+        val module = file("com/example/app/generated/di/AppModule.kt")
+
+        assertTrue(
+            module.contains("TaskDetailViewModel(get(), get<ProjectRepository>(), get<ProjectRepository>())"),
+            "detail DI must inject the relation repositories — got:\n$module",
+        )
+    }
+
+    @Test
     fun `route deepLinks become navDeepLink patterns`() {
         val spec = spec(
             mapOf(

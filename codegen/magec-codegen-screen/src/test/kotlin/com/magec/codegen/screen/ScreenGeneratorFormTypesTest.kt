@@ -173,8 +173,8 @@ class ScreenGeneratorFormTypesTest {
 
         val detail = screenFile("TaskDetailScreen.kt")
         assertTrue(
-            detail.contains("item.data.tags?.joinToString(\", \") ?: \"—\""),
-            "detail must render the list as a list, not List.toString — got:\n$detail",
+            detail.contains("state.relationOptions_tags.firstOrNull { it.id == id }?.label ?: id"),
+            "detail must render relation labels, not ids — got:\n$detail",
         )
     }
 

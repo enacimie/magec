@@ -1,0 +1,67 @@
+{
+  "summary": {
+    "screens_analyzed": 5,
+    "total_errors": 0,
+    "total_warnings": 0,
+    "avg_label_coverage": 100.0,
+    "wcag_conformant": true,
+    "package_filter": "com.magec.toolcheck"
+  },
+  "screens": [
+    {
+      "file": "40_lista_creada.xml",
+      "total_nodes": 45,
+      "clickable_elements": 8,
+      "labeled_elements": 8,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "41_detail_antes.xml",
+      "total_nodes": 59,
+      "clickable_elements": 11,
+      "labeled_elements": 11,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "42_form_editado.xml",
+      "total_nodes": 66,
+      "clickable_elements": 16,
+      "labeled_elements": 16,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "43_detail_reactivo.xml",
+      "total_nodes": 60,
+      "clickable_elements": 6,
+      "labeled_elements": 6,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "44_lista_tras_editar.xml",
+      "total_nodes": 45,
+      "clickable_elements": 8,
+      "labeled_elements": 8,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

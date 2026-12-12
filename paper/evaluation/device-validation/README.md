@@ -59,6 +59,19 @@ Nota metodológica: esta barrida es Capa 1 (estructura). La Capa 4 (Blind
 Auditor conduciendo TalkBack) sobre este fixture y sobre `examples/puntal`
 sigue pendiente.
 
+## Regresión del detail (2026-12-12)
+
+Pierna `toolcheck-b4` (`validation/sweeps/toolcheck-b4.json`): crea una tarea
+con relación y fichero, abre su detail, edita el título y vuelve. Verifica dos
+correcciones del generador:
+
+- el detail observa Room (`getAll().collect`) y se refresca solo tras guardar,
+  sin mostrar el título anterior;
+- `relation`/`relationList` muestran las etiquetas de las entidades
+  relacionadas («Casa»), no sus ids.
+
+5 pantallas capturadas, 0 errores, 100% de etiquetas (`toolcheck-b4/`).
+
 ## Capa 4 (Blind Auditor) en emulador (2026-12-12)
 
 Réplica de la auditoría experiencial del paper sobre TaskFlow con TalkBack 15
