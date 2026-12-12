@@ -58,3 +58,13 @@ python3 validation/analyze_tree.py \
 Nota metodológica: esta barrida es Capa 1 (estructura). La Capa 4 (Blind
 Auditor conduciendo TalkBack) sobre este fixture y sobre `examples/puntal`
 sigue pendiente.
+
+## Capa 4 (Blind Auditor) en emulador (2026-12-12)
+
+Réplica de la auditoría experiencial del paper sobre TaskFlow con TalkBack 15
+(emulador API 35) y el servicio del instrumento. El usuario ciego simulado
+completó la navegación entre pestañas (17 pasos, 67 s) y la creación de
+proyecto + tarea (66 pasos, 164 s), con 2 hallazgos WCAG 4.1.3 (guardar no
+anuncia confirmación). Incluye el triaje del fallo de activación de popups de
+Compose y su corrección en el servicio. Protocolo, comandos y logs:
+`blind-auditor-emulator/`.

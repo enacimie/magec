@@ -54,6 +54,14 @@ campo de fichero y dos defectos del analizador (paquete ajeno, nodos recortados)
 `e165f2d`, `570c11d`, `a89449f`, `9cf9ad4`, `9ef4f1c`. Sigue: Capa 4 sobre toolcheck y
 puntal, baseline 40–60 pantallas, y los bloqueos de personas (ética/expertos/κ/ref27/claves).
 
+**Actualización (2026-12-12, Capa 4).** El Blind Auditor se enlazó en el emulador
+(TalkBack 15, API 35) y replicó la auditoría experiencial de TaskFlow: navegación
+(17 pasos, 67 s, 0 violaciones) y create de proyecto + tarea (66 pasos, 164 s,
+2 × WCAG 4.1.3 por falta de confirmación al guardar), consistente con el dispositivo
+físico. El triaje destapó y corrigió un fallo del instrumento con popups de Compose
+(`059cafa`). Evidencia en `paper/evaluation/device-validation/blind-auditor-emulator/`.
+Sigue: Capa 4 de las superficies de capacidades (toolcheck/puntal) y baseline 40–60.
+
 ---
 
 ## Camino crítico — lanzar en SEMANA 1 (paralelo a todo)

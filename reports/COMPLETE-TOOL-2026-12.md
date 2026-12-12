@@ -470,3 +470,15 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   editar (loadItem es one-shot; la persistencia es correcta); la Capa 4
   (Blind Auditor/TalkBack) sobre toolcheck y puntal sigue pendiente, igual
   que la ampliación del baseline a 40–60 pantallas.
+- 🔧 **Capa 4 replicada en emulador (2026-12-12, post-cierre).** Con el
+  servicio del Blind Auditor enlazado junto a TalkBack 15 (API 35), TaskFlow
+  completó navegación (17 pasos, 67 s) y creación de proyecto + tarea con
+  relación por dropdown (66 pasos, 164 s), con 2 hallazgos WCAG 4.1.3
+  (guardar no anuncia confirmación), consistentes con el dispositivo físico.
+  El triaje congeló un fallo del instrumento en popups de Compose (buscaba
+  el nodo por bounds solo en la ventana activa y encontraba el formulario
+  debajo): corregido en `059cafa`; el prompt nativo y la tarea de expenses,
+  en `5f6a55d`. Evidencia en
+  `paper/evaluation/device-validation/blind-auditor-emulator/`.
+  Sigue pendiente la Capa 4 de las superficies de capacidades (toolcheck/
+  puntal) y la ampliación del baseline.

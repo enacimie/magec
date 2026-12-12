@@ -49,6 +49,9 @@ falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
 - `paper/evaluation/device-validation/toolcheck/` — barrida guionizada del
   fixture integral (47 estados): `trees/` (uiautomator), `screenshots/` y
   `report.json` de Capa 1 (44 pantallas del paquete, 0 errores).
+- `paper/evaluation/device-validation/blind-auditor-emulator/` — réplica de
+  Capa 4 en emulador (TaskFlow): logs de navegación y creación completadas,
+  intentos fallidos (triaje del popup) y protocolo.
 
 ---
 
@@ -83,6 +86,7 @@ La Capa 4 requiere un dispositivo con TalkBack (ver
 | `app.yaml` de las 4 apps | ✅ en `examples/` | incluido |
 | Scripts de validación | ✅ en `validation/` | incluido |
 | Evidencia toolcheck (47 estados, Capa 1) | ✅ en `paper/evaluation/device-validation/toolcheck/` | incluido |
+| Capa 4 en emulador (TaskFlow) | ✅ en `paper/evaluation/device-validation/blind-auditor-emulator/` | incluido |
 | `effect_size_analysis.py` | ✅ | incluido |
 | Logs Blind Auditor (create) | ✅ en `audit_results/` | incluido |
 | **Datos crudos del baseline** (dumps + análisis por pantalla de las 10 apps) | ⚠️ **solo el agregado en la Tabla del paper** | **capturar y archivar los dumps/outputs por pantalla** |

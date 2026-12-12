@@ -238,8 +238,21 @@ Verificado en Nubia Z2462N (Android 15, API 35) con TalkBack 17.0:
 - **Primera tarea completada**: `navigate` (moverse entre pestañas y volver) termina con
   `task_completed=true` usando `NEXT_CONTROL`/`PREV_CONTROL` + `ACTIVATE`.
 
+Réplica en emulador (2026-12-12, API 35, TalkBack 15, Android 15):
+- `navigate`: 17 pasos, 67 s, `task_completed=true`, 0 violaciones.
+- `create` (crear Project + Task con relación por dropdown): 66 pasos, 164 s,
+  `task_completed=true`, 2 × WCAG 4.1.3 (guardar no anuncia confirmación).
+- El popup de un dropdown de Compose requiere buscar el nodo clicable en todas las
+  ventanas: `activateFocused()` solo miraba la ventana activa y encontraba el nodo
+  del formulario que queda debajo (sin etiqueta, no clicable). Corregido en el
+  servicio (`059cafa`); con el fix, la opción se activa y el foco vuelve al ancla.
+- Evidencia y protocolo: `paper/evaluation/device-validation/blind-auditor-emulator/`.
+
 Pendiente / a refinar:
-- Tarea `create` completa (requiere crear antes un Project; `Task.project` es relación requerida).
+- La corrida `create` del dispositivo físico está reportada en el paper (64 pasos,
+  923 s); el emulador la replica en 66 pasos y 164 s. Mantener ambas cifras.
+- Auditoría experiencial de las superficies de capacidades (plugin screens y mini-apps)
+  y de la réplica de puntal.
 - Granularidad de **texto** (`TEXT_NEXT/PREV`): mecanismo con la acción pública correcta; confirmar
   el anuncio `TYPE_VIEW_TEXT_TRAVERSED` en un caso con texto.
 - El cambio de pantalla al activar una pestaña (navegación Compose dentro de la misma ventana) no
