@@ -69,8 +69,9 @@ PROFILES: dict[str, AppProfile] = {
             "(1) Activate the 'Projects' tab, activate 'Add new item', type the project name "
             "'Proyecto Auditoría' with TYPE_TEXT_FAST, dismiss the keyboard (BACK), then activate 'Save'. "
             "(2) Activate the 'Tasks' tab, activate 'Add new item', type the title "
-            "'Auditoría de accesibilidad' with TYPE_TEXT_FAST, type 'Proyecto Auditoría' in the "
-            "'Project' field (it is a text field), dismiss the keyboard (BACK), then activate 'Save'. "
+            "'Auditoría de accesibilidad' with TYPE_TEXT_FAST, then open the 'Project' dropdown and "
+            "DOUBLE_TAP the option 'Proyecto Auditoría' (it is a dropdown, not a text field), dismiss the "
+            "keyboard (BACK), then activate 'Save'. "
             "Confirm via TalkBack that the new task appears in the list, then set task_completed=true."
         ),
         read_task=(

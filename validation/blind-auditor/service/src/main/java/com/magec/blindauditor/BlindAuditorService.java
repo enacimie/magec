@@ -10,6 +10,7 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -18,6 +19,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -1004,22 +1006,39 @@ public class BlindAuditorService extends AccessibilityService {
     // Activa el elemento enfocado con ACTION_CLICK (la acción que TalkBack ejecuta al hacer
     // doble-tap; más fiable que inyectar el gesto, que TalkBack no siempre reconoce).
     private String activateFocused() {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) return "ERR no active window";
-        // Preferimos el elemento según la caché de foco: refleja lo que el agente oyó
-        // anunciado. findFocus(FOCUS_ACCESSIBILITY) no es fiable en Compose (puede devolver
-        // otro nodo), así que solo se usa como respaldo.
-        AccessibilityNodeInfo focused = null;
+        // El elemento anunciado puede vivir en otra ventana (popups de Compose:
+        // dropdowns, menús): buscar solo en la ventana activa encontraba el nodo
+        // del formulario que queda DEBAJO del popup, con los mismos bounds pero
+        // sin etiqueta y sin click (toolcheck/taskflow, 2026-12-12). Se recorren
+        // todas las ventanas y se exige un nodo clicable; después, el fallback
+        // de foco de accesibilidad.
         android.graphics.Rect cur;
         synchronized (focusLock) {
             cur = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
         }
         if (cur != null) {
-            focused = findNodeWithBounds(root, cur);
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows != null) {
+                for (AccessibilityWindowInfo window : windows) {
+                    AccessibilityNodeInfo r = window.getRoot();
+                    if (r == null) continue;
+                    AccessibilityNodeInfo cand = findNodeWithBounds(r, cur);
+                    if (cand != null && cand.isClickable()) {
+                        String label = nodeLabel(cand);
+                        boolean ok = cand.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                        if (cand != r) cand.recycle();
+                        r.recycle();
+                        return "OK ACTIVATE \"" + label + "\" result=" + ok;
+                    }
+                    if (cand != null) cand.recycle();
+                    r.recycle();
+                }
+            }
         }
-        if (focused == null) {
-            focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
-        }
+
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "ERR no active window";
+        AccessibilityNodeInfo focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
         if (focused == null) {
             root.recycle();
             return "OK no focused element to activate";
