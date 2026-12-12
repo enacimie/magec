@@ -376,6 +376,14 @@ class AppGenerator(
                 continue
             }
             funBuilder.addStatement("        composable(%S) {", screenName)
+            if (screen.type == ScreenType.PLUGIN) {
+                // La pantalla de plugin sustituye al Scaffold generado: sin
+                // este anuncio, cambiar a su pestaña es silencioso para
+                // TalkBack (auditoría Capa 4 de la pestaña Voz, 2026-12-12).
+                funBuilder.addStatement(
+                    "            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(screenName)}_title)) }",
+                )
+            }
             funBuilder.emitScreenBody(screenName, screen, screenPkg, navigateLambda)
             funBuilder.addStatement("        }")
         }
@@ -431,6 +439,10 @@ class AppGenerator(
             // NOTE: the composable lambda parameter is a NavBackStackEntry;
             // capture the outer NavController instead (no shadowing).
             funBuilder.addStatement("            composable(screen.route) {")
+            // Las pantallas de plugin sustituyen a la pantalla compuesta: sin
+            // este anuncio, cambiar a una pestaña de plugin es silencioso
+            // para TalkBack (auditoría Capa 4 de la pestaña Voz, 2026-12-12).
+            funBuilder.addStatement("                LaunchedEffect(screen.route) { a11yView.announceForAccessibility(a11yContext.getString(R.string.a11y_screen_changed)) }")
             funBuilder.addStatement("                screen.composable(navController)")
             funBuilder.addStatement("            }")
             funBuilder.addStatement("        }")
@@ -525,6 +537,7 @@ class AppGenerator(
         }
         addStatement("            ),")
         addStatement("        ) { entry ->")
+        addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(screenName)}_title)) }")
         addStatement("            val pluginParams = mapOf(")
         for (key in keys) {
             addStatement("                %S to (entry.arguments?.getString(%S) ?: %S),", key, key, screenDef.params[key] ?: "")

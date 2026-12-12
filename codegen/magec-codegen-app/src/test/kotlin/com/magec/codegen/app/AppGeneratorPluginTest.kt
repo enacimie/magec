@@ -79,6 +79,43 @@ class AppGeneratorPluginTest {
     }
 
     @Test
+    fun `plugin screen route announces the screen change`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            plugins = listOf(PluginRef(id = "webview-plus", version = "1.0.0")),
+            screens = mapOf(
+                "Home" to Screen(type = ScreenType.LIST, entity = null),
+                "Browser" to Screen(type = ScreenType.PLUGIN, plugin = "webview-plus", screen = "browser"),
+            ),
+            navigation = com.magec.dsl.model.Navigation(
+                start = "Home",
+                type = com.magec.dsl.model.NavigationType.STACK,
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val nav = tempDir.resolve("com/example/app/generated/nav/NavGraph.kt").toFile().readText()
+
+        assertTrue(
+            nav.contains(
+                "LaunchedEffect(screen.route) { a11yView.announceForAccessibility(" +
+                    "a11yContext.getString(R.string.a11y_screen_changed)) }",
+            ),
+            "dynamic plugin screen changes must be announced — got:\n$nav",
+        )
+        assertTrue(
+            nav.contains("composable(\"Browser\")"),
+            "static plugin screen route missing — got:\n$nav",
+        )
+        assertTrue(
+            nav.contains(
+                "LaunchedEffect(Unit) { a11yView.announceForAccessibility(" +
+                    "a11yContext.getString(R.string.screen_browser_title)) }",
+            ),
+            "static plugin screen changes must be announced — got:\n$nav",
+        )
+    }
+
+    @Test
     fun `hyphenated plugin id generates valid package and class`() {
         val out = generateMagecApp(
             spec(

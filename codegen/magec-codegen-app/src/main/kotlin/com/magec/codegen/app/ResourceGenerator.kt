@@ -70,6 +70,7 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"a11y_error_occurred\">An error occurred</string>")
             appendLine("    <string name=\"a11y_empty_list\">No items available</string>")
             appendLine("    <string name=\"a11y_list_item\">List item</string>")
+            appendLine("    <string name=\"a11y_screen_changed\">Screen changed</string>")
             appendLine("    <string name=\"a11y_form_field\">Form field: %1\$s</string>")
             appendLine("    <string name=\"a11y_switch_on\">%1\$s, on</string>")
             appendLine("    <string name=\"a11y_switch_off\">%1\$s, off</string>")
