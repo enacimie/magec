@@ -385,12 +385,16 @@ navigation:
   routes:
     ProjectForm:
       screen: ProjectForm
+      params:
+        id: string
     ProjectDetail:
       screen: ProjectDetail
       params:
         id: string
     TaskForm:
       screen: TaskForm
+      params:
+        id: string
     TaskDetail:
       screen: TaskDetail
       params:

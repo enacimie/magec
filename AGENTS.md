@@ -584,7 +584,7 @@ navigation:
   type: stack
   routes:
     ItemDetail: {screen: ItemDetail, params: {id: string}}
-    ItemForm: {screen: ItemForm}
+    ItemForm: {screen: ItemForm, params: {id: string}}
 ```
 
 `onSave`/`onDelete` aceptan además acciones `call` (T11): tras el guardado/

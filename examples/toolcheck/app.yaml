@@ -119,6 +119,6 @@ navigation:
     - {label: Voz, icon: play, route: Voz}
   routes:
     TareaDetail: {screen: TareaDetail, params: {id: string}}
-    TareaForm: {screen: TareaForm}
+    TareaForm: {screen: TareaForm, params: {id: string}}
     TareaWizard: {screen: TareaWizard}
-    ProyectoForm: {screen: ProyectoForm}
+    ProyectoForm: {screen: ProyectoForm, params: {id: string}}

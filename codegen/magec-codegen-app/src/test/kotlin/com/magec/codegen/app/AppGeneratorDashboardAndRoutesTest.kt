@@ -174,6 +174,50 @@ class AppGeneratorDashboardAndRoutesTest {
     }
 
     @Test
+    fun `form route with id keeps a plain create route and loads for edit`() {
+        // Regresión (toolcheck en dispositivo, 2026-12-12): al omitir el
+        // registro plano de toda pantalla parametrizada, un form con ruta
+        // /{id} dejaba de ser destino del FAB de creación; el patrón CRUD
+        // estándar (crear desde la lista, editar desde el detail) no podía
+        // expresarse. El form debe registrarse dos veces: sin id (crear) y
+        // con id (loadForEdit).
+        val spec = spec(
+            mapOf(
+                "TaskList" to Screen(type = ScreenType.LIST, entity = "Task"),
+                "TaskDetail" to Screen(type = ScreenType.DETAIL, entity = "Task"),
+                "TaskForm" to Screen(type = ScreenType.FORM, entity = "Task"),
+            ),
+            navigation = Navigation(
+                start = "TaskList",
+                type = NavigationType.STACK,
+                routes = mapOf(
+                    "TaskDetail" to RouteConfig(screen = "TaskDetail", params = mapOf("id" to "string")),
+                    "TaskForm" to RouteConfig(screen = "TaskForm", params = mapOf("id" to "string")),
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val navGraph = file("com/example/app/generated/nav/NavGraph.kt")
+
+        assertTrue(
+            navGraph.contains("composable(\"TaskForm\") {"),
+            "plain create route for the form is missing — got:\n$navGraph",
+        )
+        assertTrue(
+            navGraph.contains("composable(route = \"TaskForm/{id}\") { backStackEntry ->"),
+            "parameterized edit route is missing — got:\n$navGraph",
+        )
+        assertTrue(
+            navGraph.contains("LaunchedEffect(id) { viewModel.loadForEdit(id) }"),
+            "edit route must load the record — got:\n$navGraph",
+        )
+        assertFalse(
+            navGraph.contains("composable(\"TaskDetail\") {"),
+            "detail must not get a plain registration — got:\n$navGraph",
+        )
+    }
+
+    @Test
     fun `route deepLinks become navDeepLink patterns`() {
         val spec = spec(
             mapOf(

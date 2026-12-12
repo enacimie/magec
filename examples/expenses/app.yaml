@@ -173,6 +173,8 @@ navigation:
   routes:
     ExpenseForm:
       screen: ExpenseForm
+      params:
+        id: string
     ExpenseDetail:
       screen: ExpenseDetail
       params:

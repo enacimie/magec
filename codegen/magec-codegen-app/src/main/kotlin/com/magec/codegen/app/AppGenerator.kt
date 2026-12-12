@@ -365,7 +365,11 @@ class AppGenerator(
         val parameterizedScreens = nav?.routes?.filter { it.value.params.isNotEmpty() }?.map { it.value.screen }?.toSet() ?: emptySet()
 
         for ((screenName, screen) in spec.screens) {
-            if (screenName in parameterizedScreens) continue
+            // Un form con ruta parametrizada sigue necesitando su registro sin
+            // id: es el destino de creación (FAB de la lista). Sin él, editar
+            // y crear no podían convivir (toolcheck en dispositivo, 2026-12-12:
+            // «Editar» abría un form en blanco). Detail sí exige su parámetro.
+            if (screenName in parameterizedScreens && screen.type != ScreenType.FORM) continue
             if (screen.type == ScreenType.PLUGIN && screen.params.isNotEmpty()) {
                 funBuilder.emitParameterizedPluginScreen(screenName, screen)
                 continue
