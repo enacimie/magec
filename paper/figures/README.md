@@ -38,3 +38,14 @@
 Note: the figures show the *current* generator. The `time`/`datetime` schema
 defaults and the SEL `empty` semantics were fixed while preparing them; see
 the commit that adds these figures.
+
+## Diagrams
+
+- `pipeline.png` / `validation.png`: generated from the Mermaid sources
+  (`pipeline.mmd`, `validation.mmd`) with `mmdc`
+  (`PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome`).
+- `a11y-layers.pdf` / `.png`: **Graphviz** source `a11y-layers.dot` (two-column
+  layout). The previous top-down Mermaid version (`a11y-layers.mmd`, now
+  retired) was 604×1188 and, included at `\textwidth`, became ~32 cm tall and
+  overflowed the page. The paper includes the vector PDF at
+  `0.85\textwidth`.
