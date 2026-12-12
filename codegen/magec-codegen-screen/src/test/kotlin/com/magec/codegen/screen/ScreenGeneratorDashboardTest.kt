@@ -249,4 +249,36 @@ class ScreenGeneratorDashboardTest {
             "sum-where must filter — got:\n$viewModel",
         )
     }
+
+    @Test
+    fun `widget where comparisons guard nullable fields`() {
+        // Regresión (taskflow, 2026-12-12): `dueDate < today` sobre campo
+        // optional generaba `(it.dueDate < LocalDate.now())` y no compilaba.
+        val spec = spec(
+            mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(type = WidgetType.STAT, entity = "Task", label = "Vencidas", expression = "count(tasks where due < today)"),
+                        Widget(type = WidgetType.STAT, entity = "Task", label = "Altas", expression = "count(tasks where amount > 100)"),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("StatsViewModel.kt")
+
+        assertTrue(
+            viewModel.contains("it.due?.let { it < java.time.LocalDate.now() } == true"),
+            "date ordering must be null-guarded — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("it.amount?.let { it > 100 } == true"),
+            "int ordering must be null-guarded — got:\n$viewModel",
+        )
+        assertFalse(
+            viewModel.contains("it.due < "),
+            "bare ordering on nullable field leaked — got:\n$viewModel",
+        )
+    }
 }

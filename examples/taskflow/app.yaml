@@ -138,11 +138,11 @@ screens:
       - type: stat
         entity: Task
         label: Overdue
-        expression: count(tasks where dueDate < today and status != Done)
+        expression: count(tasks where dueDate < today and status != "Done")
       - type: stat
         entity: Task
         label: Completed
-        expression: count(tasks where status == Done)
+        expression: count(tasks where status == "Done")
       - type: chart
         kind: pie
         entity: Task
@@ -177,7 +177,7 @@ screens:
     summary:
       active:
         label: Active projects
-        expression: count(projects where status == Active)
+        expression: count(projects where status == "Active")
       total:
         label: Total projects
         expression: count()
@@ -236,8 +236,6 @@ screens:
     onSave:
       - type: save
         validate: true
-      - type: showSnackbar
-        message: "Project saved"
       - type: back
     onDelete:
       - type: delete
@@ -257,15 +255,13 @@ screens:
         type: chips
       - field: priority
         type: select
-      - field: project
-        type: select
     summary:
       pending:
         label: Pending
-        expression: count(tasks where status != Done)
+        expression: count(tasks where status != "Done")
       done:
         label: Done
-        expression: count(tasks where status == Done)
+        expression: count(tasks where status == "Done")
     items:
       title: title
       subtitle: assignee
@@ -334,8 +330,6 @@ screens:
     onSave:
       - type: save
         validate: true
-      - type: showSnackbar
-        message: "Task saved"
       - type: back
     onDelete:
       - type: delete
@@ -354,8 +348,6 @@ screens:
     onSave:
       - type: save
         validate: true
-      - type: showSnackbar
-        message: "Comment added"
       - type: back
 
   Settings:
@@ -373,7 +365,6 @@ screens:
       - title: Account
         fields:
           - email
-          - logout
 
 navigation:
   start: Dashboard
@@ -431,3 +422,7 @@ settings:
     type: boolean
     default: true
     label: Notify on assignment
+  email:
+    type: email
+    default: ""
+    label: Account email

@@ -211,6 +211,7 @@ class EntityGenerator : BaseGenerator() {
         classBuilder.primaryConstructor(ctorBuilder.build())
 
         val currencyFields = entity.fields.filter { it.value.type == FieldType.CURRENCY }.keys
+        val nullableFields = entity.fields.filter { CodegenUtils.isNullable(it.value) }.keys
         val nullableNumericFields = entity.fields.filter {
             CodegenUtils.isNullable(it.value) && it.value.type in listOf(FieldType.INT, FieldType.CURRENCY, FieldType.DECIMAL)
         }.keys
@@ -222,6 +223,7 @@ class EntityGenerator : BaseGenerator() {
                 entityName = name,
                 currencyFields = currencyFields,
                 itemVar = "",
+                nullableFields = nullableFields,
             )
             var expr = CodegenUtils.qualifySelReferences(transpiled.replace("it.", ""))
                 .replace(Regex("com\\.magec\\.runtime\\.data\\.CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")

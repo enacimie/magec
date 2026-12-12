@@ -1249,6 +1249,7 @@ class ScreenGenerator : BaseGenerator() {
         val currencyFields = entity?.fields
             ?.filter { it.value.type == FieldType.CURRENCY }
             ?.keys ?: emptySet()
+        val nullableFields = entity?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys ?: emptySet()
 
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
@@ -1290,6 +1291,7 @@ class ScreenGenerator : BaseGenerator() {
             ctx = CallCtx(
                 entityName = screen.entity,
                 currencyFields = currencyFields,
+                nullableFields = nullableFields,
                 itemVar = "state.form?.entity?",
                 secretsFqn = "${packageName(spec)}.Secrets",
                 settings = spec.settings,
@@ -1307,6 +1309,7 @@ class ScreenGenerator : BaseGenerator() {
             ctx = CallCtx(
                 entityName = screen.entity,
                 currencyFields = currencyFields,
+                nullableFields = nullableFields,
                 itemVar = "state.form?.entity?",
                 secretsFqn = "${packageName(spec)}.Secrets",
                 settings = spec.settings,
@@ -1326,6 +1329,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = CallCtx(
                     entityName = screen.entity,
                     currencyFields = currencyFields,
+                    nullableFields = nullableFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
@@ -1344,6 +1348,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = CallCtx(
                     entityName = screen.entity,
                     currencyFields = currencyFields,
+                    nullableFields = nullableFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
@@ -1489,6 +1494,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -1509,6 +1515,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -1524,6 +1531,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -1543,6 +1551,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -2150,6 +2159,7 @@ class ScreenGenerator : BaseGenerator() {
                     currencyFields = entity?.fields
                         ?.filter { it.value.type == FieldType.CURRENCY }
                         ?.keys ?: emptySet(),
+                        nullableFields = entity?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys ?: emptySet(),
                     itemVar = "item.data",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
@@ -2175,6 +2185,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = CallCtx(
                     entityName = screen.entity,
                     currencyFields = eventCurrencyFields,
+                    nullableFields = entity?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys ?: emptySet(),
                     itemVar = "eventItem?",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
@@ -2313,6 +2324,7 @@ class ScreenGenerator : BaseGenerator() {
                     val navCtx = CallCtx(
                         entityName = entityName,
                         currencyFields = currencyFields,
+                        nullableFields = conditionNullableFields,
                         itemVar = "item.data",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -2394,6 +2406,7 @@ class ScreenGenerator : BaseGenerator() {
                     val setCtx = CallCtx(
                         entityName = entityName,
                         currencyFields = currencyFields,
+                        nullableFields = conditionNullableFields,
                         itemVar = "item.data",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -2475,6 +2488,7 @@ class ScreenGenerator : BaseGenerator() {
                         ctx = CallCtx(
                             entityName = entityName,
                             currencyFields = currencyFields,
+                            nullableFields = conditionNullableFields,
                             itemVar = "item.data",
                             secretsFqn = "${packageName(spec)}.Secrets",
                             settings = spec.settings,
@@ -2496,6 +2510,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = entityName,
                         currencyFields = currencyFields,
+                        nullableFields = conditionNullableFields,
                         itemVar = "item.data",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -2510,6 +2525,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = entityName,
                         currencyFields = currencyFields,
+                        nullableFields = conditionNullableFields,
                         itemVar = "item.data",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -2542,6 +2558,7 @@ class ScreenGenerator : BaseGenerator() {
                         ctx = CallCtx(
                             entityName = entityName,
                             currencyFields = currencyFields,
+                            nullableFields = conditionNullableFields,
                             itemVar = "item.data",
                             secretsFqn = "${packageName(spec)}.Secrets",
                             settings = spec.settings,
@@ -3084,6 +3101,7 @@ class ScreenGenerator : BaseGenerator() {
         val entity = spec.entities[screen.entity ?: ""]
         val screenKey = CodegenUtils.snakeCase(name)
         val currencyFields = screen.entity?.let { spec.entities[it]?.fields?.filter { f -> f.value.type == FieldType.CURRENCY }?.keys } ?: emptySet()
+        val nullableFields = screen.entity?.let { e -> spec.entities[e]?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys } ?: emptySet()
 
         // Steps: declared order wins; fields not listed go to the final step.
         // (Wizard steps take plain field names; embedded components render
@@ -3114,6 +3132,7 @@ class ScreenGenerator : BaseGenerator() {
             ctx = CallCtx(
                 entityName = screen.entity,
                 currencyFields = currencyFields,
+                nullableFields = nullableFields,
                 itemVar = "state.form?.entity?",
                 secretsFqn = "${packageName(spec)}.Secrets",
                 settings = spec.settings,
@@ -3149,6 +3168,7 @@ class ScreenGenerator : BaseGenerator() {
             ctx = CallCtx(
                 entityName = screen.entity,
                 currencyFields = currencyFields,
+                nullableFields = nullableFields,
                 itemVar = "state.form?.entity?",
                 secretsFqn = "${packageName(spec)}.Secrets",
                 settings = spec.settings,
@@ -3168,6 +3188,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = CallCtx(
                     entityName = screen.entity,
                     currencyFields = currencyFields,
+                    nullableFields = nullableFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
@@ -3186,6 +3207,7 @@ class ScreenGenerator : BaseGenerator() {
                 ctx = CallCtx(
                     entityName = screen.entity,
                     currencyFields = currencyFields,
+                    nullableFields = nullableFields,
                     itemVar = "state.form?.entity?",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
@@ -3315,6 +3337,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -3335,6 +3358,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -3350,6 +3374,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -3369,6 +3394,7 @@ class ScreenGenerator : BaseGenerator() {
                     ctx = CallCtx(
                         entityName = screen.entity,
                         currencyFields = currencyFields,
+                        nullableFields = nullableFields,
                         itemVar = "state.form?.entity?",
                         secretsFqn = "${packageName(spec)}.Secrets",
                         settings = spec.settings,
@@ -3413,6 +3439,7 @@ class ScreenGenerator : BaseGenerator() {
         site: String,
     ): String? {
         val trimmed = expression.trim()
+        val nullableFields = entity?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys ?: emptySet()
         val countForm = Regex("^count\\(\\s*(?:[A-Za-z0-9_]+\\s*)?(?:where\\s+(.+?))?\\s*\\)$")
             .find(trimmed)
         if (countForm != null) {
@@ -3422,6 +3449,7 @@ class ScreenGenerator : BaseGenerator() {
                 SelHelper.transpileStrict(
                     condition, site = site, entityName = entityName,
                     currencyFields = currencyFields, itemVar = "it",
+                    nullableFields = nullableFields,
                 )
             )
             return "$name = items.filter { $predicate }.size.toLong()"
@@ -3441,6 +3469,7 @@ class ScreenGenerator : BaseGenerator() {
                 SelHelper.transpileStrict(
                     condition, site = site, entityName = entityName,
                     currencyFields = currencyFields, itemVar = "it",
+                    nullableFields = nullableFields,
                 )
             )
             "items.filter { $predicate }"
@@ -3498,6 +3527,8 @@ class ScreenGenerator : BaseGenerator() {
         val secretsFqn: String,
         /** Ajustes declarados: `settings.<hoja>` se lee del DataStore. */
         val settings: Map<String, com.magec.dsl.model.Setting>,
+        /** Campos nullable: las comparaciones de orden se emiten con guarda nula. */
+        val nullableFields: Set<String> = emptySet(),
         /** Variable `pluginResultN` en cuyo ámbito se resuelven `${result.x}`. */
         val resultVar: String? = null,
         /** Variable `eventN` en cuyo ámbito se resuelven `${event.x}` (F3). */
@@ -3777,6 +3808,9 @@ class ScreenGenerator : BaseGenerator() {
                 entityName = entityName,
                 currencyFields = currencyFields,
                 itemVar = "item",
+                nullableFields = entityName?.let { e ->
+                    spec.entities[e]?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys
+                } ?: emptySet(),
                 settingsPlaceholders = true,
             ),
             spec.settings,
@@ -3804,6 +3838,7 @@ class ScreenGenerator : BaseGenerator() {
                 entityName = ctx.entityName,
                 currencyFields = ctx.currencyFields,
                 itemVar = ctx.itemVar,
+                nullableFields = ctx.nullableFields,
                 settingsPlaceholders = true,
             )
             return "(" + expandSettingsPlaceholders(transpiled, ctx.settings, site) + ")"
