@@ -101,9 +101,18 @@ class EntityGenerator : BaseGenerator() {
             val default = field.default
             if (default != null) {
                 val init = when (field.type) {
-                    FieldType.DATE -> "java.time.LocalDate.now()"
-                    FieldType.DATETIME -> "java.time.Instant.now()"
-                    FieldType.TIME -> "java.time.LocalTime.now()"
+                    FieldType.DATE -> temporalDefault(default, "java.time.LocalDate") { iso ->
+                        runCatching { java.time.LocalDate.parse(iso) }.getOrNull()?.toString()
+                    }
+                    FieldType.DATETIME -> temporalDefault(default, "java.time.Instant") { iso ->
+                        runCatching { java.time.Instant.parse(iso) }.getOrNull()?.toString()
+                            ?: runCatching {
+                                java.time.LocalDate.parse(iso).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toString()
+                            }.getOrNull()
+                    }
+                    FieldType.TIME -> temporalDefault(default, "java.time.LocalTime") { iso ->
+                        runCatching { java.time.LocalTime.parse(iso) }.getOrNull()?.toString()
+                    }
                     FieldType.BOOLEAN -> if (default == "true") "true" else "false"
                     FieldType.CURRENCY -> "${default.toLongOrNull() ?: 0L}L"
                     FieldType.INT -> (default.toIntOrNull() ?: 0).toString()
@@ -134,11 +143,17 @@ class EntityGenerator : BaseGenerator() {
                     FieldType.DECIMAL -> "0.0"
                     FieldType.CURRENCY -> "0L"
                     FieldType.BOOLEAN -> "false"
-                    FieldType.DATE -> "java.time.LocalDate.now()"
-                    FieldType.DATETIME -> "java.time.Instant.now()"
-                    FieldType.TIME -> "java.time.LocalTime.now()"
+                    FieldType.DATE, FieldType.DATETIME, FieldType.TIME ->
+                        // Inalcanzable: sin default son nullable por la regla
+                        // "sin responder" de CodegenUtils.isNullable; con
+                        // default caen en la rama anterior. Si eso cambia,
+                        // mejor un fallo ruidoso que reimplantar now() hereje.
+                        error("temporal field '$fieldName' reached the non-nullable fallback")
                     FieldType.RELATION_LIST -> "emptyList()"
                     FieldType.LOCATION -> "com.magec.runtime.model.Location(0.0, 0.0)"
+                    // DATE/DATETIME/TIME sin default son nullable por
+                    // CodegenUtils.isNullable (regla "sin responder"): aquí
+                    // solo llegarían con default declarado → rama anterior.
                 }
                 paramBuilder.defaultValue(fallback)
             }
@@ -595,6 +610,20 @@ class EntityGenerator : BaseGenerator() {
     }
 
     /** Serializador ISO para los tipos temporales de entidades REST (T19). */
+    /**
+     * Inicializador para defaults temporales: `now` → `Tipo.now()`; un
+     * literal ISO se normaliza con su propio parser y se emite como
+     * `Tipo.parse("…")`. Un literal no parseable rompe el build con motivo
+     * explícito (SemanticValidator lo rechaza antes, pero el generador no
+     * debe emitir nunca un parse ciego que pueda reventar en runtime).
+     */
+    private fun temporalDefault(default: String, fqn: String, normalize: (String) -> String?): String {
+        if (default.equals("now", ignoreCase = true)) return "$fqn.now()"
+        val iso = normalize(default)
+            ?: error("default '$default' for $fqn is neither 'now' nor an ISO literal")
+        return "$fqn.parse(\"$iso\")"
+    }
+
     private fun isoSerializerFor(type: FieldType): ClassName? = when (type) {
         FieldType.DATE -> ClassName("com.magec.runtime.data", "IsoLocalDateSerializer")
         FieldType.TIME -> ClassName("com.magec.runtime.data", "IsoLocalTimeSerializer")

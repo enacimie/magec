@@ -1996,6 +1996,29 @@ class SemanticValidator(
                         )
                     }
                 }
+                if (field.type == FieldType.DATE || field.type == FieldType.DATETIME || field.type == FieldType.TIME) {
+                    // Un default temporal no parseable se convertía en now()
+                    // sin avisar (el valor declarado moría en el codegen).
+                    field.default?.let { d ->
+                        val ok = d.equals("now", ignoreCase = true) || runCatching {
+                            when (field.type) {
+                                FieldType.DATE -> java.time.LocalDate.parse(d)
+                                FieldType.TIME -> java.time.LocalTime.parse(d)
+                                else -> runCatching { java.time.Instant.parse(d) }.getOrNull()
+                                    ?: java.time.LocalDate.parse(d).atStartOfDay(java.time.ZoneOffset.UTC).toInstant()
+                            }
+                        }.isSuccess
+                        if (!ok) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Field '$fieldName' has a '${field.type.name.lowercase()}' default '$d' that is not 'now' nor an ISO literal",
+                                    path = "app.yaml:entities.$name.fields.$fieldName",
+                                    suggestion = "Use 'now' or ISO (2030-01-01, 08:30, 2030-01-01T08:00:00Z); an unparseable value used to be replaced by today's date.",
+                                )
+                            )
+                        }
+                    }
+                }
                 if (field.type == FieldType.RELATION || field.type == FieldType.RELATION_LIST) {
                     // Sin relationTo el codegen genera un dropdown que nunca
                     // carga opciones (relationTo ?: continue): muerto.

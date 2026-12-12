@@ -140,8 +140,21 @@ object CodegenUtils {
     }
 
     fun isNullable(field: com.magec.dsl.model.Field): Boolean {
-        return field.optional == true || field.required == false
+        if (field.optional == true || field.required == false) return true
+        // Un `date`/`time`/`datetime` obligatorio SIN default declarado debe
+        // poder expresar "aún sin responder": si no, el codegen lo rellena
+        // con now() y `required` queda decorativo (descubierto auditando
+        // toolcheck en dispositivo, 2026-12-12). Con default explícito
+        // ("now" o literal ISO) el autor decide el prefijado y sigue
+        // no-nullable.
+        return field.default == null && field.type in NULLABLE_UNANSWERED_TYPES
     }
+
+    private val NULLABLE_UNANSWERED_TYPES = setOf(
+        com.magec.dsl.model.FieldType.DATE,
+        com.magec.dsl.model.FieldType.DATETIME,
+        com.magec.dsl.model.FieldType.TIME,
+    )
 
     private val ICON_MAP: Map<String, String> = com.magec.dsl.model.IconCatalog.map
 

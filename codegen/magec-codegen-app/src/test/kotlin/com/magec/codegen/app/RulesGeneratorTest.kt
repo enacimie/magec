@@ -90,7 +90,7 @@ class RulesGeneratorTest {
               public const val expenseValidExpression: String =
                   "amount > 0 and category != empty and date <= today"
 
-              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (item.category != null)) && (item.date <= LocalDate.now()))
+              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (item.category != null)) && (item.date?.let { it <= LocalDate.now() } == true))
             }
             """.trimIndent(),
             out,
@@ -120,7 +120,7 @@ class RulesGeneratorTest {
               public const val overBudgetExpression: String =
                   "sum(expenses where date.month == today.month, amount) > settings.monthlyBudget"
 
-              public fun overBudget(expenses: List<Expense>, monthlyBudget: Long): Boolean = (expenses.filter { it -> (it.date.monthValue == LocalDate.now().monthValue) }.sumOf { it.amount } > monthlyBudget)
+              public fun overBudget(expenses: List<Expense>, monthlyBudget: Long): Boolean = (expenses.filter { it -> (it.date != null && (it.date.monthValue == LocalDate.now().monthValue)) }.sumOf { it.amount } > monthlyBudget)
             }
             """.trimIndent(),
             out,
@@ -143,7 +143,7 @@ class RulesGeneratorTest {
               public const val recentExpensesExpression: String =
                   "expenses where date >= today - 7 orderBy date desc limit 5"
 
-              public fun recentExpenses(expenses: List<Expense>): List<Expense> = expenses.filter { it -> (it.date >= LocalDate.now().minusDays(7)) }.sortedByDescending { it.date }.take(5)
+              public fun recentExpenses(expenses: List<Expense>): List<Expense> = expenses.filter { it -> (it.date?.let { it >= LocalDate.now().minusDays(7) } == true) }.sortedByDescending { it.date }.take(5)
             }
             """.trimIndent(),
             out,

@@ -2191,6 +2191,31 @@ class SemanticValidatorTest {
         assertEquals(2, errors.count { it.message.contains("does not support 'default'") }, "got: $errors")
     }
 
+    @Test
+    fun `unparseable temporal defaults are blocking while now and ISO pass`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Ev" to Entity(
+                    fields = mapOf(
+                        "d" to Field(type = FieldType.DATE, optional = true, default = "manana"),
+                        "t" to Field(type = FieldType.TIME, optional = true, default = "25:00"),
+                        "dt" to Field(type = FieldType.DATETIME, optional = true, default = "ayer"),
+                        "ok1" to Field(type = FieldType.DATE, optional = true, default = "now"),
+                        "ok2" to Field(type = FieldType.DATE, optional = true, default = "2030-01-01"),
+                        "ok3" to Field(type = FieldType.DATETIME, optional = true, default = "2030-01-01T08:00:00Z"),
+                        "ok4" to Field(type = FieldType.TIME, optional = true, default = "08:30"),
+                    )
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertEquals(
+            3,
+            errors.count { it.message.contains("is not 'now' nor an ISO literal") },
+            "only the 3 garbage literals may fail — got: $errors",
+        )
+    }
+
     // ─── Settings y login/register (DSL-8/10) ──────────────────────────
 
     @Test

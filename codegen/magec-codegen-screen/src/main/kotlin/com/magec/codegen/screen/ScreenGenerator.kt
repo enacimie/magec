@@ -675,7 +675,7 @@ class ScreenGenerator : BaseGenerator() {
             FieldType.RELATION_LIST -> ClassName("kotlin.collections", "List").parameterizedBy(ClassName("kotlin", "String"))
             FieldType.LOCATION -> ClassName("com.magec.runtime.model", "Location")
         }
-        return if (field.optional == true || field.required == false) base.copy(nullable = true) else base
+        return if (CodegenUtils.isNullable(field)) base.copy(nullable = true) else base
     }
 
     private fun formFieldCopyExpr(fieldName: String, field: Field): String {
@@ -1189,13 +1189,13 @@ class ScreenGenerator : BaseGenerator() {
             ?: "id"
         val titleField = entity?.fields?.get(effectiveTitle)
         val titleIsString = titleField == null || titleField.type in STRING_TYPES
-        val titleBase = if (titleField != null && (titleField.optional == true || titleField.required == false)) "item.$effectiveTitle ?: \"\"" else "item.$effectiveTitle"
+        val titleBase = if (titleField != null && CodegenUtils.isNullable(titleField)) "item.$effectiveTitle ?: \"\"" else "item.$effectiveTitle"
         val titleExpr = if (titleIsString) titleBase else "$titleBase.toString()"
         funBuilder.addStatement("                            headlineContent = { Text($titleExpr) },")
         if (items?.subtitle != null) {
             val subField = entity?.fields?.get(items.subtitle)
             val subIsString = subField == null || subField.type in listOf(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL, FieldType.PHONE, FieldType.URL, FieldType.ENUM, FieldType.IMAGE, FieldType.FILE, FieldType.JSON, FieldType.PASSWORD, FieldType.RELATION)
-            val subBase = if (subField != null && (subField.optional == true || subField.required == false)) "item.${items.subtitle} ?: \"\"" else "item.${items.subtitle}"
+            val subBase = if (subField != null && CodegenUtils.isNullable(subField)) "item.${items.subtitle} ?: \"\"" else "item.${items.subtitle}"
             val subExpr = if (subIsString) subBase else "$subBase.toString()"
             funBuilder.addStatement("                            supportingContent = { Text($subExpr) },")
         }
@@ -4798,7 +4798,7 @@ class ScreenGenerator : BaseGenerator() {
      * actual ([fallbackExpr]) cuando el parseo falla (campos no nullable).
      */
     private fun fieldFromStringExpr(fieldName: String, field: Field, fallbackExpr: String): String {
-        val nullable = field.optional == true || field.required == false
+        val nullable = CodegenUtils.isNullable(field)
         fun withFallback(parse: String, nullableValue: Boolean = nullable): String =
             if (nullableValue) parse else "$parse ?: $fallbackExpr"
         return when (field.type) {
