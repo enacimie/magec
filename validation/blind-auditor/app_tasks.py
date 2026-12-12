@@ -96,8 +96,9 @@ PROFILES: dict[str, AppProfile] = {
         activity="com.example.expenses.generated.MainActivity",
         entity="expense",
         create_task=(
-            "Create a new expense: activate the Add button, fill the required fields "
-            "(e.g. description and amount) with TYPE_TEXT_FAST, and activate 'Save'."
+            "Create a new expense: activate the Add button, fill the required field "
+            "'Amount' with TYPE_TEXT_FAST (a number), pick a 'Category' from its dropdown, "
+            "and activate 'Save'. Confirm via TalkBack that the new expense appears in the list."
         ),
         read_task="Navigate the list of expenses and confirm each item is announced by TalkBack.",
         update_task="Open an expense detail and edit a field, then save.",

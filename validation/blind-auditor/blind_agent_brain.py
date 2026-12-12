@@ -38,9 +38,9 @@ class BlindAgentBrain:
                 "role": "user",
                 "content": (
                     f"Your audit goal: {goal}\n\n"
-                    "Begin by issuing SWIPE_RIGHT a few times to explore the current screen. "
-                    "If you don't see the chat input field within the first 3-5 elements, "
-                    "switch to SWIPE_DOWN repeatedly (5-15 times) until you reach the message input area."
+                    "Begin by issuing SWIPE_RIGHT a few times, or NEXT_HEADING/NEXT_CONTROL, "
+                    "to explore the current screen and build a mental map of the app. "
+                    "The navigation tabs and the Add button are the usual entry points."
                 ),
             },
         ]
