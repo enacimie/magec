@@ -467,7 +467,8 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   del paquete, 0 errores, 0 avisos, 100% cobertura de etiquetas**. Suite JVM
   y E2E a APK verdes.
   Límites conocidos (no bloquean): el detail no se refresca al volver de
-  editar (loadItem es one-shot; la persistencia es correcta); la Capa 4
+  editar (loadItem es one-shot; la persistencia es correcta); el detail de
+  `relationList` muestra los ids y no las etiquetas; la Capa 4
   (Blind Auditor/TalkBack) sobre toolcheck y puntal sigue pendiente, igual
   que la ampliación del baseline a 40–60 pantallas.
 - 🔧 **Capa 4 replicada en emulador (2026-12-12, post-cierre).** Con el
