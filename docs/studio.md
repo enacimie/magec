@@ -49,7 +49,10 @@ Studio tiene tres zonas:
   **+** añaden entidades y pantallas nuevas.
 - **Inspector (centro):** el formulario de lo que tengas seleccionado.
 - **Panel derecho:**
-  - **Validación:** errores en tiempo real contra el esquema de Magec.
+  - **Validación:** errores en tiempo real contra el esquema de Magec. El
+    esquema no cubre todas las reglas semánticas (referencias a entidades,
+    rutas de navegación, ids de plugins, campos computados): esas se validan
+    al compilar y el log de **Build APK** muestra el mensaje exacto del CLI.
   - **Build APK:** compila tu app y descarga el APK (ver §6).
   - **Preview / YAML:** una vista previa del teléfono y el `app.yaml`
     generado, siempre sincronizados con lo que editas.
@@ -155,7 +158,9 @@ Pulsa **Navigation**:
 - Comprueba que arriba pone **Valid**. Si hay errores, la sección
   **Validation** te dice cuál y dónde.
 - Pulsa **Build APK**. El log muestra el progreso; al terminar aparece
-  **Build succeeded** y un botón **Download APK**.
+  **Build succeeded** y un botón **Download APK**. Si el esquema es válido
+  pero el CLI rechaza una regla semántica, el log del build muestra el
+  mensaje y la ruta exactos.
 
 ¡Listo! Instala el APK en tu móvil (por USB con `adb install notas-debug.apk`
 o pasándolo al dispositivo).

@@ -107,7 +107,23 @@ if you preserve that depth. Other env knobs: `MAGEC_CLI`, `MAGEC_BUILD_TIMEOUT`,
 The editor practices what Magec preaches: WCAG-oriented contrast, visible
 `:focus-visible` outlines, `>= 44px` touch targets, labelled controls
 (label-wraps-input, no dangling ids), `aria-live` status announcements,
-landmark regions, and `prefers-reduced-motion` support.
+landmark regions, and `prefers-reduced-motion` support. The Preview/YAML
+switch follows the WAI-ARIA tabs pattern (roving tabindex, arrow keys,
+`aria-controls`, `role=tabpanel`), and scrollable regions (preview, build log,
+validation list) are keyboard-focusable.
+
+### Verification (2026-12-12)
+
+- Lighthouse accessibility **1.0**; axe-core (4.12) **0 violations** across 12
+  states: initial, guide dialog, every inspector, YAML tab, schema-error state
+  and build-succeeded-with-log. Chrome 158, desktop viewport.
+- Standalone interactive controls measured `>= 44x44 px`. The hidden skip link
+  is 1x1 by design; checkboxes rely on their wrapping 44px `label` as the
+  effective target.
+- Build end-to-end through the UI: import `app.yaml` → **Build APK** → job →
+  **Download APK** (verified with a real `StudioProbe-debug.apk`).
+- Server API: 11 pytest cases (token guard, invalid YAML, schema violations,
+  unknown jobs, download-name sanitization).
 
 ## Notes / limitations (v1)
 
