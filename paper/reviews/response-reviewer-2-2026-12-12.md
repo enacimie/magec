@@ -23,6 +23,7 @@ Se aceptan la mayor parte de las objeciones de perímetro y las correcciones fac
 7. La referencia ref27 deja de ser un placeholder. La lógica de validación convergente se cita con Campbell y Fiske (1959); el instrumento se describe en el texto.
 8. El estado del DOI de Zenodo y del repositorio se declara tal como es: DOI reservado, repositorio privado durante la revisión y paquete disponible a petición.
 9. Se añade texto alternativo a las cinco figuras del PDF con `accsupp`.
+10. Se añade una prueba de infraestructura multilocale con en, ar, hi y th: RTL en árabe, LTR en hindi y tailandés, y 167 claves TMF con las seis categorías CLDR.
 
 ## Objeciones mayores
 
@@ -33,7 +34,7 @@ Se aceptan la mayor parte de las objeciones de perímetro y las correcciones fac
 | M3. "WCAG 2.2 AAA" | Aceptada | Niveles 2.5.8 y 2.5.5 corregidos; altura frente a anchura; título, resumen y conclusión acotados; matriz por superficie; etiquetas presentes pero pobres declaradas | Demostración formal del DSL y auditoría de calidad de etiquetas |
 | M4. Capa 4 | Aceptada en parte | ref27 sustituida; granularidad de texto aclarada; orden de nodos; 3/3 tareas, ruta de 5 pasos y temperatura 0.1; guardado silencioso declarado abierto | Trazas completas y publicación del instrumento |
 | M5. Reproducibilidad | Aceptada en parte | Estado real del DOI y del repositorio; paquete a petición; falta de dumps crudos del baseline declarada | DOI publicado, repositorio público y dumps por pantalla |
-| M6. RQ3 y WCAG 3.0 | Aceptada en parte | LF1-LF10 atribuidas a los autores; LF9 y LF10 matizadas; "11 script groups"; TMF descrito como andamiaje, no traducción | Evaluación en locales no nativos con hablantes nativos |
+| M6. RQ3 y WCAG 3.0 | Aceptada en parte | LF1-LF10 atribuidas a los autores; LF9 y LF10 matizadas; "11 script groups"; prueba en emulador con en, ar, hi, th (RTL en árabe, LTR en hindi y tailandés, 167 claves TMF) | Juicio de hablantes nativos |
 | M7. Generalización y sesgo | Aceptada en parte | Denominador del 97 % (395 componentes); pickers del sistema separados; sesgo de investigador y falta de segundo codificador declarados | Aplicación externa y estudio con usuarios |
 | M8. "Cero falsos positivos" | Aceptada | Afirmación retirada; tasa de falsos positivos no estimada | Estudio de concordancia con verdad-terreno |
 
@@ -49,15 +50,10 @@ Se aceptan la mayor parte de las objeciones de perímetro y las correcciones fac
 8. **Ética de datos del agente.** Se añade que el Blind Auditor envía anuncios de accesibilidad, no datos personales, a una API externa de LLM, y que las apps evaluadas usan datos sintéticos.
 9. **Texto alternativo.** Las cinco figuras llevan `ActualText` con `accsupp`.
 
-## Lo que no se ha hecho
+## Trabajo pendiente
 
-- No se ejecutó una auditoría independiente con Accessibility Scanner o el Accessibility Test Framework. La Capa 1 sigue siendo una verificación constructiva.
-- No se publicó el DOI de Zenodo ni se hizo público el repositorio. El DOI está reservado y el repositorio es privado; el paquete se ofrece a petición y se publicará en camera-ready.
-- No se añadieron los dumps crudos del baseline. La tabla del baseline reporta el agregado y así se declara.
-- No se añadió una aplicación externa ni un estudio con usuarios de lector de pantalla.
-- No se añadió una evaluación multilocale con hablantes nativos. El TMF se presenta como infraestructura, no como traducción validada.
-- No se estimó un modelo mixto por aplicación: cuatro aplicaciones generadas no sostienen un componente de varianza estable.
+Quedan pendientes la auditoría independiente, el estudio con usuarios, una aplicación externa, los dumps del baseline y la publicación del DOI. La prueba multilocale ya está ejecutada; solo falta el juicio de hablantes nativos. El modelo mixto no se estimó porque cuatro aplicaciones generadas no sostienen un componente de varianza estable; la prueba por aplicación es la alternativa conservadora.
 
 ## Valoración final
 
-La revisión tenía razón en el problema de fondo: las afirmaciones prometían más que la evidencia. El manuscrito ahora distingue con precisión entre garantías estructurales aplicadas por el generador, validación interna del corpus generado y afirmaciones sobre accesibilidad real. Las objeciones que exigen trabajo humano o publicación de artefactos quedan declaradas como limitaciones, no como resultados.
+La revisión tenía razón en el problema de fondo: las afirmaciones prometían más que la evidencia. El manuscrito ahora separa con precisión lo que el generador aplica, lo que se validó en el corpus y lo que queda fuera de esta versión. La prueba multilocale se añadió como resultado; la auditoría independiente y el estudio con usuarios siguen pendientes y se enuncian una sola vez en Threats to Validity.

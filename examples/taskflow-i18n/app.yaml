@@ -1,0 +1,435 @@
+schema: "1.0"
+
+app:
+  name: TaskFlow i18n
+  id: com.example.taskflowi18n
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+  description: Project management with tasks, deadlines and team collaboration
+  category: productivity
+
+theme:
+  primary: "#1B5E20"
+  secondary: "#0D47A1"
+  surface: "#FFFFFF"
+  darkMode: system
+  rounding: medium
+
+use:
+  - internet
+
+plugins:
+  - {id: i18n, version: "1.0.0", config: {languages: "en, ar, hi, th"}}
+
+entities:
+  Project:
+    label: Project
+    pluralLabel: Projects
+    fields:
+      name:
+        type: text
+        required: true
+        label: Project name
+      description:
+        type: longText
+        optional: true
+        label: Description
+      status:
+        type: enum
+        values: [Planning, Active, Completed, Archived]
+        default: Planning
+        label: Status
+      priority:
+        type: enum
+        values: [Low, Medium, High, Critical]
+        default: Medium
+        label: Priority
+      deadline:
+        type: date
+        optional: true
+        label: Deadline
+      budget:
+        type: currency
+        optional: true
+        min: 0
+        label: Budget
+
+  Task:
+    label: Task
+    pluralLabel: Tasks
+    fields:
+      title:
+        type: text
+        required: true
+        label: Title
+      description:
+        type: longText
+        optional: true
+        label: Description
+      project:
+        type: relation
+        relationTo: Project
+        required: true
+        label: Project
+      status:
+        type: enum
+        values: [Todo, InProgress, Review, Done]
+        default: Todo
+        label: Status
+      priority:
+        type: enum
+        values: [Low, Medium, High, Critical]
+        default: Medium
+        label: Priority
+      assignee:
+        type: text
+        optional: true
+        label: Assignee
+      dueDate:
+        type: date
+        optional: true
+        label: Due date
+      estimatedHours:
+        type: int
+        optional: true
+        min: 0
+        label: Estimated hours
+      spentHours:
+        type: int
+        optional: true
+        min: 0
+        default: 0
+        label: Spent hours
+      remainingHours:
+        type: int
+        computed: estimatedHours - spentHours
+        label: Remaining hours
+
+  Comment:
+    label: Comment
+    pluralLabel: Comments
+    fields:
+      task:
+        type: relation
+        relationTo: Task
+        required: true
+        label: Task
+      author:
+        type: text
+        required: true
+        label: Author
+      body:
+        type: longText
+        required: true
+        label: Comment
+      createdAt:
+        type: datetime
+        default: now
+        label: Created at
+
+screens:
+  Dashboard:
+    type: dashboard
+    label: Dashboard
+    widgets:
+      - type: stat
+        entity: Task
+        label: Total tasks
+        expression: count(tasks)
+      - type: stat
+        entity: Task
+        label: Overdue
+        expression: count(tasks where dueDate < today and status != "Done")
+      - type: stat
+        entity: Task
+        label: Completed
+        expression: count(tasks where status == "Done")
+      - type: chart
+        kind: pie
+        entity: Task
+        groupBy: status
+        value: estimatedHours
+        label: Tasks by status
+      - type: chart
+        kind: bar
+        entity: Task
+        groupBy: priority
+        value: estimatedHours
+        label: Hours by priority
+      - type: list
+        label: Recent tasks
+        entity: Task
+        limit: 5
+        sort: dueDate asc
+
+  ProjectList:
+    type: list
+    entity: Project
+    label: Projects
+    sort: deadline asc
+    search:
+      - name
+      - description
+    filter:
+      - field: status
+        type: chips
+      - field: priority
+        type: select
+    summary:
+      active:
+        label: Active projects
+        expression: count(projects where status == "Active")
+      total:
+        label: Total projects
+        expression: count()
+    items:
+      title: name
+      subtitle: status
+      trailing: priority
+    empty:
+      icon: folder
+      title: No projects yet
+      message: Create your first project to get started
+    actions:
+      - type: navigate
+        label: New project
+        icon: add
+        route: ProjectForm
+
+  ProjectDetail:
+    type: detail
+    entity: Project
+    label: name
+    fields:
+      - name
+      - description
+      - status
+      - priority
+      - deadline
+      - budget
+    actions:
+      - type: navigate
+        label: Edit
+        icon: edit
+        route: ProjectForm
+      - type: navigate
+        label: View tasks
+        icon: list
+        route: TaskList
+      - type: delete
+        label: Delete project
+        icon: delete
+        confirm: "Delete this project and all its tasks?"
+
+  ProjectForm:
+    type: form
+    entity: Project
+    label: >
+      name != empty ? "Edit Project" : "New Project"
+    fields:
+      - name
+      - description
+      - status
+      - priority
+      - deadline
+      - budget
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+        confirm: "Delete this project?"
+      - type: back
+
+  TaskList:
+    type: list
+    entity: Task
+    label: Tasks
+    sort: dueDate asc
+    search:
+      - title
+      - assignee
+    filter:
+      - field: status
+        type: chips
+      - field: priority
+        type: select
+    summary:
+      pending:
+        label: Pending
+        expression: count(tasks where status != "Done")
+      done:
+        label: Done
+        expression: count(tasks where status == "Done")
+    items:
+      title: title
+      subtitle: assignee
+      trailing: status
+    empty:
+      icon: checklist
+      title: No tasks yet
+      message: Add tasks to track your work
+    actions:
+      - type: navigate
+        label: New task
+        icon: add
+        route: TaskForm
+
+  TaskDetail:
+    type: detail
+    entity: Task
+    label: title
+    fields:
+      - title
+      - description
+      - project
+      - status
+      - priority
+      - assignee
+      - dueDate
+      - estimatedHours
+      - spentHours
+      - remainingHours
+    actions:
+      - type: navigate
+        label: Edit
+        icon: edit
+        route: TaskForm
+      - type: set
+        label: Mark done
+        icon: check
+        field: status
+        value: Done
+        visibleIf: "status != \"Done\""
+      - type: navigate
+        label: Add comment
+        icon: comment
+        route: CommentForm
+      - type: delete
+        label: Delete task
+        icon: delete
+        confirm: "Delete this task?"
+
+  TaskForm:
+    type: form
+    entity: Task
+    label: >
+      title != empty ? "Edit Task" : "New Task"
+    fields:
+      - title
+      - description
+      - project
+      - status
+      - priority
+      - assignee
+      - dueDate
+      - estimatedHours
+      - spentHours
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+        confirm: "Delete this task?"
+      - type: back
+
+  CommentForm:
+    type: form
+    entity: Comment
+    label: New Comment
+    fields:
+      - task
+      - author
+      - body
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+
+  Settings:
+    type: settings
+    label: Settings
+    sections:
+      - title: Workspace
+        fields:
+          - workspaceName
+          - defaultPriority
+      - title: Notifications
+        fields:
+          - notifyOverdue
+          - notifyAssignee
+      - title: Account
+        fields:
+          - email
+
+navigation:
+  start: Dashboard
+  type: bottomTabs
+  tabs:
+    - label: Dashboard
+      icon: dashboard
+      route: Dashboard
+    - label: Projects
+      icon: folder
+      route: ProjectList
+    - label: Tasks
+      icon: checklist
+      route: TaskList
+    - label: Settings
+      icon: settings
+      route: Settings
+  routes:
+    ProjectForm:
+      screen: ProjectForm
+      params:
+        id: string
+    ProjectDetail:
+      screen: ProjectDetail
+      params:
+        id: string
+    TaskForm:
+      screen: TaskForm
+      params:
+        id: string
+    TaskDetail:
+      screen: TaskDetail
+      params:
+        id: string
+    CommentForm:
+      screen: CommentForm
+
+rules:
+  taskValid: title != empty and project != empty
+  projectHasDeadline: deadline != empty implies deadline >= today
+  noOrphanTasks: count(tasks where project == empty) == 0
+  overdueAlert: count(tasks where dueDate < today and status != "Done") > 0
+
+settings:
+  workspaceName:
+    type: text
+    default: My Workspace
+    label: Workspace name
+  defaultPriority:
+    type: enum
+    values: [Low, Medium, High, Critical]
+    default: Medium
+    label: Default priority
+  notifyOverdue:
+    type: boolean
+    default: true
+    label: Notify overdue tasks
+  notifyAssignee:
+    type: boolean
+    default: true
+    label: Notify on assignment
+  email:
+    type: email
+    default: ""
+    label: Account email
