@@ -123,10 +123,9 @@ class EntityGenerator : BaseGenerator() {
                         if (parsed == null) "0.0" else parsed.toString()
                     }
                     FieldType.LOCATION ->
-                        // Location(lat, lng) exige coordenadas: sin literal
-                        // útil el default se ignora (null si nullable, 0,0
-                        // como origen neutro si no).
-                        if (isNullable(field)) "null" else "com.magec.runtime.model.Location(0.0, 0.0)"
+                        // SemanticValidator rechaza defaults en location (no
+                        // hay literal honesto): el bypass de librería también.
+                        if (isNullable(field)) "null" else error("location field '${fieldName}' cannot have a default")
                     FieldType.RELATION_LIST ->
                         if (isNullable(field)) "null" else "emptyList()"
                     else -> kotlinLiteral(default)
@@ -150,7 +149,10 @@ class EntityGenerator : BaseGenerator() {
                         // mejor un fallo ruidoso que reimplantar now() hereje.
                         error("temporal field '$fieldName' reached the non-nullable fallback")
                     FieldType.RELATION_LIST -> "emptyList()"
-                    FieldType.LOCATION -> "com.magec.runtime.model.Location(0.0, 0.0)"
+                    FieldType.LOCATION ->
+                        // Inalcanzable: location sin default es nullable y
+                        // los defaults de location los rechaza el validador.
+                        error("location field '$fieldName' reached the neutral-value fallback")
                     // DATE/DATETIME/TIME sin default son nullable por
                     // CodegenUtils.isNullable (regla "sin responder"): aquí
                     // solo llegarían con default declarado → rama anterior.

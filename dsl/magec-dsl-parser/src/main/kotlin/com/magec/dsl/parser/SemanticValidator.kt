@@ -1991,7 +1991,7 @@ class SemanticValidator(
                             ValidationError(
                                 message = "Field '$fieldName' of type ${field.type.name.lowercase()} does not support 'default' (it was silently ignored)",
                                 path = "app.yaml:entities.$name.fields.$fieldName",
-                                suggestion = "Remove 'default'; the field starts empty (or 0,0 for a required location).",
+                                suggestion = "Remove 'default'; location starts unanswered (null) until the user picks coordinates.",
                             )
                         )
                     }

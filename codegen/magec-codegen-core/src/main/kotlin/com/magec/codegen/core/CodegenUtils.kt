@@ -154,6 +154,9 @@ object CodegenUtils {
         com.magec.dsl.model.FieldType.DATE,
         com.magec.dsl.model.FieldType.DATETIME,
         com.magec.dsl.model.FieldType.TIME,
+        // Location(0,0) es "isla Null": una coordenada inventada. Sin
+        // default declarado, el "sin responder" debe ser null.
+        com.magec.dsl.model.FieldType.LOCATION,
     )
 
     private val ICON_MAP: Map<String, String> = com.magec.dsl.model.IconCatalog.map

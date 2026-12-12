@@ -482,7 +482,6 @@ class ScreenGenerator : BaseGenerator() {
 
         if (relations.isNotEmpty()) {
             val initFun = FunSpec.builder("loadRelationOptions")
-                .addStatement("viewModelScope.launch {")
             for ((fieldName, field) in relations) {
                 val depEntity = field.relationTo ?: continue
                 val prop = relationPropName(fieldName)
@@ -493,6 +492,10 @@ class ScreenGenerator : BaseGenerator() {
                     ?.firstOrNull { it == "title" || it == "name" || it == "label" } ?: "id"
                 val labelAccessor =
                     if (labelField == "id") "o.id" else "o.$labelField?.toString() ?: o.id"
+                // Cada collect necesita su propio launch: getAll() es un Flow
+                // infinita de Room y un collect secuencial nunca dejaría
+                // arrancar al siguiente dropdown (toolcheck, 2026-12-12).
+                initFun.addStatement("viewModelScope.launch {")
                 initFun.addStatement(
                     "    ${CodegenUtils.snakeCase(fieldName)}Repo.getAll().collect { items ->",
                 )
@@ -502,8 +505,8 @@ class ScreenGenerator : BaseGenerator() {
                     ClassName("com.magec.runtime.form", "RelationOption"),
                 )
                 initFun.addStatement("    }")
+                initFun.addStatement("}")
             }
-            initFun.addStatement("}")
             classBuilder.addFunction(initFun.build())
             // Sin esto las opciones de relación nunca se cargaban (dropdown
             // vacío): el collect queda vivo en viewModelScope y se cancela
@@ -589,11 +592,23 @@ class ScreenGenerator : BaseGenerator() {
                     when (field.type) {
                         FieldType.TEXT, FieldType.LONG_TEXT, FieldType.EMAIL,
                         FieldType.PHONE, FieldType.URL, FieldType.PASSWORD,
+                        FieldType.ENUM, FieldType.IMAGE, FieldType.FILE,
+                        FieldType.JSON, FieldType.RELATION,
                         -> {
                             val check = if (nullable) {
                                 "form.entity.$fieldName.isNullOrBlank()"
                             } else {
                                 "form.entity.$fieldName.isBlank()"
+                            }
+                            validations += "$check -> ${kotlinStringLiteral("$label is required")}"
+                        }
+                        FieldType.RELATION_LIST -> {
+                            // Una lista vacía no es "respondida": antes un
+                            // `tags` required pasaba con emptyList() (2026-12-12).
+                            val check = if (nullable) {
+                                "form.entity.$fieldName.isNullOrEmpty()"
+                            } else {
+                                "form.entity.$fieldName.isEmpty()"
                             }
                             validations += "$check -> ${kotlinStringLiteral("$label is required")}"
                         }
@@ -1253,6 +1268,11 @@ class ScreenGenerator : BaseGenerator() {
 
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
+        if (hasRelationFields(entity)) {
+            // Opciones de dropdown: sin esta llamada el menú se quedaba en
+            // "Content is loading" para siempre (toolcheck, 2026-12-12).
+            funBuilder.addStatement("    viewModel.init()")
+        }
         funBuilder.addStatement("}")
         // T4: los campos image/file traen runtime de importación (launcher +
         // snackbar) aunque la pantalla no declare acciones.
@@ -3122,6 +3142,9 @@ class ScreenGenerator : BaseGenerator() {
         )
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
+        if (hasRelationFields(entity)) {
+            funBuilder.addStatement("    viewModel.init()")
+        }
         funBuilder.addStatement("}")
         funBuilder.addStatement("LaunchedEffect(state.saveSuccess) {")
         funBuilder.addStatement("    if (state.saveSuccess) {")
@@ -3421,6 +3444,12 @@ class ScreenGenerator : BaseGenerator() {
         if (entity == null) return emptyList()
         return names.mapNotNull { n -> entity.fields.entries.firstOrNull { it.key == n }?.let { it.key to it.value } }
     }
+
+    /** True si la entidad tiene campos relation/relationList (dropdowns). */
+    private fun hasRelationFields(entity: Entity?): Boolean =
+        entity?.fields?.values?.any {
+            it.type == FieldType.RELATION || it.type == FieldType.RELATION_LIST
+        } == true
 
 
 

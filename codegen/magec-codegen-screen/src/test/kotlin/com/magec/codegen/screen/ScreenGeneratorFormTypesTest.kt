@@ -47,6 +47,46 @@ class ScreenGeneratorFormTypesTest {
         tempDir.resolve("com/example/app/generated/screen/$name").toFile().readText()
 
     @Test
+    fun `relation dropdowns load options with own launch per collect and init call`() {
+        // Regresión (toolcheck en dispositivo, 2026-12-12): los dos collects
+        // secuenciados en un solo launch hacían que el segundo dropdown nunca
+        // cargara, y el screen no llamaba a init() → ambos se quedaban en
+        // "Content is loading" para siempre.
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Project" to Entity(
+                    fields = mapOf("name" to Field(type = FieldType.TEXT, required = true))
+                ),
+                "Task" to Entity(
+                    fields = mapOf(
+                        "project" to Field(type = FieldType.RELATION, relationTo = "Project", required = true),
+                        "tags" to Field(type = FieldType.RELATION_LIST, relationTo = "Project", required = true),
+                    )
+                ),
+            ),
+            screens = mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    fields = listOf(FieldRef.Field("project"), FieldRef.Field("tags")),
+                ),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("TaskFormViewModel.kt")
+        val screen = screenFile("TaskFormScreen.kt")
+
+        for (repo in listOf("projectRepo", "tagsRepo")) {
+            assertTrue(
+                Regex("viewModelScope\\.launch \\{\\s*\\n?\\s*$repo\\.getAll\\(\\)\\.collect").containsMatchIn(viewModel),
+                "$repo needs its own launch — got:\n$viewModel",
+            )
+        }
+        assertTrue(screen.contains("viewModel.init()"), "screen must start loading — got:\n$screen")
+    }
+
+    @Test
     fun `slider widget renders a Slider bound to the numeric field`() {
         val spec = AppSpec(
             app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
@@ -297,6 +337,48 @@ class ScreenGeneratorFormTypesTest {
         assertTrue(
             screen.contains("state.validationMessage?.let { message ->"),
             "inline validation message missing — got:\n$screen",
+        )
+    }
+
+    @Test
+    fun `required file enum and relationList are validated as unanswered`() {
+        // Auditoría toolcheck en dispositivo (2026-12-12): un `doc` required
+        // pasaba con el path vacío, un enum required con "", y un
+        // relationList required con emptyList() — el guardado se bloqueaba
+        // solo por otros campos. Todos deben validarse como "sin responder".
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Doc" to Entity(
+                    fields = mapOf(
+                        "attachment" to Field(type = FieldType.FILE, required = true),
+                        "status" to Field(type = FieldType.ENUM, required = true, values = listOf("A", "B")),
+                        "tags" to Field(type = FieldType.RELATION_LIST, relationTo = "Doc", required = true),
+                    )
+                ),
+            ),
+            screens = mapOf(
+                "DocForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Doc",
+                    fields = listOf(FieldRef.Field("attachment"), FieldRef.Field("status"), FieldRef.Field("tags")),
+                ),
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val viewModel = screenFile("DocFormViewModel.kt")
+
+        assertTrue(
+            viewModel.contains("form.entity.attachment.isBlank() -> \"Attachment is required\""),
+            "required file must reject a blank path — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("form.entity.status.isBlank() -> \"Status is required\""),
+            "required enum must reject a blank value — got:\n$viewModel",
+        )
+        assertTrue(
+            viewModel.contains("form.entity.tags.isEmpty() -> \"Tags is required\""),
+            "required relationList must reject an empty list — got:\n$viewModel",
         )
     }
 
