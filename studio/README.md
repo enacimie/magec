@@ -109,8 +109,33 @@ actions, dashboard widgets and settings sections can be dragged by the `⠿`
 handle, or moved with the `↑`/`↓` buttons (keyboard, touch and screen-reader
 alternative required by WCAG 2.1.1/2.5.7). Every move is announced through the
 app live region and written back to the same `app.yaml`; embedded components in
-`fields:` are preserved. The DSL has no absolute positioning, so the phone
-preview remains a static mock rather than a draggable design surface.
+`fields:` are preserved. Action chains (`call`, `if`, `showChoose`,
+`requestPermission`) expose their nested branches (`onSuccess`/`onError`,
+`then`/`else`) as nested, reorderable lists (max depth 6, like the DSL).
+
+### Why not a free canvas
+
+A drag-controls-onto-a-canvas builder (App Inventor/Voiceflow style) would be
+less accessible and a worse fit for Magec:
+
+- **Pointer precision and spatial vision.** Placing, resizing and wiring nodes
+  requires accurate dragging and a 2-D mental model; it is not operable with a
+  keyboard (WCAG 2.1.1), switch control, or a screen reader, which receives a
+  linear list of nodes.
+- **Relations live in position and lines.** A graph encodes structure through
+  coordinates and arrows; a screen reader cannot perceive them. Making it
+  accessible means duplicating every relation in a parallel tree — which is the
+  structured editor we already have.
+- **WCAG 2.5.7 (Dragging Movements).** Any drag interaction needs a
+  single-pointer alternative; in a canvas almost every edit is a drag, so the
+  alternative would be a second full editor.
+- **No absolute positioning in the DSL.** Magec generates adaptive layouts
+  (vertical/grid, RTL, screen sizes, script-adaptive typography). A canvas
+  would introduce a positioning model the generator cannot honour without
+  breaking those guarantees; the preview would lie about the generated app.
+- **Position is not semantics; order is.** Field order, tab order and action
+  order do change the app, and those are editable with the handle and the
+  `↑`/`↓` buttons without pixel coordinates.
 
 ## Accessibility
 
@@ -135,6 +160,9 @@ validation list) are keyboard-focusable.
 - Drag-and-drop reordering verified in Chrome: handle drag, ↑/↓ buttons,
   live-region announcements and final YAML order (tabs, fields, actions,
   widgets, sections), preserving an embedded `component:` field.
+- Nested action chains verified: `call` onSuccess/onError, `if`
+  then/else, single-action branches normalized to arrays, nested
+  add/reorder/remove; axe 0 in all chain states.
 - Server API: 11 pytest cases (token guard, invalid YAML, schema violations,
   unknown jobs, download-name sanitization).
 

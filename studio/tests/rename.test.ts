@@ -72,8 +72,7 @@ function baseSpec(): Spec {
   };
 }
 
-describe("renameFieldInSpec", () => {
-  it("renames the key and all unambiguous references", () => {
+describe("renameFieldInSpec", () => {  it("renames the key and all unambiguous references", () => {
     const spec = baseSpec();
     expect(renameFieldInSpec(spec, "Task", "title", "heading")).toBe(true);
 
@@ -157,6 +156,23 @@ describe("renameScreenInSpec", () => {
     // forward action from the renamed screen itself
     const renamed = spec.screens!.AllTasks as any;
     expect(renamed.actions[0].route).toBe("TaskDetail");
+  });
+
+  it("updates routes inside onSave and single-action branches", () => {
+    const spec = baseSpec();
+    const list = spec.screens!.TaskList as any;
+    list.onSave = [
+      {
+        type: "call",
+        plugin: "x",
+        action: "y",
+        // The DSL accepts a single action here, not only an array.
+        onSuccess: { type: "navigate", route: "TaskDetail" },
+      },
+    ];
+
+    expect(renameScreenInSpec(spec, "TaskDetail", "TaskView")).toBe(true);
+    expect(list.onSave[0].onSuccess.route).toBe("TaskView");
   });
 
   it("rejects collisions", () => {

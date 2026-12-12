@@ -64,6 +64,43 @@ anuncia al lector de pantalla. Los componentes embebidos en `fields:` se
 conservan al reordenar. No hay posicionamiento absoluto: el editor es
 estructural, no un lienzo libre.
 
+Las acciones con lógica (`call`, `if`, `showChoose`, `requestPermission`)
+muestran sus ramas (`onSuccess`/`onError`, `then`/`else`) como listas
+anidadas, también ordenables, con un límite de 6 niveles como el DSL. Las
+ramas escritas como acción suelta se normalizan a lista al editarlas.
+
+### ¿Por qué no un lienzo libre?
+
+Un constructor de arrastrar-y-soltar controles en posiciones arbitrarias
+(estilo App Inventor o Voiceflow) sería **menos accesible** y encajaría peor
+con Magec:
+
+- **Depende de precisión de puntero y visión espacial.** Colocar, redimensionar
+  y conectar nodos exige arrastrar con exactitud y entender una distribución
+  bidimensional. No es operable solo con teclado (WCAG 2.1.1), ni con switch
+  control, ni con un lector de pantalla que recibe una lista lineal de nodos.
+- **La información viaja solo por posición y líneas.** En un grafo, la
+  relación entre dos nodos se expresa con una flecha y una coordenada; un
+  lector de pantalla no la percibe. Para hacerlo accesible habría que duplicar
+  cada relación en un árbol o lista paralela, que es exactamente el editor
+  estructurado que ya tenemos.
+- **WCAG 2.5.7 (Dragging Movements)** exige una alternativa de puntero único
+  para cualquier acción de arrastre; en un canvas, casi toda la edición *es*
+  arrastre, así que la alternativa sería otro editor completo.
+- **El DSL no tiene posicionamiento absoluto.** Magec genera layouts
+  adaptativos (vertical/grid, RTL, tamaños de pantalla, tipografía
+  adaptativa). Un canvas introduciría un modelo de posiciones que el
+  generador no puede honrar sin romper esas garantías; el resultado sería una
+  vista que miente sobre lo que se va a generar.
+- **La posición no es semántica; el orden sí.** Qué campos van antes, qué
+  pestaña aparece primero o en qué orden se ejecutan los pasos de una cadena
+  sí cambia la app. Eso es lo que se edita con arrastre (asa) y con botones
+  ↑/↓, sin necesidad de coordenadas.
+
+Por eso el editor usa formularios, listas ordenables y un árbol de acciones:
+todo es alcanzable por teclado, anunciado por el lector de pantalla y
+validable contra el mismo `app.yaml` que compila el CLI.
+
 Todo cambio se refleja al instante en el YAML y en la validación. No hay
 botón "guardar": el estado vive en el navegador hasta que exportas o compilas.
 

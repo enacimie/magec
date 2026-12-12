@@ -115,11 +115,11 @@ export interface Action {
   /** `if`: right operand (optional for `isBlank`/`isNull`). */
   right?: string;
   /** `if`/`showChoose`: actions when the condition holds / first option chosen. */
-  then?: Action[];
+  then?: Action | Action[];
   /** `if`/`showChoose`: actions otherwise / second option chosen. */
-  else?: Action[];
-  onSuccess?: Action[];
-  onError?: Action[];
+  else?: Action | Action[];
+  onSuccess?: Action | Action[];
+  onError?: Action | Action[];
 }
 
 export interface ListFilter {

@@ -53,14 +53,20 @@ function forEachActionExpr(a: any, fn: (expr: string, owner: any) => string): vo
 
 function walkActions(screen: any, fn: (a: any) => void): void {
   const visit = (list: any) => {
-    for (const a of list ?? []) {
+    // The DSL accepts a single action or an array in every branch.
+    const actions = Array.isArray(list) ? list : list ? [list] : [];
+    for (const a of actions) {
       if (!a || typeof a !== "object") continue;
       fn(a);
+      visit(a.then);
+      visit(a.else);
       visit(a.onSuccess);
       visit(a.onError);
     }
   };
   visit(screen.actions);
+  visit(screen.onSave);
+  visit(screen.onDelete);
 }
 
 // ------------------------------------------------------------------ field

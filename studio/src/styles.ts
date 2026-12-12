@@ -167,6 +167,16 @@ export const controlStyles = css`
   .field-ref > span {
     overflow-wrap: anywhere;
   }
+  .branch {
+    margin-top: 12px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border-strong);
+  }
+  .branch h3 {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    margin: 8px 0;
+  }
 
   label {
     display: block;
