@@ -61,4 +61,21 @@ class PaletteColorsTest {
         assertEquals(PaletteColors.DEFAULTS.size, PaletteColors.DEFAULTS.toSet().size)
         assertTrue(PaletteColors.DEFAULTS.all { PaletteColors.normalize(it) != null })
     }
+
+    @Test
+    fun `toColor interprets hex as argb, not raw packed bits`() {
+        // Regresión (T28, dispositivo 2026-12-12): Color(toULong(16)) caía al
+        // constructor de valor EMPAQUETADO de Compose; los bits de color space
+        // salían basura y el primer draw del swatch reventaba con
+        // ArrayIndexOutOfBoundsException en getColorSpace.
+        val red = PaletteColors.toColor("#F44336")
+        assertEquals(0xF4 / 255f, red.red, 1e-4f)
+        assertEquals(0x43 / 255f, red.green, 1e-4f)
+        assertEquals(0x36 / 255f, red.blue, 1e-4f)
+        assertEquals(1f, red.alpha, 1e-4f)
+        val withAlpha = PaletteColors.toColor("#80FF0000")
+        assertEquals(0x80 / 255f, withAlpha.alpha, 1e-4f)
+        assertEquals(1f, withAlpha.red, 1e-4f)
+        PaletteColors.DEFAULTS.forEach { PaletteColors.toColor(it) }
+    }
 }

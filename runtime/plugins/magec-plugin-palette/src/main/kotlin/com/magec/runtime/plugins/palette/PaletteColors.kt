@@ -55,6 +55,9 @@ object PaletteColors {
     fun toColor(hex: String): Color {
         val clean = hex.removePrefix("#")
         val argb = if (clean.length == 6) "FF$clean" else clean
-        return Color(argb.toULong(16))
+        // `Color(Int)` interpreta 0xAARRGGBB; `Color(ULong)` trataría el
+        // número como el empaquetado crudo de Compose (bits de color space)
+        // y pintaría basura: el crash lo demostró en pantalla (T28).
+        return Color(argb.toLong(16).toInt())
     }
 }
