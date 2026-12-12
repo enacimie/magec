@@ -322,6 +322,14 @@ TaskFlow & 3 & 9 & 20 & 2 & 1 & bottomTabs (4) \\
 \end{tabularx}
 \end{table}
 
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{app-screens.png}
+\caption{App TaskFlow generada en Android~15: (izquierda) lista de tareas con búsqueda, filtros y contadores; (derecha) detalle de tarea con la relación resuelta a su etiqueta (``Proyecto Auditoría''). Ambas pantallas se generan desde el mismo \texttt{app.yaml} sin Kotlin escrito a mano.}
+\label{fig:app}
+\end{figure}
+
 TaskFlow ejercita el conjunto completo de características: relaciones multi-entidad (Project$\rightarrow$Task$\rightarrow$Comment), campos calculados (\texttt{remainingHours = estimatedHours - spentHours}), acciones condicionales (\texttt{visibleIf}), widgets de dashboard (gráficos de sectores/barras, estadísticas), validación de formularios y rutas de navegación parametrizadas.
 
 \textbf{Rendimiento.} La generación de TaskFlow produce 45 archivos Kotlin (3.547 LoC) en $<$2 segundos. La compilación a APK tarda $\sim$45 segundos. Con reducción fina y dependencias condicionales el APK release mide 2,3~MB tras R8 (2,1~MB cuando solo se usan iconos core); los builds debug sin reducir oscilan entre 14,5~y 22,8~MB según cobertura de iconos.
@@ -450,7 +458,14 @@ La naturaleza declarativa de Magec elimina tres barreras para los estudiantes: t
 
 El diseño YAML-first se complementa con dos capas de herramientas que reducen la barrera para crear aplicaciones conformes sin cambiar el pipeline de construcción.
 
-\textbf{Magec Studio (editor visual).} Magec Studio es un editor web accesible y sin código que produce el mismo \texttt{app.yaml} que consume el CLI. Presenta la especificación como formularios guiados---entidades y campos tipados, pantallas, navegación, tema, ajustes y reglas---con validación de esquema en vivo, una vista previa del teléfono en vivo y una compilación en el navegador que invoca el generador y devuelve el APK. Como el modelo de datos del editor \textit{es} el JSON Schema del DSL, el editor visual y el YAML textual son dos vistas de un mismo artefacto. Studio amplía la implicación educativa anterior: un usuario sin conocimientos de Kotlin ni de accesibilidad puede producir una aplicación conforme, y el propio editor cumple el mismo nivel de accesibilidad que promueve (alto contraste, foco visible, objetivos $\geq$44px, controles etiquetados y soporte de lector de pantalla). La estructura se edita con formularios, listas reordenables (pestañas, campos, acciones, widgets) y un árbol anidado de cadenas de acciones. Evitamos deliberadamente un constructor de lienzo libre: posicionar controles y conectar nodos depende de la precisión del puntero y de relaciones espaciales que solo se transmiten por coordenadas y líneas, no es operable con teclado (WCAG~2.1.1) y exigiría una alternativa de puntero único para cada arrastre (WCAG~2.5.7); además, el DSL no tiene posicionamiento absoluto, así que un lienzo mostraría una disposición que el generador no puede honrar. El editor estructurado mantiene cada edición alcanzable por teclado y anunciada a las tecnologías de asistencia, en línea con las garantías que promueve el framework.
+\textbf{Magec Studio (editor visual).} Magec Studio es un editor web accesible y sin código que produce el mismo \texttt{app.yaml} que consume el CLI. Presenta la especificación como formularios guiados---entidades y campos tipados, pantallas, navegación, tema, ajustes y reglas---con validación de esquema en vivo, una vista previa del teléfono en vivo y una compilación en el navegador que invoca el generador y devuelve el APK. Como el modelo de datos del editor \textit{es} el JSON Schema del DSL, el editor visual y el YAML textual son dos vistas de un mismo artefacto. La Figura~\ref{fig:studio} muestra el editor con una cadena de acciones anidada. Studio amplía la implicación educativa anterior: un usuario sin conocimientos de Kotlin ni de accesibilidad puede producir una aplicación conforme, y el propio editor cumple el mismo nivel de accesibilidad que promueve (alto contraste, foco visible, objetivos $\geq$44px, controles etiquetados y soporte de lector de pantalla). La estructura se edita con formularios, listas reordenables (pestañas, campos, acciones, widgets) y un árbol anidado de cadenas de acciones. Evitamos deliberadamente un constructor de lienzo libre: posicionar controles y conectar nodos depende de la precisión del puntero y de relaciones espaciales que solo se transmiten por coordenadas y líneas, no es operable con teclado (WCAG~2.1.1) y exigiría una alternativa de puntero único para cada arrastre (WCAG~2.5.7); además, el DSL no tiene posicionamiento absoluto, así que un lienzo mostraría una disposición que el generador no puede honrar. El editor estructurado mantiene cada edición alcanzable por teclado y anunciada a las tecnologías de asistencia, en línea con las garantías que promueve el framework.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{studio.png}
+\caption{Magec Studio editando el fixture integral de validación. El inspector muestra una cadena de acciones anidada (\texttt{call} $\rightarrow$ \texttt{onSuccess} $\rightarrow$ \texttt{showSnackbar}); el outline, la validación de esquema en vivo, el panel de build y la preview comparten el mismo \texttt{app.yaml}. Las listas se reordenan con el asa de arrastre o los botones $\uparrow$/$\downarrow$.}
+\label{fig:studio}
+\end{figure}
+
 
 \textbf{Diseño preparado para agentes.} Magec está diseñado para ser conducido tanto por agentes de IA como por personas. Una referencia legible por máquina documenta el esquema completo del DSL, los tipos de pantalla y de acción, el conjunto de iconos y el lenguaje de expresiones SEL, y el JSON Schema del DSL se sirve para validación programática. Así, un agente LLM puede crear un \texttt{app.yaml} válido directamente---o manejar el editor visual---sin aprender una API. Esto sitúa la accesibilidad por construcción como una propiedad que las cadenas generativas pueden producir: cuando un agente escribe la especificación y el generador aplica los invariantes, la conformidad deja de depender de la experiencia en accesibilidad del autor.
 
@@ -616,7 +631,7 @@ navigation:
 
 \section{Salida de la Verificación de Contraste}
 
-\enlargethispage{8\baselineskip}
+\enlargethispage{20\baselineskip}
 \begin{lstlisting}
 Contrast Analysis (target: AAA 7:1)
 Pair                              Ratio   AAA   AA

@@ -321,6 +321,14 @@ TaskFlow & 3 & 9 & 20 & 2 & 1 & bottomTabs (4) \\
 \end{tabularx}
 \end{table}
 
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{app-screens.png}
+\caption{Generated TaskFlow app on Android~15: (left) the task list with search, filters and summary counts; (right) a task detail with the relation resolved to its label (``Proyecto Auditoría''). Both screens are generated from the same \texttt{app.yaml} with no handwritten Kotlin.}
+\label{fig:app}
+\end{figure}
+
 TaskFlow exercises the full feature set: multi-entity relations (Project$\rightarrow$Task$\rightarrow$Comment), computed fields (\texttt{remainingHours = estimatedHours - spentHours}), conditional actions (\texttt{visibleIf}), dashboard widgets (pie/bar charts, statistics), form validation, and parameterized navigation routes.
 
 \textbf{Performance.} TaskFlow generation produces 45 Kotlin files (3,547 LoC) in $<$2 seconds. Compilation to APK takes $\sim$45 seconds. With fine-grained shrinking and conditional dependencies the release APK measures 2.3~MB under R8 (2.1~MB when only core Material icons are used); unshrunken debug builds range from 14.5~MB to 22.8~MB depending on icon coverage.
@@ -449,7 +457,14 @@ Magec's declarative nature eliminates three barriers for students: technical (YA
 
 The YAML-first design is complemented by two tooling layers that lower the barrier to authoring conformant applications without changing the construction pipeline.
 
-\textbf{Magec Studio (visual editor).} Magec Studio is an accessible, no-code web editor that produces the same \texttt{app.yaml} consumed by the CLI. It presents the specification as guided forms---entities and typed fields, screens, navigation, theme, settings, and rules---with live schema validation, a live phone preview, and an in-browser build that invokes the generator and returns the APK. Because the editor's data model \textit{is} the DSL's JSON Schema, the visual editor and the textual YAML are two views of a single artifact. Studio extends the educational implication above: a user with neither Kotlin nor accessibility expertise can produce a conformant application, and the editor itself meets the same accessibility bar it promotes (high contrast, visible focus, targets $\geq$44px, labelled controls, and screen-reader support). Structure is edited as forms plus reorderable lists (tabs, fields, actions, widgets) and a nested action-chain tree. We deliberately avoid a free-canvas builder: positioning controls and wiring nodes relies on pointer precision and on spatial relations conveyed only by coordinates and lines, which are not operable with a keyboard (WCAG~2.1.1) and would require a single-pointer alternative for every drag (WCAG~2.5.7); moreover, the DSL has no absolute positioning, so a canvas would depict a layout the generator cannot honour. The structured editor keeps every edit keyboard-reachable and announced to assistive technology, in line with the accessibility guarantees the framework promotes.
+\textbf{Magec Studio (visual editor).} Magec Studio is an accessible, no-code web editor that produces the same \texttt{app.yaml} consumed by the CLI. It presents the specification as guided forms---entities and typed fields, screens, navigation, theme, settings, and rules---with live schema validation, a live phone preview, and an in-browser build that invokes the generator and returns the APK. Because the editor's data model \textit{is} the DSL's JSON Schema, the visual editor and the textual YAML are two views of a single artifact. Figure~\ref{fig:studio} shows the editor with a nested action chain. Studio extends the educational implication above: a user with neither Kotlin nor accessibility expertise can produce a conformant application, and the editor itself meets the same accessibility bar it promotes (high contrast, visible focus, targets $\geq$44px, labelled controls, and screen-reader support). Structure is edited as forms plus reorderable lists (tabs, fields, actions, widgets) and a nested action-chain tree. We deliberately avoid a free-canvas builder: positioning controls and wiring nodes relies on pointer precision and on spatial relations conveyed only by coordinates and lines, which are not operable with a keyboard (WCAG~2.1.1) and would require a single-pointer alternative for every drag (WCAG~2.5.7); moreover, the DSL has no absolute positioning, so a canvas would depict a layout the generator cannot honour. The structured editor keeps every edit keyboard-reachable and announced to assistive technology, in line with the accessibility guarantees the framework promotes.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{studio.png}
+\caption{Magec Studio editing the comprehensive validation fixture. The inspector shows a nested action chain (\texttt{call} $\rightarrow$ \texttt{onSuccess} $\rightarrow$ \texttt{showSnackbar}); the outline, live schema validation, build panel and preview all share the same \texttt{app.yaml}. Lists are reorderable by drag handle or the $\uparrow$/$\downarrow$ buttons.}
+\label{fig:studio}
+\end{figure}
+
 
 \textbf{Agent-ready design.} Magec is designed to be driven by AI agents as well as by humans. A machine-readable reference documents the complete DSL schema, screen and action types, the icon set, and the SEL expression language, and the DSL JSON Schema is served for programmatic validation. An LLM agent can therefore author a valid \texttt{app.yaml} directly---or operate the visual editor---without learning an API. This positions accessibility-by-construction as a property that generative toolchains can produce: when an agent writes the specification and the generator enforces the invariants, conformance no longer depends on the author's accessibility expertise.
 
