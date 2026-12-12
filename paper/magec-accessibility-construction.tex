@@ -396,7 +396,7 @@ VLM analysis (Layer 2) of TaskFlow screenshots identified no critical issues. Mi
 
 \subsection{Experiential Validation (Blind Auditor)}
 
-We deployed Layer~4 on the physical device (Nubia Z2462N, Android~15, TalkBack~17) with the LLM agent driving TalkBack through the generated TaskFlow application. We report this as instrument validation and preliminary navigability evidence; the full comparative CRUD study against the baseline is ongoing.
+We deployed Layer~4 on the physical device (Nubia Z2462N, Android~15, TalkBack~17) with the LLM agent driving TalkBack through the generated TaskFlow application. We report this as instrument validation and preliminary navigability evidence; the full comparative CRUD study against the baseline is ongoing. The navigation and create tasks were subsequently replicated on an Android~15 emulator with TalkBack~15: navigation completed in 17 steps and 67~s, and create (project plus task with a dropdown relation) in 66 steps and 164~s, with two WCAG~4.1.3 findings (missing save confirmations) that match the physical-device results.
 
 \textbf{Navigability by construction.} The auditor's granularity navigation confirms that the generated screens expose the semantic structure TalkBack needs: dashboard widget titles are marked as headings (\texttt{semantics \{ heading() \}}), navigation tabs and form fields are exposed as controls, and list items carry collection semantics. The simulated blind user moves between sections by heading and by control rather than by linear traversal alone.
 

@@ -397,7 +397,7 @@ El análisis con VLM (Capa 2) de las capturas de TaskFlow no identificó problem
 
 \subsection{Validación Experiencial (Blind Auditor)}
 
-Desplegamos la Capa~4 en el dispositivo físico (Nubia Z2462N, Android~15, TalkBack~17) con el agente LLM conduciendo TalkBack a través de la aplicación TaskFlow generada. Reportamos esto como validación del instrumento y evidencia preliminar de navegabilidad; el estudio comparativo CRUD completo frente a la línea base está en curso.
+Desplegamos la Capa~4 en el dispositivo físico (Nubia Z2462N, Android~15, TalkBack~17) con el agente LLM conduciendo TalkBack a través de la aplicación TaskFlow generada. Reportamos esto como validación del instrumento y evidencia preliminar de navegabilidad; el estudio comparativo CRUD completo frente a la línea base está en curso. Las tareas de navegación y creación se replicaron en un emulador Android~15 con TalkBack~15: 17 pasos y 67~s para navegar, y 66 pasos y 164~s para crear (proyecto más tarea con relación por dropdown), con dos hallazgos WCAG~4.1.3 (falta de confirmación al guardar) coherentes con el dispositivo físico.
 
 \textbf{Navegabilidad por construcción.} La navegación por granularidad del auditor confirma que las pantallas generadas exponen la estructura semántica que TalkBack necesita: los títulos de los widgets del dashboard están marcados como encabezados (\texttt{semantics \{ heading() \}}), las pestañas de navegación y los campos de formulario se exponen como controles, y los elementos de lista llevan semántica de colección. El usuario ciego simulado se mueve entre secciones por encabezado y por control, no solo por recorrido lineal.
 
@@ -616,6 +616,7 @@ navigation:
 
 \section{Salida de la Verificación de Contraste}
 
+\enlargethispage{8\baselineskip}
 \begin{lstlisting}
 Contrast Analysis (target: AAA 7:1)
 Pair                              Ratio   AAA   AA
