@@ -23,7 +23,11 @@ falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
 
 ### 1.3 Instrumentos de validación
 - `validation/analyze_tree.py` — Capa 1: análisis estructural del árbol de
-  accesibilidad (uiautomator dump).
+  accesibilidad (uiautomator dump); `--package` limita el análisis al paquete
+  objetivo y los nodos recortados por el viewport no se miden.
+- `validation/sweep_screens.py` — barrida guionizada en dispositivo
+  (`validation/sweeps/*.json`): recorre la app y archiva árbol + captura por
+  estado.
 - `validation/check_contrast.py` — verificación determinista de contraste AAA.
 - `validation/static_conformance.py` — Capa 3: conformidad estática de fuentes
   (cadenas hardcodeadas, contentDescription, objetivos 48dp, semantics; ámbitos
@@ -42,6 +46,9 @@ falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
 ### 1.5 Datos
 - `validation/blind-auditor/audit_results/` — logs de las auditorías
   (`steps.jsonl`, `summary.json`, `conversation.jsonl`).
+- `paper/evaluation/device-validation/toolcheck/` — barrida guionizada del
+  fixture integral (47 estados): `trees/` (uiautomator), `screenshots/` y
+  `report.json` de Capa 1 (44 pantallas del paquete, 0 errores).
 
 ---
 
@@ -75,6 +82,7 @@ La Capa 4 requiere un dispositivo con TalkBack (ver
 | Código framework | ✅ en el repo | archivar snapshot |
 | `app.yaml` de las 4 apps | ✅ en `examples/` | incluido |
 | Scripts de validación | ✅ en `validation/` | incluido |
+| Evidencia toolcheck (47 estados, Capa 1) | ✅ en `paper/evaluation/device-validation/toolcheck/` | incluido |
 | `effect_size_analysis.py` | ✅ | incluido |
 | Logs Blind Auditor (create) | ✅ en `audit_results/` | incluido |
 | **Datos crudos del baseline** (dumps + análisis por pantalla de las 10 apps) | ⚠️ **solo el agregado en la Tabla del paper** | **capturar y archivar los dumps/outputs por pantalla** |

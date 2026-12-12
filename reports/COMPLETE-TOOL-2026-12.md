@@ -451,3 +451,22 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   HANDOFF» (dispositivo/ética/expertos/ref27/keys/Zenodo). Todo lo
   importante vive en el repo (incluidos los fixtures E2E: `examples/toolcheck`,
   `examples/miniapps/host-wizard`); nada queda en /tmp.
+- 🔧 **Sesión 2026-12-12 — hardening con la app real en emulador (post-cola).**
+  AVD API 35 (`emulator-5554`) con TalkBack y animaciones a 0. Barrida
+  guionizada de `examples/toolcheck` en 4 piernas (`validation/sweeps/
+  toolcheck*.json`, driver `a89449f`): 47 estados con árbol + captura, de la
+  creación de proyecto al guardado con cadena `onSave`, detail con
+  confirm/set/visibleIf, wizard, ajustes con rango, pickers nativos y
+  DocumentsUI/photo picker. Hallazgos corregidos de raíz: required de
+  file/enum/relationList y location nullable honesto (`e165f2d`), dropdowns
+  de relación que se quedaban en «Content is loading» (`e165f2d`), form con
+  ruta /{id} que perdía el registro de creación al editar (`570c11d`), nombre
+  de fichero como texto y no campo readOnly (`9cf9ad4`), y analizador de
+  Capa 1 con filtro `--package` y sin medir nodos recortados (`9ef4f1c`).
+  Evidencia: `paper/evaluation/device-validation/toolcheck/` — **44 pantallas
+  del paquete, 0 errores, 0 avisos, 100% cobertura de etiquetas**. Suite JVM
+  y E2E a APK verdes.
+  Límites conocidos (no bloquean): el detail no se refresca al volver de
+  editar (loadItem es one-shot; la persistencia es correcta); la Capa 4
+  (Blind Auditor/TalkBack) sobre toolcheck y puntal sigue pendiente, igual
+  que la ampliación del baseline a 40–60 pantallas.

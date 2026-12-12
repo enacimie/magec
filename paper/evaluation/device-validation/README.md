@@ -21,3 +21,40 @@ teléfono — árboles idénticos de 43 nodos en dos apps distintas).
 
 Verificación de identidad: los árboles contienen contenido propio de
 cada app ("Compra galletas"/"Home" y "Total tasks"/"Tasks by status").
+
+## Barrida guionizada multiestado (emulador, 2026-12-12)
+
+Fecha: 2026-12-12 · Dispositivo: emulador `magec` (API 35, x86_64,
+`emulator-5554`, render swiftshader) · Fixture: `examples/toolcheck`.
+
+Método: `validation/sweep_screens.py` recorre el fixture con cuatro piernas
+guionizadas (`validation/sweeps/toolcheck*.json`) y archiva, por estado, el
+árbol de uiautomator y una captura. Cubre 47 estados: alta de proyecto,
+rail/tabs, ajustes, pantalla del plugin de voz, password enmascarado con
+show/hide, pickers nativos de fecha y hora, dropdown y multiselección de
+relaciones, DocumentsUI real, bloqueo por requeridos, guardado con cadena
+`onSave` (tts + snackbar), detail con confirmaciones y `visibleIf`, wizard
+por pasos, validación de rango en ajustes, pickers de settings y photo
+picker del sistema.
+
+Análisis (Capa 1): `analyze_tree.py --package com.magec.toolcheck` —
+excluye DocumentsUI (x2) y el photo picker, y no mide nodos recortados por
+el viewport. Resultado: **44 pantallas de la app, 0 errores, 0 avisos,
+100% de cobertura de etiquetas** (`toolcheck/report.json`).
+
+Reproducir:
+
+```bash
+for leg in toolcheck toolcheck-b1 toolcheck-b2 toolcheck-b3; do
+  python3 validation/sweep_screens.py emulator-5554 com.magec.toolcheck \
+    validation/sweeps/$leg.json paper/evaluation/device-validation/toolcheck
+done
+python3 validation/analyze_tree.py \
+  paper/evaluation/device-validation/toolcheck/trees \
+  paper/evaluation/device-validation/toolcheck/report.json \
+  --package com.magec.toolcheck
+```
+
+Nota metodológica: esta barrida es Capa 1 (estructura). La Capa 4 (Blind
+Auditor conduciendo TalkBack) sobre este fixture y sobre `examples/puntal`
+sigue pendiente.

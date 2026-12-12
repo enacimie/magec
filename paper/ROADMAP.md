@@ -45,6 +45,15 @@ Materiales vivos: `examples/toolcheck` (lista de comprobación en dispositivo),
 6. (camera-ready) Publicar el depósito Zenodo (DOI reservado) con `static_conformance.py` y
    los fixtures incluidos.
 
+**Actualización (2026-12-12).** Capa 1 sobre `examples/toolcheck` completada en emulador
+(API 35): 47 estados capturados, 44 pantallas del paquete analizadas, 0 errores/0 avisos,
+100% de etiquetas (evidencia en `paper/evaluation/device-validation/toolcheck/`). La
+barrida destapó y dejó corregidos: required de file/enum/relationList, location nullable,
+dropdowns de relación, edición real de un form (ruta /{id} + registro de creación), el
+campo de fichero y dos defectos del analizador (paquete ajeno, nodos recortados). Commits:
+`e165f2d`, `570c11d`, `a89449f`, `9cf9ad4`, `9ef4f1c`. Sigue: Capa 4 sobre toolcheck y
+puntal, baseline 40–60 pantallas, y los bloqueos de personas (ética/expertos/κ/ref27/claves).
+
 ---
 
 ## Camino crítico — lanzar en SEMANA 1 (paralelo a todo)
