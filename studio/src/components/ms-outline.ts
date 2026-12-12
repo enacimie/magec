@@ -34,7 +34,7 @@ export class MsOutline extends LitElement {
         align-items: center;
         gap: 8px;
         width: 100%;
-        min-height: 40px;
+        min-height: 44px;
         padding: 0 10px;
         border-radius: var(--radius-sm);
         color: var(--text-dim);
@@ -59,7 +59,11 @@ export class MsOutline extends LitElement {
         color: var(--text-faint);
         font-size: 1.2rem;
         line-height: 1;
-        padding: 2px 8px;
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         border-radius: var(--radius-sm);
       }
       .add:hover {

@@ -53,6 +53,11 @@ class StudioStore {
     return this.dirty;
   }
 
+  /** Mark the current spec as saved (e.g. after downloading app.yaml). */
+  markClean(): void {
+    this.dirty = false;
+  }
+
   select(selection: Selection): void {
     this.selection = selection;
     this.emit();

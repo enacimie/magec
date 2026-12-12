@@ -47,4 +47,11 @@ describe("store undo + autosave", () => {
     mem.setItem("magec-studio-draft", JSON.stringify({ schema: "9.9" }));
     expect(loadDraft()).toBeNull();
   });
+
+  it("markClean clears the dirty flag after downloading the YAML", () => {
+    store.update((d) => { d.app.name = "Saved"; });
+    expect(store.isDirty()).toBe(true);
+    store.markClean();
+    expect(store.isDirty()).toBe(false);
+  });
 });

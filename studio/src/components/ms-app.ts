@@ -138,10 +138,21 @@ export class MsApp extends LitElement {
     this.status = message;
   }
 
+  private confirmReplace(action: string): boolean {
+    if (!store.isDirty()) return true;
+    return window.confirm(
+      `Discard unsaved changes and ${action}? Download the YAML first if you want to keep them.`,
+    );
+  }
+
   private handleImport = async (e: Event): Promise<void> => {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    if (!this.confirmReplace(`import ${file.name}`)) {
+      input.value = "";
+      return;
+    }
     try {
       const text = await file.text();
       const spec = parseYaml(text);
@@ -155,6 +166,7 @@ export class MsApp extends LitElement {
   };
 
   private handleNew = (): void => {
+    if (!this.confirmReplace("start a new app spec")) return;
     store.setSpec(emptySpec());
     this.announce("Started a new app spec.");
   };
@@ -168,6 +180,7 @@ export class MsApp extends LitElement {
     a.download = "app.yaml";
     a.click();
     URL.revokeObjectURL(url);
+    store.markClean();
     this.announce("Downloaded app.yaml.");
   };
 
@@ -184,8 +197,8 @@ export class MsApp extends LitElement {
     const result = validateSpec(store.getSpec());
 
     return html`
-      <a class="visually-hidden" href="#inspector">Skip to editor</a>
       <header ?inert=${this.guideOpen}>
+        <a class="visually-hidden" href="#inspector">Skip to editor</a>
         <div class="brand">Magec <span>Studio</span></div>
         <span
           class="badge ${result.valid ? "ok" : "err"}"

@@ -142,7 +142,7 @@ export class MsRightPanel extends LitElement {
         margin-bottom: 10px;
       }
       .tab {
-        min-height: 36px;
+        min-height: 44px;
         padding: 0 14px;
         background: transparent;
         border: 1px solid var(--border);
@@ -160,6 +160,15 @@ export class MsRightPanel extends LitElement {
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
       }
+      .tabpanel {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .tabpanel[hidden] {
+        display: none;
+      }
     `,
   ];
 
@@ -173,6 +182,25 @@ export class MsRightPanel extends LitElement {
   @state() private buildLog = "";
   @state() private buildError = "";
   @state() private tab: "preview" | "yaml" = "preview";
+
+  private selectTab(tab: "preview" | "yaml", focus = false): void {
+    this.tab = tab;
+    if (focus) {
+      this.updateComplete.then(() => {
+        const el = this.shadowRoot?.querySelector<HTMLElement>(`#tab-${tab}`);
+        el?.focus();
+      });
+    }
+  }
+
+  private onTabKey = (e: KeyboardEvent): void => {
+    // WAI-ARIA tabs: roving tabindex + arrow/Home/End navigation.
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const next =
+      e.key === "ArrowLeft" || e.key === "Home" ? "preview" : "yaml";
+    this.selectTab(next, true);
+  };
 
   @query(".log") private logEl?: HTMLElement;
 
@@ -303,13 +331,15 @@ export class MsRightPanel extends LitElement {
           : this.buildState === "error"
             ? "Build failed"
             : "";
+    const invalid = this.validationErrors.length > 0;
     return html`
       <section aria-label="Build">
         <h2>Build APK</h2>
         <div class="build-row">
           <button
             class="primary"
-            ?disabled=${this.buildState === "building"}
+            ?disabled=${this.buildState === "building" || invalid}
+            aria-describedby=${invalid ? "build-hint" : nothing}
             @click=${this.startBuild}
           >
             ${this.buildState === "building" ? "Building..." : "Build APK"}
@@ -327,6 +357,11 @@ export class MsRightPanel extends LitElement {
               </button>`
             : nothing}
         </div>
+        ${invalid
+          ? html`<p id="build-hint" class="hint">
+              Fix the validation errors before building.
+            </p>`
+          : nothing}
         ${this.buildState !== "idle"
           ? html`<pre
               class="log"
@@ -344,7 +379,7 @@ export class MsRightPanel extends LitElement {
     const errors = this.validationErrors;
 
     return html`
-      <section class="errors" aria-label="Validation">
+      <section class="errors" aria-label="Validation" tabindex="0">
         <h2>Validation</h2>
         ${errors.length === 0
           ? html`<p class="ok">No errors. Spec conforms to appspec-v1.</p>`
@@ -358,30 +393,57 @@ export class MsRightPanel extends LitElement {
       </section>
       ${this.renderBuild()}
       <section class="yaml" aria-label="Preview and YAML">
-        <div class="tabs" role="tablist" aria-label="Output view">
-          <button
+        <div
+          class="tabs"
+          role="tablist"
+          aria-label="Output view"
+          @keydown=${this.onTabKey}
+        >          <button
+            id="tab-preview"
             class="tab"
             role="tab"
             aria-selected=${this.tab === "preview"}
-            @click=${() => (this.tab = "preview")}
+            aria-controls="panel-preview"
+            tabindex=${this.tab === "preview" ? 0 : -1}
+            @click=${() => this.selectTab("preview")}
           >
             Preview
           </button>
           <button
+            id="tab-yaml"
             class="tab"
             role="tab"
             aria-selected=${this.tab === "yaml"}
-            @click=${() => (this.tab = "yaml")}
+            aria-controls="panel-yaml"
+            tabindex=${this.tab === "yaml" ? 0 : -1}
+            @click=${() => this.selectTab("yaml")}
           >
             YAML
           </button>
         </div>
-        ${this.tab === "preview"
-          ? html`<div class="preview-wrap"><ms-preview></ms-preview></div>`
-          : html`<pre
-              tabindex="0"
-              aria-label="Generated app.yaml content"
-            >${yamlText}</pre>`}
+        <div
+          id="panel-preview"
+          class="tabpanel"
+          role="tabpanel"
+          aria-labelledby="tab-preview"
+          ?hidden=${this.tab !== "preview"}
+        >
+          <div
+            class="preview-wrap"
+            role="region"
+            aria-label="App preview"
+            tabindex="0"
+          ><ms-preview></ms-preview></div>
+        </div>
+        <div
+          id="panel-yaml"
+          class="tabpanel"
+          role="tabpanel"
+          aria-labelledby="tab-yaml"
+          ?hidden=${this.tab !== "yaml"}
+        >
+          <pre tabindex="0" aria-label="Generated app.yaml content">${yamlText}</pre>
+        </div>
       </section>
     `;
   }

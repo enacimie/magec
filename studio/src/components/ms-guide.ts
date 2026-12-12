@@ -295,8 +295,8 @@ export class MsGuide extends LitElement {
         position: absolute;
         top: 8px;
         right: 8px;
-        width: 34px;
-        height: 34px;
+        width: 44px;
+        height: 44px;
         border-radius: 8px;
         border: 1px solid var(--border-strong);
         background: var(--panel-2);
@@ -472,13 +472,19 @@ export class MsGuide extends LitElement {
         btn.className = "copy";
         btn.textContent = "⧉";
         btn.setAttribute("aria-label", "Copy code");
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
           const code = pre.querySelector("code")?.textContent ?? "";
-          navigator.clipboard?.writeText(code);
-          btn.textContent = "✓";
-          btn.classList.add("done");
+          try {
+            await navigator.clipboard?.writeText(code);
+            btn.textContent = "✓";
+            btn.setAttribute("aria-label", "Copied to clipboard");
+            btn.classList.add("done");
+          } catch {
+            btn.setAttribute("aria-label", "Copy failed");
+          }
           setTimeout(() => {
             btn.textContent = "⧉";
+            btn.setAttribute("aria-label", "Copy code");
             btn.classList.remove("done");
           }, 1400);
         });
