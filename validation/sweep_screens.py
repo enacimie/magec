@@ -19,6 +19,7 @@ each `dump`/`tap_*`/`back` captures one named screen):
     {"back": true, "name": "after_back"}              KEYCODE_BACK
     {"dump": "plain_state"}                           capture current screen
     {"input": "Texto"}                                type into focused field
+    {"key": 111}                                      raw KEYCODE_* event
     {"swipe": [x1, y1, x2, y2]}                       drag (lists)
     {"sleep": 1.5}                                     settle time (seconds)
     {"retry_launch": true}                            force-stop + relaunch app
@@ -54,17 +55,44 @@ def adb(serial, *args, check=True):
 
 
 def foreground(serial):
-    out = adb(serial, "shell", "dumpsys", "activity", "activities")
+    out = adb(serial, "shell", "dumpsys", "window", check=False)
     for line in out.splitlines():
-        if "ResumedActivity" in line or "mCurrentFocus" in line:
-            return line
+        if "mCurrentFocus" in line and "Window{" in line:
+            return line.strip()
     return ""
 
 
+def resumed(serial):
+    out = adb(serial, "shell", "dumpsys", "activity", "activities", check=False)
+    for line in out.splitlines():
+        if "topResumedActivity" in line or "ResumedActivity" in line:
+            return line.strip()
+    return ""
+
+
+def is_ours(serial, package):
+    """Compose popups (dropdowns, menus) steal focus with a bare
+    'Pop-Up Window' token: the resumed activity is then the app's."""
+    return package in foreground(serial) or package in resumed(serial)
+
+
+def wait_for_package(serial, package, timeout=60):
+    """Poll until the app window actually has focus (cold starts on
+    swiftshader can take tens of seconds; fixed sleeps miss them and the
+    next tap lands on the launcher)."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if is_ours(serial, package):
+            return True
+        time.sleep(1)
+    return False
+
+
 def assert_foreground(serial, package):
-    fg = foreground(serial)
-    if package not in fg:
-        raise SystemExit(f"IDENTITY FAIL: expected {package}, got: {fg}")
+    if not is_ours(serial, package):
+        raise SystemExit(
+            f"IDENTITY FAIL: expected {package}, got: {foreground(serial)} / {resumed(serial)}"
+        )
 
 
 def parse_bounds(s):
@@ -77,9 +105,13 @@ def parse_bounds(s):
 
 def dump(serial, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
+    # Borrar el destino: si sobrevive un dump de otra sesión, `exists()` era
+    # cierto antes de extraer nada y se archivaba un árbol obsoleto.
+    dest.unlink(missing_ok=True)
     for _ in range(5):
         adb(serial, "shell", "uiautomator", "dump", "/sdcard/ui_dump.xml")
-        if dest.exists() or adb(serial, "pull", "/sdcard/ui_dump.xml", str(dest)) and dest.exists():
+        adb(serial, "pull", "/sdcard/ui_dump.xml", str(dest), check=False)
+        if dest.exists():
             break
         time.sleep(1)
     else:
@@ -90,9 +122,18 @@ def dump(serial, dest):
 
 def screenshot(serial, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
-    adb(serial, "shell", "screencap", "-p", "/sdcard/shot.png")
-    adb(serial, "pull", "/sdcard/shot.png", str(dest))
-    adb(serial, "shell", "rm", "/sdcard/shot.png")
+    dest.unlink(missing_ok=True)
+    # Un `pull` puede fallar transitoriamente justo tras `screencap` (fichero
+    # aún no visible / hipo del server adb): reintentar en vez de abortar la
+    # barrida entera (toolcheck b3, 2026-12-12).
+    for _ in range(3):
+        adb(serial, "shell", "screencap", "-p", "/sdcard/shot.png")
+        adb(serial, "pull", "/sdcard/shot.png", str(dest), check=False)
+        if dest.exists() and dest.stat().st_size > 0:
+            adb(serial, "shell", "rm", "/sdcard/shot.png", check=False)
+            return dest
+        time.sleep(1)
+    raise RuntimeError(f"could not capture screenshot to {dest}")
 
 
 def find_node(xml_path, text=None, rid=None):
@@ -112,6 +153,7 @@ def find_node(xml_path, text=None, rid=None):
 
 
 def capture(serial, package, name, outdir, allow_pkg=None):
+    wait_for_package(serial, allow_pkg or package, timeout=20)
     assert_foreground(serial, allow_pkg or package)
     tree = outdir / "trees" / f"{name}.xml"
     shot = outdir / "screenshots" / f"{name}.png"
@@ -132,15 +174,18 @@ def run_step(serial, package, step, outdir):
                   "--brief", "-c", "android.intent.category.LAUNCHER", package)
         comp = [l for l in act.splitlines() if "/" in l][-1].strip()
         for _ in range(4):  # cold start can exceed AMS attach timeout on swiftshader
-            out = adb(serial, "shell", "am", "start", "-W", "-n", comp)
-            if "Errors" not in out and "Error:" not in out:
-                break
+            adb(serial, "shell", "am", "start", "-W", "-n", comp, check=False)
+            if wait_for_package(serial, package, timeout=60):
+                return
             time.sleep(4)
-        time.sleep(3)
-        return
+        raise SystemExit(f"IDENTITY FAIL: {package} never reached focus after launch")
     if "input" in step:
         adb(serial, "shell", "input", "text", step["input"].replace(" ", "%s"))
         time.sleep(0.5)
+        return
+    if "key" in step:
+        adb(serial, "shell", "input", "keyevent", str(int(step["key"])))
+        time.sleep(1)
         return
     if "swipe" in step:
         x1, y1, x2, y2 = step["swipe"]
@@ -158,22 +203,29 @@ def run_step(serial, package, step, outdir):
         return
 
     # tap_* : locate on a fresh dump, then tap and capture under name
-    tmp = outdir / "trees" / "_probe.xml"
-    dump(serial, tmp)
     target = None
-    if "tap_text" in step:
-        target = find_node(tmp, text=step["tap_text"])
-    elif "tap_id" in step:
-        target = find_node(tmp, rid=step["tap_id"])
-    elif "tap_point" in step:
-        target = tuple(step["tap_point"])
+    for attempt in range(4):
+        tmp = outdir / "trees" / "_probe.xml"
+        dump(serial, tmp)
+        if "tap_text" in step:
+            target = find_node(tmp, text=step["tap_text"])
+        elif "tap_id" in step:
+            target = find_node(tmp, rid=step["tap_id"])
+        elif "tap_point" in step:
+            target = tuple(step["tap_point"])
+        tmp.unlink(missing_ok=True)
+        if target is not None or "tap_point" in step:
+            break
+        # offscreen (long forms): scroll the content area and retry
+        adb(serial, "shell", "input", "swipe", "540", "1600", "540", "700", "300")
+        time.sleep(1.2)
     if target is None:
         FAILED.append(step)
         print(f"  [!!] NOT FOUND: {step} (continuing)")
         tmp.unlink(missing_ok=True)
         return
     adb(serial, "shell", "input", "tap", str(target[0]), str(target[1]))
-    time.sleep(1.8)
+    time.sleep(1.0)
     tmp.unlink(missing_ok=True)
     if "name" in step:
         capture(serial, package, step["name"], outdir, step.get("allow_pkg"))

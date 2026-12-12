@@ -7,7 +7,7 @@
   {"tap_text": "Name"},
   {"input": "Casa"},
   {"tap_text": "Save", "name": "04_proyecto_creado"},
-  {"tap_text": "Tareas", "name": "05_tareas_vacia_con_proyecto"},
+  {"tap_text": "Tareas", "name": "05_tareas_vacia"},
   {"tap_text": "Ajustes", "name": "06_ajustes"},
   {"tap_text": "Voz", "name": "07_voz_plugin"},
   {"tap_text": "Proyectos", "name": "08_proyectos_item"}

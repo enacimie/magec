@@ -1,0 +1,22 @@
+[
+  {"tap_text": "Proyecto, dropdown"},
+  {"sleep": 1.5},
+  {"dump": "20_dropdown_proyecto"},
+  {"tap_text": "Casa"},
+  {"sleep": 1},
+  {"dump": "21_proyecto_seleccionado"},
+  {"tap_text": "Tags, multiple choice dropdown"},
+  {"sleep": 1.5},
+  {"dump": "22_multiselect_tags"},
+  {"tap_text": "Casa"},
+  {"sleep": 1},
+  {"key": 111},
+  {"sleep": 1},
+  {"dump": "23_tags_seleccionados"},
+  {"tap_text": "Select file"},
+  {"sleep": 2},
+  {"dump": "24_documentsui", "allow_pkg": "com.google.android.documentsui"},
+  {"back": true, "allow_pkg": "com.magec.toolcheck"},
+  {"sleep": 1},
+  {"dump": "25_form_tras_cancelar"}
+]
