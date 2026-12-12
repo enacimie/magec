@@ -2,6 +2,7 @@
 
 \usepackage[T1]{fontenc}
 \usepackage{textcomp}
+\usepackage{accsupp}
 \usepackage[utf8]{inputenc}
 \usepackage{xcolor}
 \usepackage{graphicx}
@@ -17,7 +18,7 @@
 \usepackage{multirow}
 
 \definecolor{codebg}{rgb}{0.95,0.95,0.95}
-\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,backgroundcolor=\color{codebg},upquote=true}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,breakatwhitespace=true,columns=fullflexible,frame=single,backgroundcolor=\color{codebg},upquote=true}
 \lstdefinelanguage{yaml}{morekeywords={schema,app,name,id,version,versionCode,minSdk,targetSdk,theme,primary,secondary,darkMode,rounding,use,entities,fields,type,required,label,default,screens,entity,sort,search,items,title,subtitle,trailing,empty,icon,message,actions,navigate,route,form,layout,onSave,save,validate,back,navigation,start,routes,screen},sensitive=true,morecomment=[l]{\#}}
 
 \graphicspath{{figures/}}
@@ -25,7 +26,7 @@
 
 \begin{document}
 
-\title[Accesibilidad por Construcción]{Accesibilidad por Construcción: Un Framework Declarativo para Generar Aplicaciones Móviles Conformantes con WCAG y Lingüísticamente Universales}
+\title[Accesibilidad por Construcción]{Accesibilidad por Construcción: Un Framework Declarativo para Generar Aplicaciones Móviles con Garantías Estructurales Alineadas con WCAG e Infraestructura Lingüística}
 
 \author*[1]{\fnm{Eduardo} \sur{Nacimiento-Garc\'{\i}a}}
 \email{enacimie@ull.edu.es}
@@ -38,7 +39,7 @@
 
 \affil[1]{\orgdiv{Instituto Universitario de Estudios de las Mujeres}, \orgname{Universidad de La Laguna}, \orgaddress{\city{Tenerife}, \country{Islas Canarias}}}
 
-\abstract{\textbf{Objetivo.} La accesibilidad móvil suele abordarse mediante auditorías a posteriori, lo que produce fallos sistemáticos de conformidad. Presentamos Magec, un framework declarativo que genera aplicaciones Android a partir de una única especificación YAML, integrando la conformidad estructural WCAG 2.2 AAA y la universalidad lingüística como invariantes del pipeline de generación de código. \textbf{Métodos.} Magec produce interfaces Jetpack Compose con ratios de contraste 7:1 garantizados, objetivos táctiles de 48dp, descripciones de contenido completas, regiones activas y tipografía adaptativa al sistema de escritura para 11 grafías, junto con un Formato de Manifiesto de Traducción que implementa las necesidades funcionales propuestas para WCAG 3.0. Una capa de capacidades de 23 módulos de fábrica más un formato de mini-apps en tiempo de ejecución, que abarca voz, IA, sensores, dibujo, juegos, recordatorios y contenido web, extiende el generador más allá del CRUD a través del mismo pipeline de construcción. Evaluamos cuatro aplicaciones generadas (2-9 pantallas, 1-3 entidades) con una validación automatizada de cuatro capas (análisis estructural del árbol de accesibilidad, evaluación con modelos visión-lenguaje, verificación estática de conformidad del código y una auditoría de interacción con usuario ciego simulado conducida por un agente LLM) y comparamos frente a una línea base de 10 aplicaciones de Google Play y F-Droid (20 pantallas; nativo, Flutter, React Native). \textbf{Resultados.} Las 18 pantallas generadas superan la validación estructural automatizada con cero violaciones y sin intervención manual, mientras que el 35\% de las pantallas de la línea base incumple la conformidad WCAG~AA bajo el mismo pipeline ($p = 0{,}006$, test exacto de Fisher; $h$ de Cohen $= 1{,}27$, un efecto grande); las aplicaciones generadas resultan además navegables de extremo a extremo por el usuario ciego simulado. \textbf{Conclusión.} Cuando la accesibilidad se integra en la generación y no en la remediación, la conformidad estructural se convierte en una propiedad garantizada de cada artefacto, una vía de accesibilidad por construcción complementaria a las auditorías a posteriori. La calidad experiencial se aborda mediante una auditoría con usuario ciego simulado; los estudios con usuarios de lectores de pantalla siguen siendo trabajo futuro.}
+\abstract{\textbf{Objetivo.} La accesibilidad móvil suele abordarse mediante auditorías a posteriori, lo que produce fallos sistemáticos de conformidad. Presentamos Magec, un framework declarativo que genera aplicaciones Android a partir de una única especificación YAML, integrando un subconjunto estructural alineado con WCAG y una capa de infraestructura lingüística como invariantes del pipeline de generación de código. \textbf{Métodos.} Magec produce interfaces Jetpack Compose con ratios de contraste 7:1 garantizados, altura mínima de 48dp en los objetivos táctiles, descripciones de contenido completas, regiones activas y tipografía adaptativa al sistema de escritura para 11 grupos de grafías, junto con un Formato de Manifiesto de Traducción que implementa un marco propuesto de necesidades funcionales lingüísticas para WCAG 3.0. Una capa de capacidades de 23 módulos de fábrica más un formato de mini-apps en tiempo de ejecución, que abarca voz, IA, sensores, dibujo, juegos, recordatorios y contenido web, extiende el generador más allá del CRUD a través del mismo pipeline de construcción. Evaluamos cuatro aplicaciones generadas (2-9 pantallas, 1-3 entidades) con un pipeline de validación de tres capas estructurales, una evaluación exploratoria con modelos visión-lenguaje y una auditoría de interacción con usuario ciego simulado conducida por un agente LLM, y comparamos frente a una línea base de 10 aplicaciones de Google Play y F-Droid (20 pantallas; nativo, Flutter, React Native) bajo el mismo análisis estructural de la Capa 1. \textbf{Resultados.} Las 18 pantallas generadas superan las capas estructurales con cero violaciones y sin intervención manual, mientras que el 35\% de las pantallas de la línea base incumple las comprobaciones estructurales WCAG~AA bajo el mismo análisis de la Capa~1 (prueba bilateral a nivel de pantalla $p = 0{,}009$; a nivel de aplicación $p = 0{,}13$; $h$ de Cohen $= 1{,}27$, un efecto grande). Interpretamos la asociación como direccional, no concluyente; las aplicaciones generadas resultan además navegables de extremo a extremo por el usuario ciego simulado. \textbf{Conclusión.} Cuando la accesibilidad se integra en la generación y no en la remediación, las propiedades estructurales aplicadas se convierten en garantías de cada artefacto generado, una vía de accesibilidad por construcción complementaria a las auditorías a posteriori. La calidad experiencial se aborda mediante una auditoría con usuario ciego simulado; los estudios con usuarios de lectores de pantalla siguen siendo trabajo futuro.}
 
 \keywords{Accesibilidad móvil, WCAG 2.2, WCAG 3.0, Accesibilidad lingüística, Generación de código, UI declarativa, Design Science Research, Android, Jetpack Compose}
 
@@ -58,11 +59,11 @@ Adoptamos una metodología de Design Science Research (DSR)~\cite{ref15} estruct
 
 \begin{itemize}[nosep]
 \item \textbf{PI1:} ¿Superan las aplicaciones generadas por Magec la validación automatizada de accesibilidad sin intervención manual?
-\item \textbf{PI2:} ¿Cómo se compara la accesibilidad por construcción con el desarrollo convencional, medida con el mismo pipeline de validación?
+\item \textbf{PI2:} ¿Cómo se compara la accesibilidad por construcción con el desarrollo convencional, medida con el mismo análisis estructural de la Capa 1?
 \item \textbf{PI3:} ¿Produce la capa de universalidad lingüística una infraestructura de traducción completa y anotada contextualmente?
 \end{itemize}
 
-Las contribuciones son: (1)~una arquitectura de accesibilidad por construcción que garantiza propiedades estructurales WCAG~2.2 AAA (Sección~\ref{sec:architecture}); (2)~una capa de universalidad lingüística que implementa las necesidades funcionales de WCAG~3.0 en un contexto móvil nativo (Sección~\ref{sec:linguistic}); (3)~una metodología de validación automatizada de cuatro capas: tres capas estructurales más una auditoría de interacción con usuario ciego simulado (Sección~\ref{sec:validation}); y (4)~una evaluación empírica que demuestra un 100\% de conformidad estructural en 18 pantallas generadas, frente a una línea base de la Play Store en la que el 35\% de las pantallas incumple WCAG~AA (Sección~\ref{sec:evaluation}).
+Las contribuciones son: (1)~una arquitectura de accesibilidad por construcción que garantiza propiedades estructurales WCAG~2.2 AAA (Sección~\ref{sec:architecture}); (2)~una capa de universalidad lingüística que implementa las necesidades funcionales de WCAG~3.0 en un contexto móvil nativo (Sección~\ref{sec:linguistic}); (3)~una metodología de validación con tres capas estructurales, una evaluación exploratoria con VLM y una auditoría de interacción con usuario ciego simulado (Sección~\ref{sec:validation}); y (4)~una evaluación empírica que demuestra un 100\% de conformidad estructural en 18 pantallas generadas, frente a una línea base de la Play Store en la que el 35\% de las pantallas incumple WCAG~AA (Sección~\ref{sec:evaluation}).
 
 %% ============================================================
 \section{Antecedentes y Trabajo Relacionado}
@@ -78,17 +79,17 @@ WCAG 3.0 introduce un modelo basado en resultados con necesidades funcionales~\c
 
 \subsection{UI Declarativa y Generación de Código}
 
-La interfaz declarativa tiene un linaje largo: los enfoques basados en modelos y los lenguajes de descripción de interfaces como XIML~\cite{ref29}, UsiXML~\cite{ref32} y MARIA~\cite{ref31} generaban interfaces a partir de modelos de tarea/dominio multi-dispositivo~\cite{ref30}, sobre décadas de investigación en toolkits~\cite{ref28}. Los frameworks declarativos actuales (Flutter, SwiftUI, Compose) separan la descripción de la implementación, pero no generan código a partir de especificaciones de más alto nivel; tampoco abordan la accesibilidad como propiedad de primera clase, cuya relación con la usabilidad es empírica y no garantizada~\cite{ref34,ref33}. Las plataformas low-code (MIT App Inventor~\cite{ref35}, Thunkable) generan aplicaciones, pero no garantizan la accesibilidad~\cite{ref7}. La ingeniería dirigida por modelos ha generado interfaces accesibles mediante transformaciones de modelo parametrizadas~\cite{ref16}, pero se centra en la capa de UI y deja la persistencia, la navegación y el andamiaje de la aplicación a código escrito a mano~\cite{ref8}. Magec difiere: genera aplicaciones Android completas con la accesibilidad como invariante en tiempo de construcción.
+La interfaz declarativa tiene un linaje largo: los enfoques basados en modelos y los lenguajes de descripción de interfaces como XIML~\cite{ref29}, UsiXML~\cite{ref32} y MARIA~\cite{ref31} generaban interfaces a partir de modelos de tarea/dominio multi-dispositivo~\cite{ref30}, sobre décadas de investigación en toolkits~\cite{ref28}. Los frameworks declarativos actuales (Flutter, SwiftUI, Compose) separan la descripción de la implementación, pero no generan código a partir de especificaciones de más alto nivel; tampoco abordan la accesibilidad como propiedad de primera clase, cuya relación con la usabilidad es empírica y no garantizada~\cite{ref34,ref33}. Las plataformas de programación por bloques y bajo código como Scratch~\cite{ref7}, MIT App Inventor~\cite{ref35} y Thunkable generan aplicaciones, pero no garantizan la accesibilidad. La ingeniería dirigida por modelos ha generado interfaces accesibles mediante transformaciones de modelo parametrizadas~\cite{ref16}, pero se centra en la capa de UI y deja la persistencia, la navegación y el andamiaje de la aplicación a código escrito a mano~\cite{ref8}. Magec difiere: genera aplicaciones Android completas con la accesibilidad como invariante en tiempo de construcción.
 
 \subsection{Corrección por Construcción}
 
 El fundamento intelectual de este trabajo es la \textit{corrección por construcción} (correctness-by-construction): integrar las propiedades de corrección en el proceso de producción en lugar de verificarlas a posteriori. Este principio está consolidado en la ingeniería del software. El diseño por contrato (design by contract) integra precondiciones, postcondiciones e invariantes en el código, de modo que las violaciones de contrato se detectan en el punto de construcción~\cite{ref25}. Los sistemas de tipos imponen estáticamente la seguridad de memoria y la ausencia de clases enteras de errores, de modo que los programas bien tipados no pueden incurrir en esos errores por construcción~\cite{ref26}. En ambos casos la garantía es una propiedad del \textit{mecanismo}, no de la vigilancia del programador.
 
-La ingeniería de la accesibilidad no ha adoptado esta postura: la conformidad suele establecerse mediante auditorías a posteriori de artefactos terminados, lo que es inherentemente remedial. Magec traslada la corrección por construcción a la accesibilidad. Las propiedades estructurales WCAG son invariantes del pipeline de generación, de modo que todo artefacto generado las satisface por construcción, con independencia de la experiencia en accesibilidad del desarrollador. La analogía es precisa: así como un sistema de tipos hace que los estados ilegales sean irrepresentables, un generador de accesibilidad por construcción hace que una UI no conforme sea ingenerable.
+La ingeniería de la accesibilidad no ha adoptado esta postura: la conformidad suele establecerse mediante auditorías a posteriori de artefactos terminados, lo que es inherentemente remedial. Magec traslada la corrección por construcción a la accesibilidad. Las propiedades estructurales WCAG son invariantes del pipeline de generación, de modo que todo artefacto generado las satisface por construcción, con independencia de la experiencia en accesibilidad del desarrollador. La analogía se cumple para el subconjunto de propiedades estructurales que el pipeline codifica: dentro de las pantallas del núcleo generado, el generador hace irrepresentables las violaciones estructurales que aplica. No hace imposible toda no conformidad WCAG: las etiquetas aportadas por el autor pueden estar presentes pero ser pobres, las superficies de plugin y web quedan fuera del núcleo generado, y las mini-apps son datos en tiempo de ejecución. La Sección~\ref{sec:architecture} delimita la garantía.
 
 \subsection{Validación de Accesibilidad Asistida por IA}
 
-El trabajo reciente explora LLMs para detectar y reparar problemas de accesibilidad en apps móviles~\cite{ref9} y modelos multimodales para auditar la accesibilidad visual~\cite{ref10,ref17}. Este artículo combina el análisis estructural del árbol (determinista), la evaluación con VLM (probabilística), el análisis estático de código (determinista) y una auditoría de interacción con usuario ciego simulado~\cite{ref27} (experiencial) en una metodología de cuatro capas con fortalezas complementarias.
+El trabajo reciente explora LLMs para detectar y reparar problemas de accesibilidad en apps móviles~\cite{ref9} y modelos multimodales para auditar la accesibilidad visual~\cite{ref10,ref17}. Este artículo combina el análisis estructural del árbol (determinista), la evaluación con VLM (probabilística), el análisis estático de código (determinista) y una auditoría de interacción con usuario ciego simulado (experiencial) en una metodología de validación que combina tres capas estructurales, una evaluación exploratoria con VLM y una auditoría experiencial, con fortalezas complementarias.
 
 %% ============================================================
 \section{Metodología de Investigación}
@@ -101,7 +102,7 @@ Seguimos la metodología de Design Science Research de Peffers et al.~\cite{ref1
 \item \textbf{Objetivos:} Garantizar por construcción las propiedades estructurales WCAG 2.2 AAA; implementar las necesidades funcionales lingüísticas de WCAG 3.0.
 \item \textbf{Diseño y Desarrollo:} El framework Magec (Secciones~4-5).
 \item \textbf{Demostración:} Cuatro aplicaciones de complejidad creciente generadas y desplegadas (Sección~6.2).
-\item \textbf{Evaluación:} Validación automatizada de cuatro capas (tres estructurales + usuario ciego simulado) + comparación con línea base de la Play Store (Sección~6).
+\item \textbf{Evaluación:} Validación con tres capas estructurales y una auditoría experiencial + comparación con línea base de la Play Store (Sección~6).
 \end{enumerate}
 
 %% ============================================================
@@ -123,7 +124,9 @@ La Figura~\ref{fig:pipeline} muestra el pipeline de cinco etapas que transforma 
 
 \begin{figure}[!htbp]
 \centering
+\BeginAccSupp{ActualText={Pipeline de generación en cinco etapas: análisis de la especificación, generación de entidades, de pantallas, de infraestructura y ensamblado del APK.}}
 \includegraphics[width=\textwidth]{pipeline.png}
+\EndAccSupp{}
 \caption{Pipeline de generación de código de Magec. La especificación YAML se analiza, se valida y se transforma mediante tres generadores paralelos antes del ensamblado.}
 \label{fig:pipeline}
 \end{figure}
@@ -144,14 +147,16 @@ La Figura~\ref{fig:a11y} resume las propiedades de accesibilidad integradas en c
 
 \begin{figure}[!htbp]
 \centering
+\BeginAccSupp{ActualText={Garantías de accesibilidad por capa de generación: contraste del tema, semántica de pantalla, recursos estructurados y tipografía por grafía.}}
 \includegraphics[width=0.85\textwidth]{a11y-layers.pdf}
+\EndAccSupp{}
 \caption{Garantías de accesibilidad por construcción integradas en cada capa de generación.}
 \label{fig:a11y}
 \end{figure}
 
 \textbf{Resolución de contraste (AAA 7:1).} El módulo \texttt{MagecTheme} calcula las paletas de color mediante el cálculo de luminancia relativa~\cite{ref18}. Para cualquier color primario/secundario especificado por el usuario, el generador ajusta iterativamente la luminosidad hasta que el ratio de contraste frente al texto blanco alcanza al menos 7,0:1, superando WCAG 1.4.6 (AAA). El texto del cuerpo logra 21:1 (negro puro sobre blanco). El texto secundario logra 9.34:1. Los estados de error logran 7.27:1. Los placeholders de los campos de formulario usan colores de opacidad completa (nunca el 38\% de opacidad por defecto de Material 3, que incumple AA~\cite{ref20}).
 
-\textbf{Objetivos táctiles (WCAG 2.5.8).} Todos los elementos interactivos imponen \texttt{heightIn(min = 48.dp)}, cumpliendo el mínimo de 48x48dp a nivel AAA.
+\textbf{Objetivos táctiles.} Los controles interactivos imponen una altura mínima de 48dp (\texttt{heightIn(min = 48.dp)}). La anchura no se restringe de forma independiente: los controles de formulario usan \texttt{fillMaxWidth()}, mientras que los botones se dimensionan según su contenido. La cifra de 48dp sigue la guía de la plataforma Android, no WCAG: 2.5.8 (AA) exige 24x24 px CSS y 2.5.5 (AAA) exige 44x44 px CSS. Por tanto, tratamos el tamaño del objetivo como una propiedad estructural alineada con la plataforma, no como una afirmación de conformidad AAA. El contraste se midió en el tema claro; la paleta oscura usa el mismo algoritmo de ajuste de luminancia, pero no se midió por separado en este estudio.
 
 \textbf{Descripciones de contenido (WCAG 1.1.1, 4.1.2).} Todos los elementos interactivos incluyen \texttt{contentDescription} resuelto a partir de recursos de cadenas estructurados. Los iconos dentro de botones se combinan con el texto adyacente; los iconos aislados usan etiquetas descriptivas. Los iconos decorativos usan \texttt{null} para evitar ruido en el lector de pantalla.
 
@@ -165,11 +170,11 @@ La Tabla~\ref{tab:screens} resume las propiedades de accesibilidad por tipo de p
 
 \begin{table}[!htbp]
 \centering
-\caption{Propiedades de accesibilidad generadas por tipo de pantalla.}
+\caption{Propiedades de accesibilidad generadas por tipo de pantalla. La columna 48dp se refiere a la altura mínima; la anchura no se restringe de forma independiente.}
 \label{tab:screens}
 \begin{tabularx}{\textwidth}{@{}lXXXXX@{}}
 \toprule
-Tipo de pantalla & contentDesc & liveRegion & heading & mergeDesc & 48dp \\
+Tipo de pantalla & contentDesc & liveRegion & heading & mergeDesc & altura 48dp \\
 \midrule
 List & sí & sí & no & sí & sí \\
 Form & sí & sí & no & no & sí \\
@@ -182,18 +187,37 @@ Wizard & sí & sí & sí & no & sí \\
 \end{tabularx}
 \end{table}
 
-El octavo tipo, \texttt{plugin}, no genera UI propia: monta la pantalla de un módulo de capacidad dentro del andamiaje del anfitrión (Sección~\ref{sec:capabilities}). Esas pantallas se autoran una sola vez, en los módulos runtime del framework, siguiendo las mismas convenciones (controles etiquetados, objetivos de al menos 48dp, anuncios de resultados), y heredan el tema (y por tanto la resolución de contraste) del anfitrión. El estudio empírico de la Sección~\ref{sec:evaluation} auditó aplicaciones construidas con los siete tipos generados. Una barrida guionizada independiente en dispositivo del fixture integral de capacidades (47 estados capturados, 44 pantallas de la aplicación incluyendo una pantalla de plugin y los selectores reales de fichero y foto del sistema) pasó el análisis estructural del árbol sin violaciones y con cobertura completa de etiquetas. Una auditoría de navegación con TalkBack sobre una pantalla de plugin también se completó; destapó que las rutas de plugin no anunciaban el cambio de pantalla, se corrigió y se re-verificó en el log de eventos. La auditoría experiencial de CRUD completo sobre capacidades y mini-apps queda como trabajo futuro.
+La Tabla~\ref{tab:guarantees} delimita el perímetro de la afirmación: la garantía se aplica a las celdas indicadas, no al contenido arbitrario que montan los plugins, las páginas web o las mini-apps.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Perímetro de garantía por superficie. Aplicado = se rechaza en construcción; heredado = tema o renderizador del anfitrión; fuera = no controlado.}
+\label{tab:guarantees}
+\begin{tabularx}{\textwidth}{@{}lXXXX@{}}
+\toprule
+Superficie & contentDesc & altura 48dp & Contraste & Estática \\
+\midrule
+Núcleo generado & aplicado & aplicado & aplicado & aplicado \\
+Plugins & aplicado & aplicado & tema heredado & aplicado (116) \\
+Web & solo contenedor & fuera & fuera & fuera \\
+Mini-apps & anfitrión & anfitrión & tema heredado & solo manifiesto \\
+\botrule
+\end{tabularx}
+\end{table}
+
+El octavo tipo, \texttt{plugin}, no genera UI propia: monta la pantalla de un módulo de capacidad dentro del andamiaje del anfitrión (Sección~\ref{sec:capabilities}). Esas pantallas se autoran una sola vez, en los módulos runtime del framework, siguiendo las mismas convenciones (controles etiquetados, alturas mínimas de al menos 48dp, anuncios de resultados), y heredan el tema (y por tanto la resolución de contraste) del anfitrión. El estudio empírico de la Sección~\ref{sec:evaluation} auditó aplicaciones construidas con los siete tipos generados. Una barrida guionizada independiente en dispositivo del fixture integral de capacidades (47 estados capturados, 44 pantallas de la aplicación incluyendo una pantalla de plugin y los selectores reales de fichero y foto del sistema) pasó el análisis estructural del árbol sin violaciones y con cobertura completa de etiquetas. Una auditoría de navegación con TalkBack sobre una pantalla de plugin también se completó; destapó que las rutas de plugin no anunciaban el cambio de pantalla, se corrigió y se re-verificó en el log de eventos. La auditoría experiencial de CRUD completo sobre capacidades y mini-apps queda como trabajo futuro.
 
 \subsection{Capa de Capacidades: Plugins, Eventos y Mini-apps}
 \label{sec:capabilities}
 
-Un generador declarativo solo se convierte en una herramienta de autoría real si su vocabulario alcanza el espacio funcional que los usuarios necesitan. Más allá de la persistencia y la navegación, Magec incluye un \textbf{catálogo de capacidades} de 24 entradas: 23 módulos de fábrica (reconocimiento y síntesis de voz, IA compatible con OpenAI, traducción en dispositivo, sensores, dibujo en lienzo, un motor de juegos 2D mínimo, reproducción de audio/vídeo, captura de cámara, alarmas y recordatorios, HTTP con extracción JSONPath, almacenamiento de ficheros, intents de mapas, pagos vía pasarela externa, almacén clave-valor, tematización, internacionalización, analítica local, navegador embebido, operaciones de texto, un temporizador compartido y un selector de color) más una capacidad de \textbf{mini-apps} en tiempo de ejecución. La compilación es bajo demanda: solo los módulos declarados entran en el APK. Los identificadores cuya función requeriría un servicio externo que el framework no puede honrar (push, login social, backends de chat/sync alojados) están catalogados como no disponibles y se rechazan en build con el motivo concreto: nada de no-ops decorativos.
+Un generador declarativo solo se convierte en una herramienta de autoría real si su vocabulario alcanza el espacio funcional que los usuarios necesitan. Más allá de la persistencia y la navegación, Magec incluye un \textbf{catálogo de capacidades} de 24 entradas: 23 módulos de fábrica (reconocimiento de voz, síntesis de voz, IA compatible con OpenAI, traducción en dispositivo, sensores, dibujo en lienzo, un motor de juegos 2D mínimo, reproducción de audio/vídeo, captura de cámara, alarmas y recordatorios, HTTP con extracción JSONPath, almacenamiento de ficheros, intents de mapas, pagos vía pasarela externa, almacén clave-valor, tematización, internacionalización, analítica local, navegador embebido, operaciones de texto, un temporizador compartido y un selector de color) más una capacidad de \textbf{mini-apps} en tiempo de ejecución. La compilación es bajo demanda: solo los módulos declarados entran en el APK. Los identificadores cuya función requeriría un servicio externo que el framework no puede honrar (push, login social, backends de chat/sync alojados) están catalogados como no disponibles y se rechazan en build con el motivo concreto: nada de no-ops decorativos.
 
-El lenguaje de especificación alcanza estos módulos sin una línea de Kotlin. Las acciones de pantalla (13 tipos) incluyen \texttt{call} a una acción de plugin con cadenas de éxito/fallo de hasta seis niveles de anidación y plantillas \texttt{\$\{result.x\}}, ramas condicionales (\texttt{if}), diálogos modales y opciones binarias, peticiones de permiso en runtime con ramas concedido/denegado y cadenas post-commit ejecutadas tras guardar o borrar pero antes de navegar. Los plugins de streaming se suscriben mediante bindings \texttt{events:} por pantalla con intervalos de muestreo, de modo que el movimiento del sensor o un tick del temporizador accionan cadenas declarativas. Los 20 tipos de campo traen editores reales: contraseñas enmascaradas, selectores nativos de fecha/hora, pickers del sistema para imagen/fichero que importan a almacenamiento privado (y se abren por nombre desde el detalle), desplegables de relación y multiselección, y ubicación validada con acción de posición actual. La navegación cubre pila, pestañas inferiores, cajón y rail, deep links parametrizados y pantallas de plugin con parámetros dinámicos cuyos valores de vuelta pueden escribirse en campos de la entidad.
+El lenguaje de especificación alcanza estos módulos sin una línea de Kotlin. Los 13 tipos de acción de pantalla son \texttt{navigate}, \texttt{back}, \texttt{save}, \texttt{delete}, \texttt{set}, \texttt{call}, \texttt{openUrl}, \texttt{share}, \texttt{showSnackbar}, \texttt{showDialog}, \texttt{showChoose}, \texttt{requestPermission} e \texttt{if}. La acción \texttt{call} llama a una acción de plugin con cadenas de éxito/fallo de hasta seis niveles de anidación y plantillas \texttt{\$\{result.x\}}, ramas condicionales (\texttt{if}), diálogos modales y opciones binarias, peticiones de permiso en runtime con ramas concedido/denegado y cadenas post-commit ejecutadas tras guardar o borrar pero antes de navegar. Los plugins de streaming se suscriben mediante bindings \texttt{events:} por pantalla con intervalos de muestreo, de modo que el movimiento del sensor o un tick del temporizador accionan cadenas declarativas. Los 20 tipos de campo traen editores reales: contraseñas enmascaradas, selectores nativos de fecha/hora, pickers del sistema para imagen/fichero que importan a almacenamiento privado (y se abren por nombre desde el detalle), desplegables de relación y multiselección, y ubicación validada con acción de posición actual. La navegación cubre pila, pestañas inferiores, cajón y rail, deep links parametrizados y pantallas de plugin con parámetros dinámicos cuyos valores de vuelta pueden escribirse en campos de la entidad.
 
 Las mini-apps extienden la misma idea a la distribución en runtime: una mini-app es un paquete de solo datos (un manifiesto más ficheros YAML de pantallas con el vocabulario idéntico) que se instala en una aplicación anfitriona que declara los plugins correspondientes. La instalación valida cada capacidad, evento, componente y permiso referenciados contra lo que el anfitrión compiló realmente: un paquete que pide más no se instala, se rechaza con el motivo explícito, nunca se renderiza a medias. Los paquetes empaquetados (dentro del APK) se instalan al arrancar; la instalación desde red exige además hash SHA-256 y firma ECDSA.
 
-Lo relevante para este paper es que las garantías son propiedades del pipeline, no de cada superficie. Las pantallas de capacidades se renderizan dentro del anfitrión generado, bajo \texttt{MagecTheme}: heredan la resolución de contraste; sus controles llevan descripciones de contenido y mínimos de 48dp explícitos, verificados estáticamente en los 116 ficheros fuente del framework por el mismo verificador de Capa~3 (Sección~\ref{sec:validation}); y las apps generadas que las montan mantienen cero cadenas de UI hardcodeadas, incluidos los botones de acción, diálogos, permisos y etiquetas de navegación del vocabulario extendido. La afirmación de expresividad se contrasta externamente en la Sección~\ref{sec:evaluation}: un estudio de paridad reprodujo una aplicación de producción completa de programación por bloques usando únicamente este vocabulario.
+Lo relevante para este paper es que las garantías son propiedades del pipeline, no de cada superficie. Las pantallas de capacidades se renderizan dentro del anfitrión generado, bajo \texttt{MagecTheme}: heredan la resolución de contraste; sus controles llevan descripciones de contenido y alturas mínimas explícitas de 48dp, verificados estáticamente en los 116 ficheros fuente del framework por el mismo verificador de Capa~3 (Sección~\ref{sec:validation}); y las apps generadas que las montan mantienen cero cadenas de UI hardcodeadas, incluidos los botones de acción, diálogos, permisos y etiquetas de navegación del vocabulario extendido. La afirmación de expresividad se contrasta externamente en la Sección~\ref{sec:evaluation}: un estudio de paridad reprodujo una aplicación de producción completa de programación por bloques usando únicamente este vocabulario.
 
 %% ============================================================
 \section{Capa de Universalidad Lingüística}
@@ -241,11 +265,11 @@ Jemer (Khmer) & km & 1.9x & 0 \\
 
 \subsection{Correspondencia con las Necesidades Funcionales de WCAG 3.0}
 
-La Tabla~\ref{tab:lf-mapping} relaciona las características de Magec con las necesidades funcionales propuestas en~\cite{ref3}.
+La Tabla~\ref{tab:lf-mapping} relaciona las características de Magec con las necesidades funcionales propuestas por los autores en~\cite{ref3}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Correspondencia con las necesidades funcionales de accesibilidad lingüística de WCAG 3.0.}
+\caption{Correspondencia con las necesidades funcionales lingüísticas propuestas por los autores en~\cite{ref3}.}
 \label{tab:lf-mapping}
 \begin{tabularx}{\textwidth}{@{}lXX@{}}
 \toprule
@@ -255,12 +279,12 @@ LF1 & Disponibilidad de idioma & Respaldo de recursos de Android + esqueleto TMF
 LF2 & Determinabilidad del idioma & Locale en el manifiesto, resuelto en Compose \\
 LF3 & Adaptación estable & Recomposición atómica (sin pérdida de foco) \\
 LF4 & Adecuación gramatical & 6 categorías de plural CLDR por entidad \\
-LF5 & Legibilidad de grafía & ScriptTypography (11 grafías) \\
+LF5 & Legibilidad de grafía & ScriptTypography (11 grupos de grafías) \\
 LF6 & Preservación de contexto & context/tone/audience del TMF por clave \\
 LF7 & Control del usuario & Configuración de locale del sistema Android \\
 LF8 & Retroalimentación lingüística & Campo provenance del TMF \\
-LF9 & Equidad para lenguas con pocos recursos & Coste cero en ejecución; solo strings.xml \\
-LF10 & Privacidad lingüística & Sin comunicación con servidor; resolución local \\
+LF9 & Equidad para lenguas con pocos recursos & Sin servicio de traducción en ejecución; los recursos estáticos reducen el coste de despliegue (no crean traducciones) \\
+LF10 & Privacidad lingüística & La resolución central es local; los plugins opcionales pueden contactar con servicios externos y se declaran explícitamente \\
 \botrule
 \end{tabularx}
 \end{table}
@@ -270,26 +294,28 @@ LF10 & Privacidad lingüística & Sin comunicación con servidor; resolución lo
 \label{sec:validation}
 %% ============================================================
 
-\subsection{Arquitectura de Cuatro Capas}
+\subsection{Arquitectura de Validación}
 
 La Figura~\ref{fig:validation} muestra el pipeline de validación. Las tres primeras capas verifican la conformidad \textit{estructural} de forma determinista o probabilística; la cuarta las complementa con una comprobación \textit{experiencial} que simula a un usuario ciego interactuando con la aplicación a través de TalkBack.
 
 \begin{figure}[!htbp]
 \centering
+\BeginAccSupp{ActualText={Pipeline de validación: tres capas estructurales, una evaluación exploratoria con VLM y una auditoría con usuario ciego simulado.}}
 \includegraphics[width=0.85\textwidth]{validation.png}
-\caption{Pipeline de validación automatizada de cuatro capas (tres capas estructurales más una auditoría de interacción con usuario ciego simulado).}
+\EndAccSupp{}
+\caption{Pipeline de validación: tres capas estructurales, una evaluación exploratoria con VLM y una auditoría de interacción con usuario ciego simulado.}
 \label{fig:validation}
 \end{figure}
 
-\textbf{Capa 1: Análisis Estructural del Árbol de Accesibilidad.} El árbol de nodos de accesibilidad se extrae mediante ADB (\texttt{uiautomator dump}) y se analiza con un script determinista en Python que comprueba: presencia de \texttt{content-desc} en todos los elementos interactivos, límites de objetivo táctil al menos 48dp, capacidad de foco de los elementos clicables y ratio de cobertura de etiquetas. Esta capa produce cero falsos positivos.
+\textbf{Capa 1: Análisis Estructural del Árbol de Accesibilidad.} El árbol de nodos de accesibilidad se extrae mediante ADB (\texttt{uiautomator dump}) y se analiza con un script determinista en Python que comprueba: presencia de \texttt{content-desc} en todos los elementos interactivos, límites de objetivo táctil al menos 48dp, capacidad de foco de los elementos clicables y ratio de cobertura de etiquetas. El verificador es determinista, pero determinismo no implica corrección: no estimamos su tasa de falsos positivos contra un oráculo independiente.
 
 \textbf{Capa 2: Evaluación con Modelo Visión-Lenguaje.} Las capturas de pantalla se analizan con un VLM (Qwen-VL) que evalúa: contraste visual, coherencia del layout, legibilidad del texto, reconocibilidad de los iconos y ausencia de desorden visual. Esta capa captura problemas invisibles al análisis estructural (p.~ej., elecciones de color pobres que técnicamente superan 7:1 pero resultan visualmente confusas).
 
-\textbf{Capa 3: Conformidad Estática del Código.} Un verificador determinista (\texttt{static\_conformance.py} en el paquete de replicación) analiza el código fuente Kotlin en busca de: cadenas de UI codificadas en duro (deben ser cero en las fuentes generadas), \texttt{contentDescription} ausentes en iconos, objetivos táctiles sin un mínimo explícito de 48dp y ausencia de modificadores \texttt{semantics}. Se distinguen dos ámbitos: las fuentes \textit{generadas} de la aplicación, donde deben cumplirse las cuatro reglas, y los módulos de \textit{capacidades}, que en el modo de build por defecto viajan dentro del proyecto y se comprueban en etiquetado y tamaño de objetivos; la invariante de cero cadenas hardcodeada se aplica a la UI generada, dado que las pantallas del framework llevan sus propias etiquetas.
+\textbf{Capa 3: Conformidad Estática del Código.} Un verificador determinista (\texttt{static\_conformance.py} en el paquete de replicación) analiza el código fuente Kotlin en busca de: cadenas de UI codificadas en duro (deben ser cero en las fuentes generadas), \texttt{contentDescription} ausentes en iconos, objetivos táctiles sin una altura mínima explícita de 48dp y ausencia de modificadores \texttt{semantics}. Se distinguen dos ámbitos: las fuentes \textit{generadas} de la aplicación, donde deben cumplirse las cuatro reglas, y los módulos de \textit{capacidades}, que en el modo de build por defecto viajan dentro del proyecto y se comprueban en etiquetado y tamaño de objetivos; la invariante de cero cadenas hardcodeada se aplica a la UI generada, dado que las pantallas del framework llevan sus propias etiquetas.
 
-\textbf{Capa 4: Validación Experiencial (Usuario Ciego Simulado).} La conformidad estructural es necesaria pero no suficiente: una aplicación puede superar todas las comprobaciones estructurales y, sin embargo, resultar difícil de operar con un lector de pantalla. La Capa~4 aborda esto con el \textit{Blind Auditor}, un instrumento en el que un agente LLM simula a un usuario ciego conduciendo TalkBack en un dispositivo real~\cite{ref27}. La única entrada del agente es lo que TalkBack lee en voz alta; no tiene acceso al árbol de accesibilidad ni a coordenadas de elementos que no haya oído anunciar (una restricción anti-atajo que preserva la validez de la simulación). A partir solo de esos anuncios, el agente emite gestos de navegación para completar tareas CRUD (crear, leer, actualizar, borrar, navegar) y reporta las violaciones WCAG que encuentra.
+\textbf{Capa 4: Validación Experiencial (Usuario Ciego Simulado).} La conformidad estructural es necesaria pero no suficiente: una aplicación puede superar todas las comprobaciones estructurales y, sin embargo, resultar difícil de operar con un lector de pantalla. La Capa~4 aborda esto con el \textit{Blind Auditor}, un instrumento en el que un agente LLM simula a un usuario ciego conduciendo TalkBack en un dispositivo real. La única entrada del agente es lo que TalkBack lee en voz alta; no tiene acceso al árbol de accesibilidad ni a coordenadas de elementos que no haya oído anunciar (una restricción anti-atajo que preserva la validez de la simulación). A partir solo de esos anuncios, el agente emite gestos de navegación para completar tareas CRUD (crear, leer, actualizar, borrar, navegar) y reporta las violaciones WCAG que encuentra.
 
-El instrumento se construye sobre \textit{acciones públicas de accesibilidad} en lugar de inyectar los gestos complejos de TalkBack (que el clasificador de gestos de TalkBack~17 no reconoce desde entrada sintética). La navegación por granularidad (encabezados, controles, elementos de lista) replica el Reading Control de TalkBack recorriendo el árbol de nodos y moviendo el foco de accesibilidad (\texttt{ACTION\_ACCESSIBILITY\_FOCUS}); la activación usa \texttt{ACTION\_CLICK} sobre el nodo enfocado; la entrada de texto usa \texttt{ACTION\_SET\_TEXT}. Como el propio TalkBack ejecuta internamente estas acciones, la simulación ejercita los mismos caminos de código que un lector de pantalla real, a la vez que permanece independiente de la versión de TalkBack. La capa produce tres métricas por tarea: \textit{completitud de la tarea}, \textit{número de pasos} y \textit{violaciones WCAG detectadas por interacción}. Un defecto confirmado tanto por la Capa~1 (estructura) como por la Capa~4 (interacción) se trata como un hallazgo de alta confianza, siguiendo la lógica de validación convergente del instrumento original~\cite{ref27}. Como simulación, la Capa~4 complementa pero no sustituye a los estudios con usuarios de lectores de pantalla.
+El instrumento se construye sobre \textit{acciones públicas de accesibilidad} en lugar de inyectar los gestos complejos de TalkBack (que el clasificador de gestos de TalkBack~17 no reconoce desde entrada sintética). La navegación por granularidad (encabezados, controles, elementos de lista) replica el Reading Control de TalkBack recorriendo el árbol de nodos y moviendo el foco de accesibilidad (\texttt{ACTION\_ACCESSIBILITY\_FOCUS}); la activación usa \texttt{ACTION\_CLICK} sobre el nodo enfocado; la entrada de texto usa \texttt{ACTION\_SET\_TEXT}. Como el propio TalkBack ejecuta internamente estas acciones, la simulación ejercita los mismos caminos de código que un lector de pantalla real, a la vez que permanece independiente de la versión de TalkBack. La capa produce tres métricas por tarea: \textit{completitud de la tarea}, \textit{número de pasos} y \textit{violaciones WCAG detectadas por interacción}. Un defecto confirmado tanto por la Capa~1 (estructura) como por la Capa~4 (interacción) se trata como un hallazgo de alta confianza, siguiendo la lógica de validación convergente de Campbell y Fiske~\cite{ref27}. Como simulación, la Capa~4 complementa pero no sustituye a los estudios con usuarios de lectores de pantalla.
 
 \subsection{Verificación de Contraste}
 
@@ -303,7 +329,7 @@ Un verificador de contraste dedicado extrae los colores del tema desde \texttt{a
 \subsection{Configuración Experimental}
 
 Generamos cuatro aplicaciones de complejidad creciente (Tabla~\ref{tab:apps}). Cada una se compiló con Gradle 9.6.1, Kotlin 2.3.21, AGP 8.9.0, y se instaló en dos dispositivos: un emulador Android (API 35, perfil Pixel 6, x86\_64) y un dispositivo físico (Nubia Z2462N, Android 15, API 35, ARM64). Las aplicaciones de la línea base se analizaron en el dispositivo físico.
-El paquete completo de replicación (código del generador, especificaciones evaluadas, instrumentos de validación, artefactos de dispositivo y scripts de análisis) está archivado en Zenodo (doi:10.5281/zenodo.22094200).
+El paquete completo de replicación (código del generador, especificaciones evaluadas, instrumentos de validación, artefactos de dispositivo y scripts de análisis) se prepara para su archivo bajo un DOI reservado de Zenodo (doi:10.5281/zenodo.22094200), que se publicará en la versión camera-ready; la instantánea actual está disponible a petición de los autores.
 
 \begin{table}[!htbp]
 \centering
@@ -326,7 +352,9 @@ TaskFlow & 3 & 9 & 20 & 2 & 1 & bottomTabs (4) \\
 
 \begin{figure}[!htbp]
 \centering
+\BeginAccSupp{ActualText={Pantallas de lista y detalle de TaskFlow generadas desde una única especificación YAML.}}
 \includegraphics[width=0.9\textwidth]{app-screens.png}
+\EndAccSupp{}
 \caption{App TaskFlow generada en Android~15: (izquierda) lista de tareas con búsqueda, filtros y contadores; (derecha) detalle de tarea con la relación resuelta a su etiqueta (\textquotedbl{}Proyecto Auditoría\textquotedbl{}). Ambas pantallas se generan desde el mismo \texttt{app.yaml} sin Kotlin escrito a mano.}
 \label{fig:app}
 \end{figure}
@@ -389,12 +417,13 @@ QR Scanner & Nativo & 1 & 0 & 100\% & pasa \\
 \midrule
 \textbf{Total línea base} & & \textbf{20} & \textbf{11} & \textbf{91.1\%} & \textbf{NO} \\
 \midrule
-\textbf{Magec (4 apps)} & \textbf{Generado} & \textbf{18} & \textbf{0} & \textbf{100\%} & \textbf{SÍ} \\
+\textbf{Magec (4 apps)} & \textbf{Generado} & \textbf{18} & \textbf{0} & \textbf{100\%} & \textbf{18/18} \\
 \botrule
 \end{tabularx}
 \end{table}
+\par\smallskip\noindent\footnotesize La cobertura es la proporción de elementos interactivos con descripción de contenido, agregada sobre todos los elementos auditados; los valores por aplicación se muestran para transparencia. La fila de Magec es solo estructural: la auditoría de la Capa~4 encontró ocho violaciones detectadas por interacción en TaskFlow, incluida una confirmación de guardado silenciosa que sigue abierta.
 
-Siete de las veinte pantallas de la línea base (35\%) incumplen la conformidad WCAG AA con un total de 11 errores y 9 avisos. Los fallos abarcan todas las categorías de framework: nativo (Wallet, SmartQuickSettings, Money Manager Free), Flutter (AliExpress) y React Native (Shopify). Cinco de las diez aplicaciones (50\%) contienen al menos una pantalla no conforme. Un test exacto de Fisher sobre la tabla de contingencia (0/18 fallan frente a 7/20 fallan) arroja $p = 0{,}009$ (dos colas; $p = 0{,}006$ una cola), significativo con alfa = 0,01. Como las pantallas están anidadas dentro de aplicaciones, complementamos el test a nivel de pantalla con un análisis a nivel de aplicación en lugar de depender solo del recuento de pantallas. La asociación es además de gran magnitud: la diferencia de riesgo es $0{,}35$ (IC del 95\% $[0{,}11, 0{,}57]$, intervalo de puntuación de Newcombe), la $V$ de Cram\'er $= 0{,}38$ (con corrección de Yates) y la $h$ de Cohen $= 1{,}27$ (un efecto grande); con una corrección de continuidad de Haldane-Anscombe, la probabilidad de que una pantalla de la línea base falle es 20,6 veces la de una pantalla generada (IC del 95\% $[1{,}1, 392]$, amplio por la muestra pequeña y una celda nula). A nivel de aplicación la diferencia es direccionalmente coherente ($5/10$ aplicaciones de la línea base frente a $0/4$ generadas) pero no significativa (Fisher una cola $p = 0{,}13$) al haber solo cuatro aplicaciones generadas, una limitación de muestra pequeña, no evidencia de ausencia: el efecto sigue siendo grande a este nivel ($h$ de Cohen $= 1{,}57$, diferencia de riesgo $0{,}50$, IC95\% $[\text{-}0{,}06; 0{,}76]$). Tomamos por tanto la comparación a nivel de pantalla como base inferencial y el resultado a nivel de aplicación como apoyo direccional. En contraste, las 18 pantallas de las 4 aplicaciones generadas pasan con cero errores, una garantía estructural del pipeline de generación.
+Siete de las veinte pantallas de la línea base (35\%) incumplen la conformidad WCAG AA con un total de 11 errores y 9 avisos. Los fallos abarcan todas las categorías de framework: nativo (Wallet, SmartQuickSettings, Money Manager Free), Flutter (AliExpress) y React Native (Shopify). Cinco de las diez aplicaciones (50\%) contienen al menos una pantalla no conforme. Un test exacto de Fisher sobre la tabla de contingencia (0/18 fallan frente a 7/20 fallan) arroja $p = 0{,}009$ (dos colas; $p = 0{,}006$ una cola), significativo con alfa = 0,01. Como las pantallas están anidadas dentro de aplicaciones, complementamos el test a nivel de pantalla con un análisis a nivel de aplicación en lugar de depender solo del recuento de pantallas. La asociación es además de gran magnitud: la diferencia de riesgo es $0{,}35$ (IC del 95\% $[0{,}11, 0{,}57]$, intervalo de puntuación de Newcombe), la $V$ de Cram\'er $= 0{,}38$ (con corrección de Yates) y la $h$ de Cohen $= 1{,}27$ (un efecto grande); con una corrección de continuidad de Haldane-Anscombe, la probabilidad de que una pantalla de la línea base falle es 20,6 veces la de una pantalla generada (IC del 95\% $[1{,}1, 392]$, amplio por la muestra pequeña y una celda nula; no interpretamos la odds ratio como un tamaño de efecto estable). A nivel de aplicación la diferencia es direccionalmente coherente ($5/10$ aplicaciones de la línea base frente a $0/4$ generadas) pero no significativa (Fisher una cola $p = 0{,}13$) al haber solo cuatro aplicaciones generadas, una limitación de muestra pequeña, no evidencia de ausencia: el efecto sigue siendo grande a este nivel ($h$ de Cohen $= 1{,}57$, diferencia de riesgo $0{,}50$, IC95\% $[\text{-}0{,}06; 0{,}76]$). Por tanto, presentamos la prueba a nivel de pantalla como una asociación descriptiva y la prueba a nivel de aplicación como la unidad más conservadora. Con cuatro aplicaciones generadas, la prueba a nivel de aplicación tiene poca potencia, así que no afirmamos un efecto poblacional. En contraste, las 18 pantallas de las 4 aplicaciones generadas superan las capas estructurales con cero errores; es una garantía del pipeline para las propiedades aplicadas, no una afirmación de conformidad WCAG completa.
 
 \textbf{PI3: Universalidad lingüística.} El generador de TMF produjo manifiestos completos para las cuatro aplicaciones. El manifiesto de TaskFlow contiene 142 claves de traducción, cada una con metadatos de contexto, tono, audiencia y procedencia. Las entradas de plural incluyen las 6 categorías CLDR. Ninguna clave carece de metadatos.
 
@@ -445,7 +474,7 @@ La garantía de accesibilidad es \textit{estructural}: cubre propiedades verific
 \subsection{Amenazas a la Validez}
 \label{sec:threats}
 
-\textbf{Interna.} El análisis de la Capa~1 es determinista (cero falsos positivos) pero solo cubre propiedades estructurales. La Capa~2 (VLM) es probabilística y puede pasar por alto problemas sutiles. La Capa~4 (Blind Auditor) usa un agente LLM que simula a un usuario ciego; sus violaciones detectadas por interacción son probabilísticas y por ello se triangulan con la Capa~1 (un defecto confirmado por ambas se trata como de alta confianza). La comparación con la línea base usa un muestreo de conveniencia (apps destacadas de Productividad); los resultados pueden diferir para otras categorías.
+\textbf{Interna.} El análisis de la Capa~1 es determinista, pero solo cubre propiedades estructurales; su tasa de falsos positivos no se estimó de forma independiente. Verifica los mismos invariantes que el generador inyecta, así que es una verificación constructiva, no evidencia independiente de accesibilidad en el mundo real. Una auditoría independiente con Accessibility Scanner o el Accessibility Test Framework y una revisión manual experta quedan como trabajo futuro. La Capa~2 (VLM) es probabilística y puede pasar por alto problemas sutiles. La Capa~4 (Blind Auditor) usa un agente LLM que simula a un usuario ciego; sus violaciones detectadas por interacción son probabilísticas y por ello se triangulan con la Capa~1 (un defecto confirmado por ambas se trata como de alta confianza). La comparación con la línea base usa un muestreo de conveniencia (apps destacadas de Productividad); los resultados pueden diferir para otras categorías.
 
 \textbf{Externa.} Cuatro aplicaciones de complejidad moderada (m\'ax. 9 pantallas). La generalizaci\'on a aplicaciones con m\'as de 50 pantallas requiere m\'as estudio. Las m\'etricas adaptativas a la graf\'{\i}a son heur\'{\i}sticas, no validadas emp\'iricamente con hablantes nativos. La muestra auditada se construy\'o con los tipos de pantalla del n\'ucleo generado; las pantallas de capacidades y las mini-apps siguen las mismas convenciones de construcci\'on. Las pantallas de plugin han pasado las capas estructurales en dispositivo en una barrida guionizada, y una auditor\'{\i}a de navegaci\'on con TalkBack sobre la pantalla del plugin TTS se complet\'o tras corregir el silencio al entrar en rutas de plugin; la auditor\'{\i}a experiencial (Capa~4) de CRUD completo sobre capacidades y mini-apps no se hab\'{\i}a ejecutado al momento de escribir; la r\'eplica de la aplicaci\'on de paridad compila y es conforme est\'aticamente, y su auditor\'{\i}a en dispositivo est\'a prevista.
 
@@ -459,10 +488,12 @@ La naturaleza declarativa de Magec elimina tres barreras para los estudiantes: t
 
 El diseño YAML-first se complementa con dos capas de herramientas que reducen la barrera para crear aplicaciones conformes sin cambiar el pipeline de construcción.
 
-\textbf{Magec Studio (editor visual).} Magec Studio es un editor web accesible y sin código que produce el mismo \texttt{app.yaml} que consume el CLI. Presenta la especificación como formularios guiados (entidades y campos tipados, pantallas, navegación, tema, ajustes y reglas) con validación de esquema en vivo, una vista previa del teléfono en vivo y una compilación en el navegador que invoca el generador y devuelve el APK. Como el modelo de datos del editor \textit{es} el JSON Schema del DSL, el editor visual y el YAML textual son dos vistas de un mismo artefacto. La Figura~\ref{fig:studio} muestra el editor con una cadena de acciones anidada. Studio amplía la implicación educativa anterior: un usuario sin conocimientos de Kotlin ni de accesibilidad puede producir una aplicación conforme, y el propio editor cumple el mismo nivel de accesibilidad que promueve (alto contraste, foco visible, objetivos al menos 44px, controles etiquetados y soporte de lector de pantalla). La estructura se edita con formularios, listas reordenables (pestañas, campos, acciones, widgets) y un árbol anidado de cadenas de acciones. Evitamos deliberadamente un constructor de lienzo libre: posicionar controles y conectar nodos depende de la precisión del puntero y de relaciones espaciales que solo se transmiten por coordenadas y líneas, no es operable con teclado (WCAG~2.1.1) y exigiría una alternativa de puntero único para cada arrastre (WCAG~2.5.7); además, el DSL no tiene posicionamiento absoluto, así que un lienzo mostraría una disposición que el generador no puede honrar. El editor estructurado mantiene cada edición alcanzable por teclado y anunciada a las tecnologías de asistencia, en línea con las garantías que promueve el framework.
+\textbf{Magec Studio (editor visual).} Magec Studio es un editor web accesible y sin código que produce el mismo \texttt{app.yaml} que consume el CLI. Presenta la especificación como formularios guiados (entidades y campos tipados, pantallas, navegación, tema, ajustes y reglas) con validación de esquema en vivo, una vista previa del teléfono en vivo y una compilación en el navegador que invoca el generador y devuelve el APK. Como el modelo de datos del editor \textit{es} el JSON Schema del DSL, el editor visual y el YAML textual son dos vistas de un mismo artefacto. La Figura~\ref{fig:studio} muestra el editor con una cadena de acciones anidada. Studio amplía la implicación educativa anterior: un usuario sin conocimientos de Kotlin ni de accesibilidad puede producir una aplicación conforme, y el propio editor cumple el umbral AAA de tamaño de objetivo de WCAG 2.5.5 para contenido web (44 px CSS, la contrapartida web de la guía Android de 48dp), con alto contraste, foco visible, controles etiquetados y soporte de lector de pantalla. La estructura se edita con formularios, listas reordenables (pestañas, campos, acciones, widgets) y un árbol anidado de cadenas de acciones. Evitamos deliberadamente un constructor de lienzo libre: posicionar controles y conectar nodos depende de la precisión del puntero y de relaciones espaciales que solo se transmiten por coordenadas y líneas, no es operable con teclado (WCAG~2.1.1) y exigiría una alternativa de puntero único para cada arrastre (WCAG~2.5.7); además, el DSL no tiene posicionamiento absoluto, así que un lienzo mostraría una disposición que el generador no puede honrar. El editor estructurado mantiene cada edición alcanzable por teclado y anunciada a las tecnologías de asistencia, en línea con las garantías que promueve el framework.
 \begin{figure}[!htbp]
 \centering
+\BeginAccSupp{ActualText={Editor visual Magec Studio con una cadena de acciones anidada y vista previa en vivo.}}
 \includegraphics[width=\textwidth]{studio.png}
+\EndAccSupp{}
 \caption{Magec Studio editando el fixture integral de validación. El inspector muestra una cadena de acciones anidada (\texttt{call}, luego \texttt{onSuccess}, luego \texttt{showSnackbar}); el outline, la validación de esquema en vivo, el panel de build y la preview comparten el mismo \texttt{app.yaml}. Las listas se reordenan con el asa de arrastre o los botones arriba/abajo.}
 \label{fig:studio}
 \end{figure}
@@ -474,7 +505,7 @@ El diseño YAML-first se complementa con dos capas de herramientas que reducen l
 \section{Conclusión}
 %% ============================================================
 
-Este artículo ha presentado Magec, un framework declarativo que genera aplicaciones Android con propiedades de conformidad estructural WCAG 2.2 AAA y universalidad lingüística como invariantes del pipeline de generación de código. El framework demuestra que, cuando la accesibilidad se integra en la generación y no en la remediación, se convierte en una propiedad garantizada: 18 pantallas de 4 aplicaciones superan la validación automatizada con cero violaciones, mientras que el 35\% de las pantallas de una línea base de la Play Store medida con el mismo pipeline incumple la conformidad WCAG~AA.
+Este artículo ha presentado Magec, un framework declarativo que genera aplicaciones Android con un subconjunto estructural alineado con WCAG y una capa de infraestructura lingüística como invariantes del pipeline de generación de código. El framework demuestra que, cuando la accesibilidad se integra en la generación y no en la remediación, las propiedades estructurales aplicadas se convierten en garantías: 18 pantallas de 4 aplicaciones superan las capas estructurales con cero violaciones, mientras que el 35\% de las pantallas de una línea base de la Play Store medida con el mismo análisis de la Capa~1 incumple las comprobaciones estructurales WCAG~AA. La auditoría de la Capa~4 encontró por separado ocho violaciones detectadas por interacción en TaskFlow (WCAG~4.1.3 y 4.1.2); los defectos de las tarjetas del dashboard se corrigieron, mientras que la confirmación de guardado silenciosa sigue abierta.
 
 La afirmación central no es que Magec produzca experiencias de accesibilidad subjetivamente perfectas (eso requiere estudios con usuarios), sino que los \textit{precondicionantes estructurales} de la accesibilidad (contraste, objetivos táctiles, etiquetado semántico, gestión del foco, infraestructura lingüística) pueden ser garantías en tiempo de construcción y no aspiraciones en tiempo de auditoría. Esto traslada la pregunta de \textquotedbl{}¿lo recordó el desarrollador?\textquotedbl{} a \textquotedbl{}¿produce el pipeline una salida conforme?\textquotedbl{}, una pregunta que puede responderse con validación automatizada.
 
@@ -511,10 +542,7 @@ El trabajo futuro incluye: un estudio comparativo experiencial completo con el B
 \bibitem{ref25} Meyer, B. Applying \textquotedbl{}Design by Contract\textquotedbl{}. \textit{IEEE Computer}, 25(10), 40-51, 1992.
 \bibitem{ref26} Pierce, B. C. \textit{Types and Programming Languages}. MIT Press, 2002.
 
-% CITA_REQUERIDA: paper propio del congreso Interacci\'on 2026 (a\'un no publicado).
-% Completar autores/t\'itulo/p\'aginas cuando est\'e disponible. Ver paper/ROADMAP.md (nota anti-"quema"):
-% se cita como instrumento, sin replicar all\'i su contribuci\'on completa.
-\bibitem{ref27} [Autores]. \textit{[T\'itulo del art\'iculo de Interacci\'on 2026 sobre la auditor\'ia de accesibilidad con usuario ciego simulado conducida por LLM (estudio convergente triple-fase)]}. In \textit{Proc. Interacci\'on}, 2026. (Aceptado; datos de publicaci\'on pendientes.)
+\bibitem{ref27} Campbell, D. T., \& Fiske, D. W. Convergent and discriminant validation by the multitrait-multimethod matrix. \textit{Psychological Bulletin}, 56(2), 81-105, 1959. doi:10.1037/h0046016
 \bibitem{ref28} Myers, B., Hudson, S. E., \& Pausch, R. Past, present, and future of user interface software tools. \textit{ACM Trans. Comput.-Hum. Interact.}, 7(1), 3-28, 2000. doi:10.1145/344949.344959
 \bibitem{ref29} Puerta, A., \& Eisenstein, J. XIML: a common representation for interaction data. In \textit{Proc. IUI}, 214-215, 2002. doi:10.1145/502716.502763
 \bibitem{ref30} Patern\`o, F., \& Santoro, C. One model, many interfaces. In \textit{Computer-Aided Design of User Interfaces (CADUI)}, Springer, 2002. doi:10.1007/978-94-010-0421-3\_13
@@ -531,10 +559,10 @@ El trabajo futuro incluye: un estudio comparativo experiencial completo con el B
 Los autores declaran no tener conflicto de intereses.
 
 \subsection*{Disponibilidad de datos}
-El código fuente del framework Magec, las cuatro especificaciones de aplicación evaluadas, los instrumentos de validación de cuatro capas, el script de análisis de tamaños del efecto y los protocolos de evaluación están disponibles en \url{https://github.com/enacimie/magec-dev}. Un paquete de replicabilidad (código, datos y scripts) se archiva en Zenodo \url{https://doi.org/10.5281/zenodo.22094200} (DOI reservado; el depósito se publica en la versión camera-ready).
+El código fuente del framework Magec, las cuatro especificaciones de aplicación evaluadas, los instrumentos de validación, el script de análisis de tamaños del efecto y los protocolos de evaluación se publicarán en \url{https://github.com/enacimie/magec-dev} en la versión camera-ready; el repositorio es privado durante la revisión. Un paquete de replicabilidad (código, datos y scripts) se prepara bajo un DOI reservado de Zenodo \url{https://doi.org/10.5281/zenodo.22094200} (se publica en camera-ready) y está disponible a petición de los autores durante la revisión. La instantánea actual incluye las aplicaciones generadas, los instrumentos de validación y la evidencia por pantalla del corpus generado; los volcados por pantalla de las 10 aplicaciones de la línea base se están recapturando para el paquete camera-ready, y la tabla de línea base de esta versión reporta el agregado.
 
 \subsection*{Aprobación ética}
-No aplicable. No participaron personas.
+No aplicable. No participaron personas. El Blind Auditor envía anuncios de accesibilidad (texto de interfaz, no datos personales) a una API externa de LLM; las aplicaciones evaluadas contienen datos sintéticos.
 
 \subsection*{Contribución de los autores}
 Todos los autores contribuyeron a la concepción y el diseño del estudio. La preparación del material, la recogida de datos y el análisis fueron realizados por Eduardo Nacimiento-Garc\'{\i}a. El primer borrador fue redactado por Eduardo Nacimiento-Garc\'{\i}a; todos los autores comentaron versiones previas. Todos los autores leyeron y aprobaron el manuscrito final.
