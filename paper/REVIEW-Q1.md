@@ -69,3 +69,17 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
 3. M3: ampliar related work (+15 refs MBUI/low-code/a11y-by-design).
 4. M2+M4: apéndices de prompts/entorno + DOI Zenodo.
 5. Menores + pulido abstract/intro; re-compilar EN/ES.
+
+## EJECUCIÓN (2026-12-12)
+
+- ✅ **Bibliografía saneada.** Ocho referencias (ref1, ref2, ref9, ref10, ref16, ref17, ref24,
+  ref35) citaban autores/títulos que no existen en OpenAlex/Crossref. Se sustituyeron por
+  fuentes reales con DOI comprobado (resolución 302): Di Gregorio et al., EMSE 2022; Fok et
+  al., CHI 2022; Aljedaani et al., W4A 2025; Swearngin et al., TOCHI 2024; Bouraoui & Gharbi,
+  SCP 2019; Gu et al., AAAI 2026; Chen et al., TSE 2021; Patton et al., Springer 2019.
+- Se retiraron las cifras «87 % de apps con violaciones críticas» y «73 % requiere cambios
+  arquitectónicos»: no eran atribuibles a las fuentes citadas. Las frases ahora usan datos
+  verificados (casi todas las >1.000 apps de Alshayban et al.; 55,6 % de elementos basados en
+  imagen sin etiqueta en Fok et al.; Mankoff et al. se cita por comparar métodos de evaluación,
+  no por el 73 %).
+- 34/34 citas ↔ `bibitem`, 34 DOI resueltos; PDFs EN 24 / ES 26 págs, 0 errores, 0 overfull.

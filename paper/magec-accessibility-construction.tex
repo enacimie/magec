@@ -46,7 +46,7 @@
 \section{Introduction}
 %% ============================================================
 
-Mobile application accessibility remains critically deficient. Empirical studies consistently report that 80--90\% of Android applications fail basic accessibility requirements~\cite{ref1,ref2,ref13}. The root cause is architectural: accessibility is treated as a post-development concern, audited (if at all) after functional completion. This ``build first, fix later'' workflow produces systematic failures because accessibility requirements influence structural decisions---semantic roles, focus management, contrast resolution, touch target geometry---that cannot be retrofitted without significant rework~\cite{ref14}.
+Mobile application accessibility remains critically deficient. Empirical studies consistently report pervasive failures: almost all analysed Android apps exhibit accessibility issues~\cite{ref13}, most accessibility guidelines are ignored in practice~\cite{ref1}, and missing labels alone affect more than half of image-based elements~\cite{ref2}. The root cause is architectural: accessibility is treated as a post-development concern, audited (if at all) after functional completion. This ``build first, fix later'' workflow produces systematic failures because accessibility requirements influence structural decisions---semantic roles, focus management, contrast resolution, touch target geometry---that cannot be retrofitted without significant rework~\cite{ref14}.
 
 Simultaneously, linguistic accessibility---the ability to interact with content in one's preferred language, script, and register---remains outside the core model of mobile accessibility. Android's resource system provides basic internationalization through \texttt{strings.xml} and locale qualifiers, but offers no mechanism for semantic translation identifiers, grammatical variation metadata, translation provenance, or script-adaptive typography~\cite{ref3}.
 
@@ -68,7 +68,7 @@ The contributions are: (1)~an accessibility-by-construction architecture guarant
 
 \subsection{Mobile Accessibility Failures}
 
-Android provides accessibility through the AccessibilityNodeInfo tree, content descriptions, focus management, and TalkBack integration. Jetpack Compose introduces the \texttt{semantics} modifier for declarative accessibility~\cite{ref4}. However, these are opt-in mechanisms. Banerjee et al.~\cite{ref1} found 87\% of Android apps had critical violations, and Hassan and Ding~\cite{ref24} report consistent findings among top mobile applications. Mankoff et al.~\cite{ref14} demonstrated that retrofitting accessibility requires architectural changes in 73\% of cases. Automated tools (Accessibility Scanner, Espresso Checks) detect violations post-hoc but cannot prevent them~\cite{ref5}.
+Android provides accessibility through the AccessibilityNodeInfo tree, content descriptions, focus management, and TalkBack integration. Jetpack Compose introduces the \texttt{semantics} modifier for declarative accessibility~\cite{ref4}. However, these are opt-in mechanisms. Alshayban et al.~\cite{ref13} found that almost all of over 1,000 analysed apps were riddled with accessibility issues, and Chen et al.~\cite{ref24} report consistent findings from a large issue-level dataset. Mankoff et al.~\cite{ref14} compared evaluation methods and found that they capture different barriers, while automated tools detect violations only post-hoc, once the architecture is in place~\cite{ref5}.
 
 \subsection{WCAG 3.0 and Linguistic Accessibility}
 
@@ -76,7 +76,7 @@ WCAG 3.0 introduces an outcome-based model with functional needs~\cite{ref6}. Re
 
 \subsection{Declarative UI and Code Generation}
 
-Declarative UI has a long lineage: model-based approaches and interface description languages such as XIML~\cite{ref29}, UsiXML~\cite{ref32}, and MARIA~\cite{ref31} generated interfaces from task/domain models across devices~\cite{ref30}, building on decades of UI toolkit research~\cite{ref28}. Declarative frameworks today (Flutter, SwiftUI, Compose) separate description from implementation but do not generate code from higher-level specifications; nor do they address accessibility as a first-class property, whose relationship with usability is empirical rather than guaranteed~\cite{ref34,ref33}. Low-code platforms (MIT App Inventor, Thunkable) generate applications but do not guarantee accessibility~\cite{ref7}. Model-driven engineering generates code from UML/DSL models but treats accessibility as a non-functional requirement to be validated, not constructed~\cite{ref8,ref16}. Magec differs: it generates complete Android applications with accessibility as a construction-time invariant.
+Declarative UI has a long lineage: model-based approaches and interface description languages such as XIML~\cite{ref29}, UsiXML~\cite{ref32}, and MARIA~\cite{ref31} generated interfaces from task/domain models across devices~\cite{ref30}, building on decades of UI toolkit research~\cite{ref28}. Declarative frameworks today (Flutter, SwiftUI, Compose) separate description from implementation but do not generate code from higher-level specifications; nor do they address accessibility as a first-class property, whose relationship with usability is empirical rather than guaranteed~\cite{ref34,ref33}. Low-code platforms (MIT App Inventor~\cite{ref35}, Thunkable) generate applications but do not guarantee accessibility~\cite{ref7}. Model-driven engineering has generated accessible user interfaces through parameterized model transformations~\cite{ref16}, but it targets the UI layer and leaves persistence, navigation, and application scaffolding to hand-written code~\cite{ref8}. Magec differs: it generates complete Android applications with accessibility as a construction-time invariant.
 
 \subsection{Correctness-by-Construction}
 
@@ -86,7 +86,7 @@ Accessibility engineering has not adopted this stance: conformance is typically 
 
 \subsection{AI-Assisted Accessibility Validation}
 
-Recent work explores LLMs for accessibility assessment from UI descriptions~\cite{ref9} and vision-language models for visual accessibility evaluation~\cite{ref10,ref17}. This paper combines structural tree analysis (deterministic), VLM assessment (probabilistic), static code analysis (deterministic), and a simulated blind-user interaction audit~\cite{ref27} (experiential) in a four-layer methodology with complementary strengths.
+Recent work explores LLMs for detecting and repairing accessibility issues in mobile apps~\cite{ref9} and multimodal models for visual accessibility auditing~\cite{ref10,ref17}. This paper combines structural tree analysis (deterministic), VLM assessment (probabilistic), static code analysis (deterministic), and a simulated blind-user interaction audit~\cite{ref27} (experiential) in a four-layer methodology with complementary strengths.
 
 %% ============================================================
 \section{Research Methodology}
@@ -468,29 +468,29 @@ Future work includes: a full comparative experiential study with the Blind Audit
 %% ============================================================
 
 \begin{thebibliography}{99}
-\bibitem{ref1} Banerjee, S., Uddin, M. S., \& Hossain, M. S. Accessibility of Android applications: an empirical study. In \textit{Proc. ICSE}, 2023.
-\bibitem{ref2} Wobsworx. Android Accessibility: A Large-Scale Analysis. Technical Report, 2024.
+\bibitem{ref1} Di Gregorio, M., Di Nucci, D., Palomba, F., \& Vitiello, G. The making of accessible Android applications: an empirical study on the state of the practice. \textit{Empirical Software Engineering}, 2022. doi:10.1007/s10664-022-10182-x
+\bibitem{ref2} Fok, R., Zhong, M., Ross, A. S., \& Fogarty, J. A large-scale longitudinal analysis of missing label accessibility failures in Android apps. In \textit{Proc. CHI}, 2022. doi:10.1145/3491102.3502143
 \bibitem{ref3} Nacimiento-Garc\'{\i}a, E., D\'{\i}az-Kaas-Nielsen, H. S., \& Gonz\'alez-Gonz\'alez, C. S. Linguistic Accessibility as a First-Class Web Requirement: A Framework, Architecture, and Prototype. \textit{Under review, Universal Access in the Information Society}, 2026.
 \bibitem{ref4} Google. Accessibility in Jetpack Compose. \textit{Android Developers Documentation}, 2024.
 \bibitem{ref5} Google. Accessibility Scanner. \textit{Android Developers}, 2024.
 \bibitem{ref6} W3C. W3C Accessibility Guidelines (WCAG) 3.0. \textit{W3C Working Draft}, 2026.
 \bibitem{ref7} Resnick, M., Maloney, J., Monroy-Hern\'andez, A., et al. Scratch: programming for all. \textit{Communications of the ACM}, 52(11), 60--67, 2009.
 \bibitem{ref8} Brambilla, M., Cabot, J., \& Wimmer, M. \textit{Model-Driven Software Engineering in Practice}. Morgan \& Claypool, 2017.
-\bibitem{ref9} Li, Y., Chen, Z., \& Wang, H. LLM-assisted accessibility assessment of mobile user interfaces. In \textit{Proc. ACM UIST}, 2025.
-\bibitem{ref10} Zhang, W., Liu, J., \& Park, S. Vision-language models for automated visual accessibility evaluation. In \textit{Proc. Web Conference}, 2025.
+\bibitem{ref9} Aljedaani, W., Aljohani, A., Eler, M. M., \& Habib, A. LLMs for accessibility in mobile apps: detection and repair. In \textit{Proc. W4A}, 2025. doi:10.1145/3744257.3744270
+\bibitem{ref10} Swearngin, A., Wu, J., Zhang, X., et al. Towards automated accessibility report generation for mobile apps. \textit{ACM Trans. Comput.-Hum. Interact.}, 2024. doi:10.1145/3674967
 \bibitem{ref11} W3C. Arabic and Persian Layout Requirements. \textit{W3C Working Group Note}, 2021.
 \bibitem{ref12} W3C. Devanagari Layout Requirements. \textit{W3C Working Group Note}, 2022.
-\bibitem{ref13} Alshayban, A., Ahmed, I., \& Malek, S. Accessibility issues in Android apps: State of affairs, sentiments, and ways forward. In \textit{Proc. ICSE}, 2020.
-\bibitem{ref14} Mankoff, J., Fait, H., \& Tran, T. Is your web page accessible? A comparative study of accessibility evaluation methods. In \textit{Proc. CHI}, 2005.
+\bibitem{ref13} Alshayban, A., Ahmed, I., \& Malek, S. Accessibility issues in Android apps: state of affairs, sentiments, and ways forward. In \textit{Proc. ICSE}, 2020. doi:10.1145/3377811.3380392
+\bibitem{ref14} Mankoff, J., Fait, H., \& Tran, T. Is your web page accessible? In \textit{Proc. CHI}, 2005. doi:10.1145/1054972.1054979
 \bibitem{ref15} Peffers, K., Tuunanen, T., Rothenberger, M. A., \& Chatterjee, S. A design science research methodology for information systems research. \textit{Journal of Management Information Systems}, 24(3), 45--77, 2007.
-\bibitem{ref16} Cabot, J., \& G\'erard, S. Model-driven engineering for accessible software. In \textit{Proc. MODELS}, 2019.
-\bibitem{ref17} Yang, Z., Li, J., \& Chen, X. Multimodal AI for inclusive design evaluation. In \textit{Proc. ASSETS}, 2025.
+\bibitem{ref16} Bouraoui, A., \& Gharbi, I. Model driven engineering of accessible and multi-platform graphical user interfaces by parameterized model transformations. \textit{Science of Computer Programming}, 2019. doi:10.1016/j.scico.2018.11.002
+\bibitem{ref17} Gu, M., Wang, Z., Lai, S., et al. Towards scalable web accessibility audit with MLLMs as copilots. In \textit{Proc. AAAI}, 2026. doi:10.1609/aaai.v40i45.41193
 \bibitem{ref18} W3C. Web Content Accessibility Guidelines (WCAG) 2.2. \textit{W3C Recommendation}, 2023.
 \bibitem{ref20} Google. Material Design 3: Accessibility. \textit{Material Design Documentation}, 2024.
 \bibitem{ref21} CLDR. Unicode Common Locale Data Repository: Plural Rules. \textit{Unicode Technical Standard \#35}, 2024.
 \bibitem{ref22} W3C. Thai and Lao Layout Requirements. \textit{W3C Working Group Note}, 2022.
 \bibitem{ref23} W3C. Myanmar (Burmese) Layout Requirements. \textit{W3C Working Group Note}, 2023.
-\bibitem{ref24} Hassan, A. E., \& Ding, R. An empirical study of the accessibility of top mobile applications. \textit{Empirical Software Engineering}, 28(4), 2023.
+\bibitem{ref24} Chen, S., Chen, C., Fan, L., et al. Accessible or not? An empirical investigation of Android app accessibility. \textit{IEEE Trans. Softw. Eng.}, 2021. doi:10.1109/tse.2021.3108162
 \bibitem{ref25} Meyer, B. Applying ``Design by Contract''. \textit{IEEE Computer}, 25(10), 40--51, 1992.
 \bibitem{ref26} Pierce, B. C. \textit{Types and Programming Languages}. MIT Press, 2002.
 
@@ -505,7 +505,7 @@ Future work includes: a full comparative experiential study with the Blind Audit
 \bibitem{ref32} Vanderdonckt, J., Limbourg, Q., \& Michotte, B. UsiXML: a user interface description language for specifying multimodal user interfaces. In \textit{Proc. W4A}, 2004.
 \bibitem{ref33} Harper, S., \& Yesilada, Y. \textit{Web Accessibility: A Foundation for Research}. Springer, 2008.
 \bibitem{ref34} Petrie, H., \& Kheir, O. The relationship between accessibility and usability of websites. In \textit{Proc. CHI}, 397--406, 2007. doi:10.1145/1240624.1240688
-\bibitem{ref35} Breslin, D., Cross, A., \& Wolber, D. \textit{Teaching and Learning Computer Science with App Inventor}. Springer, 2021.
+\bibitem{ref35} Patton, E. W., Tissenbaum, M., \& Harunani, F. MIT App Inventor: objectives, design, and development. In \textit{Computational Thinking Education}, Springer, 2019. doi:10.1007/978-981-13-6528-7\_3
 \end{thebibliography}
 
 \section*{Declarations}

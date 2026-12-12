@@ -471,6 +471,11 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   Límites conocidos (no bloquean): la Capa 4 (Blind Auditor/TalkBack) sobre
   toolcheck y puntal sigue pendiente, igual que la ampliación del baseline
   a 40–60 pantallas.
+- 🔧 **Bibliografía del paper saneada (2026-12-12).** Ocho referencias no verificables
+  (ref1, ref2, ref9, ref10, ref16, ref17, ref24, ref35) sustituidas por fuentes reales
+  con DOI comprobado (OpenAlex/Crossref); retiradas dos cifras no atribuibles (87%, 73%)
+  y reescritas con datos verificados. 34/34 citas ↔ bibitems; PDFs 24/26 págs, 0 errores.
+  Detalle en `paper/REVIEW-Q1.md`.
 - 🔧 **Capa 4 replicada en emulador (2026-12-12, post-cierre).** Con el
   servicio del Blind Auditor enlazado junto a TalkBack 15 (API 35), TaskFlow
   completó navegación (17 pasos, 67 s) y creación de proyecto + tarea con
