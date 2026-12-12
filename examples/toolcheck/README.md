@@ -15,7 +15,7 @@ con rango y pickers, componente embebido en wizard).
 | Listas | filtro `toggle` (boolean) + `dateRange` (rango ISO) + `chips`, `summary` con `where`, FAB |
 | Detail | `confirm` real en delete/set/call, `visibleIf` sobre botón call, ocultación de `password`, `file` con nombre legible + «Abrir» (intent) |
 | Guardado | cadenas `call` en `onSave`/`onDelete` ejecutadas ANTES del back (con `onSuccess` → snackbar); señal `deleted` propia |
-| Wizard | pasos + picker + multiselección + componente + botones condicionados |
+| Wizard | pasos + picker + multiselección + componente + botones condicionados (entrable desde el botón «Asistente» del detail) |
 | Settings | `min`/`max` validados al escribir (no persiste fuera de rango), pickers date/time, teclado numérico |
 | Navegación | `type: rail` (NavigationRail real con 4 destinos, uno de ellos pantalla de plugin) |
 | Plugins | tts (acción + pantalla speak), palette (componente) |

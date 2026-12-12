@@ -42,7 +42,14 @@ screens:
     summary:
       hechas: {label: Hechas, expression: "count(Tarea where done == true)"}
     actions: [{type: navigate, icon: add, route: TareaForm}]
-  Proyectos: {type: list, entity: Proyecto}
+  Proyectos:
+    type: list
+    entity: Proyecto
+    actions: [{type: navigate, icon: add, route: ProyectoForm}]
+  ProyectoForm:
+    type: form
+    entity: Proyecto
+    fields: [name]
   TareaDetail:
     type: detail
     entity: Tarea
@@ -52,6 +59,7 @@ screens:
       - {type: set, label: Archivar, field: done, value: "true", confirm: "¿Archivar tarea?"}
       - {type: call, label: Hablar, plugin: tts, action: speak, params: {text: "=title"}, visibleIf: "done == false", confirm: "¿Pronunciar el título?"}
       - {type: navigate, label: Editar, route: TareaForm}
+      - {type: navigate, label: Asistente, route: TareaWizard, icon: add}
   TareaForm:
     type: form
     entity: Tarea
@@ -113,3 +121,4 @@ navigation:
     TareaDetail: {screen: TareaDetail, params: {id: string}}
     TareaForm: {screen: TareaForm}
     TareaWizard: {screen: TareaWizard}
+    ProyectoForm: {screen: ProyectoForm}
