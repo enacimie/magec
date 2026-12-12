@@ -10,40 +10,63 @@ from pathlib import Path
 
 def parse_tree(xml_path: Path) -> list[dict]:
     nodes = []
-    tree = ET.parse(xml_path)
-    root = tree.getroot()
-    for node in root.iter("node"):
-        bounds = node.get("bounds", "")
-        w, h = 0, 0
-        if bounds:
-            parts = bounds.replace("][", ",").strip("[]").split(",")
-            if len(parts) == 4:
-                x1, y1, x2, y2 = int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
-                w, h = x2 - x1, y2 - y1
-        nodes.append({
-            "class": node.get("class", ""),
-            "text": node.get("text", ""),
-            "content_desc": node.get("content-desc", ""),
-            "clickable": node.get("clickable") == "true",
-            "focusable": node.get("focusable") == "true",
-            "enabled": node.get("enabled") == "true",
-            "width": w,
-            "height": h,
-            "resource_id": node.get("resource-id", ""),
-        })
+
+    def walk(elem, scroll_bounds=None):
+        for node in elem:
+            if node.tag != "node":
+                continue
+            bounds = node.get("bounds", "")
+            bounds_str = bounds
+            w, h = 0, 0
+            x1 = y1 = x2 = y2 = 0
+            if bounds:
+                parts = bounds.replace("][", ",").strip("[]").split(",")
+                if len(parts) == 4:
+                    x1, y1, x2, y2 = int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
+                    w, h = x2 - x1, y2 - y1
+            # Un nodo parcialmente visible queda recortado contra el borde del
+            # contenedor desplazable; su altura medida no es su target real.
+            # Se marca para no medirlo (toolcheck, 2026-12-12: fragmentos de
+            # 14px de un dropdown asomando por el borde superior del ScrollView).
+            clipped = False
+            if scroll_bounds is not None and h < 48:
+                _, sy1, _, sy2 = scroll_bounds
+                clipped = abs(y1 - sy1) <= 1 or abs(y2 - sy2) <= 1
+            nodes.append({
+                "class": node.get("class", ""),
+                "text": node.get("text", ""),
+                "content_desc": node.get("content-desc", ""),
+                "clickable": node.get("clickable") == "true",
+                "focusable": node.get("focusable") == "true",
+                "enabled": node.get("enabled") == "true",
+                "width": w,
+                "height": h,
+                "resource_id": node.get("resource-id", ""),
+                "bounds_str": bounds_str,
+                "clipped": clipped,
+            })
+            walk(node, (x1, y1, x2, y2) if node.get("scrollable") == "true" else scroll_bounds)
+
+    walk(ET.parse(xml_path).getroot())
     return nodes
 
 
 def check_touch_targets(nodes: list[dict]) -> list[dict]:
+    # Heurística conservadora sobre píxeles del dump (uiautomator no incluye
+    # densidad): el invariante 48dp lo verifica la Capa 3 sobre el código
+    # (`heightIn(min = 48.dp)`); aquí se detectan nodos colapsados (p. ej. un
+    # campo de solo lectura que reporta solo la línea de texto).
     issues = []
     for n in nodes:
+        if n["clipped"]:
+            continue
         if n["clickable"] and (n["width"] < 48 or n["height"] < 48):
             if n["width"] > 0 and n["height"] > 0:
                 issues.append({
                     "rule": "WCAG 2.5.8 Target Size (Minimum)",
                     "level": "AA",
                     "severity": "error",
-                    "message": f"Clickable element too small: {n['width']}x{n['height']}dp (min 48x48)",
+                    "message": f"Clickable element too small: {n['width']}x{n['height']}px (min 48x48 px)",
                     "element": n["class"],
                     "resource_id": n["resource_id"],
                 })
@@ -58,6 +81,8 @@ def check_content_descriptions(nodes: list[dict]) -> list[dict]:
         "androidx.appcompat.widget.AppCompatImageButton",
     )
     for n in nodes:
+        if n["clipped"]:
+            continue
         if n["class"] in interactive_classes and n["clickable"]:
             if not n["content_desc"] and not n["text"]:
                 issues.append({
@@ -102,6 +127,13 @@ def check_focus_order(nodes: list[dict]) -> list[dict]:
     return issues
 
 
+def tree_package(xml_path: Path) -> str:
+    """Package of the window that produced the dump (root node attribute)."""
+    root = ET.parse(xml_path).getroot()
+    first = root.find("node")
+    return first.get("package", "") if first is not None else ""
+
+
 def analyze_file(xml_path: Path) -> dict:
     nodes = parse_tree(xml_path)
     issues = []
@@ -120,8 +152,9 @@ def analyze_file(xml_path: Path) -> dict:
 
     clickable_count = 0
     labeled_count = 0
+    clipped_bounds = {n["bounds_str"] for n in nodes if n["clipped"]}
     for elem in root.iter("node"):
-        if elem.get("clickable") == "true":
+        if elem.get("clickable") == "true" and elem.get("bounds") not in clipped_bounds:
             clickable_count += 1
             if has_label_recursive(elem):
                 labeled_count += 1
@@ -140,12 +173,22 @@ def analyze_file(xml_path: Path) -> dict:
 
 
 def main():
-    if len(sys.argv) < 3:
-        print("Usage: analyze_tree.py <trees_dir> <output_json>")
+    # Uso: analyze_tree.py <trees_dir> <output_json> [--package <pkg>]
+    # La barrida en dispositivo archiva también pantallas de sistema
+    # (DocumentsUI, photo picker): con --package solo se analizan las del
+    # paquete objetivo, para no atribuir a Magec árboles ajenos.
+    argv = sys.argv[1:]
+    package = None
+    if "--package" in argv:
+        i = argv.index("--package")
+        package = argv[i + 1] if i + 1 < len(argv) else None
+        del argv[i:i + 2]
+    if len(argv) < 2:
+        print("Usage: analyze_tree.py <trees_dir> <output_json> [--package <pkg>]")
         sys.exit(1)
 
-    trees_dir = Path(sys.argv[1])
-    output_path = Path(sys.argv[2])
+    trees_dir = Path(argv[0])
+    output_path = Path(argv[1])
 
     results = []
     xml_files = sorted(trees_dir.glob("*.xml"))
@@ -155,8 +198,16 @@ def main():
         sys.exit(1)
 
     for xml_file in xml_files:
+        actual = tree_package(xml_file)
+        if package is not None and actual != package:
+            print(f"  Skip {xml_file.name} (package {actual or 'unknown'})...")
+            continue
         print(f"  Analyzing {xml_file.name}...")
         results.append(analyze_file(xml_file))
+
+    if not results:
+        print(f"No XML files for package {package} found in {trees_dir}")
+        sys.exit(1)
 
     total_errors = sum(r["errors"] for r in results)
     total_warnings = sum(r["warnings"] for r in results)
@@ -169,6 +220,7 @@ def main():
             "total_warnings": total_warnings,
             "avg_label_coverage": round(avg_coverage, 1),
             "wcag_conformant": total_errors == 0,
+            "package_filter": package,
         },
         "screens": results,
     }

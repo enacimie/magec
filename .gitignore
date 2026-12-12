@@ -32,3 +32,7 @@ build/
 
 # secrets
 zenodo.txt
+
+# Python bytecode (scripts de validación)
+__pycache__/
+*.pyc
