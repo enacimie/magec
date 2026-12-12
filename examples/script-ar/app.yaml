@@ -1,0 +1,47 @@
+schema: "1.0"
+
+app:
+  name: "تجربة عربية"
+  id: "com.example.scriptar"
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+  description: "Prueba de tipografía árabe"
+  category: productivity
+
+plugins:
+  - {id: i18n, version: "1.0.0", config: {languages: "ar"}}
+
+entities:
+  Item:
+    label: "عنصر"
+    pluralLabel: "عناصر"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "الاسم"
+      notes:
+        type: longText
+        optional: true
+        label: "ملاحظات"
+
+screens:
+  ItemList:
+    type: list
+    entity: Item
+    label: "القائمة"
+    items: {title: name, subtitle: notes}
+    actions: [{type: navigate, icon: add, route: ItemForm}]
+  ItemForm:
+    type: form
+    entity: Item
+    fields: [name, notes]
+    onSave: [{type: save, validate: true}, {type: back}]
+
+navigation:
+  start: ItemList
+  type: stack
+  routes:
+    ItemForm: {screen: ItemForm}

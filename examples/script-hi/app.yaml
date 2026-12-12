@@ -1,0 +1,47 @@
+schema: "1.0"
+
+app:
+  name: "हिन्दी परीक्षण"
+  id: "com.example.scripthi"
+  version: 1.0.0
+  versionCode: 1
+  minSdk: 26
+  targetSdk: latest
+  description: "देवनागरी टाइपोग्राफी परीक्षण"
+  category: productivity
+
+plugins:
+  - {id: i18n, version: "1.0.0", config: {languages: "hi"}}
+
+entities:
+  Item:
+    label: "आइटम"
+    pluralLabel: "आइटम"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "नाम"
+      notes:
+        type: longText
+        optional: true
+        label: "टिप्पणियाँ"
+
+screens:
+  ItemList:
+    type: list
+    entity: Item
+    label: "सूची"
+    items: {title: name, subtitle: notes}
+    actions: [{type: navigate, icon: add, route: ItemForm}]
+  ItemForm:
+    type: form
+    entity: Item
+    fields: [name, notes]
+    onSave: [{type: save, validate: true}, {type: back}]
+
+navigation:
+  start: ItemList
+  type: stack
+  routes:
+    ItemForm: {screen: ItemForm}
