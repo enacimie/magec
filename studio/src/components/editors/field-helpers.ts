@@ -1,4 +1,6 @@
 import { html } from "lit";
+import { renderSortable } from "../sortable";
+import type { FieldRef } from "../../model/types";
 
 /**
  * Comma-separated string-list field (search fields, form fields, setting
@@ -30,9 +32,65 @@ export function renderStringList(
 }
 
 /**
- * `key=value` pairs, one per line (plugin params, route params…). Parses on
- * `change` so typing a newline never re-renders mid-edit.
+ * Ordered form/detail field list. Unlike the old comma-separated input this
+ * preserves embedded components and allows reordering (drag or move buttons).
  */
+export function renderFieldList(
+  fields: FieldRef[] | undefined,
+  available: string[],
+  onChange: (fields: FieldRef[]) => void,
+) {
+  const list = fields ?? [];
+  const isField = (f: FieldRef): f is string => typeof f === "string";
+  const labelOf = (f: FieldRef) =>
+    isField(f)
+      ? f
+      : `component: ${f.component?.plugin ?? "?"}/${f.component?.component ?? "?"}`;
+  const used = new Set(list.filter(isField));
+  const candidates = available.filter((n) => !used.has(n));
+  return html`
+    <h2>Fields</h2>
+    ${renderSortable<FieldRef>({
+      id: "fields",
+      items: list,
+      labelOf: labelOf,
+      onReorder: onChange,
+      renderItem: (f, i) => html`
+        <div class="field-ref">
+          <span>${labelOf(f)}</span>
+          <button
+            class="ghost remove"
+            aria-label=${`Remove field ${labelOf(f)}`}
+            @click=${() => onChange(list.filter((_, j) => j !== i))}
+          >
+            Remove
+          </button>
+        </div>
+      `,
+    })}
+    <label class="field">
+      <span class="field-label">Add a field</span>
+      <select
+        @change=${(e: Event) => {
+          const select = e.target as HTMLSelectElement;
+          const value = select.value;
+          select.value = "";
+          if (value) onChange([...list, value]);
+        }}
+      >
+        <option value="">— choose a field —</option>
+        ${candidates.map(
+          (n) => html`<option value=${n}>${n}</option>`,
+        )}
+      </select>
+      <span class="hint">
+        Fields come from the screen's entity; drag or use ↑/↓ to reorder.
+        Embedded components (edited in the YAML) are preserved.
+      </span>
+    </label>
+  `;
+}
+
 export function renderKeyValueList(
   value: Record<string, string> | undefined,
   label: string,

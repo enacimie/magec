@@ -1,5 +1,6 @@
 import { html } from "lit";
 import { renderStringList } from "./field-helpers";
+import { renderSortable } from "../sortable";
 import type { SettingsSection } from "../../model/types";
 
 /**
@@ -18,8 +19,12 @@ export function renderSectionsEditor(
   };
   return html`
     <h2>Sections</h2>
-    ${sections.map(
-      (sec, i) => html`
+    ${renderSortable<SettingsSection>({
+      id: "sections",
+      items: sections,
+      labelOf: (sec, i) => sec.title || `section ${i + 1}`,
+      onReorder: onChange,
+      renderItem: (sec, i) => html`
         <div class="card">
           <div class="card-head">
             <button
@@ -48,7 +53,7 @@ export function renderSectionsEditor(
           )}
         </div>
       `,
-    )}
+    })}
     <button
       @click=${() => onChange([...sections, { title: "Section", fields: [] }])}
     >

@@ -126,6 +126,48 @@ export const controlStyles = css`
     outline-offset: 2px;
   }
 
+  .sortable-row {
+    margin-bottom: 16px;
+  }
+  .sortable-tools {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .sortable-handle,
+  .sortable-move {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+  .sortable-handle {
+    cursor: grab;
+  }
+  .sortable-handle.dragging {
+    opacity: 0.5;
+  }
+  .sortable-body .card {
+    margin-bottom: 0;
+  }
+  .field-ref {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 8px 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  .field-ref > span {
+    overflow-wrap: anywhere;
+  }
+
   label {
     display: block;
     font-size: 0.85rem;

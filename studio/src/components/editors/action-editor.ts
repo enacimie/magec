@@ -1,6 +1,7 @@
 import { html, nothing } from "lit";
 import { newAction } from "../../model/defaults";
 import { ACTION_TYPES, IF_OPERATORS } from "../../model/vocabulary";
+import { renderSortable } from "../sortable";
 import type { Action, ActionType } from "../../model/types";
 
 /**
@@ -11,6 +12,7 @@ export function renderActionsEditor(
   actions: Action[] | undefined,
   onSet: (a: Action[]) => void,
   screenNames: string[],
+  listId = "actions",
 ) {
     const list = actions ?? [];
     const patch = (i: number, fn: (a: Action) => void) => {
@@ -19,8 +21,12 @@ export function renderActionsEditor(
       onSet(next);
     };
     return html`
-      ${list.map(
-        (a, i) => html`
+      ${renderSortable<Action>({
+        id: listId,
+        items: list,
+        labelOf: (a) => a.label || a.type,
+        onReorder: onSet,
+        renderItem: (a, i) => html`
           <div class="card">
             <div class="card-head">
               <button
@@ -278,7 +284,7 @@ export function renderActionsEditor(
             </label>
           </div>
         `,
-      )}
+      })}
       <button @click=${() => onSet([...list, newAction("navigate")])}>
         + Add action
       </button>

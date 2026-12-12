@@ -1,4 +1,4 @@
-import type { Spec } from "./types";
+import type { FieldRef, Spec } from "./types";
 
 /**
  * Reference-preserving renames. Renaming a key alone leaves dangling
@@ -101,7 +101,7 @@ export function renameFieldInSpec(
         if ((s.items as any)?.[k] === oldName) s.items[k] = newName;
       }
       if (Array.isArray(s.fields)) {
-        s.fields = s.fields.map((f: string) => (f === oldName ? newName : f));
+        s.fields = s.fields.map((f: FieldRef) => (typeof f === "string" && f === oldName ? newName : f));
       }
       for (const flt of s.filter ?? []) if (flt.field === oldName) flt.field = newName;
       if (Array.isArray(s.search)) {

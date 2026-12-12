@@ -102,6 +102,16 @@ so that lookup resolves. Override the location with `MAGEC_STUDIO_BUILDS` only
 if you preserve that depth. Other env knobs: `MAGEC_CLI`, `MAGEC_BUILD_TIMEOUT`,
 `MAGEC_MAX_CONCURRENT_BUILDS`.
 
+## Drag and drop
+
+Reordering is **structural**, not a free canvas: tabs, form/detail fields,
+actions, dashboard widgets and settings sections can be dragged by the `⠿`
+handle, or moved with the `↑`/`↓` buttons (keyboard, touch and screen-reader
+alternative required by WCAG 2.1.1/2.5.7). Every move is announced through the
+app live region and written back to the same `app.yaml`; embedded components in
+`fields:` are preserved. The DSL has no absolute positioning, so the phone
+preview remains a static mock rather than a draggable design surface.
+
 ## Accessibility
 
 The editor practices what Magec preaches: WCAG-oriented contrast, visible
@@ -122,6 +132,9 @@ validation list) are keyboard-focusable.
   effective target.
 - Build end-to-end through the UI: import `app.yaml` → **Build APK** → job →
   **Download APK** (verified with a real `StudioProbe-debug.apk`).
+- Drag-and-drop reordering verified in Chrome: handle drag, ↑/↓ buttons,
+  live-region announcements and final YAML order (tabs, fields, actions,
+  widgets, sections), preserving an embedded `component:` field.
 - Server API: 11 pytest cases (token guard, invalid YAML, schema violations,
   unknown jobs, download-name sanitization).
 
@@ -129,6 +142,9 @@ validation list) are keyboard-focusable.
 
 - YAML round-trip normalizes formatting and drops comments (the Studio is the
   source of truth while editing).
+- Drag-and-drop covers navigation tabs, screen fields, actions, widgets and
+  settings sections. Outline entity/screen order and entity-field order are not
+  reorderable yet.
 - Nested action branches (`onSuccess`/`onError`) round-trip but are not yet
   editable in the UI.
 - The phone preview is a static mock derived from the spec, not a live render.

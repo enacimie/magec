@@ -4,6 +4,7 @@ import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { defaultNavigation } from "../../model/defaults";
 import { NAV_TYPES } from "../../model/vocabulary";
+import { renderSortable } from "../sortable";
 import type { NavType, Route, Tab } from "../../model/types";
 
 @customElement("ms-editor-navigation")
@@ -95,8 +96,15 @@ export class MsEditorNavigation extends LitElement {
       ${showTabs
         ? html`
             <h2>Tabs</h2>
-            ${tabs.map(
-              (t, i) => html`
+            ${renderSortable<Tab>({
+              id: "tabs",
+              items: tabs,
+              labelOf: (t, i) => t.label || `tab ${i + 1}`,
+              onReorder: (next) =>
+                this.mutate((n) => {
+                  n.tabs = next;
+                }),
+              renderItem: (t, i) => html`
                 <div class="card">
                   <div class="row3">
                     <label class="field" style="margin:0">
@@ -146,7 +154,7 @@ export class MsEditorNavigation extends LitElement {
                   </div>
                 </div>
               `,
-            )}
+            })}
             <button
               @click=${() =>
                 this.mutate((n) => {

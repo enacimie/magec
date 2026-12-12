@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import { renderSortable } from "../sortable";
 import type { Widget } from "../../model/types";
 
 /**
@@ -18,8 +19,12 @@ export function renderWidgetsEditor(
   };
   return html`
     <h2>Widgets</h2>
-    ${widgets.map(
-      (w, i) => html`
+    ${renderSortable<Widget>({
+      id: "widgets",
+      items: widgets,
+      labelOf: (w, i) => w.label || `${w.type} widget ${i + 1}`,
+      onReorder: onChange,
+      renderItem: (w, i) => html`
         <div class="card">
           <div class="card-head">
             <button
@@ -154,7 +159,7 @@ export function renderWidgetsEditor(
             : nothing}
         </div>
       `,
-    )}
+    })}
     <button
       @click=${() =>
         onChange([...widgets, { type: "stat", label: "Total", expression: "count()" }])}

@@ -57,6 +57,13 @@ Studio tiene tres zonas:
   - **Preview / YAML:** una vista previa del teléfono y el `app.yaml`
     generado, siempre sincronizados con lo que editas.
 
+Los elementos ordenables (pestañas de navegación, campos de form/detail,
+acciones, widgets y secciones de ajustes) se pueden **arrastrar** por el asa
+`⠿` o mover con los botones `↑`/`↓`; el orden se escribe en el `app.yaml` y se
+anuncia al lector de pantalla. Los componentes embebidos en `fields:` se
+conservan al reordenar. No hay posicionamiento absoluto: el editor es
+estructural, no un lienzo libre.
+
 Todo cambio se refleja al instante en el YAML y en la validación. No hay
 botón "guardar": el estado vive en el navegador hasta que exportas o compilas.
 

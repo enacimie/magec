@@ -4,7 +4,7 @@ import { baseStyles, controlStyles } from "../../styles";
 import { store, StoreController } from "../../model/store";
 import { newAction } from "../../model/defaults";
 import { renderActionsEditor } from "./action-editor";
-import { renderStringList, renderKeyValueList } from "./field-helpers";
+import { renderStringList, renderKeyValueList, renderFieldList } from "./field-helpers";
 import { renderWidgetsEditor } from "./widget-editor";
 import { renderSectionsEditor } from "./section-editor";
 import { renameScreenInSpec } from "../../model/rename";
@@ -82,8 +82,12 @@ export class MsEditorScreen extends LitElement {
     if (renamed) store.select({ kind: "screen", name: newName });
   };
 
-  private renderActions(actions: Action[] | undefined, onSet: (a: Action[]) => void) {
-    return renderActionsEditor(actions, onSet, this.screenNames);
+  private renderActions(
+    actions: Action[] | undefined,
+    onSet: (a: Action[]) => void,
+    listId: string,
+  ) {
+    return renderActionsEditor(actions, onSet, this.screenNames, listId);
   }
 
   private renderList(s: Screen) {
@@ -161,16 +165,15 @@ export class MsEditorScreen extends LitElement {
       </div>
 
       <h2>Actions</h2>
-      ${this.renderActions(s.actions, (a) => this.mutate((sc) => (sc.actions = a)))}
+      ${this.renderActions(s.actions, (a) => this.mutate((sc) => (sc.actions = a)), "list-actions")}
     `;
   }
 
   private renderFormOrDetail(s: Screen) {
     return html`
-      ${renderStringList(
+      ${renderFieldList(
         s.fields,
-        "Fields",
-        "Comma-separated field names of the entity.",
+        this.entityFields(s.entity),
         (v) => this.mutate((sc) => (sc.fields = v)),
       )}
       ${s.type === "form"
@@ -191,17 +194,17 @@ export class MsEditorScreen extends LitElement {
             <h2>On save</h2>
             ${this.renderActions(s.onSave as Action[] | undefined, (a) =>
               this.mutate((sc) => (sc.onSave = a)),
-            )}
+              "on-save")}
             <h2>On delete</h2>
             ${this.renderActions(s.onDelete as Action[] | undefined, (a) =>
               this.mutate((sc) => (sc.onDelete = a)),
-            )}
+              "on-delete")}
           `
         : html`
             <h2>Actions</h2>
             ${this.renderActions(s.actions, (a) =>
               this.mutate((sc) => (sc.actions = a)),
-            )}
+              "detail-actions")}
           `}
     `;
   }

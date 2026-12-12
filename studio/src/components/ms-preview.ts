@@ -190,7 +190,7 @@ export class MsPreview extends LitElement {
         return html`
           ${(screen.fields ?? []).length
             ? (screen.fields ?? []).map(
-                (f) => html`<div class="field">${String(f)}</div>`,
+                (f) => html`<div class="field">${typeof f === "string" ? f : "component"}</div>`,
               )
             : html`<div class="field">Field</div>
                 <div class="field">Field</div>

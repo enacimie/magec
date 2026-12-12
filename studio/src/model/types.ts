@@ -162,6 +162,15 @@ export interface SettingsSection {
   fields: string[];
 }
 
+export interface ComponentRef {
+  plugin?: string;
+  component?: string;
+  props?: Record<string, string>;
+}
+
+/** Un campo del formulario o un componente embebido (`- component: ...`). */
+export type FieldRef = string | { component: ComponentRef };
+
 export interface Screen {
   type: ScreenType;
   entity?: string;
@@ -172,7 +181,7 @@ export interface Screen {
   summary?: Record<string, SummaryItem>;
   items?: ListItems;
   empty?: EmptyState;
-  fields?: string[];
+  fields?: FieldRef[];
   layout?: "vertical" | "horizontal" | "grid";
   actions?: Action[];
   onSave?: Action[];

@@ -117,6 +117,11 @@ export class MsApp extends LitElement {
     if (store.isDirty()) e.preventDefault();
   };
 
+  private onAnnounce = (e: Event): void => {
+    const message = (e as CustomEvent<string>).detail;
+    if (message) this.announce(message);
+  };
+
   connectedCallback(): void {
     super.connectedCallback();
     const draft = loadDraft();
@@ -126,11 +131,13 @@ export class MsApp extends LitElement {
     }
     document.addEventListener("keydown", this.onKeydown);
     window.addEventListener("beforeunload", this.onBeforeUnload);
+    window.addEventListener("studio-announce", this.onAnnounce);
   }
 
   disconnectedCallback(): void {
     document.removeEventListener("keydown", this.onKeydown);
     window.removeEventListener("beforeunload", this.onBeforeUnload);
+    window.removeEventListener("studio-announce", this.onAnnounce);
     super.disconnectedCallback();
   }
 
