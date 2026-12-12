@@ -39,6 +39,7 @@ class ScreenGeneratorDetailRelationsTest {
             "TaskDetail" to Screen(
                 type = ScreenType.DETAIL,
                 entity = "Task",
+                label = "title",
                 fields = listOf(FieldRef.Field("title"), FieldRef.Field("project"), FieldRef.Field("tags")),
             ),
         ),
@@ -46,6 +47,25 @@ class ScreenGeneratorDetailRelationsTest {
 
     private fun file(name: String) =
         tempDir.resolve("com/example/app/generated/screen/$name").toFile().readText()
+
+    @Test
+    fun `detail label renders the field value in the app bar`() {
+        ScreenGenerator().generate(spec(), tempDir)
+        val screen = file("TaskDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("val detailTitle = when (val current = state.item) {"),
+            "detail title must be computed from the record — got:\n$screen",
+        )
+        assertTrue(
+            screen.contains(
+                "is AsyncValue.Success -> current.data.title?.toString()?.takeIf { it.isNotBlank() } ?: " +
+                    "stringResource(R.string.screen_task_detail_title)",
+            ),
+            "detail title must use the label field value — got:\n$screen",
+        )
+        assertTrue(screen.contains("Text(detailTitle)"), "app bar must render the computed title — got:\n$screen")
+    }
 
     @Test
     fun `detail loads the record as a live collection`() {

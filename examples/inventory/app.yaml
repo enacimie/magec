@@ -56,7 +56,7 @@ screens:
     type: form
     entity: Product
     label: >
-      item.id != null ? "Edit Product" : "New Product"
+      name != empty ? "Edit Product" : "New Product"
     fields:
       - name
       - price

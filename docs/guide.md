@@ -268,7 +268,7 @@ screens:
     type: form
     entity: Task
     label: >
-      item.id != null ? "Edit Task" : "New Task"
+      title != empty ? "Edit Task" : "New Task"
     fields:
       - title
       - description

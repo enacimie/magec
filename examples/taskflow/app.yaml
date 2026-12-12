@@ -224,7 +224,7 @@ screens:
     type: form
     entity: Project
     label: >
-      item.id != null ? "Edit Project" : "New Project"
+      name != empty ? "Edit Project" : "New Project"
     fields:
       - name
       - description
@@ -315,7 +315,7 @@ screens:
     type: form
     entity: Task
     label: >
-      item.id != null ? "Edit Task" : "New Task"
+      title != empty ? "Edit Task" : "New Task"
     fields:
       - title
       - description

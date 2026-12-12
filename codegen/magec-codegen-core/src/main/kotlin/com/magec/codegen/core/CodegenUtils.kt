@@ -150,6 +150,28 @@ object CodegenUtils {
         return field.default == null && field.type in NULLABLE_UNANSWERED_TYPES
     }
 
+    /** Field types stored as Kotlin String (SEL `empty` means blank for them). */
+    fun isStringField(field: com.magec.dsl.model.Field): Boolean =
+        field.type in STRING_FIELD_TYPES
+
+    /** Names of the entity's String fields, for SEL blank semantics. */
+    fun stringFieldNames(entity: com.magec.dsl.model.Entity?): Set<String> =
+        entity?.fields?.filter { isStringField(it.value) }?.keys ?: emptySet()
+
+    private val STRING_FIELD_TYPES = setOf(
+        com.magec.dsl.model.FieldType.TEXT,
+        com.magec.dsl.model.FieldType.LONG_TEXT,
+        com.magec.dsl.model.FieldType.EMAIL,
+        com.magec.dsl.model.FieldType.PHONE,
+        com.magec.dsl.model.FieldType.URL,
+        com.magec.dsl.model.FieldType.PASSWORD,
+        com.magec.dsl.model.FieldType.ENUM,
+        com.magec.dsl.model.FieldType.IMAGE,
+        com.magec.dsl.model.FieldType.FILE,
+        com.magec.dsl.model.FieldType.JSON,
+        com.magec.dsl.model.FieldType.RELATION,
+    )
+
     private val NULLABLE_UNANSWERED_TYPES = setOf(
         com.magec.dsl.model.FieldType.DATE,
         com.magec.dsl.model.FieldType.DATETIME,

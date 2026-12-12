@@ -208,6 +208,48 @@ class SelTranspilerTest {
         ).transpile(expr)
     }
 
+    private fun transpileStrings(
+        input: String,
+        stringFields: Set<String>,
+        nullableFields: Set<String> = emptySet(),
+    ): String {
+        val expr = SelParser(input).parse()
+        val context = SelTranspiler.SelContext(entityName = "Task")
+        return SelTranspiler(
+            currentEntity = "Task",
+            context = context,
+            itemVar = "item",
+            nullableFields = nullableFields,
+            stringFields = stringFields,
+        ).transpile(expr)
+    }
+
+    @Test
+    fun `empty on non-null string means blank, not null`() {
+        // A non-null String is never null; the old null check made
+        // `title != empty` always true (forms always said "Edit Task").
+        assertEquals(
+            "(item.title.isNotBlank())",
+            transpileStrings("title != empty", setOf("title")),
+        )
+        assertEquals(
+            "(item.title.isBlank())",
+            transpileStrings("title == empty", setOf("title")),
+        )
+    }
+
+    @Test
+    fun `empty on nullable string checks null or blank`() {
+        assertEquals(
+            "(!item.title.isNullOrBlank())",
+            transpileStrings("title != empty", setOf("title"), setOf("title")),
+        )
+        assertEquals(
+            "(item.title.isNullOrBlank())",
+            transpileStrings("title == empty", setOf("title"), setOf("title")),
+        )
+    }
+
     @Test
     fun `ordering on nullable field gets non-null guard`() {
         assertEquals(

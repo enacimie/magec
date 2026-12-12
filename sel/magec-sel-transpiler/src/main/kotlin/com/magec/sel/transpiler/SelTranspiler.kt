@@ -23,6 +23,13 @@ class SelTranspiler(
      *  referencing them get an explicit non-null guard so Kotlin can
      *  smart-cast inside the operation. */
     private val nullableFields: Set<String> = emptySet(),
+    /**
+     * Field names whose Kotlin type is String. `empty` comparisons on them
+     * mean "blank", not just "null": a non-null String is never null, so the
+     * old null check was always true (e.g. `title != empty` on a required
+     * field). Nullable strings use isNullOrBlank.
+     */
+    private val stringFields: Set<String> = emptySet(),
 ) {
     private var queryDepth = 0
 
@@ -81,6 +88,8 @@ class SelTranspiler(
         }
         is Expr.Not -> "!${transpile(expr.expr)}"
         is Expr.Comparison -> {
+            val emptyCheck = emptyStringComparison(expr)
+            if (emptyCheck != null) return emptyCheck
             val guarded = guardNullableComparison(expr)
             if (guarded != null) return guarded
             val op = when (expr.operator) {
@@ -152,6 +161,27 @@ class SelTranspiler(
 
     private fun isNullLikeLiteral(e: Expr): Boolean =
         e is Expr.Literal && (e.value is LiteralValue.Empty || e.value is LiteralValue.Null)
+
+    /**
+     * `x == empty`/`x != empty` on a known String means blank, not null.
+     * Non-nullable strings use isBlank/isNotBlank; nullable ones
+     * isNullOrBlank/!isNullOrBlank. Other field types keep the null semantics.
+     */
+    private fun emptyStringComparison(expr: Expr.Comparison): String? {
+        val leftEmpty = expr.left is Expr.Literal && (expr.left as Expr.Literal).value is LiteralValue.Empty
+        val rightEmpty = expr.right is Expr.Literal && (expr.right as Expr.Literal).value is LiteralValue.Empty
+        if (leftEmpty == rightEmpty) return null
+        val path = (if (leftEmpty) expr.right else expr.left) as? Expr.Path ?: return null
+        val root = (path.segments.firstOrNull() as? PathSegment.Property)?.name ?: return null
+        if (root !in stringFields) return null
+        val base = transpile(path)
+        val nullable = root in nullableFields && root !in nonNullScopes
+        val wantsEmpty = expr.operator == CompOp.EQ
+        return when {
+            nullable -> if (wantsEmpty) "($base.isNullOrBlank())" else "(!$base.isNullOrBlank())"
+            else -> if (wantsEmpty) "($base.isBlank())" else "($base.isNotBlank())"
+        }
+    }
 
     /**
      * Transpiled text of a nullable *value* operand: bare nullable field

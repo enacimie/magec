@@ -2237,10 +2237,23 @@ class ScreenGenerator : BaseGenerator() {
                 indent = "",
             )
         }
+        val detailLabelField = screen.label?.takeIf {
+            spec.entities[screen.entity]?.fields?.containsKey(it) == true
+        }
+        if (detailLabelField != null) {
+            funBuilder.addStatement("val detailTitle = when (val current = state.item) {")
+            funBuilder.addStatement("    is AsyncValue.Success -> current.data.$detailLabelField?.toString()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.screen_${screenKey}_title)")
+            funBuilder.addStatement("    else -> stringResource(R.string.screen_${screenKey}_title)")
+            funBuilder.addStatement("}")
+        }
         funBuilder.addStatement("Scaffold(")
         funBuilder.addStatement("    topBar = {")
         funBuilder.addStatement("        TopAppBar(")
-        funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        if (detailLabelField != null) {
+            funBuilder.addStatement("            title = { Text(detailTitle) },")
+        } else {
+            funBuilder.addStatement("            title = { Text(stringResource(R.string.screen_${screenKey}_title)) },")
+        }
         funBuilder.addStatement("            navigationIcon = {")
         funBuilder.addStatement("                IconButton(")
         funBuilder.addStatement("                    onClick = { onNavigate(%S) },", "back")
@@ -3500,6 +3513,7 @@ class ScreenGenerator : BaseGenerator() {
                     condition, site = site, entityName = entityName,
                     currencyFields = currencyFields, itemVar = "it",
                     nullableFields = nullableFields,
+                    stringFields = CodegenUtils.stringFieldNames(entity),
                 )
             )
             return "$name = items.filter { $predicate }.size.toLong()"
@@ -3520,6 +3534,7 @@ class ScreenGenerator : BaseGenerator() {
                     condition, site = site, entityName = entityName,
                     currencyFields = currencyFields, itemVar = "it",
                     nullableFields = nullableFields,
+                    stringFields = CodegenUtils.stringFieldNames(entity),
                 )
             )
             "items.filter { $predicate }"
@@ -3898,6 +3913,7 @@ class ScreenGenerator : BaseGenerator() {
                 nullableFields = entityName?.let { e ->
                     spec.entities[e]?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys
                 } ?: emptySet(),
+                stringFields = entityName?.let { e -> CodegenUtils.stringFieldNames(spec.entities[e]) } ?: emptySet(),
                 settingsPlaceholders = true,
             ),
             spec.settings,

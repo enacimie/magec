@@ -32,6 +32,21 @@ describe("validateSpec", () => {
     expect(validateSpec(good).valid).toBe(true);
   });
 
+  it("accepts HH:MM time defaults and date-only datetime defaults", () => {
+    const spec: Spec = JSON.parse(JSON.stringify(base));
+    const fields = spec.entities!.Task.fields as any;
+    fields.alarm = { type: "time", default: "08:30" };
+    fields.start = { type: "datetime", default: "2030-01-05" };
+    spec.settings = {
+      alarm: { type: "time", default: "08:30" },
+    };
+    const r = validateSpec(spec);
+    expect(r.valid, JSON.stringify(r.errors)).toBe(true);
+
+    (fields.alarm as any).default = "8:30";
+    expect(validateSpec(spec).valid).toBe(false);
+  });
+
   it("accepts the shapes the backend/plugins editors produce", () => {
     const spec: Spec = JSON.parse(JSON.stringify(base));
     spec.data = { backend: "rest", baseUrl: "https://api.example.com", auth: "apiKey", apiKeyName: "X-Key", apiKeyIn: "header", apiKey: "secret.API_KEY" };

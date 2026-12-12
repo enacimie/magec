@@ -241,6 +241,7 @@ class EntityGenerator : BaseGenerator() {
                 currencyFields = currencyFields,
                 itemVar = "",
                 nullableFields = nullableFields,
+                stringFields = CodegenUtils.stringFieldNames(entity),
             )
             var expr = CodegenUtils.qualifySelReferences(transpiled.replace("it.", ""))
                 .replace(Regex("com\\.magec\\.runtime\\.data\\.CurrencyMath\\.multiply\\((.+?), (.+?)\\)"), "($1 * $2).toLong()")

@@ -171,6 +171,11 @@ class RulesGenerator : BaseGenerator() {
                     .forEach { add(it.key) }
             }
         }
+        val stringFields = buildSet {
+            for (key in listOfNotNull(itemEntityKey) + deps.collections.values) {
+                addAll(CodegenUtils.stringFieldNames(spec.entities.getValue(key)))
+            }
+        }
         var kotlinExpr = SelHelper.transpileStrict(
             expression,
             site = site,
@@ -180,6 +185,7 @@ class RulesGenerator : BaseGenerator() {
             knownCollections = deps.collections.keys.map { it.lowercase() }.toSet(),
             settingsPlaceholders = true,
             nullableFields = nullableFields,
+            stringFields = stringFields,
         )
         for (leaf in deps.settingsLeaves.keys) {
             kotlinExpr = kotlinExpr.replace("__SETTING_${leaf.uppercase()}__", leaf)

@@ -90,7 +90,7 @@ class RulesGeneratorTest {
               public const val expenseValidExpression: String =
                   "amount > 0 and category != empty and date <= today"
 
-              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (item.category != null)) && (item.date?.let { it <= LocalDate.now() } == true))
+              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (!item.category.isNullOrBlank())) && (item.date?.let { it <= LocalDate.now() } == true))
             }
             """.trimIndent(),
             out,
@@ -173,7 +173,7 @@ class RulesGeneratorTest {
               public const val noOrphanExpensesExpression: String =
                   "count(expenses where category == empty) == 0"
 
-              public fun noOrphanExpenses(expenses: List<Expense>): Boolean = (expenses.filter { it -> (it.category == null) }.count() == 0)
+              public fun noOrphanExpenses(expenses: List<Expense>): Boolean = (expenses.filter { it -> (it.category.isNullOrBlank()) }.count() == 0)
             }
             """.trimIndent(),
             out,

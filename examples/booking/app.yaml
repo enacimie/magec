@@ -55,7 +55,7 @@ screens:
     type: form
     entity: Reservation
     label: >
-      item.id != null ? "Edit Reservation" : "New Reservation"
+      guestName != empty ? "Edit Reservation" : "New Reservation"
     fields:
       - guestName
       - date

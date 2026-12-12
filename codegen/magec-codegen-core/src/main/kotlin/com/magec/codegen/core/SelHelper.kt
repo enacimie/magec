@@ -15,11 +15,12 @@ object SelHelper {
         knownCollections: Set<String> = emptySet(),
         settingsPlaceholders: Boolean = false,
         nullableFields: Set<String> = emptySet(),
+        stringFields: Set<String> = emptySet(),
     ): String? {
         return try {
             transpileInternal(
                 expression, entityName, currencyFields, itemVar,
-                knownCollections, settingsPlaceholders, nullableFields,
+                knownCollections, settingsPlaceholders, nullableFields, stringFields,
             )
         } catch (e: Exception) {
             null
@@ -41,11 +42,12 @@ object SelHelper {
         knownCollections: Set<String> = emptySet(),
         settingsPlaceholders: Boolean = false,
         nullableFields: Set<String> = emptySet(),
+        stringFields: Set<String> = emptySet(),
     ): String {
         return try {
             transpileInternal(
                 expression, entityName, currencyFields, itemVar,
-                knownCollections, settingsPlaceholders, nullableFields,
+                knownCollections, settingsPlaceholders, nullableFields, stringFields,
             )
         } catch (e: Exception) {
             throw SelTranspileException(
@@ -63,6 +65,7 @@ object SelHelper {
         knownCollections: Set<String>,
         settingsPlaceholders: Boolean,
         nullableFields: Set<String> = emptySet(),
+        stringFields: Set<String> = emptySet(),
     ): String {
         val ast = SelParser(expression).parse()
         val context = SelTranspiler.SelContext(
@@ -76,6 +79,7 @@ object SelHelper {
             currencyFields = currencyFields,
             itemVar = itemVar,
             nullableFields = nullableFields,
+            stringFields = stringFields,
         )
         return transpiler.transpile(ast)
     }
@@ -88,10 +92,11 @@ object SelHelper {
         knownCollections: Set<String> = emptySet(),
         settingsPlaceholders: Boolean = false,
         nullableFields: Set<String> = emptySet(),
+        stringFields: Set<String> = emptySet(),
     ): String? {
         return transpile(
             expression, entityName, currencyFields, itemVar,
-            knownCollections, settingsPlaceholders, nullableFields,
+            knownCollections, settingsPlaceholders, nullableFields, stringFields,
         )
     }
 
@@ -104,10 +109,11 @@ object SelHelper {
         knownCollections: Set<String> = emptySet(),
         settingsPlaceholders: Boolean = false,
         nullableFields: Set<String> = emptySet(),
+        stringFields: Set<String> = emptySet(),
     ): String {
         return transpileStrict(
             expression, site, entityName, currencyFields, itemVar,
-            knownCollections, settingsPlaceholders, nullableFields,
+            knownCollections, settingsPlaceholders, nullableFields, stringFields,
         )
     }
 }
