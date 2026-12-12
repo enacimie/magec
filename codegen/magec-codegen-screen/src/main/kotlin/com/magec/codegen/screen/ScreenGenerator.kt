@@ -1982,13 +1982,17 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        Column {")
                 funBuilder.addStatement("            Text($labelRes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { heading() })")
                 funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
-                funBuilder.addStatement("            MagecOutlinedTextField(")
-                funBuilder.addStatement("                value = com.magec.runtime.form.FormMedia.storedName(form.entity.$fieldName),")
-                funBuilder.addStatement("                onValueChange = {},")
-                funBuilder.addStatement("                readOnly = true,")
-                funBuilder.addStatement("                label = { Text($labelRes) },")
-                funBuilder.addStatement("                modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
-                funBuilder.addStatement("            )")
+                // El nombre se muestra como texto, no como campo de solo
+                // lectura: un OutlinedTextField readOnly se anuncia como
+                // editable y reporta un nodo de semántica de 35px (barrida
+                // toolcheck, 2026-12-12). La acción real es el botón.
+                funBuilder.addStatement("            val ${fieldName}Display = com.magec.runtime.form.FormMedia.storedName(form.entity.$fieldName)")
+                funBuilder.addStatement("            if (${fieldName}Display.isNotEmpty()) {")
+                funBuilder.addStatement("                Text(")
+                funBuilder.addStatement("                    text = ${fieldName}Display,")
+                funBuilder.addStatement("                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = context.getString(R.string.a11y_form_field, %S) },", label)
+                funBuilder.addStatement("                )")
+                funBuilder.addStatement("            }")
                 emitMediaFieldButtons(funBuilder, fieldName, field, updateMethod, isImage = false, indent = "            ")
                 funBuilder.addStatement("        }")
             }

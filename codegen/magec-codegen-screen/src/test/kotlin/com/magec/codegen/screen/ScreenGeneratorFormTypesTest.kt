@@ -591,6 +591,21 @@ class ScreenGeneratorFormTypesTest {
             form.contains("val snackbarHostState = remember { SnackbarHostState() }"),
             "media fields must bring the action runtime — got:\n$form",
         )
+        // El campo file se muestra como texto (no como OutlinedTextField de
+        // solo lectura): un campo readOnly se anuncia editable y reporta un
+        // nodo de semántica de 35px (barrida toolcheck, 2026-12-12).
+        for (name in listOf("AdjuntoFormScreen.kt", "AdjuntoWizardScreen.kt")) {
+            val file = screenFile(name)
+            assertTrue(
+                Regex("val docDisplay = com\\.magec\\.runtime\\.form\\.FormMedia\\.storedName\\(form\\.entity\\.doc\\)").containsMatchIn(file),
+                "$name: file name must be rendered from storedName — got:\n$file",
+            )
+            assertTrue(file.contains("text = docDisplay,"), "$name: file name must be a Text node — got:\n$file")
+            assertFalse(
+                file.contains("com.magec.runtime.form.FormMedia.storedName(form.entity.doc),\n                onValueChange"),
+                "$name: file display must not be a read-only text field — got:\n$file",
+            )
+        }
         assertTrue(
             form.contains("snackbarHost = { SnackbarHost(snackbarHostState) },"),
             "snackbar must be mounted — got:\n$form",
