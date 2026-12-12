@@ -81,3 +81,10 @@ proyecto + tarea (66 pasos, 164 s), con 2 hallazgos WCAG 4.1.3 (guardar no
 anuncia confirmación). Incluye el triaje del fallo de activación de popups de
 Compose y su corrección en el servicio. Protocolo, comandos y logs:
 `blind-auditor-emulator/`.
+
+Una **superficie de capacidad** se auditó después: la pestaña `Voz` de
+toolcheck (pantalla `tts/speak`). La primera corrida destapó que la entrada en
+una ruta de plugin no se anunciaba (WCAG 4.1.3); el generador ahora anuncia
+esas rutas y la re-verificación muestra el evento al entrar (29 pasos,
+completada). Evidencia y análisis de falsos positivos del agente en
+`blind-auditor-emulator/toolcheck-plugin/`.

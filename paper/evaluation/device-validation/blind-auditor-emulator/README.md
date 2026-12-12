@@ -73,6 +73,8 @@ el agente no oye la app. Concederlo antes de la sesión.
 
 ## Alcance
 
-Esta evidencia cubre TaskFlow (app generada del paper), no las superficies de
-capacidades (toolcheck/puntal): la auditoría experiencial de plugins y mini-apps
-sigue pendiente y así se registra en las limitaciones del manuscrito.
+Esta evidencia cubre TaskFlow (app generada del paper) y una superficie de
+capacidad: la pantalla del plugin TTS de toolcheck (`toolcheck-plugin/`), donde
+se detectó y corrigió el silencio al entrar en rutas de plugin. Queda pendiente
+la auditoría experiencial de CRUD completo sobre capacidades y de las mini-apps;
+así se registra en las limitaciones del manuscrito.

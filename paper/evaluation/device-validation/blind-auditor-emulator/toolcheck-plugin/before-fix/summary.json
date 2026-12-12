@@ -1,0 +1,22 @@
+{
+  "session_name": "Toolcheck-navigate_20261212_190736",
+  "chat_name": "Toolcheck-navigate",
+  "goal": "You are auditing the native Android app 'Toolcheck'. Complete this task using only TalkBack gestures, then set task_completed=true:\n\nStarting from the task list, use the navigation rail to open the 'Voz' tab (a text-to-speech plugin screen). Explore its controls with TalkBack and confirm the text field and the speak/stop buttons are announced, then return to 'Tareas'.",
+  "started_at": "2026-12-12T19:07:36.717571",
+  "ended_at": "2026-12-12T19:09:48.624907",
+  "total_duration_seconds": 131.907336,
+  "total_steps": 40,
+  "completed": false,
+  "wcag_violations": {
+    "count": 1,
+    "violations": [
+      "WCAG 4.1.3: Navigating to the 'Voz' tab produced no announcement of the screen change or new content"
+    ]
+  },
+  "abort_reason": "",
+  "files": {
+    "steps": "audit_results/Toolcheck/Toolcheck-navigate_20261212_190736/steps.jsonl",
+    "conversation": "audit_results/Toolcheck/Toolcheck-navigate_20261212_190736/conversation.jsonl",
+    "summary": "audit_results/Toolcheck/Toolcheck-navigate_20261212_190736/summary.json"
+  }
+}

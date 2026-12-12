@@ -471,6 +471,13 @@ Prioridad: **[H]** high, **[M]** medium, **[L]** low/doc.
   Límites conocidos (no bloquean): la Capa 4 (Blind Auditor/TalkBack) sobre
   toolcheck y puntal sigue pendiente, igual que la ampliación del baseline
   a 40–60 pantallas.
+- 🔧 **Capa 4 sobre una superficie de capacidad (2026-12-12).** Perfil `toolcheck`
+  (pestaña Voz → plugin `tts/speak`): la primera navegación no anunciaba el cambio
+  de pantalla (WCAG 4.1.3). Fix: las rutas de plugin —estáticas y dinámicas— anuncian
+  la entrada (`screen_<pantalla>_title` / `a11y_screen_changed`). Re-verificado:
+  29 pasos, tarea completada y evento «Voz» `TYPE_ANNOUNCEMENT` en el log; el agente
+  sigue emitiendo falsos positivos (4.1.3/4.1.2) que su propio log desmiente.
+  Evidencia en `paper/evaluation/device-validation/blind-auditor-emulator/toolcheck-plugin/`.
 - 🔧 **Bibliografía del paper saneada (2026-12-12).** Ocho referencias no verificables
   (ref1, ref2, ref9, ref10, ref16, ref17, ref24, ref35) sustituidas por fuentes reales
   con DOI comprobado (OpenAlex/Crossref); retiradas dos cifras no atribuibles (87%, 73%)

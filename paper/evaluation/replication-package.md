@@ -51,7 +51,9 @@ falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
   `report.json` de Capa 1 (44 pantallas del paquete, 0 errores).
 - `paper/evaluation/device-validation/blind-auditor-emulator/` — réplica de
   Capa 4 en emulador (TaskFlow): logs de navegación y creación completadas,
-  intentos fallidos (triaje del popup) y protocolo.
+  intentos fallidos (triaje del popup) y protocolo. Incluye
+  `toolcheck-plugin/`: navegación a la pantalla del plugin TTS, antes/después
+  del fix de anuncio de rutas de plugin.
 
 ---
 

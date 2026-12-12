@@ -60,7 +60,7 @@ puntal, baseline 40–60 pantallas, y los bloqueos de personas (ética/expertos/
 2 × WCAG 4.1.3 por falta de confirmación al guardar), consistente con el dispositivo
 físico. El triaje destapó y corrigió un fallo del instrumento con popups de Compose
 (`059cafa`). Evidencia en `paper/evaluation/device-validation/blind-auditor-emulator/`.
-Sigue: Capa 4 de las superficies de capacidades (toolcheck/puntal) y baseline 40–60.
+Capa 4 ya cubre una pantalla de plugin (toolcheck/Voz, con fix de anuncio) además de TaskFlow; siguen el CRUD completo sobre capacidades, las mini-apps y el baseline 40–60.
 
 ---
 

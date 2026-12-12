@@ -91,6 +91,20 @@ PROFILES: dict[str, AppProfile] = {
             "return. Confirm TalkBack announces each tab and the screen change."
         ),
     ),
+    # Superficie de capacidad: la pestaña 'Voz' monta la pantalla del plugin
+    # tts (plugin screen). La tarea comprueba que TalkBack anuncia sus
+    # controles y que se puede volver; no depende de que haya motor TTS.
+    "toolcheck": AppProfile(
+        name="Toolcheck",
+        package="com.magec.toolcheck",
+        activity="com.magec.toolcheck.generated.MainActivity",
+        entity="tarea",
+        navigate_task=(
+            "Starting from the task list, use the navigation rail to open the 'Voz' tab "
+            "(a text-to-speech plugin screen). Explore its controls with TalkBack and confirm "
+            "the text field and the speak/stop buttons are announced, then return to 'Tareas'."
+        ),
+    ),
     "expenses": AppProfile(
         name="Expenses",
         package="com.example.expenses",
