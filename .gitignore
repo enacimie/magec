@@ -39,3 +39,7 @@ __pycache__/
 *.fdb_latexmk
 *.fls
 *.synctex.gz
+
+# transient build locks used by evidence sweeps
+paper/evaluation/**/.build-lock
+paper/evaluation/**/*.lock

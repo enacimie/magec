@@ -542,9 +542,25 @@ PROJECT_DIR=./mi-app bash validation/validate.sh <serial> <package> ./results
 # Static analysis only
 python3 validation/analyze_tree.py ./results/trees ./results/report.json
 
-# Contrast only
+# Contrast only (palette model, both themes)
 PROJECT_DIR=./mi-app python3 validation/check_contrast.py ./mi-app
+
+# Contrast measured on rendered pixels (needs a running device/emulator)
+python3 validation/rendered_contrast.py --package com.example.app \
+  --activity com.example.app/com.example.app.generated.MainActivity \
+  --label myapp --out ./results/rendered --night no,yes \
+  --walk "shot:00-home;tap-desc:Add new item|expect:Save;shot:10-form"
+
+# Did the sweep actually open every screen of app.yaml?
+python3 validation/verify_coverage.py ./mi-app ./results/rendered --values=<record titles>
 ```
+
+Walk steps are separated by `;` (arguments may contain commas): `shot:<name>`,
+`tap-desc:<desc>[|expect:<text>]`, `tap-text:<text>[|expect:<text>]`,
+`type:<text>`, `scroll:down|up`, `key:back`, `key:ime` (closes the keyboard only
+if it is open). A tap whose `expect:` never appears restarts the app instead of
+recording a phantom visit, and captures whose tree belongs to another package
+are counted in `foreign_foreground` rather than reported as app evidence.
 
 ---
 

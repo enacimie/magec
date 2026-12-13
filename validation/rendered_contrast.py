@@ -10,10 +10,9 @@ foreground of each node.
 
 Usage:
   python3 rendered_contrast.py --package com.magec.agentfixe2e \
-      --label agent-fix-e2e --out paper/evaluation/device-validation/dark-mode \
-      --night no,yes --walk "<selector>:<action>,..."
+      --label agent-fix-e2e --out ... --night no,yes --walk "shot:00;tap-text:Save|expect:Home"
 
-The walk language (comma-separated steps) supports:
+The walk language (";"-separated steps; args may contain commas) supports:
   tap-desc:<desc>[|expect:<t>]  tap the clickable anchor of a node matching
                                 content-desc; retry while <t> is absent
   tap-text:<text>[|expect:<t>]  same, matching by visible text
@@ -138,9 +137,25 @@ def sample_pair(image, bounds):
     return {"bg": "#%02X%02X%02X" % bg, "fg": "#%02X%02X%02X" % fg, "ratio": round(ratio(fg, bg), 4)}
 
 
+def readable_dump(remote="/sdcard/c.xml", tries=6):
+    """Return a usable uiautomator dump.
+
+    While a modal popup is animating, uiautomator answers with a placeholder tree
+    ("Content is loading") or with almost no nodes. Treating that as the screen
+    made walks abandon their path: the expectation failed, the app restarted, and
+    the remaining captures measured the start screen. Retry until the dump is real.
+    """
+    for _ in range(tries):
+        subprocess.run([ADB, "shell", "uiautomator", "dump", remote], capture_output=True)
+        tree = adb("shell", "cat", remote).decode("utf-8", "replace")
+        if "Content is loading" not in tree and tree.count("<node") >= 3:
+            return tree
+        time.sleep(1.2)
+    return tree
+
+
 def current_tree():
-    subprocess.run([ADB, "shell", "uiautomator", "dump", "/sdcard/c.xml"], capture_output=True)
-    return adb("shell", "cat", "/sdcard/c.xml").decode("utf-8", "replace")
+    return readable_dump("/sdcard/c.xml")
 
 
 def dismiss_anr():
@@ -176,7 +191,7 @@ def main():
 
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
-    steps = args.walk.split(",")
+    steps = [x for x in args.walk.split(";") if x.strip()]
 
     def relaunch():
         adb("shell", "am", "force-stop", args.package)
@@ -220,14 +235,20 @@ def main():
             elif kind in ("tap-desc", "tap-text"):
                 want, _, expect = arg.partition("|expect:")
                 for attempt in range(3):
-                    subprocess.run([ADB, "shell", "uiautomator", "dump", "/sdcard/w.xml"],
-                                   capture_output=True)
-                    tree = adb("shell", "cat", "/sdcard/w.xml").decode("utf-8", "replace")
-                    target = None
-                    for n in nodes_from_tree(tree):
-                        if (kind == "tap-desc" and want in n["desc"]) or (kind == "tap-text" and n["text"] == want):
-                            target = n
-                            break
+                    tree = readable_dump("/sdcard/w.xml")
+                    matches = [n for n in nodes_from_tree(tree)
+                               if ((kind == "tap-desc" and want in n["desc"])
+                                   or (kind == "tap-text" and n["text"] == want))
+                               and (n["bounds"][2] - n["bounds"][0]) > 0
+                               and (n["bounds"][3] - n["bounds"][1]) > 0]
+                    # A node that is not laid out yet reports zero bounds; tapping
+                    # its "center" would hit (0,0). Prefer the largest real match.
+                    target = max(matches, key=lambda n: (n["bounds"][2] - n["bounds"][0])
+                                 * (n["bounds"][3] - n["bounds"][1]), default=None)
+                    if target is None and attempt < 2:
+                        # The element may be below the fold or not laid out yet.
+                        adb("shell", "input", "swipe", "540", "600", "540", "1700", "300")
+                        time.sleep(1.5)
                     if target is None:
                         if attempt == 2:
                             run.setdefault("missed", []).append(step)
@@ -235,14 +256,13 @@ def main():
                             # thinks it is. Continuing would measure a confused
                             # state; restart and let the next steps re-converge.
                             relaunch()
+                        continue
                     cx, cy = center(target["bounds"])
                     adb("shell", "input", "tap", str(cx), str(cy))
                     time.sleep(2.5)
                     if not expect:
                         break
-                    subprocess.run([ADB, "shell", "uiautomator", "dump", "/sdcard/w2.xml"],
-                                   capture_output=True)
-                    after = adb("shell", "cat", "/sdcard/w2.xml").decode("utf-8", "replace")
+                    after = readable_dump("/sdcard/w2.xml")
                     if expect in after:
                         break
                     # The tap had no effect (focus, animation, wrong hit box).
@@ -262,17 +282,17 @@ def main():
                 image = Image.open(io.BytesIO(png)).convert("RGB")
                 shot = f"{args.label}-{arg}-night{night}"
                 image.save(outdir / f"{shot}.png")
-                subprocess.run([ADB, "shell", "uiautomator", "dump", "/sdcard/s.xml"],
-                               capture_output=True)
-                tree = adb("shell", "cat", "/sdcard/s.xml").decode("utf-8", "replace")
+                tree = readable_dump("/sdcard/s.xml")
                 ours = f'package="{args.package}"' in tree
                 if not ours:
                     dismiss_anr()
-                    subprocess.run([ADB, "shell", "uiautomator", "dump", "/sdcard/s.xml"],
-                                   capture_output=True)
-                    tree = adb("shell", "cat", "/sdcard/s.xml").decode("utf-8", "replace")
+                    tree = readable_dump("/sdcard/s.xml")
                     ours = f'package="{args.package}"' in tree
                 (outdir / f"{shot}.xml").write_text(tree)
+                if tree.count("<node") < 3:
+                    run["screens"].append({"name": arg, "ours": ours, "unreadable": True,
+                                           "nodes_sampled": 0, "pairs_below_7": 0, "pairs": []})
+                    continue
                 if not ours:
                     run["foreign_foreground"] += 1
                     run["screens"].append({"name": arg, "ours": False, "nodes_sampled": 0,
