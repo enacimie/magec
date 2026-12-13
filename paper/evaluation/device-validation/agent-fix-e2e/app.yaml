@@ -1,0 +1,130 @@
+schema: "1.0"
+
+app:
+  name: "Agent Fix E2E"
+  id: "com.magec.agentfixe2e"
+  version: "1.0.0"
+  versionCode: 1
+  description: "End-to-end fixture for the defects surfaced by the autonomous-authoring trials."
+  category: "tools"
+
+use: [camera, notifications]
+
+plugins:
+  - id: alarms
+    version: "1.0.0"
+
+entities:
+  Registro:
+    label: "Registro"
+    pluralLabel: "Registros"
+    fields:
+      nombre:
+        type: text
+        required: true
+        label: "Nombre"
+      cantidad:
+        type: int
+        optional: true
+        label: "Cantidad"
+      categoria:
+        type: enum
+        values: [Alfa, Beta, Gamma]
+        label: "Categoria"
+      revisado:
+        type: boolean
+        default: "false"
+        label: "Revisado"
+      nota:
+        type: longText
+        optional: true
+        label: "Nota"
+
+screens:
+  Lista:
+    type: list
+    entity: Registro
+    label: "Registros"
+    sort: "createdAt desc"
+    search: [nombre]
+    items:
+      title: nombre
+      subtitle: nota
+    actions:
+      - type: navigate
+        icon: add
+        route: RegistroForm
+
+  RegistroDetail:
+    type: detail
+    entity: Registro
+    label: nombre
+    fields: [nombre, cantidad, categoria, revisado, nota]
+    actions:
+      - type: requestPermission
+        label: "Conceder camara"
+        permission: camera
+        onSuccess:
+          - type: set
+            field: nota
+            value: "=nombre"
+          - type: call
+            plugin: alarms
+            action: notify
+            params:
+              title: "=nombre"
+              body: "Permiso concedido"
+            onError: []
+        onError:
+          - type: showSnackbar
+            message: "Sin camara no hay captura"
+      - type: set
+        label: "Marcar hoy"
+        icon: check
+        field: nota
+        value: "=today"
+      - type: navigate
+        label: "Editar"
+        icon: edit
+        route: RegistroForm
+
+  RegistroForm:
+    type: form
+    entity: Registro
+    label: "=nombre"
+    fields: [nombre, cantidad, categoria, revisado, nota]
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+
+  Panel:
+    type: dashboard
+    label: "Panel"
+    widgets:
+      - type: chart
+        kind: pie
+        entity: Registro
+        groupBy: categoria
+        label: "Por categoria (conteo, sin value)"
+      - type: chart
+        kind: bar
+        entity: Registro
+        groupBy: categoria
+        value: cantidad
+        label: "Suma de cantidad"
+      - type: list
+        entity: Registro
+        label: "Ultimos"
+        limit: 5
+        sort: "updatedAt desc"
+
+navigation:
+  start: Lista
+  type: bottomTabs
+  tabs:
+    - {label: "Lista", icon: list, route: Lista}
+    - {label: "Panel", icon: chart, route: Panel}
+  routes:
+    RegistroDetail: {screen: RegistroDetail, params: {id: string}}
+    RegistroForm: {screen: RegistroForm, params: {id: string}}
