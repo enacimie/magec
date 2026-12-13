@@ -1,0 +1,161 @@
+schema: "1.0"
+
+app:
+  name: "Plant Care"
+  id: "com.magec.plantcare"
+  version: "1.0.0"
+  versionCode: 1
+  minSdk: 26
+  targetSdk: 35
+  description: "Keep track of when each of your plants was last watered."
+  category: lifestyle
+
+theme:
+  primary: "#1B5E20"
+  secondary: "#2E7D32"
+  surface: "#F1F8E9"
+  darkMode: system
+  rounding: medium
+
+use: [notifications, alarms]
+
+plugins:
+  - id: alarms
+    version: "1.0.0"
+    config: {channelName: "Plant watering reminders"}
+
+entities:
+  Plant:
+    label: Plant
+    pluralLabel: Plants
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Name"
+      species:
+        type: text
+        optional: true
+        label: "Species"
+      location:
+        type: enum
+        values: [Indoor, Outdoor]
+        required: true
+        default: "Indoor"
+        label: "Location"
+      wateringIntervalDays:
+        type: int
+        required: true
+        default: "7"
+        min: "1"
+        max: "365"
+        label: "Watering interval (days)"
+      lastWatered:
+        type: date
+        required: true
+        default: "now"
+        label: "Last watered"
+      notes:
+        type: longText
+        optional: true
+        label: "Notes"
+
+screens:
+  PlantList:
+    type: list
+    entity: Plant
+    label: "My plants"
+    sort: "lastWatered desc"
+    search: [name]
+    summary:
+      total:
+        label: "Total plants"
+        expression: "count(plants)"
+    items:
+      title: name
+      subtitle: species
+      trailing: lastWatered
+    empty:
+      icon: inbox
+      title: "No plants yet"
+      message: "Add your first plant to start tracking watering."
+    actions:
+      - type: navigate
+        icon: add
+        route: PlantForm
+
+  PlantDetail:
+    type: detail
+    entity: Plant
+    label: name
+    fields: [name, species, location, wateringIntervalDays, lastWatered, notes]
+    actions:
+      - type: call
+        label: "Watered today"
+        icon: done
+        plugin: alarms
+        action: schedule
+        params:
+          title: "Time to water"
+          body: "=name"
+          inMinutes: "=wateringIntervalDays * 1440"
+        onSuccess:
+          - type: set
+            field: lastWatered
+            value: "=today"
+          - type: if
+            left: "${result.notificationsBlocked}"
+            op: eq
+            right: "true"
+            then:
+              - type: showSnackbar
+                message: "Watered today. Notifications are blocked, so the reminder may not appear."
+            else:
+              - type: showSnackbar
+                message: "Watered today. Reminder scheduled."
+        onError:
+          - type: set
+            field: lastWatered
+            value: "=today"
+          - type: showSnackbar
+            message: "Watered today. The reminder could not be scheduled."
+      - type: navigate
+        label: "Edit"
+        icon: edit
+        route: PlantForm
+      - type: navigate
+        label: "Reminders"
+        icon: notifications
+        route: Reminders
+      - type: delete
+        label: "Delete"
+        icon: delete
+        confirm: "Delete this plant?"
+
+  PlantForm:
+    type: form
+    entity: Plant
+    label: "Plant details"
+    layout: vertical
+    fields: [name, species, location, wateringIntervalDays, lastWatered, notes]
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  Reminders:
+    type: plugin
+    plugin: alarms
+    screen: reminders
+
+navigation:
+  start: PlantList
+  type: stack
+  routes:
+    PlantDetail:
+      screen: PlantDetail
+      params: {id: string}
+    PlantForm:
+      screen: PlantForm
+      params: {id: string}
+    Reminders:
+      screen: Reminders

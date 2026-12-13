@@ -1,0 +1,216 @@
+schema: "1.0"
+
+app:
+  name: "Gym Log"
+  id: "com.magec.gymlog"
+  version: "1.0.0"
+  versionCode: 1
+  minSdk: 26
+  targetSdk: 34
+  description: "Training log: workouts, exercise catalog and training stats."
+  category: "health"
+
+theme:
+  primary: "#1565C0"
+  secondary: "#00897B"
+  surface: "#FAFAFA"
+  darkMode: system
+  rounding: medium
+
+entities:
+  Exercise:
+    label: "Exercise"
+    pluralLabel: "Exercises"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Exercise name"
+      muscleGroup:
+        type: enum
+        required: true
+        label: "Target muscle group"
+        values: [Chest, Back, Shoulders, Arms, Core, Legs, Glutes, FullBody]
+
+  Workout:
+    label: "Workout"
+    pluralLabel: "Workouts"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Workout name"
+      performedAt:
+        type: datetime
+        required: true
+        default: "now"
+        label: "Performed at"
+      durationMinutes:
+        type: int
+        required: true
+        min: "1"
+        max: "600"
+        label: "Duration (minutes)"
+      sessionFee:
+        type: currency
+        optional: true
+        label: "Session fee"
+      exercises:
+        type: relationList
+        relationTo: Exercise
+        optional: true
+        label: "Exercises performed"
+
+screens:
+  WorkoutList:
+    type: list
+    entity: Workout
+    label: "Workouts"
+    sort: "performedAt desc"
+    search: [name]
+    summary:
+      total:
+        label: "Workouts"
+        expression: "count(workouts)"
+      minutes:
+        label: "Total minutes"
+        expression: "sum(workouts, durationMinutes)"
+      spent:
+        label: "Total spent"
+        expression: "sum(workouts, sessionFee)"
+    items:
+      title: name
+      subtitle: performedAt
+      trailing: durationMinutes
+    empty:
+      icon: task
+      title: "No workouts yet"
+      message: "Tap + to log your first workout."
+    actions:
+      - type: navigate
+        icon: add
+        route: WorkoutForm
+
+  WorkoutDetail:
+    type: detail
+    entity: Workout
+    label: name
+    fields: [name, performedAt, durationMinutes, sessionFee, exercises]
+    actions:
+      - type: navigate
+        label: "Edit"
+        icon: edit
+        route: WorkoutForm
+      - type: delete
+        label: "Delete"
+        icon: delete
+        confirm: "Delete this workout?"
+
+  WorkoutForm:
+    type: form
+    entity: Workout
+    label: "Workout"
+    fields: [name, performedAt, durationMinutes, sessionFee, exercises]
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+        confirm: "Delete this workout?"
+
+  ExerciseList:
+    type: list
+    entity: Exercise
+    label: "Exercises"
+    sort: "name asc"
+    search: [name]
+    filter:
+      - field: muscleGroup
+        type: chips
+    items:
+      title: name
+      subtitle: muscleGroup
+    empty:
+      icon: category
+      title: "No exercises yet"
+      message: "Tap + to add the first exercise of your catalog."
+    actions:
+      - type: navigate
+        icon: add
+        route: ExerciseForm
+
+  ExerciseDetail:
+    type: detail
+    entity: Exercise
+    label: name
+    fields: [name, muscleGroup]
+    actions:
+      - type: navigate
+        label: "Edit"
+        icon: edit
+        route: ExerciseForm
+      - type: delete
+        label: "Delete"
+        icon: delete
+        confirm: "Delete this exercise?"
+
+  ExerciseForm:
+    type: form
+    entity: Exercise
+    label: "Exercise"
+    fields: [name, muscleGroup]
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+        confirm: "Delete this exercise?"
+
+  Stats:
+    type: dashboard
+    label: "Training stats"
+    widgets:
+      - type: stat
+        entity: Workout
+        label: "Workouts"
+        expression: "count(workouts)"
+      - type: stat
+        entity: Workout
+        label: "Average duration (min)"
+        expression: "avg(workouts, durationMinutes)"
+        value: durationMinutes
+      - type: chart
+        kind: bar
+        entity: Workout
+        groupBy: name
+        value: durationMinutes
+        label: "Minutes per workout"
+
+navigation:
+  start: WorkoutList
+  type: bottomTabs
+  tabs:
+    - label: "Workouts"
+      icon: list
+      route: WorkoutList
+    - label: "Exercises"
+      icon: category
+      route: ExerciseList
+    - label: "Stats"
+      icon: chart
+      route: Stats
+  routes:
+    WorkoutDetail:
+      screen: WorkoutDetail
+      params: {id: string}
+    WorkoutForm:
+      screen: WorkoutForm
+      params: {id: string}
+    ExerciseDetail:
+      screen: ExerciseDetail
+      params: {id: string}
+    ExerciseForm:
+      screen: ExerciseForm
+      params: {id: string}

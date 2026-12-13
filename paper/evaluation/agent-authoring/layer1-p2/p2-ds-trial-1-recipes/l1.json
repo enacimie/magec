@@ -1,0 +1,23 @@
+{
+  "summary": {
+    "screens_analyzed": 1,
+    "total_errors": 0,
+    "total_warnings": 0,
+    "avg_label_coverage": 100.0,
+    "wcag_conformant": true,
+    "package_filter": "com.magec.recipebox"
+  },
+  "screens": [
+    {
+      "file": "tree-00-start.xml",
+      "total_nodes": 38,
+      "clickable_elements": 5,
+      "labeled_elements": 5,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

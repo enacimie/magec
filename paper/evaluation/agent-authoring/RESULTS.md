@@ -151,14 +151,14 @@ run-layer1.sh).
 
 | Arm  | Trial                | APK (host-verified)              | Attempts | Error classes | Schema | Layer 1 |
 |------|----------------------|----------------------------------|----------|---------------|--------|---------|
-| Qwen | p2 4 gym-log         | yes, 22,464,060 B, sha256 b93156b3 | 1 | none (round 1: 2) | PASS | pending |
-| Qwen | p2 1 recipes         | yes, 22,407,679 B, sha256 3dd9b88a | 1 | none (round 1: 2 with auto-field trap; void run: 6) | PASS | pending |
-| Qwen | p2 2 reading-log     | yes, 22,445,500 B, sha256 f12f2d0c | 2 | slider on optional decimal emitted Float into Double? setter (fixed same day, jar rebuilt mid-round) | PASS | pending |
-| Qwen | p2 3 plant-care      | yes, 22,418,743 B, sha256 60806386 | 2 | none blocking; attempt 2 fixed a guessed alarms.schedule param (runtime-silent, the plugin-contract gap) | PASS | pending |
-| DS   | p2 1 recipes         | yes, 22,407,279 B, sha256 0174a134 | 1 | none (round 1: 4, both auto-field traps); used sort createdAt directly | PASS | pending |
-| DS   | p2 2 reading-log     | yes, 22,446,663 B, sha256 49f02bc8 | 1 | none | PASS | pending |
-| DS   | p2 3 plant-care      | yes, 22,419,983 B, sha256 c300664a | 3, 0 blocking (1 build + 2 self-improvement passes); used =today natively | PASS | pending |
-| DS   | p2 4 gym-log         | yes, 22,466,628 B, sha256 79c6e70c | 1 | none (round 1: 6 with theme-enum errors) | PASS | pending |
+| Qwen | p2 4 gym-log         | yes, 22,464,060 B, sha256 b93156b3 | 1 | none (round 1: 2) | PASS | 0 errors, 0 warnings, 100 pct |
+| Qwen | p2 1 recipes         | yes, 22,407,679 B, sha256 3dd9b88a | 1 | none (round 1: 2 with auto-field trap; void run: 6) | PASS | 0 errors, 0 warnings, 100 pct |
+| Qwen | p2 2 reading-log     | yes, 22,445,500 B, sha256 f12f2d0c | 2 | slider on optional decimal emitted Float into Double? setter (fixed same day, jar rebuilt mid-round) | PASS | 0 errors, 0 warnings, 100 pct |
+| Qwen | p2 3 plant-care      | yes, 22,418,743 B, sha256 60806386 | 2 | none blocking; attempt 2 fixed a guessed alarms.schedule param (runtime-silent, the plugin-contract gap) | PASS | 0 errors, 0 warnings, 100 pct |
+| DS   | p2 1 recipes         | yes, 22,407,279 B, sha256 0174a134 | 1 | none (round 1: 4, both auto-field traps); used sort createdAt directly | PASS | 0 errors, 0 warnings, 100 pct |
+| DS   | p2 2 reading-log     | yes, 22,446,663 B, sha256 49f02bc8 | 1 | none | PASS | 0 errors, 0 warnings, 100 pct |
+| DS   | p2 3 plant-care      | yes, 22,419,983 B, sha256 c300664a | 3, 0 blocking (1 build + 2 self-improvement passes); used =today natively | PASS | 0 errors, 0 warnings, 100 pct |
+| DS   | p2 4 gym-log         | yes, 22,466,628 B, sha256 79c6e70c | 1 | none (round 1: 6 with theme-enum errors) | PASS | 0 errors, 0 warnings, 100 pct |
 
 Jar revision during round 2: the p2 round started with the jar built after
 the five round-1 fixes. The p2 Qwen reading-log trial surfaced a sixth
@@ -170,3 +170,12 @@ previous jar. The affected trial recovered by dropping the slider (a
 valid spec choice recorded in its decisions.md). This round therefore
 measures "post round-1 fixes", not "post all six fixes"; the slider fix
 is covered by a generator test and the agent-fix-e2e fixture is rebuilt.
+
+Round 2 verification, host-side: 8/8 Layer-1 pass (start screen,
+analyze_tree.py with pm clear before each launch, layer1-p2/*). Blocking
+build failures across all sixteen round-2 runs: one (the slider
+Float/Double codegen defect, found and fixed during the round). Every
+other extra attempt was a self-initiated improvement pass, not an error
+recovery. The five round-1 replicated defects (auto-field sort, chart
+value, theme enums, targetSdk coupling, SEL date expressions) produced
+zero blocking errors in round 2.
