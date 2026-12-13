@@ -68,7 +68,7 @@ class SoundPlugin : MagecPlugin {
     private var pluginConfig: PluginConfig? = null
     private var config = SoundConfig()
 
-    /** Última reproducción activa (tono o fichero), para `sound.stop`. */
+    /** Last active playback (tone or file), for `sound.stop`. */
     private var toneTrack: AudioTrack? = null
     private var mediaPlayer: MediaPlayer? = null
 
@@ -160,7 +160,7 @@ class SoundPlugin : MagecPlugin {
                         }
                     }
                 }
-                // Espera real de la inicialización: success solo con el mic
+                // Real wait for initialization: success only with the mic
                 // open (previously it answered monitoring:true blindly).
                 val outcome = kotlinx.coroutines.withTimeoutOrNull(3_000) { init.await() }
                 when {
@@ -200,9 +200,9 @@ class SoundPlugin : MagecPlugin {
         ) { navController: NavController -> SoundPadScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
-    /** Sintetiza y reproduce un tono; devuelve el número de muestras. */
+    /** Synthesizes and plays a tone; returns the number of samples. */
     suspend fun tone(
         frequency: Double,
         durationMs: Int = config.durationMs,
@@ -265,7 +265,7 @@ class SoundPlugin : MagecPlugin {
                     }
                     prepare()
                 } catch (t: Throwable) {
-                    // prepare()/setDataSource fallido no debe filtrar el player:
+                    // a failed prepare()/setDataSource must not leak the player:
                     // is not yet in `mediaPlayer` and nobody would release it.
                     release()
                     throw t

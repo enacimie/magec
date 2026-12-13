@@ -8,7 +8,7 @@ import java.util.Locale
  */
 object BrowserSupport {
 
-    /** Normaliza una URL escrita a mano: sin esquema se asume `https://`. */
+    /** Normalizes a hand-written URL: without a scheme, `https://` is assumed. */
     fun normalizeUrl(raw: String?): String? {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
@@ -22,8 +22,8 @@ object BrowserSupport {
     }
 
     /**
-     * Host de una URL, sin esquema, usuario, puerto ni ruta. Cadena vacía si
-     * no se puede determinar: URLs opacas (`about:blank`, `data:…`) y
+     * Host of a URL, without scheme, user, port or path. Empty string when
+     * cannot be determined: opaque URLs (`about:blank`, `data:...`) and
      * `file://` no tienen host.
      */
     fun hostOf(url: String): String {
@@ -49,8 +49,8 @@ object BrowserSupport {
             .distinct()
 
     /**
-     * Un host bloquea su dominio y sus subdominios: `"ads.example.com"` está
-     * bloqueado por `"example.com"`, y `"example.com"` no bloquea a
+     * A host blocks its domain and its subdomains: `"ads.example.com"` is
+     * blocked by `"example.com"`, and `"example.com"` does not block
      * `"notexample.com"`.
      */
     fun isBlocked(url: String, blockedHosts: List<String>): Boolean {
@@ -64,7 +64,7 @@ object BrowserSupport {
     }
 }
 
-/** Configuración del plugin webview-plus declarada en app.yaml. */
+/** Webview-plus plugin configuration declared in app.yaml. */
 data class BrowserConfig(
     val jsEnabled: Boolean = true,
     val domStorage: Boolean = true,

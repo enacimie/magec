@@ -118,8 +118,8 @@ class SensorHub(context: Context, private val config: SensorConfig) {
             PackageManager.PERMISSION_GRANTED
 
     /**
-     * Registra los listeners de los sensores disponibles.
-     * Devuelve avisos legibles de los sensores no disponibles. `_running`
+     * Registers the listeners of the available sensors.
+     * Returns readable notices for unavailable sensors. `_running`
      * stays `true` only if at least one sensor really registered: without
      * SensorManager or with no sensor at all, the screen is stopped (no
      * "running:true" falso).

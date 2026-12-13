@@ -18,7 +18,7 @@ object I18nSupport {
     /**
      * Canonical form: language lowercase, script in title case, region
      * title case, region uppercase (`ES_es` -> `es-ES`, `zh-hans-cn` -> `zh-Hans-CN`).
-     * Null si no queda un código utilizable.
+     * Null when no usable code remains.
      */
     fun normalize(tag: String?): String? {
         val parts = tag?.trim()?.replace('_', '-')
@@ -40,7 +40,7 @@ object I18nSupport {
         return (listOf(language) + rest).joinToString("-")
     }
 
-    /** True si el tag (o su lengua base) está en la lista configurada. */
+    /** True when the tag (or its base language) is in the configured list. */
     fun isSupported(tag: String, supported: List<String>): Boolean {
         if (supported.isEmpty()) return true
         val normalized = normalize(tag) ?: return false
@@ -50,11 +50,11 @@ object I18nSupport {
         }
     }
 
-    /** Etiqueta visible para la UI (los nombres por idioma los pone la app). */
+    /** Visible label for the UI (per-language names are up to the app). */
     fun displayName(tag: String): String = tag.uppercase(Locale.US)
 }
 
-/** Configuración del plugin i18n declarada en app.yaml. */
+/** I18n plugin configuration declared in app.yaml. */
 data class I18nConfig(
     val languages: List<String> = emptyList(),
 ) {

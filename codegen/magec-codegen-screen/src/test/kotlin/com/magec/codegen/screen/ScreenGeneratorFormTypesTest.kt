@@ -50,8 +50,8 @@ class ScreenGeneratorFormTypesTest {
     fun `relation dropdowns load options with own launch per collect and init call`() {
         // Regression (toolcheck on device, 2026-12-12): the two collects
         // sequenced in a single launch made the second dropdown never
-        // cargara, y el screen no llamaba a init() → ambos se quedaban en
-        // "Content is loading" para siempre.
+        // would not load, and the screen never called init() -> both stayed at
+        // "Content is loading" forever.
         val spec = AppSpec(
             app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
             entities = mapOf(
@@ -142,7 +142,7 @@ class ScreenGeneratorFormTypesTest {
         val screen = screenFile("TaskFormScreen.kt")
 
         // T5: location is no longer read-only; the only readOnly is the anchor
-        // del multiselector.
+        // of the multiselector.
         assertTrue(
             screen.split("readOnly = true").size - 1 == 1,
             "only the relationList anchor must be read-only — got:\n$screen",
@@ -152,7 +152,7 @@ class ScreenGeneratorFormTypesTest {
             "location must render its editor state — got:\n$screen",
         )
 
-        // T3: relationList con opciones del VM, checkbox por opción y toggle
+        // T3: relationList with VM options, a checkbox per option and a toggle
         // of membership over the current list.
         assertTrue(
             screen.contains("val tagsOptions = state.relationOptions_tags"),
@@ -228,7 +228,7 @@ class ScreenGeneratorFormTypesTest {
         assertTrue(form.contains("viewModel.updateHora(java.time.LocalTime.of(horaTimeState.hour, horaTimeState.minute))"), "time write missing — got:\n$form")
         assertTrue(form.contains("viewModel.updateHora(null)"), "optional time must be clearable — got:\n$form")
 
-        // DATETIME: dos pasos combinados en un Instant con zona del dispositivo.
+        // DATETIME: two steps combined into an Instant in the device's zone.
         assertTrue(form.contains("var inicioDatePicking by remember { mutableStateOf(false) }"), "datetime date state missing — got:\n$form")
         assertTrue(form.contains("var inicioPendingDate by remember { mutableStateOf<java.time.LocalDate?>(null) }"), "pending date state missing — got:\n$form")
         assertTrue(
@@ -237,7 +237,7 @@ class ScreenGeneratorFormTypesTest {
         )
         assertTrue(form.contains("inicioDatePicking = false\n"), "date step must hand off to time step — got:\n$form")
 
-        // Wizard: los estados de picker se declaran fuera de los pasos (M12b).
+        // Wizard: picker states are declared outside the steps (M12b).
         val wizard = screenFile("EventoWizardScreen.kt")
         for (decl in listOf("fechaPicking", "horaPicking", "inicioDatePicking", "inicioTimePicking", "inicioPendingDate")) {
             assertTrue(
@@ -342,9 +342,9 @@ class ScreenGeneratorFormTypesTest {
 
     @Test
     fun `required file enum and relationList are validated as unanswered`() {
-        // Auditoría toolcheck en dispositivo (2026-12-12): un `doc` required
-        // pasaba con el path vacío, un enum required con "", y un
-        // relationList required con emptyList() — el guardado se bloqueaba
+        // Toolcheck audit on device (2026-12-12): a required `doc`
+        // passed with an empty path, a required enum with "", and a
+        // relationList required with emptyList() - saving was blocked
         // only by other fields. All must validate as "unanswered".
         val spec = AppSpec(
             app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
@@ -592,7 +592,7 @@ class ScreenGeneratorFormTypesTest {
             "media fields must bring the action runtime — got:\n$form",
         )
         // The file field is shown as text (not as an OutlinedTextField of
-        // solo lectura): un campo readOnly se anuncia editable y reporta un
+        // read-only): a readOnly field announces itself as editable and reports a
         // 35px semantics node (toolcheck sweep, 2026-12-12).
         for (name in listOf("AdjuntoFormScreen.kt", "AdjuntoWizardScreen.kt")) {
             val file = screenFile(name)
@@ -676,8 +676,8 @@ class ScreenGeneratorFormTypesTest {
             Regex("enabled = .*count.*> 3").containsMatchIn(form),
             "enabledIf must gate the call button — got:\n$form",
         )
-        // Mutation-check: si SelHelper perdiera `nullableFields` o el guard
-        // de ordenación fuera smart-cast, el Kotlin de una cadena delegada
+        // Mutation-check: if SelHelper lost `nullableFields` or the guard
+        // ordering lost smart-cast, the Kotlin of a delegated chain
         // (`state.form?.entity?.count`, Int?) no compila.
         assertTrue(
             form.contains("count?.let { it > 3 } == true"),

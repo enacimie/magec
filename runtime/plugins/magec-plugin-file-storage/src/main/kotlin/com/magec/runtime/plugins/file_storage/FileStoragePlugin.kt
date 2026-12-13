@@ -20,10 +20,10 @@ import java.io.File
 /**
  * Factory plugin: app file storage.
  *
- * Guarda los ficheros en el espacio privado (`filesDir/magec_files`) y los
- * expone con un `FileProvider` (declarado desde el catálogo) para
+ * Stores files in the private space (`filesDir/magec_files`) and exposes them
+ * through a `FileProvider` (declared from the catalog) so
  * compartir/exportar. Real: `upload` copia de verdad, `download` devuelve
- * ruta/URI (y base64 si se pide), `delete` borra y `list` lista el disco.
+ * path/URI (and base64 when asked), `delete` removes and `list` lists the disk.
  *
  * Acciones (fuentes: `content://`, `file://` o ruta absoluta):
  * - `upload` (`source`, `name?`) → `{name, bytes, mimeType}`
@@ -122,7 +122,7 @@ class FileStoragePlugin : MagecPlugin {
         ) { navController: NavController -> FileStoragePickerScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     data class DownloadResult(
         val info: StoredFileInfo,
@@ -150,7 +150,7 @@ class FileStoragePlugin : MagecPlugin {
                     source.startsWith("content://") || source.startsWith("file://") ->
                         context.contentResolver.openInputStream(Uri.parse(source))
                     source.startsWith("http://") || source.startsWith("https://") -> {
-                        // Conexión con timeouts reales ANTES de conectar: un
+                        // Connection with real timeouts BEFORE connecting: a
                         // a dead server must not hang the coroutine for
                         // siempre (P7).
                         val conn = java.net.URL(source).openConnection() as? java.net.HttpURLConnection
@@ -166,9 +166,9 @@ class FileStoragePlugin : MagecPlugin {
                 } ?: throw java.io.FileNotFoundException("No se pudo abrir la fuente: $source")
 
                 stream.use { input ->
-                    // Copia a temporal y renombra: un fallo a medias no deja
-                    // un fichero corrupto con el nombre definitivo. El límite
-                    // de bytes evita descargas infinitas (P7).
+                    // Copy to a temp file and rename: a half failure leaves no
+                    // corrupt file with the final name. The byte cap avoids
+                    // infinite downloads (P7).
                     val temp = File(storageDir(), "$fileName.part")
                     var written = 0L
                     temp.outputStream().use { output ->
@@ -235,7 +235,7 @@ class FileStoragePlugin : MagecPlugin {
         }
     }
 
-    /** URI compartible del fichero (FileProvider declarado en el catálogo). */
+    /** Shareable URI of the file (FileProvider declared in the catalog). */
     fun contentUri(file: File): Uri =
         FileProvider.getUriForFile(context(), "${context().packageName}.magec.files", file)
 
@@ -246,7 +246,7 @@ class FileStoragePlugin : MagecPlugin {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
-    /** Intent de compartir de un fichero por nombre, o null si no existe. */
+    /** Share intent for a file by name, or null when it does not exist. */
     fun shareIntentFor(name: String): Intent? {
         val sanitized = FileStorageSupport.sanitizeName(name).getOrNull() ?: return null
         val file = File(storageDir(), sanitized)
@@ -269,7 +269,7 @@ class FileStoragePlugin : MagecPlugin {
     private fun context(): Context = KoinJavaComponent.getKoin().get<Context>()
 
     private companion object {
-        /** Techo de subida: 128 MB (coherente con `FormMedia` de los forms). */
+        /** Upload cap: 128 MB (consistent with the forms' `FormMedia`). */
         const val MAX_UPLOAD_BYTES = 128L shl 20
     }
 }

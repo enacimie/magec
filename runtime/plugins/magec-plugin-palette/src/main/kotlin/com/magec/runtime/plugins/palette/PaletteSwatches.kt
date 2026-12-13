@@ -30,13 +30,13 @@ import com.magec.runtime.plugin.PluginComponent
  *
  * Props:
  * - `field` (mandatory on screens: blocking validation): the field of the
- *   formulario donde se escribe el color elegido.
- * - `colors`: lista `#RRGGBB` separada por comas (defecto: paleta Material).
- * - `columns`: columnas de la cuadrícula 1–6 (defecto 4).
+ *   form field where the chosen color is written.
+ * - `colors`: comma-separated `#RRGGBB` list (default: Material palette).
+ * - `columns`: grid columns 1-6 (default 4).
  * - `selected`: initial color; the host overwrites it with the live value
  *   of the field so it does not go out of sync when editing an existing record.
  *
- * Emite `onEvent("select", "#RRGGBB")` al tocar un color. Si `colors` se
+ * Emits `onEvent("select", "#RRGGBB")` when a color is tapped. When `colors` is
  * declared but contains no valid color, it shows the error instead of
  * an empty grid.
  */

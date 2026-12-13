@@ -48,8 +48,8 @@ import androidx.navigation.NavController
 import java.io.File
 
 /**
- * Pantalla de dibujo libre: paleta, grosores, deshacer, limpiar y exportar
- * (PNG a fichero o base64 al portapapeles).
+ * Free-drawing screen: palette, thicknesses, undo, clear and export
+ * (PNG to a file or base64 to the clipboard).
  */
 @Composable
 fun CanvasDrawScreen(navController: NavController, state: DrawingState) {
@@ -160,9 +160,9 @@ fun CanvasDrawScreen(navController: NavController, state: DrawingState) {
                     } else {
                         val base64 = DrawingRenderer.toBase64(state, viewport.first, viewport.second)
                         clipboard.setText(AnnotatedString(base64))
-                        // P11: publica el resultado para `resultField` (igual
-                        // que camera/capture): navegar de vuelta entrega el
-                        // base64 al campo del llamante.
+                        // P11: publishes the result for `resultField` (just
+                        // like camera/capture): navigating back delivers the
+                        // base64 into the caller's field.
                         com.magec.runtime.plugin.PluginResults.put("canvas/draw", base64)
                         "PNG en base64 copiado al portapapeles (${base64.length} caracteres)"
                     }

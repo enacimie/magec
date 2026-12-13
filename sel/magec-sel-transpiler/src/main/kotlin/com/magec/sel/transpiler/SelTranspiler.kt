@@ -134,10 +134,10 @@ class SelTranspiler(
             val rightNullable = rightExpr is Expr.Path && hasNullableRoot(rightExpr)
             if (leftNullable || rightNullable) {
                 // El smart-cast no aplica sobre receptores en cadena
-                // delegada (`state.form?.entity?.count`), así que la
-                // comparación de ordenación se propaga por `?.let`: con
-                // null el conjunto es `false`, que es justo la semántica
-                // de orden que tiene null (null no es >, <, >= ni <=).
+                // delegated (`state.form?.entity?.count`), so the
+                // ordering comparison propagates through `?.let`: with
+                // null the whole thing is `false`, which is exactly the semantics
+                // ordering that holds null (null is not >, <, >= or <=).
                 val op = opSymbol(expr.operator)
                 val left = transpile(expr.left)
                 val right = transpile(expr.right)

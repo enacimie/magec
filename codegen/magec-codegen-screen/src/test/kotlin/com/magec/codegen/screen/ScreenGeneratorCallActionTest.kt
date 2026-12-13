@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Acciones `type: call` (F2): despacho al PluginRegistry con params,
+ * `type: call` actions (F2): dispatch to the PluginRegistry with params,
  * binding de resultado (`${result.x}`) y cadenas onSuccess/onError.
  */
 class ScreenGeneratorCallActionTest {
@@ -561,7 +561,7 @@ class ScreenGeneratorCallActionTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskDetailScreen.kt")
 
-        // Dos call hermanos no pueden redeclarar la misma val en el mismo bloque.
+        // Two sibling calls must not redeclare the same val in the same block.
         assertEquals(
             1,
             Regex("val pluginResult1 =").findAll(screen).count(),

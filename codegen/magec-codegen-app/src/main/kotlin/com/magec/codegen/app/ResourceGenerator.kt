@@ -81,7 +81,7 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"a11y_password_hidden\">Value set (hidden)</string>")
             appendLine("    <string name=\"action_open_file\">Open file</string>")
             appendLine("    <string name=\"hint_date_iso\">YYYY-MM-DD</string>")
-            // AAPT: los apóstrofos literales piden \'; en Kotlin el '$ se escapa con ${'$'}.
+            // AAPT: literal apostrophes need \'; in Kotlin '$ is escaped as ${'$'}.
             appendLine("    <string name=\"error_event_unavailable\">Event \\'%1${'$'}s\\' is not available</string>")
             appendLine("    <string name=\"error_component_unavailable\">Component \\'%1${'$'}s\\' is not available</string>")
             appendLine("    <string name=\"error_component_needs_field\">Component \\'%1${'$'}s\\' needs a \\'field\\' prop</string>")

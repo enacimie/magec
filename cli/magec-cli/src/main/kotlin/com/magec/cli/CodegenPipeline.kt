@@ -68,8 +68,8 @@ class CodegenPipeline(
             )
         }
 
-        // F6: los secretos se resuelven en build (.env.local o entorno);
-        // un secreto declarado y no resuelto bloquea con la lista completa.
+        // F6: secrets are resolved at build (.env.local or the environment);
+        // a declared but unresolved secret blocks with the full list.
         val secretValues = com.magec.cli.sdk.EnvFile.resolve(projectDir, spec.secrets)
             .getOrElse { e ->
                 return PipelineResult(
@@ -112,7 +112,7 @@ class CodegenPipeline(
             generatedFiles.addAll(ResourceGenerator().generate(spec, outputDir))
             generatedFiles.addAll(TranslationManifestGenerator().generate(spec, outputDir))
         } catch (e: Exception) {
-            // Conservar la causa encadenada (y el stack con MAGEC_DEBUG): un
+            // Keep the chained cause (and the stack with MAGEC_DEBUG): an
             // "Codegen failed" sin motivo no es accionable.
             val detail = buildString {
                 append(e.message ?: "Codegen failed (${e.javaClass.simpleName})")
@@ -162,7 +162,7 @@ class CodegenPipeline(
         // the cache automatically (bit us during the dashboard-semantics fix).
         // The build mode (artifact vs copied sources) changes generated files,
         // so it must participate in the fingerprint too.
-        // F6 (B1): los secretos resueltos también: rotar una key con el resto
+        // F6 (B1): resolved secrets too: rotating a key while everything else
         // still left a stale Secrets.kt in the APK with no warning.
         // B2: the consumed runtime (AARs or sources that will be copied) forms
         // part of the fingerprint: it was the root cause of the stale AARs/sources
@@ -176,7 +176,7 @@ class CodegenPipeline(
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    /** SHA-256 de los secretos resueltos (nombres + valores), ordenado. */
+    /** SHA-256 of the resolved secrets (names + values), ordered. */
     private fun secretDigest(secretValues: Map<String, String>): String {
         val md = java.security.MessageDigest.getInstance("SHA-256")
         secretValues.entries.sortedBy { it.key }.forEach { (name, value) ->
@@ -189,10 +189,10 @@ class CodegenPipeline(
 
     /**
      * Digest of the runtime the generated app will consume:
-     * - modo artefacto: SHA-256 de cada AAR (core + plugins declarados);
-     *   un artefacto ausente también invalida.
-     * - modo copia: hash de las fuentes resueltas con la misma precedencia
-     *   que [copyModuleSources] (checkout dev → bundle del CLI → caché).
+     * - artifact mode: SHA-256 of every AAR (core + declared plugins);
+     *   a missing artifact also invalidates it.
+     * - copy mode: hash of the sources resolved with the same precedence
+     *   as [copyModuleSources] (dev checkout -> CLI bundle -> cache).
      */
     private fun runtimeConsumedDigest(spec: AppSpec): String {
         val modules = buildList {
@@ -301,7 +301,7 @@ class CodegenPipeline(
             }
             // Permissions contributed by the declared plugins (e.g. the pedometer
             // of sensors needs ACTIVITY_RECOGNITION). They are declared only if
-            // el plugin está en app.yaml.
+            // the plugin is in app.yaml.
             for (plugin in spec.plugins) {
                 com.magec.dsl.model.PluginCatalog.find(plugin.id)?.permissions.orEmpty().forEach { add(it) }
             }
@@ -325,8 +325,8 @@ class CodegenPipeline(
             appendLine("        android:icon=\"@mipmap/ic_launcher\"")
             appendLine("        android:label=\"${xmlEscape(spec.app.name)}\"")
             appendLine("        android:supportsRtl=\"true\"")
-            // Idioma por app (API 33+): el sistema lista los idiomas
-            // configurados; el archivo se genera más abajo.
+            // Per-app language (API 33+): the system lists the configured
+            // languages; the file is generated further below.
             if (spec.plugins.any { it.id == "i18n" }) {
                 appendLine("        android:localeConfig=\"@xml/magec_locale_config\"")
             }
@@ -340,8 +340,8 @@ class CodegenPipeline(
             appendLine("                <action android:name=\"android.intent.action.MAIN\" />")
             appendLine("                <category android:name=\"android.intent.category.LAUNCHER\" />")
             appendLine("            </intent-filter>")
-            // Deep links declarados en las rutas: magec://<appId>/<deepLink>.
-            // Un solo intent-filter con todos los pathPrefix del mismo host.
+            // Deep links declared in the routes: magec://<appId>/<deepLink>.
+            // A single intent-filter with all the pathPrefix of the same host.
             val deepLinks = spec.navigation?.routes.orEmpty().values
                 .flatMap { it.deepLinks }
                 .filter { it.isNotBlank() }
@@ -354,9 +354,9 @@ class CodegenPipeline(
                 appendLine("            </intent-filter>")
             }
             appendLine("        </activity>")
-            // Componentes declarados por plugins (receivers, providers…). En
+            // Components declared by plugins (receivers, providers...). In
             // copy mode module manifests are not copied, so
-            // el catálogo es la fuente que funciona en ambos modos.
+            // the catalog is the source that works in both modes.
             for (plugin in spec.plugins) {
                 val xml = com.magec.dsl.model.PluginCatalog.find(plugin.id)?.manifestXml ?: continue
                 appendLine()
@@ -366,7 +366,7 @@ class CodegenPipeline(
             }
             // T27: `file` fields open with ACTION_VIEW via FileProvider;
             // if no declared plugin already brought it, it is emitted here (without
-            // duplicar autoridad: misma XML compartida del catálogo).
+            // duplicated authority: the same shared catalog XML).
             val hasFileFields = spec.entities.values.any { e ->
                 e.fields.values.any { it.type == FieldType.FILE }
             }
@@ -388,13 +388,13 @@ class CodegenPipeline(
     }
 
     /**
-     * Rutas de mini-apps empaquetadas (`<id>/<pantalla>`) que la app puede
-     * declarar como destinos de `navigate`/tabs. Solo si la app declara la
-     * capacidad `plugins: [miniapps]` (sin ella el NavGraph no registra los
+     * Routes of bundled mini-apps (`<id>/<screen>`) that the app may
+     * declare as `navigate`/tab targets. Only when the app declares the
+     * `plugins: [miniapps]` capability (without it the NavGraph registers no
      * composables and navigating would be a dead end). It reads the `manifest.json` of
      * every zip in `assets/miniapps/`, replicating the runtime semantics:
      * the manifest's `screens` or, when absent, the yaml files inside
-     * `screens/`. Un zip ilegible no aporta rutas ni rompe el build (la
+     * `screens/`. An unreadable zip yields no routes and does not break the build (the
      * installation reports it honestly at startup).
      */
     private fun discoverMiniAppRoutes(): Set<String> {
@@ -437,9 +437,9 @@ class CodegenPipeline(
         val resDir = outputDir.resolve("app/src/main/res")
         Files.createDirectories(resDir)
 
-        // Recursos que referencian los manifiestos de plugins (el modo copia
+        // Resources referenced by the plugin manifests (copy mode
         // does not copy modules' res/, so they are generated here when the
-        // plugin está declarado; en modo artefacto también se necesitan).
+        // plugin is declared; artifact mode needs them too).
         // T27: also when there are `file` fields (detail opens via the provider).
         if (spec.plugins.any { it.id == "file-storage" } ||
             spec.entities.values.any { e -> e.fields.values.any { it.type == FieldType.FILE } }
@@ -467,7 +467,7 @@ class CodegenPipeline(
                 appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
                 appendLine("<locale-config xmlns:android=\"http://schemas.android.com/apk/res/android\">")
                 locales.forEach { locale ->
-                    // Defensa en profundidad: el validador DSL ya rechaza tags
+                    // Defense in depth: the DSL validator already rejects malformed
                     // outside BCP-47; here the failure propagates instead of
                     // escribir XML arbitrario (P1).
                     require(LOCALE_TAG.matches(locale)) { "invalid locale tag written to manifest: '$locale'" }
@@ -478,8 +478,8 @@ class CodegenPipeline(
             Files.writeString(xmlDir.resolve("magec_locale_config.xml"), localeConfig)
         }
 
-        // Mini-apps empaquetadas por el autor: assets/miniapps/*.zip viajan al
-        // APK y se instalan al arrancar (solo si la app declara `miniapps`).
+        // Mini-apps bundled by the author: assets/miniapps/*.zip travel to the
+        // APK and install on startup (only when the app declares `miniapps`).
         val bundledMiniApps = File(assetsDir, "miniapps")
         if (spec.plugins.any { it.id == "miniapps" } && bundledMiniApps.isDirectory) {
             val targetDir = outputDir.resolve("app/src/main/assets/miniapps")
@@ -560,7 +560,7 @@ class CodegenPipeline(
     }
 
     /**
-     * Modo fuentes: copia al proyecto generado SOLO el runtime core y los
+     * Sources mode: copies to the generated project ONLY the core runtime and the
      * modules declared in `app.yaml` (factory plugins and capabilities).
      * Nothing undeclared reaches the compiled code.
      */
@@ -587,12 +587,12 @@ class CodegenPipeline(
     }
 
     /**
-     * Fuentes de un módulo en modo copia, por orden de confianza:
-     * 1. checkout de desarrollo (`MAGEC_RUNTIME_DIR` o un `runtime/` hermano);
+     * Sources of a module in copy mode, by order of trust:
+     * 1. development checkout (`MAGEC_RUNTIME_DIR` or a sibling `runtime/`);
      * 2. the bundle embedded in this CLI, which is versioned with it;
-     * 3. la caché instalada en `~/.magec/runtime` (último recurso).
+     * 3. the cache installed at `~/.magec/runtime` (last resort).
      *
-     * El bundle va antes que la caché: una caché antigua no puede ganar al
+     * The bundle comes before the cache: an old cache cannot beat the
      * runtime of the CLI that is generating the code.
      */
     private fun copyModuleSources(module: String, targetDir: Path) {
@@ -617,7 +617,7 @@ class CodegenPipeline(
 
     /**
      * Development roots of the `runtime/` tree (per-module layout):
-     * monorepo y override por env. La caché instalada se trata aparte.
+     * monorepo and the env override. The installed cache is handled apart.
      */
     private fun devRuntimeRoots(): List<File> {
         val candidates = mutableListOf<File>()

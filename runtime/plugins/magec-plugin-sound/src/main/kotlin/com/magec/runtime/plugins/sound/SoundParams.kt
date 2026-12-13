@@ -1,12 +1,12 @@
 package com.magec.runtime.plugins.sound
 
 /**
- * Lectura de parámetros de acción. Pura (JVM-testable).
+ * Action-parameter reading. Pure (JVM-testable).
  *
- * Los params llegan como `Any?`: literales de app.yaml, resultados de SEL o
- * valores `${result.x}` de una cadena de acciones — es decir, `String`,
- * números o null. Nada de conversiones silenciosas: si el valor no es
- * utilizable se devuelve el default o null.
+ * Params arrive as `Any?`: app.yaml literals, SEL results or
+ * `${result.x}` values from an action chain - that is, `String`,
+ * numbers or null. No silent conversions: when the value is not
+ * usable value is returned, otherwise the default or null.
  */
 object SoundParams {
 
@@ -43,7 +43,7 @@ object SoundParams {
         }
 }
 
-/** Configuración declarada en app.yaml (`config:`), con límites aplicados. */
+/** Configuration declared in app.yaml (`config:`), with caps applied. */
 data class SoundConfig(
     val sampleRate: Int = ToneSynth.DEFAULT_SAMPLE_RATE,
     val volume: Float = 0.8f,

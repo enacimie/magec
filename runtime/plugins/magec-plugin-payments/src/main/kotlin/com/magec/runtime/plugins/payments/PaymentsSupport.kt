@@ -5,9 +5,9 @@ import java.net.URLEncoder
 /**
  * Payment URL construction. Pure (JVM-testable).
  *
- * El plugin no procesa tarjetas ni cobra: abre la pasarela externa que el
- * autor configure (`checkoutUrl`), con placeholders `{amount}`, `{currency}`,
- * `{description}`, `{reference}` sustituidos y URL-encoded. La confirmación
+ * The plugin does not process cards nor charge: it opens the external gateway the
+ * author configures (`checkoutUrl`), with the `{amount}`, `{currency}`,
+ * `{description}`, `{reference}` placeholders replaced and URL-encoded. The confirmation
  * of the payment arrives via the provider (webhook/panel), not through this app.
  */
 object PaymentsSupport {
@@ -15,8 +15,8 @@ object PaymentsSupport {
     private val PLACEHOLDER = Regex("\\{([a-zA-Z][a-zA-Z0-9_]*)}")
 
     /**
-     * Sustituye `{clave}` por su valor URL-encoded. Si la plantilla usa una
-     * clave sin valor, devuelve error con la lista — nunca una URL a medias.
+     * Replaces `{key}` with its URL-encoded value. When the template uses a
+     * key without a value, it returns an error with the list - never a half-built URL.
      */
     fun buildCheckoutUrl(template: String, values: Map<String, String>): Result<String> {
         val trimmed = template.trim()
@@ -58,7 +58,7 @@ object PaymentsSupport {
         url.startsWith("http://") || url.startsWith("https://")
 }
 
-/** Configuración del plugin payments declarada en app.yaml. */
+/** Payments plugin configuration declared in app.yaml. */
 data class PaymentsConfig(
     val checkoutUrl: String = "",
     val currency: String = "EUR",

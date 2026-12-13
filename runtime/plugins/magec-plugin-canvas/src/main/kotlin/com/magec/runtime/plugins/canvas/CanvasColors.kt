@@ -1,8 +1,8 @@
 package com.magec.runtime.plugins.canvas
 
 /**
- * Utilidades de color puras (parseo/format de ARGB hex) para la paleta y las
- * acciones del plugin.
+ * Pure color utilities (ARGB hex parsing/formatting) for the palette and the
+ * plugin actions.
  */
 object CanvasColors {
 
@@ -20,7 +20,7 @@ object CanvasColors {
 
     fun formatArgb(argb: Int): String = "#%08X".format(java.util.Locale.US, argb)
 
-    /** Paleta por defecto de la pantalla de dibujo (colores con buen contraste). */
+    /** Default palette of the draw screen (good-contrast colors). */
     val palette: List<Int> = listOf(
         0xFF000000.toInt(), // negro
         0xFFD32F2F.toInt(), // rojo

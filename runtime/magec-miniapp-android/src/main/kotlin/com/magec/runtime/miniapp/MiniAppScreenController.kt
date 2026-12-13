@@ -6,7 +6,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Fila de una pantalla de lista de mini-app.
+ * Row of a mini-app list screen.
  */
 data class MiniAppRow(
     val id: String,
@@ -19,7 +19,7 @@ data class MiniAppRow(
 /**
  * Mini-app screen logic (no Compose).
  *
- * El host Compose ([MiniAppScreenHost]) es una capa fina sobre este
+ * The Compose host ([MiniAppScreenHost]) is a thin layer over this
  * controller: all data resolution is testable here.
  */
 class MiniAppScreenController(
@@ -32,22 +32,22 @@ class MiniAppScreenController(
         interpreter.load(miniAppId, screenId)
 
     /**
-     * Filas de una pantalla de lista, resueltas desde los registros.
+     * Rows of a list screen, resolved from the records.
      *
      * Uses `screen.items` to know which fields to show; the records
      * without configured fields they stay as empty strings.
      *
      * P8: `search` (case-insensitive contains over the fields
-     * declarados), `sort` ("campo [asc|desc]", nulls último) e `items.image`
-     * se aplican de verdad: si una mini-app los declara, no son decorativos.
+     * declared), `sort` ("field [asc|desc]", nulls last) and `items.image`
+     * really apply: when a mini-app declares them, they are not decorative.
      */
     fun listRows(miniAppId: String, screen: MiniAppScreen, query: String? = null): List<MiniAppRow> {
         val entity = screen.entity ?: return emptyList()
         val items = screen.items
         var records = dataStore.list(miniAppId, entity)
 
-        // Búsqueda sobre los campos declarados en `screen.search` (no solo lo
-        // que se muestra): coincide con el texto crudo del registro.
+        // Search over the fields declared in `screen.search` (not only what
+        // is shown): it matches the raw record text.
         val trimmed = query?.trim().orEmpty()
         if (trimmed.isNotEmpty() && screen.search.isNotEmpty()) {
             records = records.filter { record ->
@@ -74,7 +74,7 @@ class MiniAppScreenController(
         }
     }
 
-    /** Ajustes persistentes de la mini-app (entidad reservada `_settings`). */
+    /** Persistent settings of the mini-app (reserved entity `_settings`). */
     fun settingsValues(miniAppId: String): Map<String, String> {
         val record = dataStore.list(miniAppId, SETTINGS_ENTITY).firstOrNull {
             (it["id"] as? JsonPrimitive)?.content == SETTINGS_ID
@@ -115,7 +115,7 @@ class MiniAppScreenController(
         const val SETTINGS_ID = "settings"
     }
 
-    /** Registros de la entidad de la pantalla (para detail/form). */
+    /** Records of the screen's entity (for detail/form). */
     fun records(miniAppId: String, screen: MiniAppScreen): List<JsonObject> {
         val entity = screen.entity ?: return emptyList()
         return dataStore.list(miniAppId, entity)
@@ -129,9 +129,9 @@ class MiniAppScreenController(
     }
 
     /**
-     * Campos de una pantalla de detalle/form resueltos a pares
-     * (nombre, valor) listos para renderizar. Los componentes embebidos no
-     * tienen valor de registro: se renderizan aparte, en orden.
+     * Fields of a detail/form screen resolved into ready-to-render
+     * (name, value) pairs. Embedded components do not
+     * have no record value: they render separately, in order.
      */
     fun fieldValues(screen: MiniAppScreen, record: JsonObject?): List<Pair<String, String>> =
         screen.fieldNames.map { field ->
@@ -139,7 +139,7 @@ class MiniAppScreenController(
         }
 
     /**
-     * Guarda un formulario.
+     * Saves a form.
      *
      * @param values per-field values (all text: the runtime model of
      *   screen declares no types yet; records store strings).
@@ -161,7 +161,7 @@ class MiniAppScreenController(
         return dataStore.save(miniAppId, entity, record)
     }
 
-    /** Elimina un registro desde una pantalla. */
+    /** Deletes a record from a screen. */
     fun deleteRecord(
         miniAppId: String,
         screen: MiniAppScreen,
@@ -171,14 +171,14 @@ class MiniAppScreenController(
         return dataStore.delete(miniAppId, entity, recordId)
     }
 
-    /** Número de registros de la entidad de una pantalla. */
+    /** Number of records of a screen's entity. */
     fun recordCount(miniAppId: String, screen: MiniAppScreen): Int {
         val entity = screen.entity ?: return 0
         return dataStore.count(miniAppId, entity)
     }
 
     private fun JsonObject.stringField(field: String): String =
-        // as? (no jsonPrimitive): un valor no primitivo (array/objeto) en un
-        // registro corrupto debe degradar a "", no tumbar la pantalla.
+        // as? (not jsonPrimitive): a non-primitive value (array/object) in an
+        // a corrupt record must degrade to "", not crash the screen.
         (this[field] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
 }

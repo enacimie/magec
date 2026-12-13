@@ -29,11 +29,11 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * UI tests del host Compose de mini-apps (Robolectric, JVM).
+ * UI tests of the mini-app Compose host (Robolectric, JVM).
  *
  * Cover what logic tests cannot: that the screens are
- * rendericen de verdad, que el formulario guarde lo escrito, que la lista
- * navegue al detalle y que un componente embebido escriba en su campo.
+ * actually render, that the form saves what was typed, that the list
+ * navigates to the detail and that an embedded component writes into its field.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi")
@@ -213,7 +213,7 @@ class MiniAppScreenHostTest {
         }
         composeRule.waitForIdle()
 
-        // T7/T20: el wizard pagina. El componente vive en el paso "Color"
+        // T7/T20: the wizard paginates. The component lives in the "Color" step
         // (2nd), so you must advance and it appears there; its selection is saved.
         composeRule.onNodeWithText("Next").performClick()
         composeRule.waitForIdle()
@@ -236,25 +236,25 @@ class MiniAppScreenHostTest {
         }
         composeRule.waitForIdle()
 
-        // Paso 1: único campo (title), sin Finish hasta el último paso.
+        // Step 1: single field (title), no Finish until the last step.
         composeRule.onNodeWithContentDescription("Paso 1 de 2").assertExists()
         composeRule.onNodeWithText("Finish").assertDoesNotExist()
         composeRule.onNodeWithText("Back").assertDoesNotExist()
         composeRule.onNode(hasSetTextAction()).performTextInput("primer")
 
-        // Avanzar: el anuncio progresa, aparece Back y Finish sustituye a Next.
+        // Advance: the announcement progresses, Back appears and Finish replaces Next.
         composeRule.onNodeWithText("Next").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Paso 2 de 2").assertExists()
         composeRule.onNodeWithText("Next").assertDoesNotExist()
         composeRule.onNodeWithText("Finish").assertExists()
 
-        // Regresar al paso 1 no pierde lo escrito (modelo compartido por paso).
+        // Going back to step 1 does not lose what was typed (per-step shared model).
         composeRule.onNodeWithText("Back").performClick()
         composeRule.waitForIdle()
         composeRule.onNode(hasSetTextAction()).assertExists()
 
-        // Volver al final y guardar: el valor del paso 1 llega al registro.
+        // Going back to the end and saving: the step-1 value reaches the record.
         composeRule.onNodeWithText("Next").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Finish").performClick()
@@ -403,7 +403,7 @@ class MiniAppScreenHostTest {
     }
 }
 
-/** Componente de prueba: un botón que emite `select` con un color. */
+/** Test component: a button that emits `select` with a color. */
 private object TestSwatch : PluginComponent {
     override val id = "test/swatch"
     override val propKeys = listOf("field", "selected")

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Detail: se refresca solo al volver de editar (Room Flow) y muestra las
+ * Detail: refreshes itself when returning from editing (Room Flow) and shows the
  * etiquetas de relation/relationList en vez de ids (toolcheck, 2026-12-12).
  */
 class ScreenGeneratorDetailRelationsTest {

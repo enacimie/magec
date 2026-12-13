@@ -24,10 +24,10 @@ def parse_tree(xml_path: Path) -> list[dict]:
                 if len(parts) == 4:
                     x1, y1, x2, y2 = int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
                     w, h = x2 - x1, y2 - y1
-            # Un nodo parcialmente visible queda recortado contra el borde del
-            # contenedor desplazable; su altura medida no es su target real.
-            # Se marca para no medirlo (toolcheck, 2026-12-12: fragmentos de
-            # 14px de un dropdown asomando por el borde superior del ScrollView).
+            # A partially visible node gets clipped against the edge of the
+            # scrollable container; its measured height is not its real target.
+            # It is marked to not measure it (toolcheck, 2026-12-12: fragments of
+            # 14px from a dropdown peeking over the ScrollView's top edge).
             clipped = False
             if scroll_bounds is not None and h < 48:
                 _, sy1, _, sy2 = scroll_bounds
@@ -52,10 +52,10 @@ def parse_tree(xml_path: Path) -> list[dict]:
 
 
 def check_touch_targets(nodes: list[dict]) -> list[dict]:
-    # Heurística conservadora sobre píxeles del dump (uiautomator no incluye
-    # densidad): el invariante 48dp lo verifica la Capa 3 sobre el código
-    # (`heightIn(min = 48.dp)`); aquí se detectan nodos colapsados (p. ej. un
-    # campo de solo lectura que reporta solo la línea de texto).
+    # Conservative heuristic over the dump's pixels (uiautomator includes no
+    # density): the 48dp invariant is verified by Layer 3 on the code
+    # (`heightIn(min = 48.dp)`); here collapsed nodes are detected (e.g. a
+    # read-only field that reports only the text line).
     issues = []
     for n in nodes:
         if n["clipped"]:
@@ -174,9 +174,9 @@ def analyze_file(xml_path: Path) -> dict:
 
 def main():
     # Uso: analyze_tree.py <trees_dir> <output_json> [--package <pkg>]
-    # La barrida en dispositivo archiva también pantallas de sistema
-    # (DocumentsUI, photo picker): con --package solo se analizan las del
-    # paquete objetivo, para no atribuir a Magec árboles ajenos.
+    # The device sweep also archives system screens
+    # (DocumentsUI, photo picker): with --package only the target
+    # package's trees are analyzed, to avoid attributing foreign trees to Magec.
     argv = sys.argv[1:]
     package = None
     if "--package" in argv:

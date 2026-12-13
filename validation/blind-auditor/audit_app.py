@@ -7,13 +7,13 @@ a CRUD objective from the profile and runs an AuditSession driven by an
 LLM agent (opencode by default) that simulates a blind user.
 
 Ejemplos:
-  # Auditar la app generada TaskFlow (todas las tareas CRUD)
+  # Audit the generated TaskFlow app (all CRUD tasks)
   python3 audit_app.py --app taskflow --device-serial <SERIAL>
 
-  # Auditar solo la tarea de creación
+  # Audit only the create task
   python3 audit_app.py --app taskflow --task create
 
-  # Usar el backend de API en vez de opencode
+  # Use the API backend instead of opencode
   BLIND_AUDITOR_LLM_BACKEND=api python3 audit_app.py --app taskflow
 """
 import argparse

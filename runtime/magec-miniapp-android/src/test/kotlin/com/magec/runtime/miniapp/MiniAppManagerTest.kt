@@ -21,11 +21,11 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * Tests del gestor de mini-apps.
+ * Tests of the mini-app manager.
  *
- * Construye paquetes ZIP reales en memoria, los firma con una clave
- * P-256 real y verifica el ciclo completo: verificación → instalación →
- * desinstalación, con casos hostiles (Zip Slip, hash roto, manifest malo).
+ * Builds real ZIP packages in memory, signs them with a real
+ * P-256 key and verifies the full cycle: verification -> installation ->
+ * uninstallation, with hostile cases (Zip Slip, broken hash, bad manifest).
  */
 class MiniAppManagerTest {
 
@@ -347,7 +347,7 @@ class MiniAppManagerTest {
             registry, verifier, installRoot,
             downloader = { pkg },
             // availablePlugins corre dentro de installVerifiedPackage: si
-            // el trabajo pesado escapara al hilo llamante, ambos hilos
+            // heavy work would escape to the calling thread, both threads
             // would match and the test would fail.
             availablePlugins = { workerThread = Thread.currentThread(); emptySet() },
         )
@@ -452,7 +452,7 @@ class MiniAppManagerTest {
     @Test
     fun `install rejects events the host does not expose`() {
         val error = assertThrows(MiniAppException::class.java) {
-            // availableEvents por defecto: vacío → tts.done desconocido.
+            // default availableEvents: empty -> tts.done unknown.
             MiniAppManager(
                 registry = registry,
                 verifier = verifier,
@@ -512,8 +512,8 @@ class MiniAppManagerTest {
             File(manager.installedDir("com.example.notes"), "screens/home.yaml").readText(),
         )
 
-        // v2 inválida (usa un plugin que el host no tiene): debe fallar sin
-        // tocar la v1 ya instalada.
+        // invalid v2 (uses a plugin the host lacks): it must fail without
+        // touching the already-installed v1.
         assertThrows(MiniAppException::class.java) {
             manager.installVerifiedPackage(notesPackage("2.0.0", "type: detail", uses = listOf("tts")))
         }

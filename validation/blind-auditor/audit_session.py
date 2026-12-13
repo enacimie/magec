@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 
 def _make_brain(llm_config=None, opencode_config=None):
-    """Instancia el cerebro según el backend configurado."""
+    """Instantiates the brain per configured backend."""
     if LLM_BACKEND == "api":
         from blind_agent_brain import BlindAgentBrain
         return BlindAgentBrain(llm_config)
@@ -269,8 +269,8 @@ class AuditSession:
                 break
 
             self._execute_action(response)
-            # El feedback de esta acción (snackbar, navegación, anuncio de estado)
-            # se capturará en el _wait_for_feedback del siguiente paso.
+            # The feedback of this action (snackbar, navigation, status announcement)
+            # will be captured in the next step's _wait_for_feedback.
 
     def _execute_action(self, response) -> None:
         action = response.action
@@ -327,8 +327,8 @@ class AuditSession:
             elif action == ActionType.DOUBLE_TAP:
                 if target:
                     if self._target_was_announced(target):
-                        # ACTION_CLICK sobre el elemento enfocado (lo que TalkBack ejecuta al
-                        # hacer doble-tap); más fiable que inyectar el gesto.
+                        # ACTION_CLICK on the focused element (what TalkBack executes when
+                        # double-tapping); more reliable than injecting the gesture.
                         self.client.activate()
                         logger.info("Activate (ACTION_CLICK) en %s", target)
                     else:

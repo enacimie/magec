@@ -16,7 +16,7 @@ class ToneSynthTest {
         assertEquals(277.18, ToneSynth.noteFrequency("C#4")!!, 0.01)
         assertEquals(466.16, ToneSynth.noteFrequency("Bb4")!!, 0.01)
         assertEquals(523.25, ToneSynth.noteFrequency("C5")!!, 0.01)
-        // Octavas: el doble de frecuencia.
+        // Octaves: double the frequency.
         assertEquals(ToneSynth.noteFrequency("A3")!! * 2, ToneSynth.noteFrequency("A4")!!, 0.01)
     }
 
@@ -40,7 +40,7 @@ class ToneSynthTest {
     fun `resolve frequency prefers hertz and validates the audible range`() {
         assertEquals(880.0, ToneSynth.resolveFrequency("880", "A4")!!, 0.001)
         assertEquals(440.0, ToneSynth.resolveFrequency(null, "A4")!!, 0.001)
-        // Fuera de rango no se usa: cae a la nota.
+        // Out of range is not used: it falls back to the note.
         assertEquals(440.0, ToneSynth.resolveFrequency("99999", "A4")!!, 0.001)
         assertNull(ToneSynth.resolveFrequency("abc", "Z9"))
     }
@@ -98,7 +98,7 @@ class ToneSynthTest {
                 crossings++
             }
         }
-        // Dos cruces por ciclo; tolerancia del 2 %.
+        // Two crossings per cycle; 2% tolerance.
         val measured = crossings / 2.0
         assertTrue(
             abs(measured - frequency) < frequency * 0.02,

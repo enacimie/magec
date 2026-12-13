@@ -20,12 +20,12 @@ import org.koin.java.KoinJavaComponent
  * falls back to the browser with OpenStreetMap. The result says what was used.
  *
  * Acciones:
- * - `maps.search` (`query`) → `{url, target}` — abre la búsqueda en mapas
- * - `maps.directions` (`destination`, `mode?`) → `{url, target}` — navegación
+ * - `maps.search` (`query`) -> `{url, target}` - opens the map search
+ * - `maps.directions` (`destination`, `mode?`) -> `{url, target}` - navigation
  * - `maps.open` (`coordinates` \"lat,lng\" o `latitude`+`longitude`, `label?`)
  *   → `{url, target}`
  *
- * Sin configuración ni pantallas.
+ * No configuration nor screens.
  */
 class MapsPlugin : MagecPlugin {
     override val id = "maps"
@@ -84,8 +84,8 @@ class MapsPlugin : MagecPlugin {
     override fun screens(): List<PluginScreen> = emptyList()
 
     /**
-     * Lanza el intent nativo; si no hay app que lo atienda, abre el fallback
-     * en el navegador; si tampoco, error honesto.
+     * Fires the native intent; when no app handles it, it opens the fallback
+     * in the browser; if that is missing too, an honest error.
      */
     private fun open(nativeUrl: String, fallbackUrl: String): ActionResult {
         val context = context()

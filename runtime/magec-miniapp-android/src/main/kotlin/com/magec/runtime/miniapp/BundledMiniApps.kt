@@ -2,22 +2,22 @@ package com.magec.runtime.miniapp
 
 import android.content.Context
 
-/** Paquete de mini-app empaquetado dentro del APK (assets/miniapps, ficheros .zip). */
+/** Mini-app package bundled inside the APK (assets/miniapps, .zip files). */
 class BundledMiniApp(val name: String, val bytes: ByteArray)
 
-/** Resultado de leer los paquetes empaquetados: los legibles y los fallos. */
+/** Result of reading the bundled packages: the readable ones and the failures. */
 data class BundledPackages(
     val packages: List<BundledMiniApp> = emptyList(),
-    /** Nombres de asset que no se pudieron leer, con el motivo. */
+    /** Asset names that could not be read, with the reason. */
     val failures: List<String> = emptyList(),
 )
 
 /**
- * Mini-apps empaquetadas en el APK por el autor de la app.
+ * Mini-apps bundled in the APK by the app author.
  *
- * Se leen de assets/miniapps (ficheros .zip; el pipeline los copia del proyecto).
- * Un asset ilegible se informa en [BundledPackages.failures] — nunca se
- * ignora en silencio.
+ * They are read from assets/miniapps (.zip files; the pipeline copies them from the project).
+ * An unreadable asset is reported in [BundledPackages.failures] - it is never
+ * ignored silently.
  */
 object BundledMiniApps {
 

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Entidades con backend REST (T19): serializables con cable ISO y API Ktor
+ * Entities with a REST backend (T19): serializable with an ISO wire and a Ktor API
  * real. Previously it emitted an interface with `@GET` (Retrofit) that nothing processed:
  * the REST sync never compiled - these tests pin the correct contract.
  */
@@ -79,7 +79,7 @@ class EntityGeneratorRestTest {
         EntityGenerator().generate(spec, tempDir)
         assertFalse(file("ItemDao.kt").contains("getPendingSync"), "dead pending-sync DAO emitted")
         assertFalse(file("Item.kt").contains("sync_state"), "dead sync_state column emitted")
-        // Las columnas que pull SÍ usa se conservan:
+        // The columns that pull DOES use are kept:
         assertTrue(file("Item.kt").contains("server_id"), "serverId mapping missing — needed for pull identity")
         assertTrue(file("Item.kt").contains("deleted_at"), "deletedAt tombstone missing — getAll filters on it")
         assertTrue(file("ItemDao.kt").contains("deleted_at IS NULL"), "soft-delete filter missing")

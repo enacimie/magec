@@ -12,7 +12,7 @@ object CameraSupport {
     val QUALITY_RANGE = 10..100
 
     /**
-     * `inSampleSize` de BitmapFactory: la mayor potencia de dos que deja la
+     * BitmapFactory's `inSampleSize`: the largest power of two that leaves the
      * image above (or equal to) [target] on both sides.
      */
     fun sampleSize(width: Int, height: Int, target: Int): Int {
@@ -65,7 +65,7 @@ object CameraSupport {
         else -> String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024 * 1024))
     }
 
-    /** Entero de un parámetro (`String`/`Number`) acotado a [range]. */
+    /** Integer of a parameter (`String`/`Number`) bounded to [range]. */
     fun intParam(value: Any?, default: Int, range: IntRange): Int {
         val parsed = when (value) {
             is Number -> value.toInt()

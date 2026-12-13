@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /**
  * Mini-app instalada.
  *
- * Una mini-app es un paquete de pantallas definidas en YAML que se
+ * A mini-app is a package of screens defined in YAML that
  * installs from the internal store. Unlike factory plugins
  * (compiled into the APK), mini-apps are data: never code.
  */
@@ -35,10 +35,10 @@ data class MiniApp(
 )
 
 /**
- * Ruta expuesta por una mini-app instalada.
+ * Route exposed by an installed mini-app.
  *
  * The full route is `<miniAppId>/<screenId>`; the mini-app interpreter
- * la convierte en un composable en tiempo de renderizado.
+ * turns it into a composable at render time.
  */
 data class MiniAppRoute(
     val route: String,

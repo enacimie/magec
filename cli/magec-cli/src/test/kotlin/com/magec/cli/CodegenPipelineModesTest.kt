@@ -10,15 +10,15 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Cobertura de ambos modos de consumo del runtime (auditoría M4).
+ * Coverage of both runtime consumption modes (audit M4).
  *
  * The default mode resolves against the machine's `~/.m2`, so
  * that tests not pinning a mode cover one mode or the other depending on where
  * run. These tests pin the mode explicitly and are deterministic
  * on any machine:
- * - artefacto: sin dependencia del filesystem (un AAR ausente entra en
- *   el digest como "missing", no falla);
- * - copia: con un runtime ficticio hermano (precedencia dev, antes que
+ * - artifact: no filesystem dependency (a missing AAR enters
+ *   the digest as "missing", it does not fail);
+ * - copy: with a fictional sibling runtime (dev precedence, before the
  *   bundle/cache), without touching the real checkout.
  */
 class CodegenPipelineModesTest {
@@ -54,7 +54,7 @@ class CodegenPipelineModesTest {
               params: {id: string}
     """.trimIndent()
 
-    /** Proyecto aislado por modo (directorios de salida independientes). */
+    /** Isolated project per mode (independent output directories). */
     private fun projectFor(mode: String): File {
         val project = File(tempDir.toFile(), "proj-$mode")
         project.mkdirs()
@@ -62,7 +62,7 @@ class CodegenPipelineModesTest {
         return project
     }
 
-    /** Runtime ficticio hermano (precedencia dev del modo copia). */
+    /** Fictional sibling runtime (dev precedence of copy mode). */
     private fun fakeRuntimeSibling(project: File) {
         val core = File(project.parentFile, "runtime/magec-runtime-android/src/main/kotlin")
         core.mkdirs()
@@ -131,8 +131,8 @@ class CodegenPipelineModesTest {
         val copy = CodegenPipeline(copyProject, useRuntimeArtifact = false).execute()
         assertTrue(copy.success, "Pipeline failed: ${copy.errors}")
 
-        // Mismo conjunto de ficheros generados en ambos modos, salvo el
-        // build del módulo copiado (solo existe en modo copia).
+        // Same set of generated files in both modes, except the
+        // build of the copied module (only exists in copy mode).
         val artifactPaths = relativePaths(artifact.outputDir!!, artifact.generatedFiles)
         val copyPaths = relativePaths(copy.outputDir!!, copy.generatedFiles)
         assertEquals(
@@ -141,7 +141,7 @@ class CodegenPipelineModesTest {
             "both modes must generate the same file set (plus the copied module build)",
         )
 
-        // Mismo contenido en el código de app (los .kt generados; los
+        // Same content in the app code (the generated .kt files; the
         // gradle .kts files diverge by construction per mode).
         val appCode = artifact.generatedFiles
             .map { artifact.outputDir!!.relativize(it).toString() }

@@ -44,11 +44,11 @@ import org.koin.java.KoinJavaComponent
 /**
  * Factory plugin: real light/dark theme.
  *
- * El tema generado lee [ThemeManager]: cambiar la preferencia aquí recompone
- * **toda la app** al instante y persiste entre arranques. El `defaultTheme`
+ * The generated theme reads [ThemeManager]: changing the preference here recomposes
+ * **the whole app** instantly and persists across boots. The `defaultTheme`
  * of app.yaml applies only if the user has not chosen yet.
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: theme
@@ -106,7 +106,7 @@ class ThemePlugin : MagecPlugin {
         ) { navController: NavController -> ThemeSettingsScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     fun setTheme(preference: DarkModePreference) {
         ThemeManager.setDarkMode(context(), preference)
@@ -120,13 +120,13 @@ class ThemePlugin : MagecPlugin {
 }
 
 /**
- * Pantalla del plugin theme: selector real de tema; el cambio se ve al
- * instante en toda la app.
+ * Theme plugin screen: a real theme picker; the change is visible once
+ * instantly across the whole app.
  */
 @Composable
 fun ThemeSettingsScreen(navController: NavController, plugin: ThemePlugin) {
     LaunchedEffect(Unit) {
-        // Asegura la lectura de la preferencia persistida al abrir la pantalla.
+        // Ensures the persisted preference is read when the screen opens.
         runCatching { plugin.currentTheme() }
     }
     val current = plugin.currentTheme()

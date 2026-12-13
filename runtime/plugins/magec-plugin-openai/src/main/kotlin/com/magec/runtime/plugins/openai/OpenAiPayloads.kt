@@ -20,7 +20,7 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * OpenAI payload construction/parsing. Pure logic (JVM-testable): the
- * plugin solo aporta el transporte HTTP.
+ * the plugin only supplies the HTTP transport.
  */
 object OpenAiPayloads {
 
@@ -52,7 +52,7 @@ object OpenAiPayloads {
         if (generateAudio != null) put("generate_audio", generateAudio)
     }
 
-    /** Respuesta al enviar el trabajo (`202`: id + polling_url + status). */
+    /** Response when submitting the job (`202`: id + polling_url + status). */
     data class VideoSubmit(
         val jobId: String,
         val pollingUrl: String,
@@ -70,10 +70,10 @@ object OpenAiPayloads {
         )
     }
 
-    /** Estado del trabajo al sondear (`GET polling_url`). */
+    /** Job state when polling (`GET polling_url`). */
     data class VideoStatus(
         val status: String,
-        /** `unsigned_urls[0]` cuando `completed` (requiere el Bearer para descargar). */
+        /** `unsigned_urls[0]` when `completed` (the Bearer is required to download). */
         val videoUrl: String?,
         val error: String?,
     )
@@ -98,10 +98,10 @@ object OpenAiPayloads {
         "data:$mimeType;base64,$base64"
 
     /**
-     * MIME de audio según magic bytes del base64 (MP3/OGG/FLAC/WAV/MP4);
-     * desconocido cae a `audio/mp4` (el viejo hardcode). `openai.speak` y
+     * Audio MIME from the base64 magic bytes (MP3/OGG/FLAC/WAV/MP4);
+     * unknown falls back to `audio/mp4` (the old hardcode). `openai.speak` and
      * `file-storage.download` return `mimeType`: passing it explicitly is
-     * lo correcto; esto es la red de seguridad (P6).
+     * the correct one; this is the safety net (P6).
      */
     fun sniffAudioMime(base64: String): String = when {
         base64.startsWith("SUQz") -> "audio/mpeg"
@@ -121,9 +121,9 @@ object OpenAiPayloads {
     }
 
     /**
-     * MIME según los magic bytes del base64 (JPEG/PNG/GIF/WebP); desconocido
+     * MIME from the base64 magic bytes (JPEG/PNG/GIF/WebP); unknown
      * cae a `image/png`. `camera.toBase64` produce JPEG y `canvas.toBase64`
-     * PNG: etiquetar mal la data-URL hace rechazar la imagen en algunos
+     * PNG: mislabeling the data-URL makes some providers reject the image
      * proveedores (P6).
      */
     fun sniffImageMime(base64: String): String = when {
@@ -140,7 +140,7 @@ object OpenAiPayloads {
         put("content", system)
     }
 
-    /** Mensaje user de solo texto (forma compacta "content": "..." ). */
+    /** Text-only user message (compact `"content": "..."` form). */
     fun userTextMessage(text: String): JsonObject = buildJsonObject {
         put("role", "user")
         put("content", text)
@@ -157,13 +157,13 @@ object OpenAiPayloads {
      * (URL http(s) o data URL base64).
      */
     /**
-     * Mensaje user multimodal: texto + imagen y/o vídeo (OpenRouter permite
-     * mezclar modalidades en la misma petición).
+     * Multimodal user message: text + image and/or video (OpenRouter allows
+     * mixing modalities in the same request).
      *
      * - Imagen: `image_url` (URL http(s) o data URL base64).
-     * - Vídeo: `video_url` (base64 `data:video/mp4;base64,…` o URL; p. ej.
-     *   YouTube para Gemini en AI Studio — ver límites del proveedor).
-     *   Solo modelos con modalidad de entrada `video`.
+     * - Video: `video_url` (base64 `data:video/mp4;base64,...` or a URL; e.g.
+     *   YouTube for Gemini in AI Studio - see provider limits).
+     *   Only models with the `video` input modality.
      */
     fun userMultimodalMessage(
         text: String?,
@@ -216,7 +216,7 @@ object OpenAiPayloads {
         }
     }
 
-    /** Payload de /chat/completions con historial. */
+    /** /chat/completions payload with history. */
     fun chatRequest(
         config: OpenAiConfig,
         messages: List<JsonElement>,
@@ -246,7 +246,7 @@ object OpenAiPayloads {
         )
     }
 
-    /** Mensaje de error del proveedor (`error.message`), si existe. */
+    /** Provider error message (`error.message`), when present. */
     fun parseError(body: String): String? = try {
         val root = Json.parseToJsonElement(body)
         (root as? JsonObject)?.get("error")?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull
@@ -254,7 +254,7 @@ object OpenAiPayloads {
         null
     }
 
-    /** Limita el historial a los últimos [maxHistory] mensajes (no-system). */
+    /** Limits the history to the last [maxHistory] messages (non-system). */
     fun trimHistory(history: MutableList<JsonObject>, maxHistory: Int) {
         val excess = history.size - maxHistory
         if (excess > 0) {
@@ -284,7 +284,7 @@ object OpenAiPayloads {
             put("n", count)
             if (!size.isNullOrBlank()) put("size", size)
             // Proveedores OpenAI-compatibles aceptan b64_json; gpt-image-1 lo
-            // devuelve por defecto (ignora el campo).
+            // returns by default (ignores the field).
             put("response_format", "b64_json")
         }
 

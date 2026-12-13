@@ -5,10 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Puerta de esquemas del WebView (L1): solo http(s) entra, con o sin
+ * WebView scheme gate (L1): only http(s) gets in, with or without
  * `://`, in any capitalization and with surrounding whitespace. The same
- * puerta decide la carga inicial y `shouldOverrideUrlLoading` (la
- * navegación interna no escapa a otros esquemas).
+ * gate decides the initial load and `shouldOverrideUrlLoading` (the
+ * internal navigation does not escape to other schemes).
  */
 class WebUrlGateTest {
 

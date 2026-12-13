@@ -13,20 +13,20 @@ import java.util.UUID
 /**
  * Data store of a mini-app.
  *
- * Cada entidad vive en `data/<entity>.json` como un array de objetos
+ * Each entity lives in `data/<entity>.json` as an array of
  * JSON. Records are generic (JSON maps): the data model of the
- * lo define la propia mini-app en su `entities.yaml`, no el runtime.
+ * is defined by the mini-app itself in its `entities.yaml`, not by the runtime.
  *
- * Todas las operaciones son seguras ante ficheros corruptos: un archivo
- * inválido se trata como lista vacía y se reescribe en el siguiente
- * `save`. Nunca lanza en lectura.
+ * All operations are safe against corrupt files: an invalid
+ * file is treated as an empty list and rewritten on the next
+ * `save`. Reads never throw.
  */
 class MiniAppDataStore(
     private val installRoot: File,
 ) {
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
 
-    /** Lista todos los registros de una entidad. */
+    /** Lists all records of an entity. */
     fun list(miniAppId: String, entity: String): List<JsonObject> {
         val file = dataFile(miniAppId, entity)
         if (!file.exists()) return emptyList()
@@ -38,14 +38,14 @@ class MiniAppDataStore(
         }
     }
 
-    /** Obtiene un registro por id (campo `id`). */
+    /** Gets a record by id (`id` field). */
     fun get(miniAppId: String, entity: String, id: String): JsonObject? =
         list(miniAppId, entity).find { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == id }
 
     /**
-     * Guarda (crea o actualiza) un registro.
+     * Saves (creates or updates) a record.
      *
-     * Si el registro no trae `id`, se genera un UUID y se devuelve el
+     * When the record has no `id`, a UUID is generated and the
      * registro completo creado/actualizado.
      */
     fun save(miniAppId: String, entity: String, record: JsonObject): JsonObject {
@@ -76,10 +76,10 @@ class MiniAppDataStore(
         return removed
     }
 
-    /** Cuenta los registros de una entidad. */
+    /** Counts the records of an entity. */
     fun count(miniAppId: String, entity: String): Int = list(miniAppId, entity).size
 
-    /** Borra todos los datos de una mini-app (desinstalación). */
+    /** Deletes all data of a mini-app (uninstallation). */
     fun clear(miniAppId: String) {
         dataDir(miniAppId).deleteRecursively()
     }

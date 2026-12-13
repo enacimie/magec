@@ -14,9 +14,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Detail de campos `file` (T27): nombre legible en vez de ruta cruda, botón
+ * Detail of `file` fields (T27): readable name instead of raw path, button
  * "Open" with an intent via [com.magec.runtime.form.FormMedia.open] and a snackbar
- * para el fallo; la pantalla activa su runtime de feedback solo cuando hay
+ * for the failure; the screen activates its feedback runtime only when there are
  * any visible `file`.
  */
 class ScreenGeneratorFileDetailTest {
@@ -109,7 +109,7 @@ class ScreenGeneratorFileDetailTest {
         val form = tempDir.resolve("com/example/app/generated/screen/DocFormScreen.kt").toFile().readText()
 
         // No generated button may depend on the component's minimum:
-        // todos llevan el suyo (Material 3 no aplica 48dp a TextButton).
+        // all carry their own (Material 3 does not apply 48dp to TextButton).
         Regex("""\b(TextButton|OutlinedButton|Button)\(onClick""").findAll(form).forEach { m ->
             throw AssertionError("button without explicit heightIn(min = 48.dp): ${m.value}")
         }

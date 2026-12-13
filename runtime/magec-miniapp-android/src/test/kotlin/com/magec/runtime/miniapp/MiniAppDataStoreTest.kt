@@ -17,9 +17,9 @@ import java.nio.file.Path
 /**
  * Tests of the mini-app data store.
  *
- * Usa un directorio temporal real; verifica CRUD, IDs generados,
+ * Uses a real temporary directory; verifies CRUD, generated ids,
  * isolation between mini-apps and entities, and recovery from
- * ficheros corruptos.
+ * corrupt files.
  */
 class MiniAppDataStoreTest {
 

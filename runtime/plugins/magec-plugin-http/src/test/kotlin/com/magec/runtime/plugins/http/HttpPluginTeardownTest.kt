@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
 /**
- * Ciclo de vida del cliente (hook M11/B14): el teardown no crea un
- * cliente para cerrarlo, cierra el que existe y rearma el lazy para
+ * Client life cycle (hook M11/B14): teardown does not create a
+ * client just to close it, it closes the existing one and re-arms the lazy so
  * the plugin stays usable. No networking: construction/closing only.
  */
 class HttpPluginTeardownTest {

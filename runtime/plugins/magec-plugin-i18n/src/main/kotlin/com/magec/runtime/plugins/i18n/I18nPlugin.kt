@@ -36,13 +36,13 @@ internal object LocaleManagerBridge {
 /**
  * Factory plugin: per-app language.
  *
- * En Android 13+ cambia el idioma de la aplicación de verdad
- * (`LocaleManager`, persistente y visible en los ajustes del sistema) y la
- * plataforma recrea la actividad. En versiones anteriores Android no ofrece
+ * On Android 13+ it really changes the app language
+ * (`LocaleManager`, persistent and visible in the system settings) and the
+ * the platform re-creates the activity. On earlier versions Android does not offer
  * that API without AppCompat, so `setLanguage` returns an **honest error**
- * en lugar de fingir el cambio.
+ * it instead of faking the change.
  *
- * Configuración en app.yaml (obligatoria — sin ella el build falla):
+ * Configuration in app.yaml (mandatory - the build fails without it):
  * ```yaml
  * plugins:
  *   - id: i18n
@@ -116,11 +116,11 @@ class I18nPlugin : MagecPlugin {
         ) { navController: NavController -> I18nSettingsScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     fun languages(): List<String> = config.languages
 
-    /** Idioma actual de la app, o null si usa el del sistema. */
+    /** Current app language, or null when it uses the system's. */
     fun currentLanguage(): String? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             LocaleManagerBridge.current(context())
@@ -128,7 +128,7 @@ class I18nPlugin : MagecPlugin {
             Locale.getDefault().toLanguageTag()
         }
 
-    /** True si el dispositivo puede cambiar el idioma de la app. */
+    /** True when the device can change the app language. */
     fun canSetLanguage(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
     fun setLanguage(normalized: String): Result<Unit> = runCatching {

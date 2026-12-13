@@ -15,14 +15,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Obtención de la ubicación del dispositivo para campos `location` (T5).
+ * Getting the device location for `location` fields (T5).
  *
- * [fetch] intenta primero el último posicionamiento conocido de los
- * providers activos; si no hay, pide UNA actualización y espera hasta
- * [timeoutMs] (luego [IOException]: sin fix no hay valor que fingir).
- * Requiere el permiso de ubicación concedido en runtime — sin él lanza
- * [SecurityException] con mensaje accionable. Corre en Main porque
- * `requestLocationUpdates` necesita un looper para el callback.
+ * [fetch] first tries the last known location of the
+ * active providers; when there is none, it requests ONE update and waits until
+ * [timeoutMs] (then [IOException]: without a fix there is no value to fake).
+ * Requires the location permission granted at runtime - without it it throws
+ * [SecurityException] with an actionable message. It runs on Main because
+ * `requestLocationUpdates` needs a looper for the callback.
  */
 object LocationCurrent {
 
@@ -90,7 +90,7 @@ object LocationCurrent {
         return parts.size == 2 && lat == location?.lat && lng == location?.lng
     }
 
-    /** "lat, lng" canónico o null si falta parte/está fuera de rango. */
+    /** Canonical "lat, lng" or null when a part is missing/out of range. */
     fun parse(text: String): Location? {
         val parts = text.split(",")
         if (parts.size != 2) return null

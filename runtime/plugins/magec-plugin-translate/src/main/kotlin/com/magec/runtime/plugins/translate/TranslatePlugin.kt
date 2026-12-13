@@ -16,7 +16,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Texto traducido con el par de idiomas usado. */
+/** Text translated with the language pair used. */
 data class TranslatedText(
     val text: String,
     val from: String,
@@ -26,12 +26,12 @@ data class TranslatedText(
 /**
  * Factory plugin: on-device translation with ML Kit.
  *
- * El modelo de cada par de idiomas (~30 MB) se descarga la primera vez
- * (requiere red; `wifiOnly` lo restringe a WiFi) y queda disponible sin
+ * Each language pair's model (~30 MB) downloads the first time
+ * (requires network; `wifiOnly` restricts it to WiFi) and remains available without
  * connection. The translation is real and offline once the model is downloaded:
- * no se delega en la nube ni en el plugin `openai`.
+ * it is not delegated to the cloud nor to the `openai` plugin.
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: translate
@@ -41,10 +41,10 @@ data class TranslatedText(
  *
  * Acciones:
  * - `translate.text` (`text`, `from?`, `to?`) → `{text, from, to, sameLanguage}`
- * - `translate.model` (`from?`, `to?`) → descarga el modelo → `{from, to, downloaded}`
- * - `translate.languages` → `{languages}` (códigos soportados por esta versión de ML Kit)
+ * - `translate.model` (`from?`, `to?`) -> downloads the model -> `{from, to, downloaded}`
+ * - `translate.languages` -> `{languages}` (codes supported by this ML Kit version)
  *
- * Sin pantalla: la traducción es una acción; encadena con `openai`/`tts`.
+ * No screen: translation is an action; chain it with `openai`/`tts`.
  */
 class TranslatePlugin : MagecPlugin {
     override val id = "translate"
@@ -63,7 +63,7 @@ class TranslatePlugin : MagecPlugin {
     }
 
     override fun onTeardown() {
-        // El Translator retiene el cliente del modelo descargado: se
+        // The Translator retains the downloaded model's client: it
         // closes and re-arms on next use (same pattern as the
         // cambiar de par de idiomas).
         lastTranslator?.close()
@@ -151,7 +151,7 @@ class TranslatePlugin : MagecPlugin {
         }
     }
 
-    // ─── API interna (también testeable desde el plugin) ─────────────────
+    // --- Internal API (also testable from the plugin) ---------------------
 
     /** Translates [text] from [from] to [to], downloading the model when missing. */
     suspend fun translate(text: String, from: String, to: String): Result<TranslatedText> = runCatchingCancellable {
@@ -175,8 +175,8 @@ class TranslatePlugin : MagecPlugin {
     }
 
     /**
-     * Valida un código contra la lista real de ML Kit. Devuelve un error
-     * legible con ejemplos cuando no está soportado.
+     * Validates a code against ML Kit's real list. Returns a readable
+     * error with examples when it is not supported.
      */
     fun requireLanguage(code: String, parameter: String): Result<String> =
         if (TranslateLanguage.fromLanguageTag(code) != null) {
@@ -212,7 +212,7 @@ class TranslatePlugin : MagecPlugin {
             ?: throw IllegalStateException("No se pudo crear el traductor $from→$to")
     }
 
-    /** Convierte los fallos de ML Kit en mensajes con contexto. */
+    /** Turns ML Kit failures into messages with context. */
     private fun describe(error: Throwable): Throwable {
         val message = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
         val detail = if (config.wifiOnly) " (descarga restringida a WiFi)" else ""
@@ -236,9 +236,9 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { conti
 }
 
 /**
- * `runCatching` que respeta la cancelación estructurada: una
+ * `runCatching` that respects structured cancellation: an
  * `CancellationException` se relanza en vez de convertirse en
- * `Result.failure` (la descarga del modelo ML Kit es cancelable).
+ * `Result.failure` (the ML Kit model download is cancellable).
  */
 private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
     try {

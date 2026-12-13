@@ -15,9 +15,9 @@ import com.magec.runtime.plugin.PluginScreen
  * - `canvas.clear` → `{cleared: true}`
  * - `canvas.undo` → `{undone: bool}`
  * - `canvas.setColor` (`color`: "#RRGGBB") → `{color}`
- * - `canvas.toBase64` → `{base64, width, height}` del dibujo actual
+ * - `canvas.toBase64` -> `{base64, width, height}` of the current drawing
  *   (requires the drawing screen to be open at least once to
- *   conocer las dimensiones del lienzo; si no, devuelve error legible)
+ *   to know the canvas dimensions; otherwise it returns a readable error)
  *
  * Pantalla: `type: plugin`, `plugin: canvas`, `screen: draw`.
  */
@@ -35,8 +35,8 @@ class CanvasPlugin : MagecPlugin {
 
     override fun register(registry: PluginRegistry) {
         registry.registerAction("canvas.clear") {
-            // Mismo contrato honesto que toBase64: sin pantalla abierta no hay
-            // lienzo que limpiar (el estado es global del plugin y limpiarlo a
+            // Same honest contract as toBase64: without an open screen there is
+            // no canvas to clear (the state is global to the plugin and clearing it
             // blindly would surprise; P5).
             if (state.viewport.value == null) {
                 ActionResult.Error(

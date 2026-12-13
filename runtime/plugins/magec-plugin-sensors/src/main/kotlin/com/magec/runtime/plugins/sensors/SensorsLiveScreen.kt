@@ -55,7 +55,7 @@ fun SensorsLiveScreen(navController: NavController, hub: SensorHub) {
         }
     }
 
-    // Al salir de la pantalla los listeners se sueltan: dejarlos registrados
+    // On leaving the screen the listeners are unregistered: leaving them registered
     // drains battery at the `game` rate indefinitely.
     DisposableEffect(Unit) {
         onDispose { hub.stop() }

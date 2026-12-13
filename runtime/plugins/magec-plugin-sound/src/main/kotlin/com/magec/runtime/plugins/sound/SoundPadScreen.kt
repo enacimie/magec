@@ -39,11 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
-/** Notas del pad, con su frecuencia calculada por [ToneSynth]. */
+/** Pad notes, with their frequency computed by [ToneSynth]. */
 private val PAD_NOTES = listOf("C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5")
 
 /**
- * Pantalla del plugin sound: un pad de notas con forma de onda, duración y
+ * Sound plugin screen: a note pad with waveform, duration and
  * adjustable volume, plus vibration and stop.
  */
 @Composable

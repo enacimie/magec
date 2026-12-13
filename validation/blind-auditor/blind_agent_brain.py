@@ -129,7 +129,7 @@ class BlindAgentBrain:
 
         data = json.loads(cleaned)
 
-        # Validar que sea un dict, no una lista u otro tipo
+        # Validate it is a dict, not a list or another type
         if isinstance(data, list):
             if len(data) > 0 and isinstance(data[0], dict):
                 data = data[0]
@@ -148,7 +148,7 @@ class BlindAgentBrain:
         elif isinstance(data["action_params"], list):
             data["action_params"] = {}
 
-        # Normalizar campos requeridos a valores por defecto
+        # Normalize required fields to default values
         if "thought_process" not in data:
             data["thought_process"] = ""
         if "action" not in data:

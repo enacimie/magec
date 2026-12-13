@@ -66,7 +66,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /**
- * Sesión de navegación que la pantalla expone al plugin para las acciones
+ * Navigation session the screen exposes to the plugin for the actions
  * (`load`, `evalJs`, `goBack`, `blockHosts`).
  */
 private class BrowserSessionState(
@@ -74,7 +74,7 @@ private class BrowserSessionState(
 ) : WebViewPlusPlugin.BrowserSession {
     var webView: WebView? = null
 
-    /** Hosts bloqueados de la sesión (los lee el interceptor de peticiones). */
+    /** Blocked hosts of the session (read by the request interceptor). */
     @Volatile
     var blocked: List<String> = initialBlocked
 
@@ -104,7 +104,7 @@ private class BrowserSessionState(
     }
 
     override fun setBlockedHosts(hosts: List<String>): Boolean {
-        // El interceptor lee `blocked` en cada petición: basta con que el
+        // The interceptor reads `blocked` on every request: it is enough that the
         // WebView exists (if the screen is absent, there is nothing to block).
         webView ?: return false
         blocked = hosts
@@ -116,7 +116,7 @@ private class BrowserSessionState(
 }
 
 /**
- * Pantalla del plugin webview-plus: navegador real con JS, vídeo a pantalla
+ * Webview-plus plugin screen: real browser with JS, fullscreen video,
  * full, file upload, WebRTC (camera/microphone) and host blocking.
  */
 @Composable
@@ -139,7 +139,7 @@ fun BrowserScreen(
     var pendingWebPermission by remember { mutableStateOf<PermissionRequest?>(null) }
     var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
 
-    // Permisos de página (WebRTC): solo se conceden los que la app ya tiene.
+    // Page permissions (WebRTC): only those the app already holds are granted.
     val webResourcePermissions = remember {
         mapOf(
             PermissionRequest.RESOURCE_VIDEO_CAPTURE to Manifest.permission.CAMERA,
@@ -167,8 +167,8 @@ fun BrowserScreen(
         pendingFileCallback = null
     }
 
-    // Salir de pantalla completa avisando a la página: sin
-    // callback.onCustomViewHidden() el player web cree que sigue en
+    // Exiting fullscreen notifying the page: without
+    // callback.onCustomViewHidden() the web player thinks it is still in
     // fullscreen and does not let you leave the video.
     fun exitFullscreen() {
         fullscreenView?.let { view -> (view.parent as? ViewGroup)?.removeView(view) }
@@ -429,8 +429,8 @@ fun BrowserScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                // Vídeo a pantalla completa por encima del WebView (que sigue
-                // vivo debajo para no perder la sesión).
+                // Fullscreen video above the WebView (which stays
+                // alive below so the session is not lost).
                 fullscreenView?.let { view ->
                     AndroidView(
                         factory = { view },

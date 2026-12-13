@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 /**
  * Factory plugin: generic HTTP networking (GET/POST) with JSONPath extraction.
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: http
@@ -49,7 +49,7 @@ class HttpPlugin : MagecPlugin {
 
     private var clientHolder: Lazy<HttpClient> = lazy { createClient() }
 
-    /** Cliente compartido; visible para tests del ciclo de vida. */
+    /** Shared client; visible for life-cycle tests. */
     internal val client: HttpClient get() = clientHolder.value
 
     private fun createClient(): HttpClient =
@@ -62,9 +62,9 @@ class HttpPlugin : MagecPlugin {
         }
 
     override fun onTeardown() {
-        // Sin uso no hay cliente que cerrar (crearlo para cerrarlo
+        // Without use there is no client to close (creating one just to close it
         // would spin threads for nothing); after closing, the lazy re-arms
-        // para que el plugin siga utilizable.
+        // so the plugin stays usable.
         if (clientHolder.isInitialized()) {
             runCatching { clientHolder.value.close() }
             clientHolder = lazy { createClient() }

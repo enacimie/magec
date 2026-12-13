@@ -49,8 +49,8 @@ import kotlinx.coroutines.launch
 private data class ChatMessage(val fromUser: Boolean, val text: String)
 
 /**
- * Pantalla de chat lista para usar con el plugin openai: historial en
- * pantalla, envío con indicador de progreso y errores en snackbar.
+ * Ready-to-use chat screen for the openai plugin: on-screen history,
+ * send with a progress indicator and errors in a snackbar.
  */
 @Composable
 fun OpenAiChatScreen(navController: NavController, plugin: OpenAiPlugin) {

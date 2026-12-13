@@ -24,7 +24,7 @@ class SpeechSupportTest {
         assertEquals("zh-Hans-CN", SpeechSupport.normalizeLanguage("zh-hans-cn", "es-ES"))
         assertEquals("en-US", SpeechSupport.normalizeLanguage(null, "en-US"))
         assertEquals("en-US", SpeechSupport.normalizeLanguage("   ", "en-US"))
-        // Lengua desconocida: se pasa tal cual (el servicio decide).
+        // Unknown language: it passes as-is (the service decides).
         assertEquals("cy", SpeechSupport.normalizeLanguage("cy", "en-US"))
     }
 

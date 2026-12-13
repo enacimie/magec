@@ -168,7 +168,7 @@ export interface ComponentRef {
   props?: Record<string, string>;
 }
 
-/** Un campo del formulario o un componente embebido (`- component: ...`). */
+/** A form field or an embedded component (`- component: ...`). */
 export type FieldRef = string | { component: ComponentRef };
 
 export interface Screen {

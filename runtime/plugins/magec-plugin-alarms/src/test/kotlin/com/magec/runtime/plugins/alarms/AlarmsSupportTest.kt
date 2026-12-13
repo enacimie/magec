@@ -101,7 +101,7 @@ class AlarmsSupportTest {
         ).getOrThrow()
         assertEquals(epoch("2024-06-15", "08:30"), triggerAt)
 
-        // Sin hora: 09:00. Con segundos: también vale.
+        // Without a time: 09:00. With seconds: also valid.
         assertEquals(
             epoch("2024-06-15", "09:00"),
             AlarmSupport.parseSchedule(mapOf("date" to "2024-06-15"), now).getOrThrow(),

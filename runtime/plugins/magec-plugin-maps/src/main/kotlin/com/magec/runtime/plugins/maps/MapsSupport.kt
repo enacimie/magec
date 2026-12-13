@@ -3,10 +3,10 @@ package com.magec.runtime.plugins.maps
 import java.net.URLEncoder
 
 /**
- * URIs de mapas. Puras (JVM-testables): el plugin solo lanza los intents.
+ * Map URIs. Pure (JVM-testable): the plugin only fires intents.
  *
  * Standard schemes are used (`geo:`, `google.navigation:`) with fallback to
- * OpenStreetMap en el navegador cuando no hay app de mapas instalada.
+ * OpenStreetMap in the browser when no maps app is installed.
  */
 object MapsSupport {
 

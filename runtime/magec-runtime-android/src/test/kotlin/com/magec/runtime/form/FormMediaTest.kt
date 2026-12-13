@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Pure logic for persisted file names (T27): no Android, over
- * [FormMedia.destFileName] (el resto de `FormMedia` necesita Context).
+ * [FormMedia.destFileName] (the rest of `FormMedia` needs a Context).
  */
 class FormMediaTest {
 

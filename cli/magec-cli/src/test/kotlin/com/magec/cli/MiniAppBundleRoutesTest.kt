@@ -10,10 +10,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * Rutas de mini-apps empaquetadas como destinos de navegación válidos (T20):
- * el pipeline lee los zips de `assets/miniapps/` y el validador admite
- * `<id>/<pantalla>` en `navigate`/tabs solo cuando la capacidad está declarada
- * y el zip existe. Sin zip (o sin zip legible), el destino sigue siendo error.
+ * Bundled mini-app routes as valid navigation destinations (T20):
+ * the pipeline reads the zips in `assets/miniapps/` and the validator accepts
+ * `<id>/<screen>` in `navigate`/tabs only when the capability is declared
+ * and the zip exists. Without a zip (or an unreadable one), the target is still an error.
  */
 class MiniAppBundleRoutesTest {
 
@@ -41,7 +41,7 @@ class MiniAppBundleRoutesTest {
             - {label: Wiz, icon: add, route: com.example.wiz/alta}
     """.trimIndent()
 
-    /** Escribe un zip de mini-app: con o sin `screens` en el manifiesto. */
+    /** Writes a mini-app zip: with or without `screens` in the manifest. */
     private fun writeMiniAppZip(name: String, manifest: String, screenFiles: List<String>) {
         val assets = File(tempDir.toFile(), "assets/miniapps").apply { mkdirs() }
         ZipOutputStream(FileOutputStream(File(assets, name))).use { zip ->

@@ -3,28 +3,28 @@ package com.magec.dsl.model
 /**
  * Permisos Android peligrosos solicitables en runtime (F5).
  *
- * Fuente única para `requestPermission` (`permission:` en app.yaml y en
- * mini-apps). Un permiso solo es útil si el sistema puede mostrar el diálogo:
- * por eso solo están los peligrosos (los de tiempo de instalación como
- * INTERNET o VIBRATE se conceden solos y pedirlos sería un no-op
- * silencioso — el validador los rechaza con el motivo).
+ * Single source for `requestPermission` (`permission:` in app.yaml and in
+ * mini-apps). A permission is only useful if the system can show the dialog:
+ * that is why only the dangerous ones are here (install-time ones like
+ * INTERNET or VIBRATE grant themselves and asking would be a silent
+ * no-op - the validator rejects them with the reason).
  *
- * Cada entrada indica los `use:` que lo declaran en el manifiesto (el
- * pipeline solo emite `<uses-permission>` para esos tokens y para los
- * permisos de plugins declarados: sin declaración el diálogo nunca
- * aparecería y el resultado sería denegado siempre).
+ * Each entry lists the `use:` tokens that declare it in the manifest (the
+ * pipeline only emits `<uses-permission>` for those tokens and for the
+ * permissions of declared plugins: without the declaration the dialog never
+ * would appear and the result would always be denied).
  */
 object KnownPermissions {
 
-    /** Un permiso solicitable con sus tokens `use:` que lo cubren. */
+    /** A requestable permission with the `use:` tokens that cover it. */
     data class Entry(
-        /** Permiso tal cual va en el manifiesto. */
+        /** Permission as it goes in the manifest. */
         val manifest: String,
-        /** Tokens `use:` que lo declaran (vacío = solo vía plugin). */
+        /** `use:` tokens that declare it (empty = only via plugin). */
         val useTokens: List<String> = emptyList(),
-        /** Nombre corto para `permission:` (además del manifiesto literal). */
+        /** Short name for `permission:` (besides the literal manifest). */
         val shortName: String? = null,
-        /** Etiqueta legible para el botón por defecto. */
+        /** Readable label for the default button. */
         val humanName: String,
     )
 
@@ -104,19 +104,19 @@ object KnownPermissions {
         return byShortName[trimmed] ?: byManifest[trimmed]
     }
 
-    /** ¿Es un permiso literal con formato de manifiesto? (para el mensaje). */
+    /** Is it a literal manifest-format permission? (for the message). */
     fun looksLikeManifest(raw: String?): Boolean =
         raw?.trim()?.startsWith("android.permission.") == true
 
-    /** Nombres cortos aceptados (para sugerencias). */
+    /** Accepted short names (for suggestions). */
     fun shortNames(): List<String> = byShortName.keys.sorted()
 
-    /** Manifiestos solicitables (para sugerencias). */
+    /** Requestable manifests (for suggestions). */
     fun manifests(): List<String> = byManifest.keys.sorted()
 
     /**
-     * Tokens `use:` que cubren un manifiesto, p. ej. `CAMERA` → `[camera]`.
-     * Vacío = solo lo cubre declarar un plugin que lo aporte.
+     * `use:` tokens that cover a manifest, e.g. `CAMERA` -> `[camera]`.
+     * Empty = only declaring a plugin that provides it covers it.
      */
     fun coveringUseTokens(manifest: String): List<String> =
         byManifest[manifest]?.useTokens.orEmpty()

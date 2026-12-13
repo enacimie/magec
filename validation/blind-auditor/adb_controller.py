@@ -62,7 +62,7 @@ class ADBController:
             self._run_adb('shell', 'am', 'force-stop', package)
             time.sleep(1)
 
-        # Usar el paquete explícito para evitar que Android abra otro navegador por defecto
+        # Use the explicit package to prevent Android from opening another default browser
         result = self._run_adb(
             'shell', 'am', 'start',
             '-a', 'android.intent.action.VIEW',

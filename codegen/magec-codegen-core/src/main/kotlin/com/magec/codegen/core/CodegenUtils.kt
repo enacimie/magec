@@ -3,7 +3,7 @@ package com.magec.codegen.core
 import com.squareup.kotlinpoet.FileSpec
 
 object CodegenUtils {
-    /** Versión de la plataforma Magec (CLI, runtime core, plugins y mini-apps). */
+    /** Version of the Magec platform (CLI, runtime core, plugins and mini-apps). */
     const val PLATFORM_VERSION: String = "0.3.0"
 
     /**
@@ -17,9 +17,9 @@ object CodegenUtils {
         .lowercase()
 
     /**
-     * El transpiler SEL emite `LocalDate`/`LocalTime`/`Instant` sin
-     * cualificar (y `CurrencyMath` sin paquete): en un ViewModel/entity sin
-     * imports, el Kotlin generado no compila. Los deja listos para usar.
+     * The SEL transpiler emits `LocalDate`/`LocalTime`/`Instant` without
+     * qualification (and `CurrencyMath` without its package): in a ViewModel/entity with no
+     * imports, the generated Kotlin does not compile. This leaves them ready to use.
      */
     fun qualifySelReferences(expression: String): String = expression
         .replace(Regex("(?<![\\w.])LocalDate\\b"), "java.time.LocalDate")
@@ -141,12 +141,12 @@ object CodegenUtils {
 
     fun isNullable(field: com.magec.dsl.model.Field): Boolean {
         if (field.optional == true || field.required == false) return true
-        // Un `date`/`time`/`datetime` obligatorio SIN default declarado debe
-        // poder expresar "aún sin responder": si no, el codegen lo rellena
-        // con now() y `required` queda decorativo (descubierto auditando
-        // toolcheck en dispositivo, 2026-12-12). Con default explícito
-        // ("now" o literal ISO) el autor decide el prefijado y sigue
-        // no-nullable.
+        // A required `date`/`time`/`datetime` WITHOUT a declared default must
+        // be able to express "not answered yet": otherwise the codegen fills it
+        // with now() and `required` stays decorative (discovered auditing the
+        // toolcheck on device, 2026-12-12). With an explicit default
+        // ("now" or an ISO literal) the author decides the preset and it stays
+        // non-nullable.
         return field.default == null && field.type in NULLABLE_UNANSWERED_TYPES
     }
 
@@ -176,8 +176,8 @@ object CodegenUtils {
         com.magec.dsl.model.FieldType.DATE,
         com.magec.dsl.model.FieldType.DATETIME,
         com.magec.dsl.model.FieldType.TIME,
-        // Location(0,0) es "isla Null": una coordenada inventada. Sin
-        // default declarado, el "sin responder" debe ser null.
+        // Location(0,0) is "Null Island": an invented coordinate. Without a
+        // declared default, "unanswered" must be null.
         com.magec.dsl.model.FieldType.LOCATION,
     )
 
@@ -213,8 +213,8 @@ object CodegenUtils {
                 used.add("KeyboardArrowUp"); used.add("KeyboardArrowDown")
             }
         }
-        // Iconos de la barra de navegación (tabs), que antes se quedaban fuera
-        // del cálculo y rompían la compilación con icons-core (p. ej. Comment).
+        // Navigation bar icons (tabs), which previously stayed out of
+        // the calculation and broke compilation with icons-core (e.g. Comment).
         for (tab in spec.navigation?.tabs.orEmpty()) {
             used.add(iconClassName(tab.icon))
         }

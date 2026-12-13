@@ -14,8 +14,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Summaries de list con valores reales (DSL-7): antes solo `count` se
- * actualizaba y el resto quedaba en 0 para siempre.
+ * List summaries with real values (DSL-7): previously only `count`
+ * updated and the rest stayed at 0 forever.
  */
 class ScreenGeneratorListSummaryTest {
 

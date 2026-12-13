@@ -5,9 +5,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Contrato de `PluginRegistry.teardown()` (hook M11/B14): todos los
- * plugins reciben `onTeardown`, el que falla no impide al resto y su
- * motivo se devuelve con su id. Nunca lanza.
+ * Contract of `PluginRegistry.teardown()` (hook M11/B14): every
+ * plugin receives `onTeardown`, a failing one does not stop the rest and its
+ * reason is returned with its id. It never throws.
  */
 class PluginRegistryTeardownTest {
 

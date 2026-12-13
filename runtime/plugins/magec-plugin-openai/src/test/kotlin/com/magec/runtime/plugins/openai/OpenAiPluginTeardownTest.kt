@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
 /**
- * Ciclo de vida del cliente (hook M11/B14): igual que `http` — el
- * teardown no crea un cliente para cerrarlo, cierra el que existe y
+ * Client life cycle (hook M11/B14): same as `http` - the
+ * teardown does not create a client just to close it, it closes the existing one and
  * re-arms the lazy. No networking: construction/closing only.
  */
 class OpenAiPluginTeardownTest {

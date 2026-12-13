@@ -5,20 +5,20 @@ import java.io.File
 /**
  * Carga de secretos de build (F6).
  *
- * Orden de resolución por nombre:
+ * Resolution order by name:
  * 1. `.env.local` junto a `app.yaml` (git-ignored; nunca se versiona).
- * 2. Variable de entorno del proceso de build.
+ * 2. Environment variable of the build process.
  *
- * El valor nunca se escribe en `app.yaml`; el codegen lo inyecta en una
- * constante generada (`Secrets.kt`). Nota: en una app cliente cualquier key
+ * The value is never written into `app.yaml`; the codegen injects it into a
+ * generated constant (`Secrets.kt`). Note: in a client app any key
  * embedded is extractable from the APK - acceptable for prototypes, not for
  * secretos de servidor.
  */
 object EnvFile {
 
     /**
-     * Parsea el formato `.env`: `NAME=value` por línea, `#` para comentarios,
-     * comillas simples/dobles opcionales alrededor del valor. Una línea sin
+     * Parses the `.env` format: `NAME=value` per line, `#` for comments,
+     * optional single/double quotes around the value. A line without
      * `=` (and not empty/a comment) is an error with its line number.
      */
     fun parse(text: String): Map<String, String> {
@@ -46,7 +46,7 @@ object EnvFile {
         return values
     }
 
-    /** Valores de `.env.local` del proyecto (vacío si no existe). */
+    /** Values of the project's `.env.local` (empty when absent). */
     fun load(projectDir: File): Map<String, String> {
         val file = File(projectDir, ".env.local")
         if (!file.exists()) return emptyMap()
@@ -54,8 +54,8 @@ object EnvFile {
     }
 
     /**
-     * Resuelve [names] con `.env.local` primero y el entorno del build después.
-     * Devuelve un error legible con TODOS los nombres que faltan (no solo el
+     * Resolves [names] with `.env.local` first and the build environment after.
+     * Returns a readable error with ALL missing names (not just the
      * primero) — evita builds de prueba y error.
      */
     fun resolve(projectDir: File, names: List<String>): Result<Map<String, String>> {

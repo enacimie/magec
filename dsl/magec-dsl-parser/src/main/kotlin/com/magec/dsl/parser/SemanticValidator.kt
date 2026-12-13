@@ -18,10 +18,10 @@ data class ValidationError(
 class SemanticValidator(
     private val spec: AppSpec,
     /**
-     * Rutas de mini-apps empaquetadas (`<miniAppId>/<pantalla>`), descubiertas
-     * por el CLI leyendo los ficheros zip de `assets/miniapps/` al validar: son
-     * destinos legítimos de `navigate` y tabs porque el NavGraph registra sus
-     * composables al arrancar (igual que el runtime de mini-apps).
+     * Packaged mini-app routes (`<miniAppId>/<screen>`), discovered
+     * by the CLI reading the zip files in `assets/miniapps/` at validation: they are
+     * legitimate `navigate` and tab targets because the NavGraph registers their
+     * composables at startup (like the mini-app runtime does).
      */
     private val miniAppRoutes: Set<String> = emptySet(),
 ) {
@@ -68,10 +68,10 @@ class SemanticValidator(
     // ─── confirm (T15) ───────────────────────────────────────────────────
 
     /**
-     * `confirm` se cablea como diálogo real SOLO en delete, call,
-     * requestPermission, set y back (y navigate fuera de listas, donde es el
-     * FAB). En el resto sería un string decorativo que no confirma nada: se
-     * rechaza aquí (política cero-stubs) en vez de ignorarse en silencio.
+     * `confirm` is wired as a real dialog ONLY on delete, call,
+     * requestPermission, set and back (and navigate outside lists, where it is the
+     * FAB). Everywhere else it would be a decorative string that confirms nothing: it
+     * is rejected here (zero-stub policy) instead of being silently ignored.
      */
     private fun validateActionConfirm(errors: MutableList<ValidationError>) {
         val wiredButtons = setOf(
@@ -98,9 +98,9 @@ class SemanticValidator(
                 )
             }
             fun checkChain(action: com.magec.dsl.model.Action, path: String, rootAllowed: Boolean, rootType: com.magec.dsl.model.ActionType?) {
-                // rootAllowed=true marca el nodo raíz cuya confirm ya validó el
-                // llamador (p.ej. delete en onDelete). Los descendientes son
-                // siempre cadenas: allí confirm no está cableado.
+                // rootAllowed=true marks the root node whose confirm the caller already
+                // validated (e.g. delete in onDelete). Descendants are
+                // always chains: there confirm is not wired.
                 if (!rootAllowed && action.confirm != null) reject(action, path, "inside a chain")
                 action.onSuccess?.forEachIndexed { k, a -> checkChain(a, "$path.onSuccess[$k]", rootAllowed = false, rootType = null) }
                 action.onError?.forEachIndexed { k, a -> checkChain(a, "$path.onError[$k]", rootAllowed = false, rootType = null) }
@@ -114,15 +114,15 @@ class SemanticValidator(
                 }
                 checkChain(action, "app.yaml:screens.$screenName.actions[$idx]", rootAllowed = true, rootType = action.type)
             }
-            // En onSave cada acción es raíz del botón de guardado, pero el
-            // diálogo de confirmación del save no existe (el save dispara y
-            // navega): todo confirm ahí sería decorativo → se rechaza.
+            // In onSave every action is root of the save button, but the
+            // save confirmation dialog does not exist (save fires and
+            // navigates): any confirm there would be decorative -> it is rejected.
             screen.onSave?.forEachIndexed { k, action ->
                 checkChain(action, "app.yaml:screens.$screenName.onSave[$k]", rootAllowed = false, rootType = null)
             }
             screen.onDelete?.forEachIndexed { k, action ->
-                // El botón de borrado del form vive en onDelete y SÍ honra
-                // confirm; solo se rechaza confirm en otros tipos o anidado.
+                // The form's delete button lives in onDelete and DOES honor
+                // confirm; only confirm on other types or nested is rejected.
                 if (action.confirm != null && action.type != com.magec.dsl.model.ActionType.DELETE) {
                     reject(action, "app.yaml:screens.$screenName.onDelete[$k]", "in onDelete")
                 }
@@ -141,7 +141,7 @@ class SemanticValidator(
     private val resultTemplateRegex = Regex("\\$\\{result\\.[A-Za-z0-9_]+}")
     private val eventTemplateRegex = Regex("\\$\\{event\\.[A-Za-z0-9_]+}")
 
-    /** Tipos permitidos dentro de onSuccess/onError de un call. */
+    /** Types allowed inside onSuccess/onError of a call. */
     private val chainActionTypes = setOf(
         com.magec.dsl.model.ActionType.CALL,
         com.magec.dsl.model.ActionType.SET,
@@ -171,7 +171,7 @@ class SemanticValidator(
     )
 
 
-    /** Nombre YAML exacto de una acción (los @SerialName, no el enum). */
+    /** Exact YAML name of an action (the @SerialName, not the enum). */
     private fun actionName(action: com.magec.dsl.model.ActionType): String = when (action) {
         com.magec.dsl.model.ActionType.NAVIGATE -> "navigate"
         com.magec.dsl.model.ActionType.BACK -> "back"
@@ -211,8 +211,8 @@ class SemanticValidator(
                     validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
                 } else if (action.type == com.magec.dsl.model.ActionType.REQUEST_PERMISSION) {
                     // Ramas granted/denied validadas en validatePermissionActions;
-                    // las plantillas sin ámbito las rechaza el check incondicional
-                    // de abajo (una sola vez).
+                    // scopeless templates are rejected by the unconditional check
+                    // below (only once).
                 } else {
                     if (action.plugin != null || action.action != null) {
                         errors.add(
@@ -236,10 +236,10 @@ class SemanticValidator(
                 checkNoResultTemplates(action, path, allowed = false, errors)
             }
 
-            // T11: onSave/onDelete SÍ ejecutan cadenas `call` tras el
-            // guardado/borrado (antes bloqueadas): la pantalla espera a que
-            // terminen antes de volver. `set` en esas cadenas se rechaza
-            // porque la pantalla se destruye y el valor se perdería.
+            // T11: onSave/onDelete DO run `call` chains after the
+            // save/delete (previously blocked): the screen waits until they
+            // finish before returning. `set` in those chains is rejected
+            // because the screen is destroyed and the value would be lost.
             for ((listName, list) in listOf("onSave" to screen.onSave, "onDelete" to screen.onDelete)) {
                 list.orEmpty().forEachIndexed { index, action ->
                     val path = "$basePath.$listName[$index]"
@@ -263,7 +263,7 @@ class SemanticValidator(
         }
     }
 
-    /** Busca un tipo de acción anidado en cadenas; devuelve su ruta relativa. */
+    /** Finds a nested action type in chains; returns its relative path. */
     private fun findNestedActionType(
         action: com.magec.dsl.model.Action,
         type: com.magec.dsl.model.ActionType,
@@ -487,9 +487,9 @@ class SemanticValidator(
         declared: Set<String>,
         errors: MutableList<ValidationError>,
         depth: Int = 1,
-        /** `${result.x}`: solo con un resultado en ámbito (dentro de onSuccess/onError). */
+        /** `${result.x}`: only with a result in scope (inside onSuccess/onError). */
         allowResult: Boolean = true,
-        /** `${event.x}`: solo dentro del onEvent de una suscripción. */
+        /** `${event.x}`: only inside a subscription's onEvent. */
         allowEvent: Boolean = false,
     ) {
         actions.orEmpty().forEachIndexed { index, action ->
@@ -503,11 +503,11 @@ class SemanticValidator(
                     )
                 )
             }
-            // Las cadenas anidadas son reales (el codegen emite un ámbito por
-            // nivel: pluginResult0 → pluginResult1 → …). Solo `call` es
-            // asíncrono y produce `${result.x}`, así que solo ahí tienen
-            // sentido los callbacks; y se limitan en profundidad para que un
-            // YAML recursivo no genere código ilegible.
+            // Nested chains are real (the codegen emits one scope per
+            // level: pluginResult0 -> pluginResult1 -> ...). Only `call` is
+            // asynchronous and produces `${result.x}`, so callbacks only make
+            // sense there; and depth is capped so a recursive
+            // YAML does not generate unreadable code.
             if (action.onSuccess != null || action.onError != null) {
                 when {
                     action.type != com.magec.dsl.model.ActionType.CALL -> errors.add(
@@ -611,9 +611,9 @@ class SemanticValidator(
     }
 
     /**
-     * `${result.<key>}` solo tiene sentido dentro de onSuccess/onError, y
-     * `${event.<key>}` solo dentro del onEvent de una suscripción.
-     * Cualquier otro `${...}` es un error (no hay motor de plantillas).
+     * `${result.<key>}` only makes sense inside onSuccess/onError, and
+     * `${event.<key>}` only inside a subscription's onEvent.
+     * Any other `${...}` is an error (there is no template engine).
      */
     private fun checkNoResultTemplates(
         action: com.magec.dsl.model.Action,
@@ -668,14 +668,14 @@ class SemanticValidator(
 
     // ─── Suscripciones a eventos (F3) ──────────────────────────────────────
 
-    /** Pantallas con runtime de acciones (las únicas que pueden suscribirse). */
+    /** Screens with the action runtime (the only ones that can subscribe). */
     private val eventCapableScreenTypes = setOf(
         com.magec.dsl.model.ScreenType.DETAIL,
         com.magec.dsl.model.ScreenType.FORM,
         com.magec.dsl.model.ScreenType.WIZARD,
     )
 
-    /** Rango de `throttleMs` (0 = cada evento). */
+    /** Range of `throttleMs` (0 = every event). */
     private val throttleRange = 0L..60_000L
 
     /** `sensors.motion` requires sampling: without it the chain would run at sensor rate. */
@@ -703,7 +703,7 @@ class SemanticValidator(
             }
             val entity = screen.entity?.let { spec.entities[it] }
             // Nombres planos desconocidos: antes se silenciaban en codegen
-            // (mapNotNull); ahora fallan con sugerencia.
+            // (mapNotNull); now they fail with a suggestion.
             if (entity != null) {
                 screen.fieldNames.forEachIndexed { index, name ->
                     if (entity.fields[name] == null) {
@@ -833,9 +833,9 @@ class SemanticValidator(
     )
 
     private fun validatePermissionActions(errors: MutableList<ValidationError>) {
-        // Lo que el manifiesto generado declarará: tokens use: que cubren
-        // cada permiso solicitable + permisos de los plugins declarados.
-        // Sin declaración el diálogo del sistema nunca aparecería.
+        // What the generated manifest will declare: use: tokens covering
+        // every requestable permission + permissions of declared plugins.
+        // Without the declaration the system dialog would never appear.
         val useCovered = com.magec.dsl.model.KnownPermissions.manifests()
             .filter { manifest ->
                 com.magec.dsl.model.KnownPermissions.coveringUseTokens(manifest)
@@ -923,9 +923,9 @@ class SemanticValidator(
                         )
                     )
                 }
-                // Ramas granted/denied: mismo vocabulario que onSuccess/onError
-                // de call, pero sin `${result.x}` ni `${event.x}` en ámbito
-                // (el permiso no produce ningún mapa).
+                // Granted/denied branches: same vocabulary as onSuccess/onError
+                // of call, but without `${result.x}` or `${event.x}` in scope
+                // (the permission produces no map.)
                 validateChain(
                     action.onSuccess, "$path.onSuccess", screen,
                     screen.entity?.let { spec.entities[it] }, declaredPlugins, errors,
@@ -943,10 +943,10 @@ class SemanticValidator(
     // ─── Iconos (B8) ─────────────────────────────────────────────────────
 
     /**
-     * Un icono que no está en el catálogo se capitaliza tal cual (cualquier
-     * icono de material-extended vale), pero un `snake_case` desconocido
-     * (`arrow_up` → `Arrow_up`) o un nombre que no es identificador Kotlin
-     * solo fallarían en kotlinc: se rechazan aquí con los nombres
+     * An icon not in the catalog is capitalized as-is (any
+     * material-extended icon is valid), but an unknown `snake_case`
+     * (`arrow_up` -> `Arrow_up`) or a name that is not a Kotlin identifier
+     * would only fail in kotlinc: they are rejected here with the names
      * documentados.
      */
     private fun validateIcons(errors: MutableList<ValidationError>) {
@@ -984,14 +984,14 @@ class SemanticValidator(
         }
     }
 
-    // ─── Navegación: acciones, tabs y tipos (DSL-3) ───────────────────────
+    // --- Navigation: actions, tabs and types (DSL-3) ---
 
     /**
-     * Valida destinos de navegación que antes se colaban:
-     * `navigate` sin route o con route inexistente (`onNavigate("")` en
-     * runtime), tabs sin route válido, `set` top-level sin field o sobre
-     * campo inexistente/computed (no-op silencioso) y tipos de navegación
-     * sin tabs cuando los necesitan (bottomTabs/drawer/rail).
+     * Validates navigation destinations that previously slipped through:
+     * `navigate` without route or with a nonexistent route (`onNavigate("")` at
+     * runtime), tabs without a valid route, top-level `set` without field or on a
+     * nonexistent/computed field (silent no-op) and navigation types
+     * without tabs when they need them (bottomTabs/drawer/rail).
      */
     private fun validateNavigationActions(errors: MutableList<ValidationError>) {
         val routeNames = spec.screens.keys + (spec.navigation?.routes?.keys ?: emptySet())
@@ -1100,10 +1100,10 @@ class SemanticValidator(
     // ─── Settings (DSL-8) ───────────────────────────────────────────────
 
     /**
-     * Settings: ENUM sin `values` (dropdown vacío), `min`/`max` sin efecto,
-     * `default` no parseable según el tipo, secciones con settings
-     * inexistentes y settings que no aparecen en ninguna sección (quedan
-     * invisibles en la pantalla).
+     * Settings: ENUM without `values` (empty dropdown), inert `min`/`max`,
+     * type-unparseable `default`, sections with
+     * nonexistent settings and settings that appear in no section (they stay
+     * invisible on the screen).
      */
     private fun validateSettings(errors: MutableList<ValidationError>) {
         for ((name, setting) in spec.settings) {
@@ -1118,9 +1118,9 @@ class SemanticValidator(
                 )
             }
             if (setting.min != null || setting.max != null) {
-                // T10: la pantalla de ajustes valida el rango AL escribir
-                // (no persiste fuera de rango y anuncia el error). Solo tiene
-                // sentido en ajustes numéricos.
+                // T10: the settings screen validates the range WHEN typing
+                // (it does not persist out of range and announces the error). It only makes
+                // sense on numeric settings.
                 val numericTypes = setOf(
                     com.magec.dsl.model.SettingType.INT,
                     com.magec.dsl.model.SettingType.DECIMAL,
@@ -1210,9 +1210,9 @@ class SemanticValidator(
 
 
     /**
-     * `data.auth: bearer` dependía del authModule que ya no se genera (las
-     * pantallas login/register están rechazadas): sin flujo de login real el
-     * token nunca llega. apiKey sí funciona (key vía `secret.NAME`).
+     * `data.auth: bearer` relied on the authModule that is no longer generated (the
+     * login/register screens are rejected): without a real login flow the
+     * token never arrives. apiKey does work (key via `secret.NAME`).
      */
     private fun validateDataConfig(errors: MutableList<ValidationError>) {
         val data = spec.data ?: return
@@ -1225,9 +1225,9 @@ class SemanticValidator(
                 )
             )
         }
-        // T22 (refuerzo): con auth: apiKey el codegen solo inyecta el
-        // interceptor si apiKeyName Y apiKey existen; sin ellos la config era
-        // silenciosamente inofensiva. Ahora se exige.
+        // T22 (reinforcement): with auth: apiKey the codegen only injects the
+        // interceptor when apiKeyName AND apiKey exist; without them the config was
+        // silently harmless. Now it is required.
         if (data.auth == com.magec.dsl.model.AuthType.API_KEY) {
             if (data.apiKeyName.isNullOrBlank()) {
                 errors.add(
@@ -1352,9 +1352,9 @@ class SemanticValidator(
     }
 
     /**
-     * Pantallas `type: plugin` (F7): el plugin debe estar declarado en
-     * `plugins:` y la pantalla debe existir en su catálogo. Sin esto, el
-     * codegen emitiría una ruta que en runtime muestra un error.
+     * `type: plugin` screens (F7): the plugin must be declared in
+     * `plugins:` and the screen must exist in its catalog. Without this, the
+     * codegen would emit a route that shows an error at runtime.
      */
     private fun validatePluginScreens(errors: MutableList<ValidationError>) {
         val declared = spec.plugins.map { it.id }.toSet()
@@ -1420,8 +1420,8 @@ class SemanticValidator(
             }
         }
 
-        // Las rutas con params son para detail/form; una pantalla de plugin
-        // recibe sus parámetros vía `params:` de la propia pantalla.
+        // Routes with params are for detail/form; a plugin screen
+        // receives its parameters via its own screen's `params:`.
         for ((routeName, route) in spec.navigation?.routes.orEmpty()) {
             if (route.params.isEmpty()) continue
             val target = spec.screens[route.screen] ?: continue
@@ -1438,17 +1438,17 @@ class SemanticValidator(
     }
 
     /**
-     * Solo se pueden declarar plugins del catálogo de la plataforma: cada
-     * entrada del catálogo garantiza que existen las fuentes/AAR que el
-     * codegen va a referenciar. Un id desconocido produciría una app que
-     * no compila — se bloquea aquí con la lista de ids válidos.
+     * Only plugins from the platform catalog can be declared: each
+     * catalog entry guarantees the sources/AARs the
+     * codegen will reference exist. An unknown id would produce an app that
+     * does not compile - it is blocked here with the list of valid ids.
      */
     private fun validatePlugins(errors: MutableList<ValidationError>) {
         val seen = HashSet<String>()
         for (plugin in spec.plugins) {
             val path = "app.yaml:plugins.${plugin.id}"
-            // La versión del plugin viaja con la plataforma: declarar otra
-            // prometía un control de versiones que no existe.
+            // The plugin version travels with the platform: declaring another
+            // promised version control that does not exist.
             if (plugin.version != PluginCatalog.PLUGIN_VERSION) {
                 errors.add(
                     ValidationError(
@@ -1487,8 +1487,8 @@ class SemanticValidator(
                     )
                 )
             } else {
-                // Config sin la que el plugin no puede funcionar: error de build,
-                // no éxito falso en runtime.
+                // Config without which the plugin cannot work: build error,
+                // not false success at runtime.
                 for (key in entry.requiredConfig) {
                     if (plugin.config[key].isNullOrBlank()) {
                         errors.add(
@@ -1500,9 +1500,9 @@ class SemanticValidator(
                         )
                     }
                 }
-                // `i18n.languages` viaja a `magec_locale_config.xml`: un tag
-                // malformado rompería el build del proyecto generado (o
-                // inyectaría recursos), así que se valida aquí (P1).
+                // `i18n.languages` travels into `magec_locale_config.xml`: a malformed
+                // tag would break the generated project's build (or
+                // inject resources), so it is validated here (P1).
                 if (plugin.id == "i18n") {
                     val tag = Regex("^[a-zA-Z]{2,3}(-[A-Za-z0-9]{2,8})*$")
                     plugin.config["languages"].orEmpty()
@@ -1595,9 +1595,9 @@ class SemanticValidator(
     }
 
     /**
-     * Campos referenciados por la condición `where` de un summary (mismos
-     * falsos positivos que computed ya no tiene: literales, keywords y
-     * propiedades de fecha se excluyen en [extractFieldRefs]).
+     * Fields referenced by a summary's `where` condition (the same
+     * false positives computed no longer has: literals, keywords and
+     * date properties are excluded in [extractFieldRefs]).
      */
     private fun validateSummaryCondition(
         condition: String?,
@@ -1624,9 +1624,9 @@ class SemanticValidator(
     // ─── Config de list y widgets de dashboard (DSL-5/6/7) ───────────────
 
     /**
-     * Campos de `list` (sort/search/filter/items/summary) y widgets de
-     * dashboard que el codegen referencia directamente: un typo generaba
-     * `it.typo` (no compila) o un summary que nunca se actualizaba.
+     * `list` fields (sort/search/filter/items/summary) and dashboard widgets that
+     * the codegen references directly: a typo generated
+     * `it.typo` (does not compile) or a summary that never updated.
      */
     private fun validateListAndDashboard(errors: MutableList<ValidationError>) {
         for ((name, screen) in spec.screens) {
@@ -1692,7 +1692,7 @@ class SemanticValidator(
                             )
                         )
                         // T9: chips/select en enums, toggle en booleanos y
-                        // dateRange en fechas; todo con UI y VM reales.
+                        // dateRange on dates; all with real UI and VM.
                         filter.type == com.magec.dsl.model.FilterType.TOGGLE -> {
                             if (f.type != FieldType.BOOLEAN) errors.add(
                                 ValidationError(
@@ -1740,8 +1740,8 @@ class SemanticValidator(
                     }
                 }
 
-                // summary: colisión con el UiState del list y expresiones
-                // soportadas por el codegen (count/sum/avg con campo real).
+                // summary: collision with the list UiState and expressions
+                // supported by the codegen (count/sum/avg with a real field).
                 for ((summaryKey, summaryConfig) in screen.summary) {
                     if (summaryKey in LIST_UISTATE_RESERVED) {
                         errors.add(
@@ -1838,9 +1838,9 @@ class SemanticValidator(
                             )
                         }
                     }
-                    // `sort` solo tiene efecto en widgets de lista (el codegen
-                    // lo aplica antes del `take(limit)`); en otros tipos sería
-                    // un no-op silencioso.
+                    // `sort` only takes effect on list widgets (the codegen
+                    // applies it before the `take(limit)`); on other types it would be
+                    // a silent no-op.
                     widget.sort?.let { raw ->
                         if (widget.type != com.magec.dsl.model.WidgetType.LIST) {
                             errors.add(
@@ -1873,7 +1873,7 @@ class SemanticValidator(
                             )
                         )
                     }
-                    // El codegen usa `value ?: "amount"` y una expresión
+                    // The codegen uses `value ?: "amount"` and an expression
                     // desconocida cae a count en silencio.
                     if (widget.type == com.magec.dsl.model.WidgetType.STAT) {
                         val expression = widget.expression
@@ -1901,8 +1901,8 @@ class SemanticValidator(
                                 )
                             )
                         }
-                        // Para sum/avg, `value` debe ser numérico: el codegen
-                        // hace sumOf/average sobre él y un campo de texto no
+                        // For sum/avg, `value` must be numeric: the codegen
+                        // runs sumOf/average over it and a text field does
                         // compila (silencioso antes).
                         val valueField = widget.value?.trim()
                         if (valueField != null &&
@@ -1983,9 +1983,9 @@ class SemanticValidator(
                     )
                 }
                 if (field.type == FieldType.LOCATION || field.type == FieldType.RELATION_LIST) {
-                    // El codegen no tiene literal útil para estos tipos: el
-                    // default se sustituía en silencio por un valor neutro
-                    // (0,0 / emptyList). Rechazo explícito, cero-stubs.
+                    // The codegen has no useful literal for these types: the
+                    // default was silently replaced by a neutral value
+                    // (0,0 / emptyList). Explicit rejection, zero stubs.
                     if (field.default != null) {
                         errors.add(
                             ValidationError(
@@ -1997,8 +1997,8 @@ class SemanticValidator(
                     }
                 }
                 if (field.type == FieldType.DATE || field.type == FieldType.DATETIME || field.type == FieldType.TIME) {
-                    // Un default temporal no parseable se convertía en now()
-                    // sin avisar (el valor declarado moría en el codegen).
+                    // An unparseable temporal default became now()
+                    // without warning (the declared value died in the codegen).
                     field.default?.let { d ->
                         val ok = d.equals("now", ignoreCase = true) || runCatching {
                             when (field.type) {
@@ -2020,7 +2020,7 @@ class SemanticValidator(
                     }
                 }
                 if (field.type == FieldType.RELATION || field.type == FieldType.RELATION_LIST) {
-                    // Sin relationTo el codegen genera un dropdown que nunca
+                    // Without relationTo the codegen generates a dropdown that never
                     // carga opciones (relationTo ?: continue): muerto.
                     if (field.relationTo == null) {
                         errors.add(
@@ -2085,7 +2085,7 @@ class SemanticValidator(
                 )
             }
             // list/detail/form sin entity generaban `Entity`/`EntityRepository`
-            // inexistentes (no compila) — wizard ya lo exigía.
+            // nonexistent (does not compile) - wizard already required it.
             if (screen.entity == null &&
                 (screen.type == com.magec.dsl.model.ScreenType.LIST ||
                     screen.type == com.magec.dsl.model.ScreenType.DETAIL ||
@@ -2114,8 +2114,8 @@ class SemanticValidator(
                     }
                 }
             }
-            // list solo emite el FAB con la primera acción navigate: el resto
-            // se descartaba en silencio.
+            // list only emits the FAB with the first navigate action: the rest
+            // was silently discarded.
             if (screen.type == com.magec.dsl.model.ScreenType.LIST) {
                 val navigates = screen.actions.count { it.type == com.magec.dsl.model.ActionType.NAVIGATE }
                 for ((i, action) in screen.actions.withIndex()) {
@@ -2139,8 +2139,8 @@ class SemanticValidator(
                     )
                 }
             }
-            // Form/wizard solo emiten botones call/requestPermission (el resto
-            // se descartaba en silencio en el codegen).
+            // Form/wizard only emit call/requestPermission buttons (the rest
+            // was silently discarded in the codegen).
             if (screen.type == com.magec.dsl.model.ScreenType.FORM ||
                 screen.type == com.magec.dsl.model.ScreenType.WIZARD
             ) {
@@ -2157,8 +2157,8 @@ class SemanticValidator(
                         )
                     }
                 }
-                // onSave/onDelete: solo save/delete/back (el codegen ejecuta
-                // save y delete por sí mismo; el resto no tendría efecto).
+                // onSave/onDelete: only save/delete/back (the codegen runs
+                // save and delete itself; the rest would have no effect).
                 for ((listName, list) in listOf("onSave" to screen.onSave, "onDelete" to screen.onDelete)) {
                     list.orEmpty().forEachIndexed { index, action ->
                         if (action.type != null && action.type !in FORM_SAVE_ACTIONS) {
@@ -2197,8 +2197,8 @@ class SemanticValidator(
                     )
                 )
             } else if (route.params.size > 1) {
-                // El NavGraph usa el primer parámetro como id del registro
-                // (loadItem/loadForEdit): más de uno sería ignorado en silencio.
+                // The NavGraph uses the first parameter as the record id
+                // (loadItem/loadForEdit): more than one would be silently ignored.
                 val screenType = spec.screens[route.screen]?.type
                 if (screenType == com.magec.dsl.model.ScreenType.DETAIL ||
                     screenType == com.magec.dsl.model.ScreenType.FORM
@@ -2214,9 +2214,9 @@ class SemanticValidator(
             } else if (route.params.isEmpty() &&
                 spec.screens[route.screen]?.type == com.magec.dsl.model.ScreenType.DETAIL
             ) {
-                // Un detail sin params nunca carga su registro (el NavGraph
-                // solo emite loadItem en rutas parametrizadas) y el tap de
-                // la lista ("ruta/id") no matchearía ningún destino.
+                // A detail without params never loads its record (the NavGraph
+                // only emits loadItem on parameterized routes) and the list tap
+                // ("route/id") would match no destination.
                 errors.add(
                     ValidationError(
                         message = "Route '$routeName' targets detail screen '${route.screen}' but declares no params",
@@ -2242,9 +2242,9 @@ class SemanticValidator(
     }
 
     /**
-     * F6: toda referencia `secret.NAME` (config de plugins, params/valores de
-     * acciones, `data.apiKey`) debe estar declarada en `secrets:`. La
-     * existencia del valor se comprueba en build (.env.local/entorno).
+     * F6: every `secret.NAME` reference (plugin config, action params/values,
+     * `data.apiKey`) must be declared in `secrets:`. The
+     * value's existence is checked at build (.env.local/environment).
      */
     /**
      * `use:` tokens must be known: an unknown token is silently dropped by the
@@ -2304,8 +2304,8 @@ class SemanticValidator(
             walkActions(screen.actions, "app.yaml:screens.$screenName.actions")
             walkActions(screen.onSave, "app.yaml:screens.$screenName.onSave")
             walkActions(screen.onDelete, "app.yaml:screens.$screenName.onDelete")
-            // `events:` y `params` de pantallas `type: plugin` también aceptan
-            // secret.X y antes se colaban hasta fallar como error Kotlin.
+            // `events:` and `type: plugin` screen `params` also accept
+            // secret.X and previously they slipped through only to fail as a Kotlin error.
             screen.events.forEachIndexed { index, subscription ->
                 walkActions(
                     subscription.onEvent,
@@ -2343,8 +2343,8 @@ class SemanticValidator(
             val fieldNames = entity.fields.keys
             for ((fieldName, field) in computedFields) {
                 val expression = field.computed ?: continue
-                // El getter generado es siempre `Long` con `.toLong()`: un
-                // computed no numérico pasaba validación y no compilaba.
+                // The generated getter is always `Long` with `.toLong()`: a
+                // non-numeric computed passed validation and did not compile.
                 if (field.type != FieldType.INT &&
                     field.type != FieldType.DECIMAL &&
                     field.type != FieldType.CURRENCY
@@ -2385,7 +2385,7 @@ class SemanticValidator(
         }
     }
 
-    /** DFS con detección de ciclos entre campos computados de una entidad. */
+    /** DFS with cycle detection between computed fields of an entity. */
     private fun detectComputedCycles(
         entityName: String,
         graph: Map<String, List<String>>,
@@ -2425,8 +2425,8 @@ class SemanticValidator(
     }
 
     /**
-     * Hojas `settings.<hoja>` en un SEL crudo (sin `=`). Como
-     * [extractFieldRefs], los literales de string no cuentan.
+     * `settings.<leaf>` leaves in a raw SEL (without `=`). Like
+     * [extractFieldRefs], string literals do not count.
      */
     private fun extractSettingsRefs(expression: String): List<String> {
         val withoutStrings = expression
@@ -2439,16 +2439,16 @@ class SemanticValidator(
     }
 
     /**
-     * `settings.*` en SEL: válido en acciones de pantallas detail/form/
-     * wizard (el codegen lee el valor vivo del DataStore), bloqueante si la
-     * hoja no existe o si se usa donde no hay snapshot (computed, summaries
+     * `settings.*` in SEL: valid in actions of detail/form/
+     * wizard screens (the codegen reads the live value from the DataStore), blocking if the
+     * leaf does not exist or when used where there is no snapshot (computed, summaries
      * y widgets de dashboard corren en ViewModel/entidad, sin composable).
      */
     private fun validateSettingsRefs(errors: MutableList<ValidationError>) {
         fun checkSel(value: String?, path: String, screenType: com.magec.dsl.model.ScreenType, screenName: String, selMarker: Boolean) {
             if (value == null) return
-            // value/message/url/data/params llevan `=` cuando son SEL; las
-            // condiciones visibleIf/enabledIf siempre son SEL.
+            // value/message/url/data/params carry `=` when they are SEL; the
+            // visibleIf/enabledIf conditions are always SEL.
             if (selMarker && !(value.length > 1 && value.startsWith("="))) return
             val expression = if (selMarker) value.removePrefix("=") else value
             for (leaf in extractSettingsRefs(expression)) {
@@ -2506,8 +2506,8 @@ class SemanticValidator(
                     walkAction(action, "$basePath.events[$index].onEvent[$eventIndex]", screen.type, screenName)
                 }
             }
-            // Los params de pantallas `type: plugin` son estáticos (viajan
-            // literales al plugin): un `settings.*` llegaría como texto.
+            // `type: plugin` screen params are static (they travel as
+            // literals to the plugin): a `settings.*` would arrive as text.
             screen.params?.forEach { (key, value) ->
                 if (value.length > 1 && value.startsWith("=") && extractSettingsRefs(value.removePrefix("=")).isNotEmpty()) {
                     errors.add(
@@ -2565,7 +2565,7 @@ class SemanticValidator(
 
     private fun extractFieldRefs(expression: String): List<String> {
         // Los literales de string no son referencias: `status == "Active"`
-        // no debe exigir un campo llamado Active.
+        // must not require a field named Active.
         val withoutStrings = expression
             .replace(Regex("\"([^\"\\\\]|\\\\.)*\""), " ")
             .replace(Regex("'([^'\\\\]|\\\\.)*'"), " ")
@@ -2613,7 +2613,7 @@ class SemanticValidator(
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 
-        /** Botones que el codegen emite de verdad en form/wizard. */
+        /** Buttons the codegen really emits in form/wizard. */
         private val FORM_SUPPORTED_ACTIONS = setOf(
             com.magec.dsl.model.ActionType.CALL,
             com.magec.dsl.model.ActionType.SHOW_DIALOG,
@@ -2621,12 +2621,12 @@ class SemanticValidator(
             com.magec.dsl.model.ActionType.REQUEST_PERMISSION,
         )
 
-        /** Acciones con efecto real en un list (el FAB). */
+        /** Actions with real effect in a list (the FAB). */
         private val LIST_SUPPORTED_ACTIONS = setOf(
             com.magec.dsl.model.ActionType.NAVIGATE,
         )
 
-        /** Acciones con efecto real en onSave/onDelete (save/delete/back). */
+        /** Actions with real effect in onSave/onDelete (save/delete/back). */
         private val FORM_SAVE_ACTIONS = setOf(
             com.magec.dsl.model.ActionType.SAVE,
             com.magec.dsl.model.ActionType.CALL,
@@ -2634,7 +2634,7 @@ class SemanticValidator(
             com.magec.dsl.model.ActionType.BACK,
         )
 
-        /** Props del UiState del list que un summary no puede pisar. */
+        /** List UiState props a summary must not shadow. */
         private val LIST_UISTATE_RESERVED = setOf("items", "searchQuery", "activeFilters")
 
         /** Propiedades de fecha/hora usadas en SEL (`date.month`): no son campos. */

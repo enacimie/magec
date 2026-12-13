@@ -34,8 +34,8 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
 /**
- * Pantalla del plugin payments: abre la pasarela externa configurada. No
- * procesa tarjetas ni confirma el cobro (eso vive en el proveedor).
+ * Payments plugin screen: opens the configured external gateway. It does not
+ * process cards nor confirm the charge (that lives in the provider).
  */
 @Composable
 fun PaymentsCheckoutScreen(navController: NavController, plugin: PaymentsPlugin) {

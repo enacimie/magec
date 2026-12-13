@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 
 /**
  * File-storage plugin screen: real list of the private store, with
- * importación desde el selector del sistema, compartir y borrar.
+ * import from the system picker, share and delete.
  */
 @Composable
 fun FileStoragePickerScreen(navController: NavController, plugin: FileStoragePlugin) {

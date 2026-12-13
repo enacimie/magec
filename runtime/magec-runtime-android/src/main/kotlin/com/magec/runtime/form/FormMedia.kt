@@ -14,30 +14,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Importación de ficheros elegidos en formularios (`image`, `file`) al
- * almacenamiento privado de la app (T4).
+ * Import of files chosen in forms (`image`, `file`) into the
+ * app's private storage (T4).
  *
- * El valor que se guarda en Room es la **ruta del fichero copiado**: copiar
- * libera la dependencia del permiso temporal del picker (que `GetContent`
- * no persiste) y de que el origen se borre después. [persist] corre en IO
- * (lee el `ContentResolver`); lanza [IOException] si la fuente no puede
- * abrirse o se excede [maxBytes], y deja el parcial borrado.
+ * The value stored in Room is the **path of the copied file**: copying
+ * releases the dependency on the picker's temporary permission (which `GetContent`
+ * does not persist) and on the source being deleted later. [persist] runs on IO
+ * (reads the `ContentResolver`); throws [IOException] when the source cannot
+ * be opened or exceeds [maxBytes], and leaves the partial file deleted.
  */
 object FormMedia {
 
-    /** Techo para imágenes: 32 MB. */
+    /** Cap for images: 32 MB. */
     const val MAX_IMAGE_BYTES = 32L shl 20
 
-    /** Techo para ficheros genéricos: 128 MB. */
+    /** Cap for generic files: 128 MB. */
     const val MAX_FILE_BYTES = 128L shl 20
 
     private const val DIR = "magec_form_media"
 
     /**
-     * Nombre del fichero destino: preserva el nombre legible del origen
-     * (sanitizado, acotado) con un prefijo único para evitar colisiones
-     * (T27: sin él `storedName` mostraba solo un UUID, tan opaco como la
-     * ruta). Visible para tests: [destFileName].
+     * Name of the destination file: preserves the readable source name
+     * (sanitized, bounded) with a unique prefix to avoid collisions
+     * (T27: without it `storedName` showed only a UUID, as opaque as the
+     * path). Visible for tests: [destFileName].
      */
     internal fun destFileName(originalName: String, ext: String, token: String): String {
         val base = originalName
@@ -93,7 +93,7 @@ object FormMedia {
         dest.absolutePath
     }
 
-    /** Nombre legible del origen (DISPLAY_NAME; fallback al último segmento). */
+    /** Readable name of the source (DISPLAY_NAME; fallback to the last segment). */
     fun displayName(context: Context, uri: Uri): String {
         if (uri.scheme == null || uri.scheme == "file") {
             return uri.lastPathSegment ?: uri.toString()
@@ -112,17 +112,17 @@ object FormMedia {
         return uri.lastPathSegment ?: uri.toString()
     }
 
-    /** Nombre de mostrar para un valor ya persistido (ruta devuelta por [persist]). */
+    /** Name to display for an already persisted value (path returned by [persist]). */
     fun storedName(path: String?): String =
         path?.let { File(it).name } ?: ""
 
     /**
-     * Abre un fichero persistido con una app del sistema (T27): URI de
-     * `FileProvider` (autoridad `<packageName>.magec.files`, declarada por el
-     * pipeline cuando la app tiene campos `file` o el plugin `file-storage`) +
-     * `ACTION_VIEW` con MIME por extensión y permiso de lectura concedido.
-     * Devuelve `null` si lanzó, o el motivo legible para anunciarlo por
-     * snackbar — nunca silencio: fichero borrado, URI fuera del provider o
+     * Opens a persisted file with a system app (T27): `FileProvider` URI
+     * (authority `<packageName>.magec.files`, declared by the pipeline
+     * when the app has `file` fields or the `file-storage` plugin) +
+     * `ACTION_VIEW` with MIME by extension and read permission granted.
+     * Returns `null` when it fired, or the readable reason to announce via
+     * snackbar - never silence: deleted file, URI outside the provider or
      * ninguna app capaz de abrirlo.
      */
     fun open(context: Context, path: String): String? {

@@ -158,7 +158,7 @@ class InitCommand : MagecSubcommand(name = "init") {
 
         File(dir, "assets").mkdirs()
         // T13: `extensions/` is no longer created - there is no extension point
-        // documentado que lo consuma (era una promesa vacía).
+        // documented to consume it (it was an empty promise).
         val gitignore = File(dir, ".gitignore")
         if (!gitignore.exists()) {
             gitignore.writeText(
@@ -523,8 +523,8 @@ class DoctorCommand : MagecSubcommand(name = "doctor") {
         }.getOrDefault(false)
         check(adbOk, "adb", if (adbOk) adbPath() else "not found in PATH or ~/.magec/android-sdk")
 
-        // Bundle de runtime: el modo copia compila estas fuentes. Si están
-        // desincronizadas con el CLI, la app generada compila contra código
+        // Runtime bundle: copy mode compiles these sources. If they are
+        // out of sync with the CLI, the generated app compiles against stale code
         // stale (e.g. without PluginScreenRoute), so it is reported here.
         val bundle = com.magec.cli.sdk.BundleInstaller
         check(
@@ -605,8 +605,8 @@ class DoctorCommand : MagecSubcommand(name = "doctor") {
 
 
 /**
- * Vuelca un fallo de build sin ocultar la causa (B6): primero las líneas
- * accionables; si el filtro queda vacío (errores de resolución de AAR,
+ * Dumps a build failure without hiding the cause (B6): first the actionable
+ * lines; if the filter comes out empty (AAR resolution errors,
  * manifest-merger, sdkmanager... without `e: file:///...`), the last lines of the
  * transcript. `MAGEC_DEBUG=1` vuelca todo.
  */
@@ -803,8 +803,8 @@ class BuildCommand : MagecSubcommand(name = "build") {
         emit("")
 
         emit("[1/3] Ensuring runtime bundle + SDK...")
-        // El modo copia resuelve las fuentes del runtime; sin el bundle
-        // instalado (y sin checkout dev), el primer build fallaba buscando
+        // Copy mode resolves the runtime sources; without the bundle
+        // installed (and no dev checkout), the first build failed looking for
         // ~/.magec/runtime. run already did it; build did not.
         com.magec.cli.sdk.BundleInstaller.ensureInstalled()
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
@@ -975,9 +975,9 @@ class PluginCreateCommand : MagecSubcommand(name = "create") {
     override fun runCommand() {
         // T13: factory plugins are platform code compiled into
         // the runtime and exposed via PluginCatalog; `source: git/maven` and the
-        // marketplace siguen bloqueados. Generar un plugin.yaml que NADA
+        // marketplace stay blocked. Generating a plugin.yaml that NOTHING
         // consume would be a stub, so it fails honestly (like publish and
-        // audit) hasta que exista un cargador de plugins externos real.
+        // audit) until a real external plugin loader exists.
         fail(
             "plugin create is not supported yet: factory plugins are platform code " +
                 "compiled into the runtime (see PluginCatalog); external plugin scaffolding " +

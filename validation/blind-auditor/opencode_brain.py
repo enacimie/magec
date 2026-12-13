@@ -34,7 +34,7 @@ class OpencodeBrain:
             {"role": "system", "content": AGENT_SYSTEM_PROMPT}
         ]
 
-    # ── API pública (idéntica a BlindAgentBrain) ─────────────────────────────
+    # --- Public API (identical to BlindAgentBrain) -------------------------
     def reset(self, goal: str) -> None:
         self.conversation_history = [
             {"role": "system", "content": AGENT_SYSTEM_PROMPT},
@@ -77,7 +77,7 @@ class OpencodeBrain:
                     "opencode parse error (attempt %d/%d): %s",
                     attempt, self.config.max_retries, exc,
                 )
-                # Reintento: pedir de nuevo solo el JSON válido.
+                # Retry: ask again for just the valid JSON.
                 self.conversation_history.append(
                     {
                         "role": "user",
@@ -167,14 +167,14 @@ class OpencodeBrain:
             )
         return output
 
-    # ── Parseo robusto del JSON de decisión ──────────────────────────────────
+    # --- Robust parsing of the decision JSON -------------------------------
     def _parse_response(self, raw: str) -> AgentResponse:
         data = self._extract_json(raw)
         data = self._normalize(data)
         return AgentResponse(**data)
 
     def _extract_json(self, text: str) -> dict:
-        """Extrae el primer objeto JSON válido (preferiblemente con 'action')."""
+        """Extracts the first valid JSON object (preferably with 'action')."""
         text = text.strip()
         candidates: list[str] = []
         for i, ch in enumerate(text):
@@ -190,7 +190,7 @@ class OpencodeBrain:
                         candidates.append(text[i : j + 1])
                         break
 
-        # Priorizar candidatos que parezcan una decisión del agente.
+        # Prioritize candidates that look like an agent decision.
         for cand in candidates:
             try:
                 data = json.loads(cand)

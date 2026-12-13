@@ -3,13 +3,13 @@ package com.magec.runtime.miniapp
 /**
  * Capability verification of a mini-app against the host.
  *
- * Pura (JVM-testable): recibe el conjunto de plugins que la app tiene
- * compilados (`PluginRegistry.registeredIds()`), no los consulta.
+ * Pure (JVM-testable): it receives the set of plugins the app has
+ * compiled (`PluginRegistry.registeredIds()`), it does not query them.
  *
  * Dos reglas:
  * 1. Every capability declared in `uses:` must exist in the host.
  * 2. Every `type: plugin` screen, every `call` action and every subscription
- *    `events:` debe referenciar un plugin **declarado también en `uses:`**
+ *    `events:` must reference a plugin **also declared in `uses:`**
  *    (no implicit capabilities).
  */
 object MiniAppCapabilities {
@@ -21,14 +21,14 @@ object MiniAppCapabilities {
         MiniAppScreenType.WIZARD,
     )
 
-    /** Tipos de pantalla que renderizan componentes embebidos. */
+    /** Screen types that render embedded components. */
     val componentCapableTypes = setOf(
         MiniAppScreenType.DETAIL,
         MiniAppScreenType.FORM,
         MiniAppScreenType.WIZARD,
     )
 
-    /** Tipos de pantalla que renderizan botones `requestPermission`. */
+    /** Screen types that render `requestPermission` buttons. */
     val permissionCapableTypes = setOf(
         MiniAppScreenType.LIST,
         MiniAppScreenType.DETAIL,
@@ -36,7 +36,7 @@ object MiniAppCapabilities {
         MiniAppScreenType.WIZARD,
     )
 
-    /** Tipos de pantalla que renderizan botones `showChoose`. */
+    /** Screen types that render `showChoose` buttons. */
     val chooseCapableTypes = setOf(
         MiniAppScreenType.LIST,
         MiniAppScreenType.DETAIL,
@@ -44,13 +44,13 @@ object MiniAppCapabilities {
         MiniAppScreenType.WIZARD,
     )
 
-    /** Rango de `throttleMs` (0 = cada evento). */
+    /** Range of `throttleMs` (0 = every event). */
     val throttleRange = 0L..60_000L
 
     /** `sensors.motion` requires sampling: without it the chain would run at sensor rate. */
     val throttledEvents = setOf("sensors.motion")
 
-    /** Plugins referenciados por las pantallas de una mini-app. */
+    /** Plugins referenced by a mini-app's screens. */
     fun referencedPlugins(screens: Map<String, MiniAppScreen>): Set<String> =
         screens.values.flatMap { screen ->
             val fromScreen = listOfNotNull(screen.plugin?.trim()?.takeIf(String::isNotEmpty))
@@ -73,7 +73,7 @@ object MiniAppCapabilities {
     /**
      * Verifies `uses` + screen references against the host's plugins
      * host. Returns the effective set of capabilities or an error
-     * con **todas** las carencias (no solo la primera).
+     * with **all** the deficiencies (not just the first).
      */
     fun verify(
         uses: List<String>,
@@ -108,13 +108,13 @@ object MiniAppCapabilities {
     }
 
     /**
-     * Valida las suscripciones `events:` en la instalación (las mini-apps no
-     * pasan por el validador de build: el manager es su única puerta).
+     * Validates `events:` subscriptions at installation (mini-apps do
+     * not go through the build validator: the manager is their only gate).
      *
-     * Comprueba pantalla capaz, referencia válida contra los eventos reales
+     * Checks capable screen, valid reference against the real events
      * of the host (`PluginRegistry.registeredEvents()`), `throttleMs` in
      * range, mandatory sampling on continuous streams and non-empty `onEvent`.
-     * Devuelve un error con **todos** los problemas (no solo el primero).
+     * Returns an error with **all** the problems (not just the first).
      */
     fun verifyEvents(
         screens: Map<String, MiniAppScreen>,
@@ -160,13 +160,13 @@ object MiniAppCapabilities {
     }
 
     /**
-     * Valida los botones `requestPermission` en la instalación.
+     * Validates `requestPermission` buttons at installation.
      *
-     * Comprueba pantalla capaz, permiso resoluble y solicitable, cobertura
+     * Checks a capable screen, a resolvable and requestable permission, coverage
      * in the host manifest (without a declaration the dialog would never
      * would appear) and that there are no nested requests inside chains (the
-     * diálogo solo existe como botón: el ejecutor no tiene launcher).
-     * Devuelve un error con **todos** los problemas.
+     * dialog only exists as a button: the executor has no launcher).
+     * Returns an error with **all** the problems.
      *
      * @param availablePermissions manifests the host declares
      *   (read from its own PackageManager: exactly what the system
@@ -220,13 +220,13 @@ object MiniAppCapabilities {
             action.elseActions.orEmpty().any(::containsPermissionRequest)
 
     /**
-     * Valida los botones `showChoose` en la instalación (mismo vocabulario
-     * que app.yaml: `message` + exactamente dos `options`).
+     * Validates `showChoose` buttons at installation (same vocabulary
+     * as app.yaml: `message` + exactly two `options`).
      *
-     * Comprueba pantalla capaz, `message` presente, exactamente dos opciones
-     * no vacías y que no haya elecciones anidadas dentro de cadenas (un
+     * Checks a capable screen, a present `message`, exactly two options
+     * non-empty and that there are no nested choices inside chains (a
      * dialog needs composition: it only exists as a button). Returns a
-     * error con **todos** los problemas.
+     * error with **all** the problems.
      */
     fun verifyChoose(screens: Map<String, MiniAppScreen>): Result<Unit> {
         val problems = mutableListOf<String>()
@@ -269,11 +269,11 @@ object MiniAppCapabilities {
             action.elseActions.orEmpty().any(::containsChoose)
 
     /**
-     * Valida los componentes embebidos `fields:` en la instalación.
+     * Validates embedded `fields:` components at installation.
      *
-     * Comprueba pantalla capaz, referencia válida contra los componentes
+     * Checks capable screen, valid reference against the components
      * the host's real ones (id -> props), mandatory `field` prop and props
-     * conocidas. Devuelve un error con **todos** los problemas.
+     * known ones. Returns an error with **all** the problems.
      */
     fun verifyComponents(
         screens: Map<String, MiniAppScreen>,

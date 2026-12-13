@@ -27,9 +27,9 @@ import kotlin.coroutines.resume
  * device (`SpeechRecognizer`), not a transcription in our own cloud.
  *
  * The action **suspends** until there is a result, so it fits the
- * cadenas `type: call` de app.yaml: voz → texto → `openai.converse` → `tts`.
+ * `type: call` chains in app.yaml: voice -> text -> `openai.converse` -> `tts`.
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: speech
@@ -101,11 +101,11 @@ class SpeechPlugin : MagecPlugin {
         ) { navController: NavController -> SpeechListenScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     /**
-     * Escucha hasta obtener un resultado (o un error). [onPartial] recibe las
-     * transcripciones intermedias; solo tiene sentido con `partialResults`.
+     * Listens until a result arrives (or an error). [onPartial] receives the
+     * intermediate transcriptions; it only makes sense with `partialResults`.
      */
     suspend fun listen(
         context: Context,
@@ -193,7 +193,7 @@ class SpeechPlugin : MagecPlugin {
     }
 
     /**
-     * Disponibilidad del servicio de reconocimiento y paquete que lo ofrece.
+     * Availability of the recognition service and the package that provides it.
      */
     fun availability(context: Context): Pair<Boolean, String?> {
         if (!SpeechRecognizer.isRecognitionAvailable(context)) return false to null

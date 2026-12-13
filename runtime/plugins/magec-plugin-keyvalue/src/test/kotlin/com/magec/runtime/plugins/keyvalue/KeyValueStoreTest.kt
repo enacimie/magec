@@ -72,7 +72,7 @@ class KeyValueStoreTest {
         store.set("k2", "v2")
         store.remove("k1")
 
-        // Un store nuevo sobre el mismo backend ve el estado persistido.
+        // A fresh store over the same backend sees the persisted state.
         val reopened = KeyValueStore(backend)
         assertEquals(mapOf("k2" to "v2"), reopened.entries.value)
     }

@@ -65,7 +65,7 @@ class OpenAiPayloadsTest {
         assertEquals("image/gif", OpenAiPayloads.sniffImageMime("R0lGODlhAQABAIAA"))
         assertEquals("image/webp", OpenAiPayloads.sniffImageMime("UklGRhoAAABXRUJQV"))
         assertEquals("image/png", OpenAiPayloads.sniffImageMime("QUJD"))
-        // Un JPEG real de cámara no debe viajar etiquetado como PNG.
+        // A real camera JPEG must not travel labeled as PNG.
         val message = OpenAiPayloads.userMultimodalMessage(text = null, imageBase64 = "/9j/4AAQ")
         assertTrue(
             message.toString().contains("data:image/jpeg;base64,/9j/4AAQ"),

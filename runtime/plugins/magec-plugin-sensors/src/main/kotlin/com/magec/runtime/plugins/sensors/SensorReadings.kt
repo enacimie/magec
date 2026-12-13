@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * Snapshot of the observed sensors. Lists (not FloatArray) so the
- * estado sea comparable y testable sin Android.
+ * state stays comparable and testable without Android.
  */
 data class SensorSnapshot(
     val accelerometer: List<Float>? = null,
@@ -25,7 +25,7 @@ data class SensorSnapshot(
  * Reading formatting for UI and actions. Pure and testable.
  *
  * Fixed numeric format (Locale.US): sensor values are technical and
- * deben ser estables entre dispositivos/idiomas (la UI los etiqueta aparte).
+ * must be stable across devices/languages (the UI labels them separately).
  */
 object SensorFormat {
 
@@ -37,7 +37,7 @@ object SensorFormat {
 
     fun steps(value: Int?): String = value?.toString() ?: "—"
 
-    /** Mapa plano para acciones (`sensors.read`). */
+    /** Flat map for actions (`sensors.read`). */
     fun asActionMap(snapshot: SensorSnapshot): Map<String, Any?> = mapOf(
         "accelerometerX" to snapshot.accelerometer?.getOrNull(0),
         "accelerometerY" to snapshot.accelerometer?.getOrNull(1),
@@ -61,7 +61,7 @@ object SensorFormat {
 }
 
 /**
- * Configuración de muestreo validada.
+ * Validated sampling configuration.
  */
 data class SensorConfig(
     val delayMicros: Int,
@@ -72,7 +72,7 @@ data class SensorConfig(
     val shakeDebounceMs: Long = 800L,
 ) {
     companion object {
-        /** Mapea `rate:` de app.yaml a la constante de SensorManager. */
+        /** Maps app.yaml's `rate:` to the SensorManager constant. */
         fun delayFor(rate: String?): Int = when (rate?.trim()?.lowercase()) {
             "ui" -> android.hardware.SensorManager.SENSOR_DELAY_UI
             "normal" -> android.hardware.SensorManager.SENSOR_DELAY_NORMAL

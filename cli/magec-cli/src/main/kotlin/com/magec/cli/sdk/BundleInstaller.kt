@@ -7,8 +7,8 @@ import java.nio.file.StandardCopyOption
 object BundleInstaller {
 
     /**
-     * Directorio base gestionado por el CLI (ver [MagecHome]). Se puede
-     * sobrescribir con la propiedad de sistema `magec.home` (tests y entornos
+     * Base directory managed by the CLI (see [MagecHome]). It can be
+     * overridden with the `magec.home` system property (tests and controlled
      * aislados).
      */
     private val magecHome: File
@@ -16,7 +16,7 @@ object BundleInstaller {
 
     /**
      * Root of the installed runtime's module tree:
-     * `~/.magec/runtime/<modulePath>/src/main/kotlin` — mismo layout que el
+     * `~/.magec/runtime/<modulePath>/src/main/kotlin` - same layout as the
      * monorepo (`magec-runtime-android`, `plugins/magec-plugin-*`,
      * `magec-miniapp-android`).
      */
@@ -36,28 +36,28 @@ object BundleInstaller {
     private val versionMarker: File
         get() = File(runtimeRoot, ".runtime-version")
 
-    /** Versión del runtime instalado en disco, o null si no hay marcador. */
+    /** Version of the runtime installed on disk, or null when there is no marker. */
     val installedRuntimeVersion: String?
         get() = versionMarker.takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
 
     /**
      * What the marker must contain: `version+bundleDigest`. The digest
      * is essential for developing the platform itself: without it,
-     * recompilar el CLI con runtime modificado pero sin subir
-     * `PLATFORM_VERSION` dejaba un `~/.magec/runtime` obsoleto considerado
-     * «up to date» (el modo copia compilaba apps contra fuentes viejas).
-     * Sin bundle digestible (p. ej. clases sueltas sin recursos), solo versión.
+     * rebuilding the CLI with a modified runtime but without bumping
+     * `PLATFORM_VERSION` left a stale `~/.magec/runtime` considered
+     * "up to date" (copy mode compiled apps against stale sources).
+     * Without a digestible bundle (e.g. loose classes without resources), version only.
      */
     val expectedMarker: String
         get() = bundledRuntimeDigest()?.let { "$runtimeVersion+$it" } ?: runtimeVersion
 
     /**
-     * La instalación en disco corresponde al runtime empaquetado en este CLI.
+     * The on-disk installation corresponds to the runtime packaged in this CLI.
      *
      * Without this check an old `~/.magec/runtime` survived for
      * always (copy mode preferred disk over the bundle) and generated apps
      * compilaban contra fuentes desincronizadas — p. ej. sin
-     * `PluginScreenRoute` ni los plugins nuevos.
+     * `PluginScreenRoute` nor the new plugins.
      */
     val isUpToDate: Boolean
         get() = isInstalled && installedRuntimeVersion == expectedMarker
@@ -86,7 +86,7 @@ object BundleInstaller {
     fun extractBundledModule(modulePath: String, targetDir: File): Boolean {
         if (!hasBundledRuntime()) return false
         // Returns false when the module is missing from the bundle: so the caller
-        // puede probar otra fuente en vez de copiar cero ficheros en silencio.
+        // can try another source instead of silently copying zero files.
         return extractResourceDir("bundle/runtime/$modulePath/src/main/kotlin", targetDir) > 0
     }
 
@@ -125,8 +125,8 @@ object BundleInstaller {
     }
 
     /**
-     * Digest de los ficheros de un módulo dentro del bundle, **sin
-     * extraerlo**: la caché de codegen lo usa para detectar cambios en las
+     * Digest of a module's files inside the bundle, **without
+     * extracting it**: the codegen cache uses it to detect changes in the
      * runtime sources that will be copied. Returns null when the bundle does not
      * contains the module.
      */

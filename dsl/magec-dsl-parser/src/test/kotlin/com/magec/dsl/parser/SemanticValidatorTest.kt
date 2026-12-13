@@ -889,7 +889,7 @@ class SemanticValidatorTest {
             onSuccess = listOf(ifAction),
         )
 
-    /** Cadena de `levels` llamadas anidadas (la última termina en `back`). */
+    /** Chain of `levels` nested calls (the last one ends in `back`). */
     private fun nestedCalls(levels: Int): com.magec.dsl.model.Action {
         fun build(level: Int): com.magec.dsl.model.Action = com.magec.dsl.model.Action(
             type = com.magec.dsl.model.ActionType.CALL,
@@ -1693,7 +1693,7 @@ class SemanticValidatorTest {
         }
     }
 
-    // ─── Navegación (DSL-3) ────────────────────────────────────────────
+    // --- Navigation (DSL-3) ---------------------------------------------
 
     private fun navSpec(
         actions: List<com.magec.dsl.model.Action>,
@@ -1787,7 +1787,7 @@ class SemanticValidatorTest {
             ),
         )
         val errors = SemanticValidator(spec).validate()
-        // T8: rail ya tiene UI real; solo quedaba el bloqueo honesto, fuera.
+        // T8: rail now has real UI; only the honest block was left, now gone.
         assertTrue(
             errors.none { it.message.contains("has no UI implementation yet") },
             "rail must no longer be blocked — got: $errors",
@@ -1912,7 +1912,7 @@ class SemanticValidatorTest {
 
     @Test
     fun `filter types demand their field kind (T9 unblocked chips-only)`() {
-        // chips/select siguen necesitando enum con values…
+        // chips/select still need an enum with values...
         val textFilter = SemanticValidator(
             listSpec(
                 filter = listOf(
@@ -1942,7 +1942,7 @@ class SemanticValidatorTest {
         ).validate()
         assertTrue(dateRange.any { it.message.contains("dateRange") && it.message.contains("needs a date") }, "got: $dateRange")
 
-        // Casos válidos: toggle sobre boolean y chips sobre enum.
+        // Valid cases: toggle on boolean and chips on enum.
         val good = SemanticValidator(
             listSpec(
                 filter = listOf(

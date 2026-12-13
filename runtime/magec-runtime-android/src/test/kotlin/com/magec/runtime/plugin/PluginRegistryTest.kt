@@ -11,11 +11,11 @@ import org.junit.jupiter.api.Test
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 /**
- * Tests de integración para PluginRegistry.
+ * Integration tests for PluginRegistry.
  *
- * Verifica que:
+ * Verifies that:
  * - Los plugins se registran correctamente
- * - Las pantallas de plugins se obtienen dinámicamente
+ * - Plugin screens are obtained dynamically
  * - Enable/disable works
  * - Las acciones se registran y ejecutan
  */
@@ -124,8 +124,8 @@ class PluginRegistryTest {
         val plugin = TestPlugin("test1", "1.0.0")
         registry.registerPlugin(plugin)
 
-        // La acción debería estar registrada
-        // (la verificación de dispatch requiere coroutines, se prueba en integración)
+        // The action should be registered
+        // (verifying dispatch requires coroutines, tested in integration)
         assertNotNull(registry.getPlugin("test1"))
     }
 
@@ -206,7 +206,7 @@ class PluginRegistryTest {
 }
 
 /**
- * Plugin de prueba para tests.
+ * Test plugin for tests.
  */
 private class TestPlugin(
     override val id: String,
@@ -216,7 +216,7 @@ private class TestPlugin(
 ) : MagecPlugin {
 
     override fun register(registry: PluginRegistry) {
-        // No-op para tests
+        // No-op for tests
     }
 
     override fun screens(): List<PluginScreen> = screens

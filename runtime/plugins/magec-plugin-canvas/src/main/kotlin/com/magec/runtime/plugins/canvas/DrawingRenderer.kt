@@ -8,8 +8,8 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 
 /**
- * Render del lienzo a Bitmap/PNG/base64. Se usa para exportar el dibujo
- * (p. ej. enviarlo después a un plugin `http`/IA) y para guardarlo en disco.
+ * Render of the canvas to Bitmap/PNG/base64. Used to export the drawing
+ * (e.g. to send it later to an `http`/AI plugin) and to save it to disk.
  */
 object DrawingRenderer {
 

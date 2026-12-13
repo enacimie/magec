@@ -1,7 +1,7 @@
 package com.magec.runtime.plugins.openai
 
 /**
- * Configuración validada del plugin OpenAI-compatible.
+ * Validated OpenAI-compatible plugin configuration.
  *
  * `baseUrl` permite apuntar a OpenRouter, Groq, Ollama, vLLM, LM Studio, etc.
  * (they all speak the OpenAI /chat/completions schema).
@@ -25,8 +25,8 @@ data class OpenAiConfig(
     val imagesEndpoint: String get() = "$baseUrl/images/generations"
     /**
      * Video-generation endpoint (`POST/GET /videos`). It exists only in
-     * OpenRouter: contra OpenAI/Ollama devuelve 404 y el error se propaga
-     * tal cual (nunca éxito falso).
+     * OpenRouter: against OpenAI/Ollama it returns 404 and the error propagates
+     * as-is (never a false success).
      */
     val videosEndpoint: String get() = "$baseUrl/videos"
 

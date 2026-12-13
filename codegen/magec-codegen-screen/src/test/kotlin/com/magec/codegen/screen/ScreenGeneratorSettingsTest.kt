@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Settings con `default` real (DSL-8): antes se ignoraba y el ajuste
+ * Settings with a real `default` (DSL-8): previously it was ignored and the setting
  * arrancaba en ""/false/0.
  */
 class ScreenGeneratorSettingsTest {
@@ -71,7 +71,7 @@ class ScreenGeneratorSettingsTest {
         val screen = screenFile("AppSettingsScreen.kt")
         val viewModel = screenFile("AppSettingsViewModel.kt")
 
-        // T10: min/max ya no está bloqueado: el codegen emite validación real.
+        // T10: min/max is no longer blocked: the codegen emits real validation.
         assertTrue(
             screen.contains("var volumeRange by remember { mutableStateOf<String?>(null) }"),
             "range error state must exist — got:\n$screen",
@@ -123,7 +123,7 @@ class ScreenGeneratorSettingsTest {
         val screen = screenFile("AppSettingsScreen.kt")
         val viewModel = screenFile("AppSettingsViewModel.kt")
 
-        // T17: DatePickerDialog y TimePicker reales, no texto libre.
+        // T17: real DatePickerDialog and TimePicker, not free text.
         assertTrue(screen.contains("DatePickerDialog("), "date picker missing — got:\n$screen")
         assertTrue(screen.contains("TimePicker(state = alarmaTimeState)"), "time picker missing — got:\n$screen")
         assertTrue(

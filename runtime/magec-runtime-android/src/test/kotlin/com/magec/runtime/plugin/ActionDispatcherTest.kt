@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 /**
  * [ActionDispatcher] contract: `CallPlugin` results reach the
  * callback (or to a snackbar on error), a handler exception neither escapes nor
- * mata el scope, y `close()` solo cancela el scope propio.
+ * does not kill the scope, and `close()` only cancels the own scope.
  */
 class ActionDispatcherTest {
 
@@ -73,7 +73,7 @@ class ActionDispatcherTest {
         dispatcher.onShowSnackbar = { messages += it }
 
         dispatcher.dispatch(AppAction.CallPlugin(plugin = "test", action = "boom"))
-        // El scope sigue vivo: una segunda llamada funciona.
+        // The scope is still alive: a second call works.
         dispatcher.dispatch(AppAction.CallPlugin(plugin = "test", action = "action"))
 
         assertEquals(1, messages.size)
@@ -85,11 +85,11 @@ class ActionDispatcherTest {
 
     @Test
     fun `close cancels own scope but not an injected one`() {
-        // Propio: tras close, un CallPlugin ya no ejecuta el handler.
+        // Own: after close, a CallPlugin no longer runs the handler.
         val own = ActionDispatcher(registryWith { ActionResult.Success(emptyMap()) })
         own.close()
 
-        // Inyectado: close() no debe cancelarlo.
+        // Injected: close() must not cancel it.
         val injected = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val dispatcher = ActionDispatcher(registryWith { ActionResult.Success(mapOf("text" to "ok")) }, injected)
         dispatcher.close()

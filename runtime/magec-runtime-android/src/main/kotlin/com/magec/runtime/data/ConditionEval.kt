@@ -12,7 +12,7 @@ package com.magec.runtime.data
  */
 object ConditionEval {
 
-    /** Operadores admitidos por `if.op` (validados también en build). */
+    /** Operators accepted by `if.op` (also validated at build). */
     val OPERATORS = setOf(
         "eq", "neq", "gt", "gte", "lt", "lte",
         "contains", "startsWith", "endsWith", "matches",
@@ -32,8 +32,8 @@ object ConditionEval {
             "contains" -> l.contains(r)
             "startsWith" -> l.startsWith(r)
             "endsWith" -> l.endsWith(r)
-            // `matches` = el patrón aparece en algún punto (búsqueda no
-            // anclada: `\d+` casa "abc123"); para anclar usa ^…$ explícitos.
+            // `matches` = the pattern appears anywhere (unanchored search:
+            // `\d+` hits "abc123"); to anchor use explicit ^...$.
             "matches" -> Regex(r).containsMatchIn(l)
             "isBlank" -> l.isBlank()
             "isNotEmpty" -> l.isNotEmpty()

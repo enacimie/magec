@@ -28,21 +28,21 @@ object AlarmsCodec {
         if (raw.isNullOrBlank()) emptyList() else json.decodeFromString(raw)
 }
 
-/** Cálculo del instante de disparo. Puro (JVM-testable). */
+/** Fire-instant computation. Pure (JVM-testable). */
 object AlarmSupport {
 
-    /** Margen mínimo: programar para "ahora mismo" no es un recordatorio. */
+    /** Minimum margin: scheduling for "right now" is not a reminder. */
     const val MIN_LEAD_MS = 1_000L
 
     /** One year; beyond it, it is almost always a unit mistake (ms vs s). */
     const val MAX_FUTURE_MS = 366L * 24 * 60 * 60 * 1000
 
     /**
-     * Lee `inMs`, `inMinutes`, `atEpochMs` o el par `date`+`time` de los
-     * params y devuelve el instante de disparo, con errores legibles cuando
+     * Reads `inMs`, `inMinutes`, `atEpochMs` or the `date`+`time` pair from the
+     * params and returns the fire instant, with readable errors when
      * missing or invalid. `date` is `YYYY-MM-DD` (the format of the fields
-     * `date` de Magec) y `time` es `HH:MM` en 24 h (formato de los campos
-     * `time`); sin `time` se programa a las 09:00. La zona horaria es la
+     * `date` of Magec) and `time` is `HH:MM` in 24h (the format of the
+     * `time` fields); without `time` it schedules at 09:00. The time zone is the
      * of the device. Precedence: inMs > inMinutes > atEpochMs >
      * date+time.
      */
@@ -77,8 +77,8 @@ object AlarmSupport {
     }
 
     /**
-     * Combina `date` (`YYYY-MM-DD`) y `time` (`HH:MM` 24 h, 09:00 por
-     * defecto) en epoch millis en la zona del dispositivo.
+     * Combines `date` (`YYYY-MM-DD`) and `time` (`HH:MM` 24h, 09:00 by
+     * default) into epoch millis in the device's zone.
      */
     fun parseDateTime(date: String, time: String?): Result<Long> {
         val localDate = runCatching {
@@ -139,7 +139,7 @@ object AlarmSupport {
         }
     }
 
-    /** Id corto y único para un recordatorio. */
+    /** Short unique id for a reminder. */
     fun newId(): String = java.util.UUID.randomUUID().toString().substring(0, 8)
 
     private fun stringParam(params: Map<String, Any?>, key: String): String? =
@@ -160,7 +160,7 @@ object AlarmSupport {
         }
 }
 
-/** Configuración del plugin alarms declarada en app.yaml. */
+/** Alarms plugin configuration declared in app.yaml. */
 data class AlarmsConfig(
     val channelName: String = "Recordatorios",
     val defaultMinutes: Double? = null,

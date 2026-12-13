@@ -8,17 +8,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Registro central de plugins de fábrica.
+ * Central registry of factory plugins.
  *
  * Gestiona:
- * - Plugins compilados en el APK (activables/desactivables)
+ * - Plugins compiled into the APK (enable/disable-able)
  * - Acciones, componentes, funciones, validadores, auth providers, data sources
- * - Estado de activación de cada plugin
+ * - Activation state of each plugin
  */
 class PluginRegistry {
-    // Concurrentes: `register*` corre en el arranque y `dispatchAction`/
+    // Concurrent: `register*` runs at startup and `dispatchAction`/
     // `getEvent` se leen desde cualquier hilo (collectors de eventos,
-    // corrutinas de pantallas). Un HashMap plano se corrompe con escrituras
+    // screen coroutines). A plain HashMap gets corrupted with concurrent writes
     // concurrentes.
     private val plugins = java.util.concurrent.ConcurrentHashMap<String, MagecPlugin>()
     private val actions = java.util.concurrent.ConcurrentHashMap<String, ActionHandler>()
@@ -32,8 +32,8 @@ class PluginRegistry {
     val activePlugins: StateFlow<Set<String>> = _activePlugins.asStateFlow()
 
     /**
-     * Registra un plugin de fábrica.
-     * Se llama al arrancar la app.
+     * Registers a factory plugin.
+     * Called when the app starts.
      */
     fun registerPlugin(plugin: MagecPlugin) {
         plugins[plugin.id] = plugin
@@ -44,7 +44,7 @@ class PluginRegistry {
     }
 
     /**
-     * Activa un plugin en runtime.
+     * Activates a plugin at runtime.
      */
     fun enablePlugin(pluginId: String) {
         if (plugins.containsKey(pluginId)) {
@@ -53,33 +53,33 @@ class PluginRegistry {
     }
 
     /**
-     * Desactiva un plugin en runtime.
+     * Deactivates a plugin at runtime.
      */
     fun disablePlugin(pluginId: String) {
         _activePlugins.update { it - pluginId }
     }
 
     /**
-     * Verifica si un plugin está activo.
+     * Checks whether a plugin is active.
      */
     fun isActive(pluginId: String): Boolean = _activePlugins.value.contains(pluginId)
 
     /**
-     * Obtiene un plugin registrado.
+     * Gets a registered plugin.
      */
     fun getPlugin(pluginId: String): MagecPlugin? = plugins[pluginId]
 
     /**
-     * Todos los plugins registrados.
+     * All registered plugins.
      */
     fun registeredPlugins(): Map<String, MagecPlugin> = plugins.toMap()
 
     /**
-     * Libera los recursos de todos los plugins registrados.
+     * Releases the resources of all registered plugins.
      *
-     * Cada plugin corre aislado: el que falle no impide al resto y su
-     * motivo se devuelve en la lista (vacía si todo fue bien). Nunca
-     * lanza. Idempotente: los plugins recrean sus lazy al reutilizarse.
+     * Each plugin runs isolated: a failing one does not stop the rest and its
+     * reason is returned in the list (empty when all went well). It never
+     * throws. Idempotent: plugins re-create their lazies when reused.
      */
     fun teardown(): List<String> {
         val failures = mutableListOf<String>()
@@ -92,15 +92,15 @@ class PluginRegistry {
     }
 
     /**
-     * Ids de los plugins compilados en esta app (registrados).
+     * Ids of the plugins compiled into this app (registered).
      *
-     * Es la lista contra la que se verifican las mini-apps: una mini-app
-     * que declare capacidades que el anfitrión no tiene no se instala.
+     * This is the list mini-apps are verified against: a mini-app
+     * declaring capabilities the host lacks is not installed.
      */
     fun registeredIds(): Set<String> = plugins.keys.toSet()
 
     /**
-     * Pantallas de todos los plugins activos.
+     * Screens of all active plugins.
      */
     fun activeScreens(): List<PluginScreen> {
         return _activePlugins.value.mapNotNull { plugins[it] }
@@ -108,9 +108,9 @@ class PluginRegistry {
     }
 
     /**
-     * Pantalla concreta de un plugin activo, por id de pantalla (el último
-     * segmento de la ruta o la ruta completa). Null si el plugin no está
-     * activo o la pantalla no existe — el llamador decide cómo informar.
+     * Specific screen of an active plugin, by screen id (the last
+     * route segment or the full route). Null when the plugin is not
+     * active or the screen does not exist - the caller decides how to report it.
      */
     fun activeScreen(pluginId: String, screenId: String): PluginScreen? {
         if (!_activePlugins.value.contains(pluginId)) return null
@@ -133,19 +133,19 @@ class PluginRegistry {
     private val events = mutableMapOf<String, Flow<Map<String, Any?>>>()
 
     /**
-     * Registra un flujo de eventos (`"tts.done"`, `"sensors.motion"`…).
-     * El mapa es plano (mismas claves que las acciones) para que `${event.x}`
-     * funcione igual que `${result.x}`.
+     * Registers an event flow (`"tts.done"`, `"sensors.motion"`...).
+     * The map is flat (same keys as the actions) so `${event.x}`
+     * works just like `${result.x}`.
      */
     fun registerEvent(id: String, flow: Flow<Map<String, Any?>>) { events[id] = flow }
 
-    /** Flujo de un evento, o null si ningún plugin lo registró. */
+    /** Flow of an event, or null when no plugin registered it. */
     fun getEvent(id: String): Flow<Map<String, Any?>>? = events[id]
 
-    /** Ids de eventos registrados (`"plugin.evento"`). */
+    /** Ids of registered events (`"plugin.event"`). */
     fun registeredEvents(): Set<String> = events.keys.toSet()
 
-    // ─── Obtención de extensiones ────────────────────────────────────────────
+    // --- Extension lookups ----------------------------------------------
 
     suspend fun dispatchAction(id: String, input: ActionInput): ActionResult {
         val handler = actions[id] ?: return ActionResult.Error("Action '$id' not found")
@@ -157,7 +157,7 @@ class PluginRegistry {
     /** Ids de componentes registrados (`"plugin/componente"`). */
     fun registeredComponents(): Set<String> = components.keys.toSet()
 
-    /** Componentes registrados con las props que entienden (para validación). */
+    /** Registered components with the props they understand (for validation). */
     fun registeredComponentProps(): Map<String, List<String>> =
         components.mapValues { (_, component) -> component.propKeys }
     fun getFunction(id: String): PluginFunction? = functions[id]
@@ -171,23 +171,23 @@ fun interface ActionHandler {
 }
 
 /**
- * Componente UI embebible aportado por un plugin (F4).
+ * Embeddable UI component provided by a plugin (F4).
  *
- * A diferencia de una pantalla de plugin (destino de navegación completo),
- * un componente se renderiza **dentro** de una pantalla generada (form o
- * detail), en el orden declarado en `fields:`. Recibe props estáticas del
- * YAML y notifica interacciones con `onEvent(evento, valor)`:
+ * Unlike a plugin screen (a full navigation destination),
+ * a component renders **inside** a generated screen (form or
+ * detail), in the order declared in `fields:`. It receives static props from the
+ * YAML and notifies interactions via `onEvent(event, value)`:
  *
- * - `palette/swatches` emite `onEvent("select", "#RRGGBB")` al tocar un color.
+ * - `palette/swatches` emits `onEvent("select", "#RRGGBB")` when a color is tapped.
  *
- * El anfitrión (pantalla generada) decide qué hacer con el evento; por
- * convenio, si `props` contiene `field: <nombre>`, el valor se escribe en
- * ese campo del formulario (validación bloqueante si falta).
+ * The host (generated screen) decides what to do with the event; by
+ * convention, when `props` contains `field: <name>`, the value is written into
+ * that form field (blocking validation when missing).
  */
 interface PluginComponent {
     /** Id completo "plugin/componente" (p. ej. "palette/swatches"). */
     val id: String
-    /** Claves de props que entiende (para validación y docs). */
+    /** Prop keys it understands (for validation and docs). */
     val propKeys: List<String>
     @Composable
     fun render(props: Map<String, String>, onEvent: (event: String, value: String) -> Unit)

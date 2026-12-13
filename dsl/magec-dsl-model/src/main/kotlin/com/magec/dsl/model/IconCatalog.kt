@@ -1,20 +1,20 @@
 package com.magec.dsl.model
 
 /**
- * Catálogo de nombres de icono del DSL → clase de Material Icons.
+ * Catalog of DSL icon names -> Material Icons classes.
  *
- * Fuente única para el codegen (que emite `Icons.Default.<clase>`) y para el
- * validador (que rechaza nombres imposibles antes de llegar a kotlinc).
+ * Single source for the codegen (which emits `Icons.Default.<class>`) and for the
+ * validator (which rejects impossible names before reaching kotlinc).
  *
- * Un nombre que no está aquí se capitaliza tal cual (`myIcon` →
- * `Icons.Default.MyIcon`): así se puede usar cualquier icono de
- * material-icons-extended sin listarlo. Lo que no se admite es un
- * `snake_case` desconocido (`arrow_up` → `Arrow_up`, que no existe) ni un
- * nombre que no sea identificador Kotlin.
+ * A name not in here is capitalized as-is (`myIcon` ->
+ * `Icons.Default.MyIcon`): this way any icon from
+ * material-icons-extended can be used without listing it. What is not allowed is an
+ * unknown `snake_case` (`arrow_up` -> `Arrow_up`, which does not exist) nor a
+ * name that is not a Kotlin identifier.
  */
 object IconCatalog {
 
-    /** Nombre del DSL (lowercase/snake_case) → clase de Material. */
+    /** DSL name (lowercase/snake_case) -> Material class. */
     val map: Map<String, String> = mapOf(
         "home" to "Home", "dashboard" to "Dashboard", "folder" to "Folder",
         "settings" to "Settings", "list" to "List", "checklist" to "Checklist",
@@ -35,10 +35,10 @@ object IconCatalog {
         "arrow_forward" to "ArrowForward", "schedule" to "Schedule", "inbox" to "Inbox",
     )
 
-    /** Clase de Material para un nombre del DSL (o el nombre capitalizado). */
+    /** Material class for a DSL name (or the capitalized name). */
     fun className(name: String): String =
         map[name.lowercase()] ?: name.replaceFirstChar { it.uppercase() }
 
-    /** Nombres documentados (para sugerencias del validador). */
+    /** Documented names (for validator suggestions). */
     fun names(): List<String> = map.keys.sorted()
 }

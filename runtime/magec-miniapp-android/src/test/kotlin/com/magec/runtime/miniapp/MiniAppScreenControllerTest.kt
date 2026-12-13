@@ -13,7 +13,7 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * Tests del controlador de pantallas de mini-apps.
+ * Tests of the mini-app screen controller.
  *
  * Covers the Compose host logic without UI: listRows, resolution of
  * registros, guardado/borrado y errores de pantallas sin entidad.
@@ -244,7 +244,7 @@ class MiniAppScreenControllerTest {
         // Sin query: orden sort desc.
         val all = controller.listRows(miniAppId, screen)
         assertEquals(listOf("Beta", "Alpha"), all.map { it.title })
-        // image solo cuando el registro la trae.
+        // image only when the record brings it.
         assertEquals("content://x/1", all.first { it.title == "Alpha" }.image)
         assertTrue(all.first { it.title == "Beta" }.image.isNullOrEmpty())
 

@@ -11,8 +11,8 @@ import java.nio.file.Path
 
 /**
  * Compile by need: the generated project declares as dependencies only
- * dependencia los módulos de plugin presentes en `app.yaml`. Un plugin no
- * declarado ni se descarga ni se compila.
+ * dependency only the plugin modules present in `app.yaml`. A plugin that is not
+ * declared is neither downloaded nor compiled.
  */
 class GradleGeneratorPluginGateTest {
 

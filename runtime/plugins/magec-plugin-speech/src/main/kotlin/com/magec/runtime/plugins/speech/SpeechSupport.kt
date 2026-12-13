@@ -6,14 +6,14 @@ import java.util.Locale
  * Pure speech-recognition logic: language normalization, choice
  * of the best result and translation of error codes into readable messages.
  *
- * Sin dependencias de Android para poder probarla en JVM.
+ * No Android dependencies so it can be tested on the JVM.
  */
 object SpeechSupport {
 
     /**
-     * Códigos de error de `android.speech.SpeechRecognizer`. Se replican aquí
+     * Error codes of `android.speech.SpeechRecognizer`. They are replicated here
      * (they are stable public constants since API 3/31) to keep this
-     * fichero testeable en JVM.
+     * file testable on the JVM.
      */
     const val ERROR_NETWORK_TIMEOUT = 1
     const val ERROR_NETWORK = 2
@@ -51,7 +51,7 @@ object SpeechSupport {
 
     /**
      * `es` -> `es-ES`; already-complete tags are canonicalized
-     * (`EN-gb` → `en-GB`, `zh-hans-cn` → `zh-Hans-CN`) para que la forma
+     * (`EN-gb` -> `en-GB`, `zh-hans-cn` -> `zh-Hans-CN`) so the canonical form
      * written in app.yaml does not depend on capitalization.
      */
     fun normalizeLanguage(tag: String?, fallback: String): String {
@@ -75,7 +75,7 @@ object SpeechSupport {
             }
         }.joinToString("-")
 
-    /** Mensaje de error legible para un código de `SpeechRecognizer`. */
+    /** Readable error message for a `SpeechRecognizer` code. */
     fun describeError(code: Int): String = when (code) {
         ERROR_NETWORK_TIMEOUT -> "Tiempo de espera agotado con el servicio de voz (red)"
         ERROR_NETWORK -> "Fallo de red al contactar con el servicio de voz"
@@ -93,7 +93,7 @@ object SpeechSupport {
         else -> "Error de reconocimiento (código $code)"
     }
 
-    /** Resultado elegido entre los candidatos del reconocedor. */
+    /** Result chosen among the recognizer's candidates. */
     data class RecognitionOutcome(
         val text: String,
         val confidence: Float?,
@@ -102,7 +102,7 @@ object SpeechSupport {
 
     /**
      * Picks the transcription with the highest confidence. If the service returns
-     * confianzas (algunos lo dejan vacío), se queda con la primera.
+     * confidences (some leave it empty), it keeps the first one.
      *
      * Returns null when no usable transcription exists.
      */
@@ -131,7 +131,7 @@ object SpeechSupport {
         confidence?.let { "${(it * 100).toInt()} %" } ?: ""
 }
 
-/** Configuración del plugin speech declarada en app.yaml. */
+/** Speech plugin configuration declared in app.yaml. */
 data class SpeechConfig(
     val language: String = "es-ES",
     val maxResults: Int = 5,

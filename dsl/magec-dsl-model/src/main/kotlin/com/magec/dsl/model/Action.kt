@@ -68,11 +68,11 @@ enum class ActionType {
 }
 
 /**
- * Texto canónico del botón de esta acción: la etiqueta del autor o, si falta,
- * un respaldo determinista por tipo. Es LA fuente compartida entre el codegen
- * de pantallas y el de recursos: el botón siempre referencia
- * `screen_<pantalla>_action_<snake(buttonLabel())>` y esa clave existe, así
- * ningún texto de UI se emite como literal (invariante TMF, capa 3 estática).
+ * Canonical button text for this action: the author's label or, when absent,
+ * a deterministic per-type fallback. It is THE shared source between the screen
+ * codegen and the resource codegen: the button always references
+ * `screen_<screen>_action_<snake(buttonLabel())>` and that key exists, so
+ * no UI text is ever emitted as a literal (TMF invariant, static layer 3).
  */
 fun Action.buttonLabel(): String = label?.takeIf { it.isNotBlank() }
     ?: when (type) {

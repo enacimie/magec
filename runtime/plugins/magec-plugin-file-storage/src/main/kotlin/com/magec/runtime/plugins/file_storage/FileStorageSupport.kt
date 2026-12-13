@@ -5,7 +5,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.Locale
 
-/** Metadatos de un fichero almacenado en el espacio privado de la app. */
+/** Metadata of a file stored in the app's private space. */
 @Serializable
 data class StoredFileInfo(
     val name: String,
@@ -24,19 +24,19 @@ object FileStorageCodec {
         if (raw.isNullOrBlank()) emptyList() else json.decodeFromString(raw)
 }
 
-/** Validación de nombres y metadatos. Puro (JVM-testable). */
+/** Name and metadata validation. Pure (JVM-testable). */
 object FileStorageSupport {
 
     const val MAX_NAME_LENGTH = 120
 
-    /** Tope para devolver contenido en base64 (evita OOM en cadenas). */
+    /** Cap for returning content as base64 (avoids OOM on strings). */
     const val MAX_BASE64_BYTES = 5 * 1024 * 1024
 
     private val ILLEGAL_CHARS = listOf('<', '>', ':', '"', '|', '?', '*')
 
     /**
-     * Nombre seguro: sin rutas (`/`, `\\`), sin `.`/`..`, sin caracteres
-     * reservados. Es la defensa contra path traversal en un nombre que llega
+     * Safe name: no paths (`/`, `\\`), no `.`/`..`, no characters
+     * reserved. It is the defense against path traversal in a name that arrives
      * of an action or of the UI.
      */
     fun sanitizeName(raw: String?): Result<String> {
@@ -66,11 +66,11 @@ object FileStorageSupport {
         return Result.success(name)
     }
 
-    /** Nombre por defecto a partir de la fuente (último segmento con sentido). */
+    /** Default name derived from the source (last meaningful segment). */
     fun nameFromSource(source: String): String {
         val withoutQuery = source.substringBefore('?').substringBefore('#')
         val pathPart = if (withoutQuery.contains("://")) {
-            // Solo la parte tras el host: `https://x.com` no tiene nombre de fichero.
+            // Only the part after the host: `https://x.com` has no file name.
             withoutQuery.substringAfter("://").substringAfter('/', missingDelimiterValue = "")
         } else {
             withoutQuery

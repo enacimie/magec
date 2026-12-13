@@ -14,7 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
-/** Claves de los intents internos de alarma. */
+/** Keys of the internal alarm intents. */
 internal object AlarmIntents {
     const val ACTION_FIRE = "com.magec.runtime.plugins.alarms.FIRE"
     const val EXTRA_ID = "magecAlarmId"
@@ -50,8 +50,8 @@ class AlarmStore(private val context: Context) {
     }
 
     /**
-     * Nombre de canal persistido: el `AlarmReceiver` se instancia desde el
-     * manifiesto (sin acceso a la config del plugin), y sin esto usaba un
+     * Persisted channel name: the `AlarmReceiver` is instantiated from the
+     * manifest (without access to the plugin's config), and without this it used a
      * canal fijo ignorando `config.channelName` (P3).
      */
     var channelName: String?
@@ -75,13 +75,13 @@ class AlarmScheduler(private val context: Context) {
     private val alarmManager: AlarmManager
         get() = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    /** True si el sistema permite alarmas exactas (Android 12+ lo restringe). */
+    /** True when the system allows exact alarms (Android 12+ restricts it). */
     fun canScheduleExact(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
     /**
-     * Programa el recordatorio. En Android 12+ sin permiso de alarmas exactas
-     * cae a `setAndAllowWhileIdle` (inexacta, puede retrasarse) y lo informa.
+     * Schedules the reminder. On Android 12+ without the exact-alarms permission
+     * falls back to `setAndAllowWhileIdle` (inexact, may be delayed) and reports it.
      */
     fun schedule(record: AlarmRecord): Outcome {
         val pendingIntent = firePendingIntent(record, PendingIntent.FLAG_UPDATE_CURRENT)
@@ -102,7 +102,7 @@ class AlarmScheduler(private val context: Context) {
         return Outcome(exact = canExact)
     }
 
-    /** Cancela el recordatorio si estaba programado. */
+    /** Cancels the reminder if it was scheduled. */
     fun cancel(id: String): Boolean {
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             action = AlarmIntents.ACTION_FIRE
@@ -139,7 +139,7 @@ class AlarmScheduler(private val context: Context) {
     private fun requestCode(id: String): Int = id.hashCode()
 }
 
-/** Muestra las notificaciones de los recordatorios. */
+/** Shows the reminders' notifications. */
 object AlarmNotifier {
 
     const val CHANNEL_ID = "magec_alarms"
@@ -183,7 +183,7 @@ object AlarmNotifier {
     }
 }
 
-/** Recibe el disparo de AlarmManager: notifica y limpia el recordatorio. */
+/** Receives the AlarmManager fire: notifies and clears the reminder. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AlarmIntents.ACTION_FIRE) return
@@ -193,7 +193,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val store = AlarmStore(context)
 
         // Canal real: respeta config.channelName persistido (antes "Recordatorios"
-        // fijo, ignorando la config — P3).
+        // fixed, ignoring the config - P3).
         val channel = store.channelName ?: "Recordatorios"
         val shown = AlarmNotifier.show(context, id, title, body, channel)
         if (!shown) {
@@ -207,8 +207,8 @@ class AlarmReceiver : BroadcastReceiver() {
 }
 
 /**
- * Tras reiniciar el dispositivo AlarmManager pierde las alarmas: se
- * reprograman todas; las que vencieron mientras estaba apagado se disparan al
+ * After a device reboot AlarmManager loses the alarms: they are
+ * all re-scheduled; the ones that expired while off fire on
  * arrancar (comportamiento de recordatorio, no se descartan en silencio).
  */
 class BootReceiver : BroadcastReceiver() {

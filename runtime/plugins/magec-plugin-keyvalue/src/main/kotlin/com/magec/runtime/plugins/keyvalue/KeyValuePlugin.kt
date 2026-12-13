@@ -13,7 +13,7 @@ import org.koin.java.KoinJavaComponent
 /**
  * Factory plugin: persistent key-value store (TinyDB style).
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: keyvalue
@@ -33,9 +33,9 @@ class KeyValuePlugin : MagecPlugin {
     private var config: PluginConfig? = null
 
     /**
-     * El store se crea perezosamente en el primer uso (arranque de la app),
-     * cuando el Context de Koin ya está disponible; `configure` ya se ha
-     * aplicado en ese momento (el codegen lo emite antes de registrar).
+     * The store is created lazily on first use (app startup),
+     * when Koin's Context is already available; `configure` has already run
+     * applied at that moment (the codegen emits it before registration).
      */
     private val store: KeyValueStore by lazy {
         val context = KoinJavaComponent.getKoin().get<Context>()

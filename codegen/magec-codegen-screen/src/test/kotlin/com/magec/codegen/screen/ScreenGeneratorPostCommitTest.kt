@@ -16,8 +16,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Cadenas `call` en `onSave`/`onDelete` (T11): se ejecutan tras el commit y
- * antes del back; los resultados anidan con `${result.x}` como en botones.
+ * `call` chains in `onSave`/`onDelete` (T11): they run after the commit and
+ * before the back; results nest with `${result.x}` as in buttons.
  */
 class ScreenGeneratorPostCommitTest {
 
@@ -105,7 +105,7 @@ class ScreenGeneratorPostCommitTest {
         val form = screenFile("TaskFormScreen.kt")
         val wizard = screenFile("TaskWizardScreen.kt")
 
-        // El delete ya no reutiliza saveSuccess: bandera propia + cadena antes del back.
+        // Delete no longer reuses saveSuccess: own flag + chain before the back.
         assertTrue(form.contains("LaunchedEffect(state.deleted)"), "form deleted effect missing — got:\n$form")
         val delEffect = form.indexOf("LaunchedEffect(state.deleted)")
         val stopAt = form.indexOf("dispatchAction(\"tts.stop\"", delEffect)

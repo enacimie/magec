@@ -4,12 +4,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Modelo de pantalla de mini-app (subconjunto runtime del DSL).
+ * Mini-app screen model (runtime subset of the DSL).
  *
- * Este modelo es lo que un archivo `screens/<id>.yaml` describe. Usa **el
- * mismo vocabulario que app.yaml** (actions, type: plugin, params…) para que
- * quien sabe escribir una app sepa escribir una mini-app. Campos desconocidos
- * se ignoran (los paquetes viejos conviven con versiones nuevas del runtime).
+ * This model is what a `screens/<id>.yaml` file describes. It uses **the
+ * same vocabulary as app.yaml** (actions, type: plugin, params...) so that
+ * anyone who can write an app can write a mini-app. Unknown fields
+ * are ignored (old packages coexist with new runtime versions).
  */
 @Serializable
 data class MiniAppScreen(
@@ -21,7 +21,7 @@ data class MiniAppScreen(
     val items: MiniAppItems? = null,
     /**
      * Form/detail fields, in order. Each entry is a field name of
-     * campo (`- title`) o un componente embebido (F4):
+     * field (`- title`) or an embedded component (F4):
      * `- component: {plugin: palette, component: swatches, props: {...}}`.
      */
     val fields: List<MiniAppField> = emptyList(),
@@ -30,19 +30,19 @@ data class MiniAppScreen(
     val layout: MiniAppFormLayout = MiniAppFormLayout.VERTICAL,
     val title: String? = null,
     val message: String? = null,
-    /** Botones de la pantalla (detail/form/wizard/list). */
+    /** Buttons of the screen (detail/form/wizard/list). */
     val actions: List<MiniAppAction> = emptyList(),
     /** Subscriptions to host events (detail/form/wizard). */
     val events: List<MiniAppEvent> = emptyList(),
     /** `type: plugin`: id of the host plugin. */
     val plugin: String? = null,
-    /** `type: plugin`: id de la pantalla del plugin (`chat`, `draw`, `live`…). */
+    /** `type: plugin`: id of the plugin screen (`chat`, `draw`, `live`...). */
     val screen: String? = null,
-    /** `type: plugin`: params de la pantalla (los soporta `composableWithParams`). */
+    /** `type: plugin`: screen params (supported by `composableWithParams`). */
     val params: Map<String, String> = emptyMap(),
     /** `type: web`: URL a cargar. */
     val url: String? = null,
-    /** Pantalla de lista: pantalla de detalle a la que navega una fila. */
+    /** List screen: detail screen a row navigates to. */
     val detail: String? = null,
 )
 
@@ -78,9 +78,9 @@ data class MiniAppItems(
 data class MiniAppAction(
     val type: MiniAppActionType,
     val label: String? = null,
-    /** `navigate`: ruta (`"form"` relativa a la mini-app o completa). */
+    /** `navigate`: route (`"form"` relative to the mini-app, or full). */
     val route: String? = null,
-    /** `showSnackbar`: texto. */
+    /** `showSnackbar`: text. */
     val message: String? = null,
     /** `showDialog`/`showChoose`: optional title. */
     val title: String? = null,
@@ -90,19 +90,19 @@ data class MiniAppAction(
     val cancelable: Boolean? = null,
     /** `call`: host plugin. */
     val plugin: String? = null,
-    /** `call`: acción del plugin. */
+    /** `call`: plugin action. */
     val action: String? = null,
-    /** `call`: params (literal, `=campo` o `${result.clave}` encadenado). */
+    /** `call`: params (literal, `=campo` or chained `${result.clave}`). */
     val params: Map<String, String> = emptyMap(),
-    /** `set`: campo a escribir. */
+    /** `set`: field to write. */
     val field: String? = null,
-    /** `set`/`share`: valor (acepta `=campo` y `${result.clave}`). */
+    /** `set`/`share`: value (accepts `=campo` and `${result.clave}`). */
     val value: String? = null,
     /** `openUrl`: URL. */
     val url: String? = null,
-    /** `requestPermission`: permiso (nombre corto o manifiesto literal). */
+    /** `requestPermission`: permission (short name or literal manifest). */
     val permission: String? = null,
-    /** Confirmación previa al usuario (texto del diálogo). */
+    /** Prior confirmation to the user (dialog text). */
     val confirm: String? = null,
     /** Éxito de `call` / concedido de `requestPermission`. */
     val onSuccess: List<MiniAppAction> = emptyList(),
@@ -136,7 +136,7 @@ enum class MiniAppActionType {
     @SerialName("showDialog") SHOW_DIALOG,
     /** Two-button choose dialog (`message` + exactly two `options` + `then`/`else`). */
     @SerialName("showChoose") SHOW_CHOOSE,
-    /** Diálogo real del sistema (`permission` + ramas granted/denied). */
+    /** Real system dialog (`permission` + granted/denied branches). */
     @SerialName("requestPermission") REQUEST_PERMISSION,
     /** Conditional: `left`/`op`/`right` + `then`/`else` branches. */
     @SerialName("if") IF,
@@ -147,7 +147,7 @@ enum class MiniAppActionType {
 data class MiniAppEvent(
     val plugin: String? = null,
     val event: String? = null,
-    /** Intervalo mínimo entre ejecuciones en ms (0 = cada evento). */
+    /** Minimum interval between runs in ms (0 = every event). */
     val throttleMs: String? = null,
     val onEvent: List<MiniAppAction> = emptyList(),
 )

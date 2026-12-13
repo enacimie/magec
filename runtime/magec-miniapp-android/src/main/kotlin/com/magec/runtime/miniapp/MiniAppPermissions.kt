@@ -1,21 +1,21 @@
 package com.magec.runtime.miniapp
 
 /**
- * Permisos Android peligrosos solicitables en runtime por mini-apps (F5).
+ * Dangerous Android permissions requestable at runtime by mini-apps (F5).
  *
- * Espejo de `com.magec.dsl.model.KnownPermissions` (el módulo runtime no
- * puede depender del DSL JVM): mismos nombres cortos y mismos manifiestos.
+ * Mirror of `com.magec.dsl.model.KnownPermissions` (the runtime module
+ * cannot depend on the JVM DSL): same short names and same manifests.
  * If a requestable permission is added, it must be added in both places.
  */
 object MiniAppPermissions {
 
-    /** Un permiso solicitable. */
+    /** A requestable permission. */
     data class Entry(
         /** The permission as-is goes into the host manifest. */
         val manifest: String,
-        /** Nombre corto para `permission:`. */
+        /** Short name for `permission:`. */
         val shortName: String? = null,
-        /** Etiqueta legible para el botón por defecto. */
+        /** Readable label for the default button. */
         val humanName: String,
     )
 
@@ -45,6 +45,6 @@ object MiniAppPermissions {
         return byShortName[trimmed] ?: byManifest[trimmed]
     }
 
-    /** Manifiestos solicitables (para mensajes de error). */
+    /** Requestable manifests (for error messages). */
     fun manifests(): List<String> = byManifest.keys.sorted()
 }

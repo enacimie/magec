@@ -16,13 +16,13 @@ import org.koin.java.KoinJavaComponent
 /**
  * Factory plugin: payment via external gateway.
  *
- * `checkout` abre en el navegador la URL configurada (`checkoutUrl`,
- * obligatoria — el validador bloquea el build sin ella) sustituyendo
+ * `checkout` opens the configured URL in the browser (`checkoutUrl`,
+ * mandatory - the validator blocks the build without it) replacing the
  * placeholders `{amount}`, `{currency}`, `{description}`, `{reference}`.
- * Funciona con Stripe Payment Links, PayPal, Redsys, etc. **No** procesa
- * tarjetas ni confirma pagos dentro de la app: eso es del proveedor.
+ * Works with Stripe Payment Links, PayPal, Redsys, etc. It does **not** process
+ * cards or confirm payments inside the app: that is the provider's job.
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: payments
@@ -76,15 +76,15 @@ class PaymentsPlugin : MagecPlugin {
         ) { navController: NavController -> PaymentsCheckoutScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
-    /** Abre la pasarela con una referencia nueva; devuelve la URL abierta. */
+    /** Opens the gateway with a fresh reference; returns the opened URL. */
     fun checkout(
         reference: String? = null,
         amount: String? = null,
         description: String? = null,
     ): Result<String> {
-        // P12: el botón de la pantalla puede ahora rellenar `{amount}` y
+        // P12: the screen's button can now fill `{amount}` and
         // `{description}` (previously only `call` could, and the screen
         // left them empty).
         val values = mapOf(

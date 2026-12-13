@@ -13,10 +13,10 @@ data class Stroke(
 )
 
 /**
- * Estado del lienzo: trazos, color y grosor actuales.
+ * Canvas state: strokes, current color and thickness.
  *
  * Pure logic (no Android) so it is testable on the JVM: the screen only
- * pinta [strokes] + [currentStroke] y alimenta los eventos de puntero.
+ * paints [strokes] + [currentStroke] and feeds the pointer events.
  */
 class DrawingState {
 
@@ -80,7 +80,7 @@ class DrawingState {
         _currentStroke.value = null
     }
 
-    /** true si no hay trazo terminado ni en curso (lienzo vacío). */
+    /** true when there is no finished or in-progress stroke (empty canvas). */
     fun isEmpty(): Boolean = _strokes.value.isEmpty() && _currentStroke.value == null
 
     /** true when there was something to undo. */

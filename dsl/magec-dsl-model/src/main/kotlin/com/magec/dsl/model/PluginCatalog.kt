@@ -1,31 +1,31 @@
 package com.magec.dsl.model
 
 /**
- * Catálogo de plugins de fábrica y capacidades compilables de la plataforma.
+ * Catalog of factory plugins and compilable platform capabilities.
  *
- * Es la única fuente de verdad para resolver `plugins:` de `app.yaml` a
- * código compilable. El codegen lo usa para:
+ * It is the single source of truth to resolve `app.yaml`'s `plugins:` into
+ * compilable code. The codegen uses it to:
  *
- * - Validar que el id declarado existe (un id desconocido es error, no warning).
- * - Validar pantallas `type: plugin` (plugin declarado + pantalla existente).
- * - Emitir la dependencia Maven del módulo correcto (modo artefacto).
- * - Copiar solo las fuentes del módulo usado (modo fuentes).
- * - Generar el registro del plugin con su paquete y clase reales.
+ * - Validate that the declared id exists (an unknown id is an error, not a warning).
+ * - Validate `type: plugin` screens (declared plugin + existing screen).
+ * - Emit the Maven dependency of the right module (artifact mode).
+ * - Copy only the sources of the used module (sources mode).
+ * - Generate the plugin registration with its real package and class.
  *
- * `modulePath` es la ruta del módulo relativa a la raíz `runtime/` del
- * monorepo (o del bundle instalado), y `artifactId` su coordenada publicada.
+ * `modulePath` is the module path relative to the monorepo's `runtime/` root
+ * (or the installed bundle), and `artifactId` its published coordinate.
  *
- * Añadir un plugin de fábrica implica: crear el módulo `magec-plugin-<id>`,
- * añadir su entrada aquí y declararlo en `app.yaml` cuando se quiera usar.
- * Nada más se compila en la app si no está declarado.
+ * Adding a factory plugin means: create the `magec-plugin-<id>` module,
+ * add its entry here and declare it in `app.yaml` when you want to use it.
+ * Nothing else is compiled into the app when not declared.
  */
 object PluginCatalog {
 
     /**
-     * Proveedor de ficheros privado de la app. Lo necesitan el plugin
-     * `file-storage` y los campos `file` de formulario (T27: abrir desde el
-     * detail con `ACTION_VIEW`), así que el pipeline lo emite cuando algo de
-     * eso está presente. Las rutas expuestas (`magec_files/` del plugin,
+     * Private-file provider of the app. The `file-storage` plugin and the
+     * form `file` fields need it (T27: open from the detail with
+     * `ACTION_VIEW`), so the pipeline emits it when any of this is
+     * present. The exposed paths (`magec_files/` of the plugin,
      * `magec_form_media/` de `FormMedia`) se generan en `magec_file_paths.xml`.
      */
     val FILE_PROVIDER_XML = """
@@ -41,7 +41,7 @@ object PluginCatalog {
     """.trimIndent()
 
     enum class Kind {
-        /** Plugin con clase `MagecPlugin` que se registra en `PluginRegistry`. */
+        /** Plugin with a `MagecPlugin` class registered in `PluginRegistry`. */
         CODE_PLUGIN,
 
         /** Capacidad de plataforma sin clase de plugin (p. ej. mini-apps). */
@@ -55,26 +55,26 @@ object PluginCatalog {
         val packageSegment: String,
         val className: String?,
         val kind: Kind,
-        /** Acciones que expone (nombre corto, sin prefijo `plugin.`). */
+        /** Actions it exposes (short name, without the `plugin.` prefix). */
         val actions: List<String> = emptyList(),
-        /** Eventos en streaming que expone (`plugin.evento`, F3). */
+        /** Streaming events it exposes (`plugin.event`, F3). */
         val events: List<String> = emptyList(),
-        /** Ids de pantalla que expone (`type: plugin` + `screen: <id>`). */
+        /** Screen ids it exposes (`type: plugin` + `screen: <id>`). */
         val screens: List<String> = emptyList(),
-        /** Componentes embebibles que expone (`fields:` con `component:`, F4). */
+        /** Embeddable components it exposes (`fields:` with `component:`, F4). */
         val components: List<ComponentEntry> = emptyList(),
-        /** Permisos Android que la app debe declarar si usa este plugin. */
+        /** Android permissions the app must declare when using this plugin. */
         val permissions: List<String> = emptyList(),
         /**
-         * Claves de `config:` sin las que el plugin no puede funcionar.
-         * Declararlo sin ellas es error de build (no éxito falso en runtime).
+         * `config:` keys without which the plugin cannot work.
+         * Declaring it without them is a build error (not false success at runtime).
          */
         val requiredConfig: List<String> = emptyList(),
         /**
-         * XML de componentes de `<application>` que el plugin necesita
-         * (receiver, provider…). El pipeline lo emite tal cual en el
-         * manifiesto generado: en modo copia los manifiestos de los módulos
-         * no se copian, así que el catálogo es la única fuente que funciona
+         * `<application>` components XML the plugin needs
+         * (receivers, providers...). The pipeline emits it as-is in the
+         * generated manifest: in copy mode module manifests
+         * are not copied, so the catalog is the only source that works
          * en ambos modos.
          */
         val manifestXml: String? = null,
@@ -136,9 +136,9 @@ object PluginCatalog {
             permissions = listOf("android.permission.VIBRATE", "android.permission.RECORD_AUDIO")),
         Entry("camera", "magec-plugin-camera", "plugins/magec-plugin-camera", "camera", "CameraPlugin", Kind.CODE_PLUGIN,
             actions = listOf("toBase64", "info"),
-            // Sin permiso CAMERA en manifiesto: la captura usa la app de
-            // cámara del sistema vía ACTION_IMAGE_CAPTURE (P9); declarar
-            // permiso sin consumidor sería puro ruido de permisos.
+            // No CAMERA permission in the manifest: capture uses the system
+            // camera app via ACTION_IMAGE_CAPTURE (P9); declaring a
+            // permission with no consumer would be pure permission noise.
             screens = listOf("capture")),
         Entry("media", "magec-plugin-media", "plugins/magec-plugin-media", "media", "MediaPlugin", Kind.CODE_PLUGIN,
             actions = listOf("play", "pause", "resume", "stop", "seek", "state"),
@@ -205,9 +205,9 @@ Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", n
     private val byId: Map<String, Entry> = entries.associateBy { it.id }
 
     /**
-     * Plugins anunciados pero **sin implementación real todavía**: requieren
-     * un servicio externo (FCM, OAuth, backend de chat/sync). Declararlos es
-     * error de build con el motivo; nunca un éxito falso en runtime.
+     * Announced plugins but **without real implementation yet**: they require
+     * an external service (FCM, OAuth, chat/sync backend). Declaring them is
+     * a build error with the reason; never a false success at runtime.
      */
     val unavailable: Map<String, String> = mapOf(
         "push" to "requiere Firebase Cloud Messaging (google-services.json y dependencias de Firebase)",
@@ -223,12 +223,12 @@ Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", n
 
     val ids: List<String> get() = entries.map { it.id }
 
-    /** Módulo del runtime core, siempre presente en cada app generada. */
+    /** Core runtime module, always present in every generated app. */
     const val CORE_MODULE: String = "magec-runtime-android"
 
     /**
-     * Versión de todos los plugins de fábrica (viajan con la plataforma).
-     * `plugins[].version` se valida contra ella: declarar otra es error.
+     * Version of all factory plugins (they travel with the platform).
+     * `plugins[].version` is validated against it: declaring another is an error.
      */
     const val PLUGIN_VERSION: String = "1.0.0"
 
@@ -236,7 +236,7 @@ Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", n
     fun componentIds(): Set<String> =
         entries.flatMap { entry -> entry.components.map { "${entry.id}/${it.id}" } }.toSet()
 
-    /** Entrada del componente "plugin/componente", o null si no existe. */
+    /** Entry of the "plugin/component", or null when it does not exist. */
     fun findComponent(fullId: String): Pair<Entry, ComponentEntry>? {
         val (pluginId, componentId) = fullId.split("/", limit = 2).let {
             if (it.size != 2) return null
@@ -249,11 +249,11 @@ Entry("miniapps", "magec-miniapp-android", "magec-miniapp-android", "miniapp", n
 }
 
 /**
- * Componente embebible de un plugin de fábrica (F4).
+ * Embeddable component of a factory plugin (F4).
  *
- * @param id nombre corto dentro del plugin (`"swatches"` en `palette`).
- * @param props claves de props que entiende, incluyendo `"field"` (campo del
- *   formulario donde escribe su valor) cuando es un componente de entrada.
+ * @param id short name inside the plugin (`"swatches"` in `palette`).
+ * @param props prop keys it understands, including `"field"` (the form field
+ *   where it writes its value) when it is an input component.
  */
 data class ComponentEntry(
     val id: String,

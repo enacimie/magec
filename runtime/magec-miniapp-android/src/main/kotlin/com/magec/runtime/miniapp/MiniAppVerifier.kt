@@ -10,23 +10,23 @@ import java.util.Base64
 /**
  * Verificador de paquetes de mini-apps.
  *
- * Doble verificación, sin stubs:
- * 1. Integridad: SHA-256 del paquete contra el hash publicado.
- * 2. Autenticidad: firma ECDSA P-256 del paquete contra la clave
- *    pública del store.
+ * Double verification, no stubs:
+ * 1. Integrity: SHA-256 of the package against the published hash.
+ * 2. Authenticity: ECDSA P-256 signature of the package against the store's
+ *    public key.
  *
  * Any parse/verification failure returns `false` (never throws):
- * un paquete que no se puede verificar no es instalable.
+ * a package that cannot be verified is not installable.
  */
 class MiniAppVerifier {
 
     /**
-     * Verifica integridad y autenticidad de un paquete.
+     * Verifies integrity and authenticity of a package.
      *
-     * @param packageBytes contenido del paquete (ZIP).
+     * @param packageBytes package content (ZIP).
      * @param expectedHash hash SHA-256 en hex (case-insensitive).
-     * @param signatureBase64 firma ECDSA del paquete en Base64.
-     * @param publicKeyPem clave pública del store en formato PEM
+     * @param signatureBase64 ECDSA signature of the package in Base64.
+     * @param publicKeyPem store public key in PEM format
      *   (X.509/SubjectPublicKeyInfo).
      */
     fun verify(
@@ -40,7 +40,7 @@ class MiniAppVerifier {
         return hashOk && signatureOk
     }
 
-    /** Verifica el hash SHA-256 del paquete. */
+    /** Verifies the SHA-256 hash of the package. */
     fun verifyHash(packageBytes: ByteArray, expectedHash: String): Boolean {
         val normalizedExpected = expectedHash.trim().lowercase().removePrefix("sha256:")
         val actual = calculateHash(packageBytes)
@@ -54,7 +54,7 @@ class MiniAppVerifier {
     }
 
     /**
-     * Verifica la firma ECDSA P-256 (o la curva de la clave pública)
+     * Verifies the ECDSA P-256 signature (or the curve of the public key)
      * of the package. The signature covers the package content as-is.
      */
     fun verifySignature(

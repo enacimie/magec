@@ -18,13 +18,13 @@ sealed interface MiniAppEffect {
 }
 
 /**
- * Resolución de valores de params. Pura (JVM-testable).
+ * Param value resolution. Pure (JVM-testable).
  *
- * Mismo vocabulario que app.yaml:
- * - `=campo` → valor del campo (estado del formulario o del registro)
- * - `${result.clave}` (solo en cadenas) → dato del último resultado
+ * Same vocabulary as app.yaml:
+ * - `=campo` -> field value (form state or record)
+ * - `${result.clave}` (only in chains) -> data of the latest result
  * - `${event.key}` (only in onEvent) -> data of the event that fired
- * - el resto, literal
+ * - otherwise, literal
  */
 object MiniAppActionParams {
 
@@ -55,34 +55,34 @@ object MiniAppActionParams {
 }
 
 /**
- * Ejecutor de acciones de pantallas de mini-app.
+ * Action executor for mini-app screens.
  *
  * The transport is injected ([dispatch]): in production it dispatches against the
  * the host's real `PluginRegistry`; in tests it lets you verify the
- * encadenado (`${result.x}`, `=campo`, onSuccess/onError) sin Android.
+ * chaining (`${result.x}`, `=campo`, onSuccess/onError) without Android.
  */
 class MiniAppActionExecutor(
     private val controller: MiniAppScreenController,
     private val dispatch: suspend (String, Map<String, Any?>) -> ActionResult,
 ) {
 
-    /** Entorno de ejecución: pantalla, registro y campos disponibles. */
+    /** Execution environment: screen, record and available fields. */
     data class Environment(
         val miniAppId: String,
         val screen: MiniAppScreen,
         val recordId: String? = null,
-        /** Campos del formulario o del registro, ya en texto. */
+        /** Form or record fields, already as text. */
         val fields: Map<String, String> = emptyMap(),
     )
 
-    /** Ejecuta una acción (y su cadena) devolviendo los efectos para la UI. */
+    /** Runs an action (and its chain) returning the effects for the UI. */
     suspend fun run(action: MiniAppAction, environment: Environment): List<MiniAppEffect> =
         run(listOf(action), environment, result = null, depth = 0)
 
     /**
      * Runs a subscription's `onEvent` chain with the event's data,
      * evento (`${event.clave}`). Dentro de llamadas anidadas sigue
-     * disponible junto al `${result.x}` más interno.
+     * available next to the innermost `${result.x}`.
      */
     suspend fun runEvent(
         actions: List<MiniAppAction>,
@@ -136,16 +136,16 @@ class MiniAppActionExecutor(
                         listOf(MiniAppEffect.Dialog(title, message))
                     }
                 }
-                // Defensa: el host intercepta `requestPermission` con el
-                // diálogo del sistema y ejecuta las ramas; aquí no hay
-                // launcher posible (verificado en la instalación).
+                // Defense: the host intercepts `requestPermission` with the
+                // system dialog and runs the branches; here there is
+                // no possible launcher (verified at installation).
                 MiniAppActionType.REQUEST_PERMISSION -> listOf(
                     MiniAppEffect.Snackbar(
                         "requestPermission solo funciona como botón de pantalla, no dentro de cadenas"
                     )
                 )
-                // Defensa: `showChoose` lo intercepta el host como botón
-                // (diálogo autocontenido con sus ramas); dentro de cadenas no
+                // Defense: the host intercepts `showChoose` as a button
+                // (self-contained dialog with its branches); inside chains it
                 // there is a composition to show it in.
                 MiniAppActionType.SHOW_CHOOSE -> listOf(
                     MiniAppEffect.Snackbar(
@@ -223,7 +223,7 @@ class MiniAppActionExecutor(
     private fun navigate(action: MiniAppAction, environment: Environment): List<MiniAppEffect> {
         val route = action.route?.trim().orEmpty()
         if (route.isEmpty()) return missing("navigate", "route")
-        // Ruta relativa: "form" → "<miniAppId>/form" (mismo vocabulario que app.yaml).
+        // Relative route: "form" -> "<miniAppId>/form" (same vocabulary as app.yaml).
         val resolved = if (route.contains('/')) route else "${environment.miniAppId}/$route"
         return listOf(MiniAppEffect.Navigate(resolved))
     }
@@ -259,7 +259,7 @@ class MiniAppActionExecutor(
     }
 }
 
-/** Campos de un registro JSON en texto (para `=campo`). */
+/** Fields of a JSON record as text (for `=campo`). */
 fun JsonObject.textFields(): Map<String, String> =
     entries.associate { (key, value) ->
         key to (runCatching { value.jsonPrimitive.content }.getOrElse { value.toString() })

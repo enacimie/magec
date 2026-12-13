@@ -17,8 +17,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Wizard con runtime de acciones (B2 + B8): pasos condicionales de verdad
- * (el paso 0 ya no queda siempre compuesto), botones `call`/
+ * Wizard with the action runtime (B2 + B8): genuinely conditional steps
+ * (step 0 is no longer always composed), `call`/
  * `requestPermission` y suscripciones `events:`.
  */
 class ScreenGeneratorWizardTest {
@@ -219,7 +219,7 @@ class ScreenGeneratorWizardTest {
             expandedAt < scaffoldAt,
             "expanded state must live in the unconditional part (before Scaffold) — got:\n$screen",
         )
-        // Y no se declara dentro del paso (evita el cambio de slot de remember).
+        // And it is not declared inside the step (avoids the remember slot change).
         assertTrue(
             screen.split("var statusExpanded by remember").size - 1 == 1,
             "expanded state must be declared exactly once — got:\n$screen",

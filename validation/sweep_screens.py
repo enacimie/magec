@@ -105,8 +105,8 @@ def parse_bounds(s):
 
 def dump(serial, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
-    # Borrar el destino: si sobrevive un dump de otra sesión, `exists()` era
-    # cierto antes de extraer nada y se archivaba un árbol obsoleto.
+    # Delete the target: if a dump from another session survives, `exists()` was
+    # true before extracting anything and a stale tree got archived.
     dest.unlink(missing_ok=True)
     for _ in range(5):
         adb(serial, "shell", "uiautomator", "dump", "/sdcard/ui_dump.xml")
@@ -123,8 +123,8 @@ def dump(serial, dest):
 def screenshot(serial, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.unlink(missing_ok=True)
-    # Un `pull` puede fallar transitoriamente justo tras `screencap` (fichero
-    # aún no visible / hipo del server adb): reintentar en vez de abortar la
+    # A `pull` may transiently fail right after `screencap` (the file
+    # not visible yet / an adb server hiccup): retry instead of aborting the
     # barrida entera (toolcheck b3, 2026-12-12).
     for _ in range(3):
         adb(serial, "shell", "screencap", "-p", "/sdcard/shot.png")

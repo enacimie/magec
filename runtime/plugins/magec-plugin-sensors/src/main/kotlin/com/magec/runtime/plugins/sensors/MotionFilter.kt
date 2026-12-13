@@ -4,7 +4,7 @@ package com.magec.runtime.plugins.sensors
  * Per-axis moving-average filter to stabilize sensor signals.
  *
  * Pure logic (JVM-testable): keeps the last [windowSize] samples and
- * devuelve la media por eje. Una ventana de 1 equivale a sin filtro.
+ * returns the average per axis. A window of 1 means no filter.
  */
 class MotionFilter(private val windowSize: Int = 5) {
 
@@ -29,7 +29,7 @@ class MotionFilter(private val windowSize: Int = 5) {
         for (sample in samples) {
             for (axis in 0 until axes) {
                 // Defensivo: muestras de dimensiones distintas no deben romper
-                // el filtro (p. ej. sensor reiniciado con menos ejes).
+                // the filter (e.g. sensor restarted with fewer axes).
                 sums[axis] += sample.getOrElse(axis) { 0f }
             }
         }

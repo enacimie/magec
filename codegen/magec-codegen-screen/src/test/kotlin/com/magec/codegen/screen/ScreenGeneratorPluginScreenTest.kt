@@ -17,7 +17,7 @@ import java.nio.file.Path
 
 /**
  * Las pantallas `type: plugin` no generan UiState/ViewModel/composable: su
- * render vive en el plugin y el NavGraph usa PluginScreenRoute.
+ * render lives in the plugin and the NavGraph uses PluginScreenRoute.
  */
 class ScreenGeneratorPluginScreenTest {
 

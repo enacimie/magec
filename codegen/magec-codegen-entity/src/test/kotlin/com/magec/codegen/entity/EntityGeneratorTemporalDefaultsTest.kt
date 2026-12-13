@@ -11,9 +11,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Defaults temporales honestos (auditado en dispositivo 2026-12-12): un
- * `date`/`time`/`datetime` obligatorio SIN default era no-nullable y se
- * rellenaba con now(), dejando `required` decorativo. Ahora el "sin
+ * Honest temporal defaults (audited on device 2026-12-12): a
+ * required `date`/`time`/`datetime` without a default was non-nullable and it
+ * was filled with now(), leaving `required` decorative. Now the "unanswered"
  * to answer" is expressible (nullable) and an explicit default is honored:
  * `now` → now(), literal ISO → parse normalizado.
  */
@@ -69,7 +69,7 @@ class EntityGeneratorTemporalDefaultsTest {
             f.contains("val vence: LocalDate = java.time.LocalDate.parse(\"2030-01-05\")"),
             "vence — got:\n$f",
         )
-        // Date-only ISO instant se interpreta como medianoche UTC.
+        // A date-only ISO instant is interpreted as midnight UTC.
         assertTrue(
             f.contains("val sello: Instant = java.time.Instant.parse(\"2030-01-05T00:00:00Z\")"),
             "sello — got:\n$f",

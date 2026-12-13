@@ -12,10 +12,10 @@ const MAX_DEPTH = 6;
 type BranchKey = "then" | "else" | "onSuccess" | "onError";
 
 /**
- * Editor de la lista de acciones de una pantalla, incluidos los árboles
+ * Editor of a screen's action list, including the nested trees
  * anidados (`if` → then/else, `call` → onSuccess/onError, `showChoose`,
- * `requestPermission`). El DSL permite una acción suelta o un array en cada
- * rama; aquí se normaliza a array y se escribe de vuelta como array.
+ * `requestPermission`). The DSL allows a single action or an array in each
+ * branch; here it is normalized to an array and written back as an array.
  */
 export function renderActionsEditor(
   actions: Action[] | undefined,

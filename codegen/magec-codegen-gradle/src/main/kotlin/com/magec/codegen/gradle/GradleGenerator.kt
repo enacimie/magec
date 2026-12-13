@@ -492,8 +492,8 @@ class GradleGenerator(
             appendLine("    implementation(libs.ktor.serialization.json)")
             appendLine("    implementation(libs.ktor.client.logging)")
             appendLine("    implementation(libs.datastore.preferences)")
-            // kaml solo lo usa el runtime de mini-apps: sin la capacidad
-            // declarada no se compila (misma regla que el modo artefacto).
+            // kaml is only used by the mini-app runtime: without the capability
+            // declared it is not compiled (same rule as artifact mode).
             if (spec.plugins.any { it.id == "miniapps" }) {
                 appendLine("    implementation(libs.kaml)")
             }

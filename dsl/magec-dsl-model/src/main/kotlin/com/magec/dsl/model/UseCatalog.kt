@@ -21,10 +21,10 @@ object UseCatalog {
         Entry("notifications", listOf("android.permission.POST_NOTIFICATIONS")),
         Entry("location", listOf("android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION")),
         Entry("locationBackground", listOf("android.permission.ACCESS_BACKGROUND_LOCATION")),
-        // T23: `biometrics` retirado — ningún código genera un BiometricPrompt,
-        // así que declarar USE_BIOMETRIC era un permiso huérfano (violación de
-        // higiene de manifiesto, igual que CAMERA sin uso en P9). Volverá junto
-        // a una puerta biométrica real.
+        // T23: `biometrics` withdrawn - no code generates a BiometricPrompt,
+        // so declaring USE_BIOMETRIC was an orphan permission (a manifest-hygiene
+        // violation, like the unused CAMERA in P9). It returns together
+        // with a real biometric gate.
         Entry("storage", listOf("android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO")),
         Entry("bluetooth", listOf("android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN")),
         Entry("alarms", listOf("android.permission.SCHEDULE_EXACT_ALARM")),

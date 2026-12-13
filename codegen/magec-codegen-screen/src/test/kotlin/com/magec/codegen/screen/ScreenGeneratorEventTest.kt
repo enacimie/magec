@@ -158,7 +158,7 @@ class ScreenGeneratorEventTest {
             screen.contains("viewModel.setFromResult"),
             "form setStatement must exist for event chains — got:\n$screen"
         )
-        // El ViewModel debe declarar el setter aunque no haya botones call:
+        // The ViewModel must declare the setter even without call buttons:
         // events write through it (B4).
         val viewModel = screenFile("TaskFormViewModel.kt")
         assertTrue(

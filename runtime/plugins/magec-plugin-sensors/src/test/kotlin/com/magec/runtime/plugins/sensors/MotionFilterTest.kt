@@ -27,7 +27,7 @@ class MotionFilterTest {
         val filter = MotionFilter(2)
         filter.smooth(listOf(0f))
         filter.smooth(listOf(10f))
-        val result = filter.smooth(listOf(20f)) // ventana: 10 y 20
+        val result = filter.smooth(listOf(20f)) // window: 10 and 20
         assertEquals(15f, result[0])
     }
 
@@ -56,7 +56,7 @@ class MotionFilterTest {
     fun `short samples do not break the filter`() {
         val filter = MotionFilter(3)
         filter.smooth(listOf(1f, 2f, 3f))
-        val result = filter.smooth(listOf(4f)) // muestra con menos ejes
+        val result = filter.smooth(listOf(4f)) // sample with fewer axes
         assertEquals(1, result.size)
         assertEquals((1f + 4f) / 2f, result[0])
     }

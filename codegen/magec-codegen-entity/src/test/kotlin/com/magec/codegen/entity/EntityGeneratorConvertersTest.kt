@@ -13,7 +13,7 @@ import java.nio.file.Path
 
 /**
  * `relationList` converters (T3): they existed but were dead -
- * referenciaban un `kotlinx.serialization.builtins.StringSerializer` que no
+ * referenced a `kotlinx.serialization.builtins.StringSerializer` that does not
  * exists and no E2E got to compile them. It serializes with the
  * compile-time serializers of `Json`.
  */

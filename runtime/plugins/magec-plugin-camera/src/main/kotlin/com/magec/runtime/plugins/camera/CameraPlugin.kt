@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent
 
-/** Configuración del plugin camera declarada en app.yaml. */
+/** Camera plugin configuration declared in app.yaml. */
 data class CameraConfig(
     val maxSize: Int = 768,
     val quality: Int = 85,
@@ -28,7 +28,7 @@ data class CameraConfig(
     }
 }
 
-/** Imagen convertida a Base64 con sus metadatos. */
+/** Image converted to Base64 with its metadata. */
 data class Base64Image(
     val base64: String,
     val mimeType: String,
@@ -40,13 +40,13 @@ data class Base64Image(
 /**
  * Factory plugin: camera and images.
  *
- * La captura usa la cámara del sistema (`MediaStore.ACTION_IMAGE_CAPTURE`),
+ * Capture uses the system camera (`MediaStore.ACTION_IMAGE_CAPTURE`),
  * so there is no need to declare `android.permission.CAMERA` or a
- * FileProvider. En Android 10+ la foto se guarda en MediaStore a resolución
- * completa; en Android 9 e inferiores se recibe la miniatura que devuelve la
+ * FileProvider. On Android 10+ the photo is saved in MediaStore at full
+ * resolution; on Android 9 and below the thumbnail returned by the
  * camera app (a real system limitation, reported in the UI).
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: camera
@@ -67,7 +67,7 @@ data class Base64Image(
  * - type: call
  *   plugin: camera
  *   action: toBase64
- *   params: {source: "=foto"}          # campo image del registro
+ *   params: {source: "=foto"}          # image field of the record
  *   onSuccess:
  *     - type: call
  *       plugin: openai
@@ -154,7 +154,7 @@ class CameraPlugin : MagecPlugin {
         },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     suspend fun readBase64(source: String, maxSize: Int = config.maxSize, quality: Int = config.quality): Result<Base64Image> =
         withContext(Dispatchers.IO) {
@@ -172,7 +172,7 @@ class CameraPlugin : MagecPlugin {
             }
         }
 
-    /** Base64 de un [Bitmap] ya capturado (ruta de miniatura en Android ≤ 9). */
+    /** Base64 of an already captured [Bitmap] (thumbnail path on Android <= 9). */
     suspend fun readBase64Of(bitmap: Bitmap, quality: Int = config.quality): Result<Base64Image> =
         withContext(Dispatchers.IO) {
             runCatching {

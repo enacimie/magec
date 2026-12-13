@@ -4,14 +4,14 @@ import androidx.compose.ui.graphics.Color
 import java.util.Locale
 
 /**
- * Parseo de colores hex para el selector de paleta. Puro (JVM-testable).
+ * Hex color parsing for the palette picker. Pure (JVM-testable).
  *
  * Accepted format: `#RRGGBB` or `#AARRGGBB` (upper or lowercase).
  * Everything else is invalid and is reported instead of guessed.
  */
 object PaletteColors {
 
-    /** Paleta por defecto cuando la pantalla no declara `colors:`. */
+    /** Default palette when the screen does not declare `colors:`. */
     val DEFAULTS = listOf(
         "#F44336", "#E91E63", "#9C27B0", "#673AB7",
         "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4",
@@ -28,7 +28,7 @@ object PaletteColors {
     }
 
     /**
-     * Colores válidos de una lista separada por comas, normalizados y sin
+     * Valid colors from a comma-separated list, normalized and without
      * duplicates (keeping the first appearance order).
      */
     fun parse(csv: String?): List<String> {
@@ -38,7 +38,7 @@ object PaletteColors {
             .distinct()
     }
 
-    /** Entradas de la lista que no son colores válidos (para informar). */
+    /** List entries that are not valid colors (for reporting). */
     fun invalid(csv: String?): List<String> {
         if (csv.isNullOrBlank()) return emptyList()
         return csv.split(",")
@@ -47,16 +47,16 @@ object PaletteColors {
             .distinct()
     }
 
-    /** Columnas de la cuadrícula (1–6, defecto 4). */
+    /** Grid columns (1-6, default 4). */
     fun columns(raw: String?): Int =
         raw?.trim()?.toIntOrNull()?.coerceIn(1, 6) ?: 4
 
-    /** Convierte un hex ya validado a Color de Compose. */
+    /** Converts an already-validated hex into a Compose Color. */
     fun toColor(hex: String): Color {
         val clean = hex.removePrefix("#")
         val argb = if (clean.length == 6) "FF$clean" else clean
         // `Color(Int)` interprets 0xAARRGGBB; `Color(ULong)` would treat the
-        // número como el empaquetado crudo de Compose (bits de color space)
+        // number as Compose's raw packing (color-space bits)
         // and would paint garbage: the crash proved it on screen (T28).
         return Color(argb.toLong(16).toInt())
     }

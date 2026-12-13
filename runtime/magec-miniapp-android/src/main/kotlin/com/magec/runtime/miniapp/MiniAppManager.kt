@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Manifiesto de una mini-app (manifest.json dentro del paquete).
+ * Manifest of a mini-app (manifest.json inside the package).
  */
 @Serializable
 data class MiniAppManifest(
@@ -37,15 +37,15 @@ data class MiniAppManifest(
     }
 }
 
-/** Errores del ciclo de vida de mini-apps. */
+/** Errors of the mini-app life cycle. */
 class MiniAppException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * Gestor del ciclo de vida de mini-apps: descarga, verificación,
+ * Life-cycle manager of mini-apps: download, verification,
  * installation and uninstallation.
  *
  * The package is a ZIP with `manifest.json` at the root and the screens
- * en `screens/`. La verificación es doble (hash + firma ECDSA) antes
+ * in `screens/`. Verification is double (hash + ECDSA signature) before
  * of touching disk. ZIP entries are sanitized against Zip Slip.
  */
 class MiniAppManager(
@@ -53,12 +53,12 @@ class MiniAppManager(
     private val verifier: MiniAppVerifier,
     /** Installation root directory (e.g. filesDir/miniapps/installed). */
     private val installRoot: java.io.File,
-    /** Descargador inyectable: URL -> bytes del paquete. */
+    /** Injectable downloader: URL -> package bytes. */
     private val downloader: suspend (url: String) -> ByteArray,
     /**
      * Capabilities (plugins) compiled into the host, e.g.
-     * `{ pluginRegistry.registeredIds() }`. Una mini-app que pida más no se
-     * instala: error honesto, nunca una pantalla rota en runtime.
+     * `{ pluginRegistry.registeredIds() }`. A mini-app asking for more is not
+     * installed: honest error, never a broken screen at runtime.
      */
     private val availablePlugins: () -> Set<String>,
     /**
@@ -69,34 +69,34 @@ class MiniAppManager(
     private val availableEvents: () -> Set<String> = { emptySet() },
     /**
      * Embeddable host components (id -> props), e.g.
-     * `{ pluginRegistry.registeredComponentProps() }`. Los `fields:` con
+     * `{ pluginRegistry.registeredComponentProps() }`. `fields:` with
      * `component:` are validated against this map at installation.
      */
     private val availableComponents: () -> Map<String, List<String>> = { emptyMap() },
     /**
      * Dangerous permissions the host declares in its manifest, e.g.
-     * leyendo su propio PackageManager. Los botones `requestPermission` se
+     * reading its own PackageManager. The `requestPermission` buttons
      * are validated against this set at installation (without a declaration the
      * system dialog would never appear).
      */
     private val availablePermissions: () -> Set<String> = { emptySet() },
     /**
-     * Se invoca tras instalar o desinstalar (id). El DI lo conecta con
-     * `MiniAppInterpreter::clearCache` para que las pantallas cacheadas no
-     * queden stale tras un reinstall/uninstall.
+     * Invoked after installing or uninstalling (id). The DI wires it to
+     * `MiniAppInterpreter::clearCache` so cached screens do not
+     * go stale after a reinstall/uninstall.
      */
     private val onInstalled: (String) -> Unit = {},
 ) {
 
-    /** Verifica si una mini-app está instalada en disco y registrada. */
+    /** Checks whether a mini-app is installed on disk and registered. */
     fun isInstalled(miniAppId: String): Boolean =
         registry.isInstalled(miniAppId) && installedDir(miniAppId).exists()
 
     /**
-     * Descarga, verifica e instala una mini-app.
+     * Downloads, verifies and installs a mini-app.
      *
-     * @throws MiniAppException si la descarga falla, la verificación no
-     *   pasa, el manifest es inválido o el ZIP contiene rutas inseguras.
+     * @throws MiniAppException when the download fails, the verification does
+     *   not pass, the manifest is invalid or the ZIP contains unsafe paths.
      */
     suspend fun install(
         downloadUrl: String,
@@ -110,9 +110,9 @@ class MiniAppManager(
             throw MiniAppException("Download failed: ${e.message}", e)
         }
 
-        // Unzip + verificación (SHA-256 + ECDSA sobre el paquete entero) +
-        // validación + escritura son IO/CPU pesado: nunca en el hilo
-        // llamante (la UI del store lo invoca desde Main).
+        // Unzip + verification (SHA-256 + ECDSA over the whole package) +
+        // validation + writing are heavy IO/CPU: never on the calling
+        // thread (the store UI invokes it from Main).
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             if (!verifier.verify(packageBytes, expectedHash, signatureBase64, publicKeyPem)) {
                 throw MiniAppException("Verification failed for $downloadUrl")
@@ -123,10 +123,10 @@ class MiniAppManager(
 
     /**
      * Installs an already-verified package (useful for tests or installation
-     * desde caché local). Valida el manifest y las rutas del ZIP.
+     * from the local cache). It validates the manifest and the ZIP paths.
      *
      * Hace IO de disco de forma bloqueante: no llamar desde Main
-     * (usar [install] o un dispatcher IO).
+     * (use [install] or an IO dispatcher).
      */
     fun installVerifiedPackage(packageBytes: ByteArray): MiniApp {
         val staging = java.io.File(installRoot, ".staging-${System.nanoTime()}")
@@ -144,7 +144,7 @@ class MiniAppManager(
                 throw MiniAppException("Manifest id must not be blank")
             }
 
-            // Las pantallas declaradas en manifest o las presentes en screens/
+            // The screens declared in the manifest or present in screens/
             val screensDir = java.io.File(staging, "screens")
             val screens = manifest.screens.ifEmpty {
                 screensDir.listFiles()
@@ -154,9 +154,9 @@ class MiniAppManager(
                     ?: emptyList()
             }
 
-            // Capacidades: `uses:` + plugins referenciados por las pantallas
+            // Capabilities: `uses:` + plugins referenced by the screens
             // against the host's real plugins. Everything is validated against
-            // `staging`: si algo falla, la versión previamente instalada (si
+            // `staging`: if anything fails, the previously installed version (if
             // (if any) stays intact - the good version is never lost to a
             // paquete malo.
             val parsedScreens = parseScreens(screensDir, screens)
@@ -183,7 +183,7 @@ class MiniAppManager(
             }
 
             // All valid: destination replacement (atomic rename on the same
-            // volumen; copia como fallback cross-device).
+            // volume; copy as a cross-device fallback).
             val target = installedDir(manifest.id)
             if (target.exists()) {
                 target.deleteRecursively()
@@ -219,20 +219,20 @@ class MiniAppManager(
         }
     }
 
-    /** Informe de la instalación de paquetes empaquetados en el APK. */
+    /** Report of the installation of packages bundled in the APK. */
     data class BundledInstallReport(
         val installed: List<MiniApp> = emptyList(),
-        /** Entradas no instaladas, con el motivo (nunca se ignoran). */
+        /** Entries not installed, with the reason (they are never ignored). */
         val failures: List<String> = emptyList(),
     )
 
     /**
-     * Instala paquetes empaquetados en el APK (confianza: van firmados dentro
+     * Installs packages bundled in the APK (trust: they travel signed inside
      * of the APK itself, they need no external hash). If the same
-     * misma versión, se salta. Los fallos se devuelven en el informe.
+     * the same version, it is skipped. Failures are returned in the report.
      *
-     * Hace IO de disco de forma bloqueante: no llamar desde Main (el
-     * arranque generado lo invoca en un scope IO).
+     * Does blocking disk IO: do not call from Main (the
+     * generated startup invokes it on an IO scope).
      */
     fun installBundled(packages: List<BundledMiniApp>): BundledInstallReport {
         val installed = mutableListOf<MiniApp>()
@@ -250,7 +250,7 @@ class MiniAppManager(
         return BundledInstallReport(installed = installed, failures = failures)
     }
 
-    /** Manifest de un paquete en memoria (sin instalarlo). */
+    /** Manifest of an in-memory package (without installing it). */
     fun readManifest(packageBytes: ByteArray): MiniAppManifest {
         java.util.zip.ZipInputStream(packageBytes.inputStream()).use { zip ->
             var entry = zip.nextEntry
@@ -266,8 +266,8 @@ class MiniAppManager(
     }
 
     /**
-     * Parsea las pantallas declaradas para verificar capacidades. Un YAML
-     * inválido bloquea la instalación (mejor ahora que una pantalla rota).
+     * Parses the declared screens to verify capabilities. An invalid
+     * YAML blocks the installation (better now than a broken screen).
      */
     private fun parseScreens(screensDir: java.io.File, screens: List<String>): Map<String, MiniAppScreen> {
         if (screens.isEmpty()) return emptyMap()
@@ -288,7 +288,7 @@ class MiniAppManager(
     }
 
     /**
-     * Desinstala una mini-app: elimina el directorio y la desregistra.
+     * Uninstalls a mini-app: deletes the directory and deregisters it.
      * Returns `true` if there was something to uninstall.
      *
      * Hace IO de disco de forma bloqueante: no llamar desde Main.
@@ -303,12 +303,12 @@ class MiniAppManager(
         return existed || registered
     }
 
-    /** Directorio de instalación de una mini-app. */
+    /** Installation directory of a mini-app. */
     fun installedDir(miniAppId: String): java.io.File =
         java.io.File(installRoot, sanitizeSegment(miniAppId))
 
     /**
-     * Descomprime el ZIP rechazando entradas con traversal (Zip Slip),
+     * Extracts the ZIP rejecting entries with traversal (Zip Slip),
      * rutas absolutas o symlinks.
      */
     private fun unzipSafely(packageBytes: ByteArray, targetDir: java.io.File) {

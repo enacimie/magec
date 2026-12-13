@@ -48,9 +48,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Pantalla del plugin media: superficie de vídeo, controles de reproducción,
- * barra de posición y estado en vivo. La fuente puede venir por `params` o
- * pegarse en la pantalla.
+ * Media plugin screen: video surface, playback controls,
+ * position bar and live state. The source may arrive via `params` or
+ * be pasted in the screen.
  */
 @Composable
 fun MediaPlayerScreen(
@@ -66,7 +66,7 @@ fun MediaPlayerScreen(
     var dragging by remember { mutableStateOf(false) }
     var dragPosition by remember { mutableFloatStateOf(0f) }
 
-    // El reproductor vive en el plugin; la pantalla solo refleja su estado.
+    // The player lives in the plugin; the screen only reflects its state.
     LaunchedEffect(Unit) {
         while (isActive) {
             if (!dragging) state = plugin.state()

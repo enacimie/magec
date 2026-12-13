@@ -53,9 +53,9 @@ class EntityGenerator : BaseGenerator() {
                 .addMember("tableName = %S", tableName)
                 .build())
             .addModifiers(KModifier.DATA)
-        // T19: con backend REST la entidad viaja por JSON (Ktor content
-        // negotiation): sin @Serializable el cuerpo de `api/<entidad>` no
-        // puede deserializarse, así que la anotación es obligatoria ahí.
+        // T19: with a REST backend the entity travels as JSON (Ktor content
+        // negotiation): without @Serializable the `api/<entity>` body cannot
+        // be deserialized, so the annotation is mandatory there.
         if (hasBackend) {
             classBuilder.addAnnotation(ClassName("kotlinx.serialization", "Serializable"))
         }
@@ -117,14 +117,14 @@ class EntityGenerator : BaseGenerator() {
                     FieldType.CURRENCY -> "${default.toLongOrNull() ?: 0L}L"
                     FieldType.INT -> (default.toIntOrNull() ?: 0).toString()
                     FieldType.DECIMAL -> {
-                        // Un default "3.14" emitido como "3.14" (String) no
+                        // A default "3.14" emitted as "3.14" (String) does not
                         // compila asignado a Double.
                         val parsed = default.toDoubleOrNull()
                         if (parsed == null) "0.0" else parsed.toString()
                     }
                     FieldType.LOCATION ->
                         // SemanticValidator rechaza defaults en location (no
-                        // hay literal honesto): el bypass de librería también.
+                        // there is an honest literal): the library bypass too.
                         if (isNullable(field)) "null" else error("location field '${fieldName}' cannot have a default")
                     FieldType.RELATION_LIST ->
                         if (isNullable(field)) "null" else "emptyList()"
@@ -143,19 +143,19 @@ class EntityGenerator : BaseGenerator() {
                     FieldType.CURRENCY -> "0L"
                     FieldType.BOOLEAN -> "false"
                     FieldType.DATE, FieldType.DATETIME, FieldType.TIME ->
-                        // Inalcanzable: sin default son nullable por la regla
-                        // "sin responder" de CodegenUtils.isNullable; con
-                        // default caen en la rama anterior. Si eso cambia,
-                        // mejor un fallo ruidoso que reimplantar now() hereje.
+                        // Unreachable: without default they are nullable via the
+                        // "unanswered" rule of CodegenUtils.isNullable; with
+                        // a default they fall into the previous branch. If that changes,
+                        // a loud failure is better than reimplementing now() here.
                         error("temporal field '$fieldName' reached the non-nullable fallback")
                     FieldType.RELATION_LIST -> "emptyList()"
                     FieldType.LOCATION ->
                         // Inalcanzable: location sin default es nullable y
-                        // los defaults de location los rechaza el validador.
+                        // location defaults are rejected by the validator.
                         error("location field '$fieldName' reached the neutral-value fallback")
-                    // DATE/DATETIME/TIME sin default son nullable por
-                    // CodegenUtils.isNullable (regla "sin responder"): aquí
-                    // solo llegarían con default declarado → rama anterior.
+                    // DATE/DATETIME/TIME without default are nullable via
+                    // CodegenUtils.isNullable ("unanswered" rule): here
+                    // they would only arrive with a declared default -> previous branch.
                 }
                 paramBuilder.defaultValue(fallback)
             }
@@ -434,9 +434,9 @@ class EntityGenerator : BaseGenerator() {
         val className = CodegenUtils.apiClassName(name)
         val entityClass = CodegenUtils.entityClassName(name)
 
-        // T19: clase concreta con Ktor real. Antes se emitía una interfaz con
-        // anotaciones `@GET` (estilo Retrofit que Ktor no procesa) y el DI
-        // intentaba construir la interfaz: el backend REST NUNCA compiló.
+        // T19: concrete class with real Ktor. Previously an interface with
+        // `@GET` annotations (Retrofit style that Ktor does not process) was emitted and the DI
+        // tried to build the interface: the REST backend NEVER compiled.
         val classBuilder = TypeSpec.classBuilder(className)
             .primaryConstructor(
                 FunSpec.constructorBuilder()
@@ -601,9 +601,9 @@ class EntityGenerator : BaseGenerator() {
 
         val file = CodegenUtils.buildFileSpec(pkg, "Converters") {
             if (hasRelationList) {
-                // El `encodeToString` reified es una extensión de
-                // kotlinx.serialization: sin el import resuelve al miembro
-                // que exige serializer explícito (y el E2E no compilaba).
+                // The reified `encodeToString` is an extension of
+                // kotlinx.serialization: without the import it resolves to the member
+                // that requires an explicit serializer (and the E2E did not compile).
                 addImport("kotlinx.serialization", "encodeToString")
             }
             addType(classBuilder.build())
@@ -612,13 +612,13 @@ class EntityGenerator : BaseGenerator() {
         return listOf(outputPath(outputDir, pkg, "Converters.kt"))
     }
 
-    /** Serializador ISO para los tipos temporales de entidades REST (T19). */
+    /** ISO serializer for the temporal types of REST entities (T19). */
     /**
-     * Inicializador para defaults temporales: `now` → `Tipo.now()`; un
-     * literal ISO se normaliza con su propio parser y se emite como
-     * `Tipo.parse("…")`. Un literal no parseable rompe el build con motivo
-     * explícito (SemanticValidator lo rechaza antes, pero el generador no
-     * debe emitir nunca un parse ciego que pueda reventar en runtime).
+     * Initializer for temporal defaults: `now` -> `Type.now()`; an
+     * ISO literal is normalized with its own parser and emitted as
+     * `Type.parse("...")`. An unparseable literal breaks the build with the reason
+     * explicit (SemanticValidator rejects it earlier, but the generator
+     * must never emit a blind parse that could blow up at runtime).
      */
     private fun temporalDefault(default: String, fqn: String, normalize: (String) -> String?): String {
         if (default.equals("now", ignoreCase = true)) return "$fqn.now()"
@@ -640,8 +640,8 @@ class EntityGenerator : BaseGenerator() {
             .build()
 
     private fun generateAppDatabase(spec: AppSpec, entities: Map<String, com.magec.dsl.model.Entity>, outputDir: Path): List<Path> {
-        // App sin entidades (p. ej. solo ajustes/plugins): @Database exige al
-        // menos una entidad; sin ellas no hay base de datos que generar.
+        // App without entities (e.g. only settings/plugins): @Database requires at
+        // at least one entity; without them there is no database to generate.
         if (entities.isEmpty()) return emptyList()
         val pkg = entityPackage(spec)
         val entityPkg = pkg

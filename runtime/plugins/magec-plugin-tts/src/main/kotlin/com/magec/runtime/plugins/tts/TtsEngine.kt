@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import java.util.UUID
 
-/** Estado observable del motor de voz. */
+/** Observable state of the voice engine. */
 sealed class TtsStatus {
     object Initializing : TtsStatus()
     object Idle : TtsStatus()
@@ -21,10 +21,10 @@ sealed class TtsStatus {
 }
 
 /**
- * Envoltorio del TextToSpeech nativo con estado observable.
+ * Wrapper of the native TextToSpeech with observable state.
  *
  * `speak` returns a readable error message (or null when it started), so the
- * las acciones del plugin puedan informar sin excepciones.
+ * the plugin actions can report without exceptions.
  */
 class TtsEngine(context: Context) {
 
@@ -47,7 +47,7 @@ class TtsEngine(context: Context) {
 
     private var engine: TextToSpeech? = null
 
-    /** Último texto aceptado por [speak]; usado por los callbacks del motor. */
+    /** Last text accepted by [speak]; used by the engine's callbacks. */
     private var requestedText: String? = null
 
     init {
@@ -87,7 +87,7 @@ class TtsEngine(context: Context) {
         }
     }
 
-    /** true cuando el motor está listo para hablar. */
+    /** true when the engine is ready to speak. */
     val isReady: Boolean get() = engine != null && _status.value !is TtsStatus.Error
 
     /**

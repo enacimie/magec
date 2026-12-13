@@ -16,8 +16,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Componentes embebidos (F4): render en orden del YAML dentro de form y
- * detail, con escritura al campo y valor vivo para `selected`.
+ * Embedded components (F4): render in YAML order inside form and
+ * detail, with writing to the field and a live value for `selected`.
  */
 class ScreenGeneratorComponentTest {
 

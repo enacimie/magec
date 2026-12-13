@@ -13,17 +13,17 @@ import org.koin.java.KoinJavaComponent
 /**
  * Factory plugin: reminders and notifications.
  *
- * Programa alarmas reales en `AlarmManager` con notificación y las
- * reprograma tras reiniciar el dispositivo (`BootReceiver`). En Android 12+
- * sin permiso de alarmas exactas cae a alarmas inexactas y lo informa
+ * Schedules real alarms in `AlarmManager` with notification and re-schedules
+ * them after device reboot (`BootReceiver`). On Android 12+
+ * without the exact-alarms permission it falls back to inexact alarms and reports it
  * (`exact: false`), en lugar de fallar o mentir.
  *
- * Los receivers (`AlarmReceiver`, `BootReceiver`) se declaran en el
- * manifiesto generado desde `PluginCatalog.manifestXml`: en modo copia los
+ * The receivers (`AlarmReceiver`, `BootReceiver`) are declared in the
+ * generated manifest from `PluginCatalog.manifestXml`: in copy mode the
  * module manifests are not copied, so the catalog is the only
- * fuente que funciona en ambos modos.
+ * source that works in both modes.
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: alarms
@@ -33,12 +33,12 @@ import org.koin.java.KoinJavaComponent
  *
  * Acciones:
  * - `alarms.schedule` (`title`, `body?`, `inMs?` | `inMinutes?` | `atEpochMs?` | `date?`+`time?`)
- *   → `{id, triggerAt, when, exact}` (`date` = YYYY-MM-DD de un campo `date`,
- *   `time` = HH:MM 24 h de un campo `time`, 09:00 por defecto)
+ *   -> `{id, triggerAt, when, exact}` (`date` = YYYY-MM-DD of a `date` field,
+ *   `time` = HH:MM 24h of a `time` field, 09:00 by default)
  * - `alarms.cancel` (`id`) → `{cancelled}`
  * - `alarms.cancelAll` → `{cancelledCount}`
  * - `alarms.list` → `{count, alarms}` (JSON)
- * - `alarms.notify` (`title`, `body?`) → notificación inmediata `{shown}`
+ * - `alarms.notify` (`title`, `body?`) -> immediate notification `{shown}`
  *
  * Pantalla: `type: plugin`, `plugin: alarms`, `screen: reminders`.
  */
@@ -64,7 +64,7 @@ class AlarmsPlugin : MagecPlugin {
                 ActionResult.Error("alarms.schedule requires 'title'")
             } else {
                 // The receiver (instantiated from the manifest) reads the channel of
-                // prefs: se persiste aquí para que respete config.channelName.
+                // prefs: it is persisted here so it honors config.channelName.
                 store().channelName = config.channelName
                 val ps = input.params.toMutableMap()
                 val hasExplicit = ps["inMs"] != null || ps["inMinutes"] != null || ps["atEpochMs"] != null ||
@@ -81,8 +81,8 @@ class AlarmsPlugin : MagecPlugin {
                             title = title,
                             body = (input.params["body"] ?: input.params["text"])?.toString().orEmpty(),
                         )
-                        // setExactAndAllowWhileIdle puede lanzar (permiso
-                        // exacto revocado, OEM agresivo): la acción debe
+                        // setExactAndAllowWhileIdle may throw (permission
+                        // exact revoked, aggressive OEM): the action must
                         // return Error instead of letting the exception escape.
                         runCatching { scheduler().schedule(record) }.fold(
                             onSuccess = { outcome ->
@@ -93,8 +93,8 @@ class AlarmsPlugin : MagecPlugin {
                                         "triggerAt" to record.triggerAt.toString(),
                                         "when" to AlarmSupport.formatWhen(record.triggerAt, System.currentTimeMillis()),
                                         "exact" to outcome.exact,
-                                        // Programar sin permiso de notificar deja el
-                                        // aviso invisible: se informa en el resultado
+                                        // Scheduling without the notify permission leaves the
+                                        // notice invisible: it is reported in the result
                                         // en vez de prometer en silencio (P3).
                                         "notificationsBlocked" to !AlarmNotifier.notificationsAllowed(context()),
                                     )
@@ -170,11 +170,11 @@ class AlarmsPlugin : MagecPlugin {
         ) { navController: NavController -> AlarmsScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     fun pending(): List<AlarmRecord> = store().all()
 
-    /** Programa y persiste un recordatorio; devuelve el id y si fue exacto. */
+    /** Schedules and persists a reminder; returns the id and whether it was exact. */
     fun scheduleRecord(title: String, body: String, triggerAt: Long): Pair<AlarmRecord, Boolean> {
         store().channelName = config.channelName
         val record = AlarmRecord(id = AlarmSupport.newId(), triggerAt = triggerAt, title = title, body = body)

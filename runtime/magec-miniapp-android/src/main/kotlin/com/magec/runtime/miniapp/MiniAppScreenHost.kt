@@ -68,12 +68,12 @@ import org.koin.java.KoinJavaComponent
  * Host Compose de pantallas de mini-apps.
  *
  * Loads the screen via [MiniAppScreenController] and renders according to the
- * tipo: lista, detalle, formulario, wizard, settings, web (WebView real) y
+ * type: list, detail, form, wizard, settings, web (real WebView) and
  * `plugin` (host plugin screen: draw, sensors, chat...).
  *
- * Las pantallas pueden declarar `actions:` con el mismo vocabulario que
+ * Screens may declare `actions:` with the same vocabulary as
  * app.yaml: `call` to host plugins (with `=campo` and `${result.clave}`
- * en cadenas), `set`, `navigate` (relativo a la mini-app), `back`,
+ * chains), `set`, `navigate` (relative to the mini-app), `back`,
  * `openUrl`, `share` y `showSnackbar`.
  */
 @Composable
@@ -184,10 +184,10 @@ fun MiniAppScreenHost(
 }
 
 /**
- * Estado de un formulario de mini-app conservado entre navegaciones.
+ * Mini-app form state preserved between navigations.
  *
  * `rememberSaveable` is tied to the NavGraph entry, so going to another
- * pantalla (p. ej. el lienzo de dibujo) y volver no pierde lo escrito.
+ * screen (e.g. the drawing canvas) and going back does not lose what was typed.
  */
 @Composable
 private fun rememberFormValues(
@@ -220,11 +220,11 @@ private fun rememberFormValues(
     }
 
 /**
- * Componente embebido de plugin dentro de un formulario/detalle de mini-app.
+ * Embedded plugin component inside a mini-app form/detail.
  *
  * Resolves `"plugin/component"` in the host registry; when missing
- * (no debería pasar: validado en la instalación) muestra un error honesto.
- * `selected` siempre refleja el valor vivo del campo destino.
+ * (should not happen: validated at installation) it shows an honest error.
+ * `selected` always reflects the live value of the destination field.
  */
 @Composable
 private fun MiniAppComponentField(
@@ -232,7 +232,7 @@ private fun MiniAppComponentField(
     currentValue: String,
     onSelect: (String) -> Unit,
 ) {
-    // Koin puede no estar listo: error honesto en vez de lanzar.
+    // Koin may not be ready: honest error instead of throwing.
     val registry = remember {
         runCatching { KoinJavaComponent.getKoin().get<PluginRegistry>() }.getOrNull()
     }
@@ -254,7 +254,7 @@ private fun MiniAppComponentField(
     }
 }
 
-/** Botones de las acciones declaradas en una pantalla. */
+/** Buttons of the actions declared on a screen. */
 @Composable
 private fun MiniAppActionButtons(
     actions: List<MiniAppAction>,
@@ -292,9 +292,9 @@ private fun MiniAppActionButtons(
 
                 else -> {
                     if (action.confirm != null) {
-                        // P8: `confirm` deja de ser decorativo también en
-                        // mini-apps: el botón abre el diálogo y solo ACEPTAR
-                        // ejecuta la cadena.
+                        // P8: `confirm` stops being decorative in
+                        // mini-apps too: the button opens the dialog and only ACCEPT
+                        // runs the chain.
                         var confirmOpen by remember(action) { mutableStateOf(false) }
                         Button(
                             onClick = { confirmOpen = true },
@@ -337,8 +337,8 @@ private fun MiniAppActionButtons(
 }
 
 /**
- * Botón `requestPermission` de mini-app (F5): diálogo real del sistema con
- * ramas granted (`onSuccess`) y denied (`onError`, snackbar por defecto).
+ * Mini-app `requestPermission` button (F5): real system dialog with
+ * granted (`onSuccess`) and denied (`onError`, snackbar by default) branches.
  *
  * The launcher lives in composition (here); branches run with the
  * fresh environment via [executor], like `runAction`.
@@ -408,12 +408,12 @@ private fun MiniAppPermissionButton(
 }
 
 /**
- * Botón `showChoose` de mini-app: diálogo autocontenido de dos botones
- * (`options[0]` → `then`, `options[1]` → `else`), con estado local para que
- * convivan varios en una pantalla. Mismo vocabulario que app.yaml.
+ * Mini-app `showChoose` button: self-contained two-button dialog
+ * (`options[0]` -> `then`, `options[1]` -> `else`), with local state so that
+ * several can coexist on one screen. Same vocabulary as app.yaml.
  *
- * La instalación garantiza `message` + dos `options` (ver
- * [MiniAppCapabilities.verifyChoose]); aquí solo queda mostrar y ejecutar.
+ * Installation guarantees `message` + two `options` (see
+ * [MiniAppCapabilities.verifyChoose]); here only showing and running remain.
  */
 @Composable
 private fun MiniAppChooseButton(
@@ -451,8 +451,8 @@ private fun MiniAppChooseButton(
         val option1 = action.options.getOrNull(1)?.let { MiniAppActionParams.resolve(it, fields, null) }
             ?.takeIf { it.isNotBlank() } ?: "No"
         AlertDialog(
-            // P8: `cancelable: false` bloquea el cierre por fuera/Back, como
-            // en el showChoose nativo (las ramas siguen cerrando).
+            // P8: `cancelable: false` blocks dismissal by outside-tap/Back, like
+            // the native showChoose (the branches still close).
             onDismissRequest = { if (action.cancelable != false) open = false },
             title = { if (title.isNotEmpty()) Text(title) },
             text = { Text(message) },
@@ -474,8 +474,8 @@ private fun MiniAppChooseButton(
 
 /**
  * Concedido inicial: `checkSelfPermission` (no se pide dos veces lo ya
- * concedido). `POST_NOTIFICATIONS` no existe antes de API 33: allí no hay
- * diálogo que mostrar y se trata como concedido.
+ * granted). `POST_NOTIFICATIONS` does not exist before API 33: there is no
+ * dialog to show there and it is treated as granted.
  */
 private fun isPermissionGranted(context: android.content.Context, manifest: String): Boolean {
     if (manifest == "android.permission.POST_NOTIFICATIONS" && android.os.Build.VERSION.SDK_INT < 33) {
@@ -488,7 +488,7 @@ private fun isPermissionGranted(context: android.content.Context, manifest: Stri
 }
 
 /**
- * Ejecuta una acción y reparte los efectos: los que la pantalla trata
+ * Runs an action and distributes the effects: the ones the screen handles
  * locally ([onLocal]) do not reach the generic applier.
  */
 private fun runAction(
@@ -506,11 +506,11 @@ private fun runAction(
 }
 
 /**
- * Colecciona las suscripciones `events:` de una pantalla mientras está en
+ * Collects a screen's `events:` subscriptions while it is
  * in composition and runs `onEvent` with `${event.clave}`.
  *
- * El entorno se pide fresco en cada evento ([environment]) para ver los
- * campos actuales; los efectos locales (SetField/RecordUpdated) los aplica
+ * The environment is fetched fresh on every event ([environment]) to see the
+ * current fields; local effects (SetField/RecordUpdated) are applied
  * the screen ([onLocal]) and the rest goes to the generic applier.
  */
 @Composable
@@ -539,12 +539,12 @@ private fun MiniAppEventCollector(
                     ?.coerceIn(0L, 60_000L) ?: 0L
                 val collected = if (throttle > 0) flow.sample(throttle) else flow
                 collected.collect { payload ->
-                    // Un evento que falla no puede matar el collect entero
+                    // A failing event must not kill the whole collect
                     // (the other subscriptions would die in silence).
                     try {
                         val eventData = payload.mapValues { (_, value) -> value?.toString() ?: "" }
-                        // El trabajo del plugin (red incluida) fuera de Main;
-                        // applyEffects vuelve a Main para tocar estado Compose.
+                        // Plugin work (network included) runs off Main;
+                        // applyEffects returns to Main to touch Compose state.
                         val effects = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                             executor.runEvent(subscription.onEvent, environment(), eventData)
                         }
@@ -587,8 +587,8 @@ private fun MiniAppListScreen(
     onNavigate: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    // P8: `search`/`sort`/`items.image` del vocabulario de lista ahora se
-    // aplican (antes se parseaban y se ignoraban en silencio).
+    // P8: the `search`/`sort`/`items.image` list vocabulary is now
+    // are applied (previously they were parsed and discarded silently).
     var query by remember(miniAppId, screen) { mutableStateOf("") }
     val rows = remember(miniAppId, screen, query) { controller.listRows(miniAppId, screen, query) }
     val label = screen.label ?: "Items"
@@ -612,7 +612,7 @@ private fun MiniAppListScreen(
                 singleLine = true,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            // Recuento anunciado para lectores de pantalla (igual que CRUD).
+            // Announced count for screen readers (like CRUD).
             Text(
                 text = "${rows.size} items",
                 style = MaterialTheme.typography.bodySmall,
@@ -666,7 +666,7 @@ private fun MiniAppListScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             row.image?.let { source ->
-                                // 48dp como en las listas CRUD; decorativa:
+                                // 48dp like in CRUD lists; decorative:
                                 // the semantics merge already announces the title.
                                 AsyncImage(
                                     model = source,
@@ -741,7 +741,7 @@ private fun MiniAppDetailScreen(
             Text(text = "Item not found", style = MaterialTheme.typography.bodyMedium)
         } else {
             val recordFields = record?.textFields().orEmpty()
-            // Orden del YAML: campos y componentes embebidos (F4) mezclados.
+            // YAML order: fields and embedded components (F4) mixed.
             screen.fields.forEach { ref ->
                 when (ref) {
                     is MiniAppField.Field -> {
@@ -924,8 +924,8 @@ private fun MiniAppWizardScreen(
     onNavigate: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    // Sin `steps:` declarados, un wizard es un formulario de un solo paso con
-    // sus campos (igual que el wizard nativo: lo no agrupado cae en el último).
+    // Without declared `steps:`, a wizard is a single-step form with
+    // its fields (like the native wizard: ungrouped ones fall into the last).
     val stepEntries: List<Pair<String, List<String>>> =
         if (screen.steps.isNotEmpty()) screen.steps.map { (title, fields) -> title to fields }
         else listOf((screen.label ?: "Details") to screen.fieldNames)
@@ -1015,8 +1015,8 @@ private fun MiniAppWizardScreen(
                 label = { Text(field.replaceFirstChar { it.uppercase() }) },
             )
             Spacer(modifier = Modifier.height(8.dp))
-            // Componentes embebidos (F4/T7): se renderizan tras el campo
-            // al que escriben, igual que en el wizard nativo.
+            // Embedded components (F4/T7): they render after the field
+            // they write into, same as in the native wizard.
             screen.fields.forEach { ref ->
                 if (ref is MiniAppField.Component && ref.component.props["field"]?.trim() == field) {
                     MiniAppComponentField(
@@ -1070,8 +1070,8 @@ private fun MiniAppSettingsScreen(
     controller: MiniAppScreenController,
 ) {
     // P8: real, persistent mini-app settings (previously static text
-    // sin inputs). Se guardan como un registro por clave bajo la entidad
-    // reservada `_settings`; valores de cadena (el modelo runtime de pantalla
+    // without inputs). They save as one record per key under the reserved
+    // reserved `_settings`; string values (the runtime screen model
     // no declara tipos).
     val saved = remember(miniAppId, screen) { controller.settingsValues(miniAppId) }
     val values = remember(miniAppId, screen) { mutableStateMapOf<String, String>().apply { putAll(saved) } }
@@ -1147,9 +1147,9 @@ private fun MiniAppDashboardScreen(
 }
 
 /**
- * Puerta de esquemas del WebView (mini-apps y navegación interna): solo
+ * WebView scheme gate (mini-apps and internal navigation): only
  * http(s). Everything else (`file:`, `javascript:`, `intent:`, `data:`...)
- * se rechaza, con o sin `://`.
+ * is rejected, with or without `://`.
  */
 internal fun isWebUrlAllowed(url: String): Boolean {
     val scheme = url.trim().substringBefore("://", "").substringBefore(":").lowercase()
@@ -1157,7 +1157,7 @@ internal fun isWebUrlAllowed(url: String): Boolean {
 }
 
 /**
- * Pantalla `type: web`: WebView real con JavaScript y navegación atrás.
+ * `type: web` screen: real WebView with JavaScript and back navigation.
  */
 @Composable
 private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit) {
@@ -1202,7 +1202,7 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                // Un YAML de terceros no navega fuera del contenido web.
+                // A third-party YAML does not navigate outside the web content.
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -1211,8 +1211,8 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
                         view: WebView?,
                         request: android.webkit.WebResourceRequest?,
                     ): Boolean {
-                        // Cancela (true) todo lo que no sea http(s): la
-                        // navegación interna no puede escapar a otros esquemas.
+                        // Cancels (true) everything that is not http(s): internal
+                        // navigation must not escape to other schemes.
                         val target = request?.url?.toString() ?: return false
                         return !isWebUrlAllowed(target)
                     }
@@ -1229,8 +1229,8 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
 
 /**
  * `type: plugin` screen: renders a host plugin's screen
- * (dibujar, sensores en vivo, chat de IA…). Errores honestos si el plugin
- * no está compilado, la pantalla no existe o no acepta params.
+ * (draw, live sensors, AI chat...). Honest errors when the plugin
+ * is not compiled, the screen does not exist, or it does not accept params.
  */
 @Composable
 private fun MiniAppPluginScreen(screen: MiniAppScreen, navController: NavController?) {

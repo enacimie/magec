@@ -13,10 +13,10 @@ import org.koin.java.KoinJavaComponent
 /**
  * Factory plugin: local analytics.
  *
- * Registra eventos y vistas de pantalla **en el dispositivo**
- * (SharedPreferences, hasta [AnalyticsSupport.MAX_EVENTS] eventos) y los
+ * Records events and screen views **on the device**
+ * (SharedPreferences, up to [AnalyticsSupport.MAX_EVENTS] events) and exposes them
  * shows in a real dashboard. It sends nothing to any server: if you want
- * analítica remota, exporta con las acciones o usa `http`/`openai`.
+ * remote analytics, exports via the actions or uses `http`/`openai`.
  *
  * Acciones:
  * - `analytics.track` (`name` o `event`, `label?`) → `{tracked: true, total}`
@@ -74,7 +74,7 @@ class AnalyticsPlugin : MagecPlugin {
         ) { navController: NavController -> AnalyticsDashboardScreen(navController, this) },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     fun events(): List<AnalyticsEvent> =
         runCatching { AnalyticsCodec.decode(preferences().getString(KEY_EVENTS, null)) }

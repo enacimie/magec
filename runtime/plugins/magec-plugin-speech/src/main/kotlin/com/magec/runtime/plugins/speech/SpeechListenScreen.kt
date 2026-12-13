@@ -49,8 +49,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Pantalla de dictado: pide el permiso de micrófono si falta, escucha con
- * transcripciones parciales en vivo y muestra el resultado con su confianza.
+ * Dictation screen: asks for the microphone permission if missing, listens with
+ * live partial transcriptions and shows the result with its confidence.
  */
 @Composable
 fun SpeechListenScreen(navController: NavController, plugin: SpeechPlugin) {
@@ -160,8 +160,8 @@ fun SpeechListenScreen(navController: NavController, plugin: SpeechPlugin) {
                             plugin.listen(context = context, onPartial = { text -> partial = text })
                                 .onSuccess { result ->
                                     outcome = result
-                                    // P11: el dictado queda disponible para
-                                    // `resultField` al volver de esta pantalla.
+                                    // P11: the dictation is made available for
+                                    // `resultField` when returning from this screen.
                                     com.magec.runtime.plugin.PluginResults.put("speech/listen", result.text)
                                     status = "Reconocido: ${result.text}"
                                 }

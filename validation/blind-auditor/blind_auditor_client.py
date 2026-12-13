@@ -21,7 +21,7 @@ class BlindAuditorClient:
         return base + list(args)
 
     def _read_until_end(self) -> str:
-        """Lee del socket hasta recibir el marcador ---END---"""
+        """Reads from the socket until the ---END--- marker arrives."""
         response = ""
         while True:
             chunk = self.socket.recv(8192).decode('utf-8')
@@ -35,7 +35,7 @@ class BlindAuditorClient:
     def connect(self) -> bool:
         """Conecta al servicio BlindAuditor"""
         try:
-            # Configurar port forward si no está hecho
+            # Set up the port forward if it is not done
             if not self.adb_forward_set:
                 import subprocess
                 subprocess.run(self._adb("forward", "--remove-all"), capture_output=True)
@@ -47,7 +47,7 @@ class BlindAuditorClient:
             self.socket.settimeout(5.0)
             self.socket.connect((self.host, self.port))
 
-            # Leer el mensaje de bienvenida completo (hasta ---END---)
+            # Read the full welcome message (until ---END---)
             response = self._read_until_end().strip()
             logger.info(f"Conectado: {response}")
             return "ready" in response.lower()
@@ -76,35 +76,35 @@ class BlindAuditorClient:
         return response == "OK PONG"
 
     def swipe_right(self) -> str:
-        """Desliza hacia la derecha"""
+        """Swipes to the right."""
         return self.send_command("SWIPE_RIGHT")
 
     def swipe_left(self) -> str:
-        """Desliza hacia la izquierda"""
+        """Swipes to the left."""
         return self.send_command("SWIPE_LEFT")
 
     def swipe_down(self) -> str:
-        """Desliza hacia abajo"""
+        """Swipes downward."""
         return self.send_command("SWIPE_DOWN")
 
     def swipe_up(self) -> str:
-        """Desliza hacia arriba"""
+        """Swipes upward."""
         return self.send_command("SWIPE_UP")
 
     def scroll_down(self) -> str:
-        """Scroll hacia abajo (gesto de 2 dedos)"""
+        """Scroll down (2-finger gesture)."""
         return self.send_command("SCROLL_DOWN")
 
     def scroll_up(self) -> str:
-        """Scroll hacia arriba (gesto de 2 dedos)"""
+        """Scroll up (2-finger gesture)."""
         return self.send_command("SCROLL_UP")
 
     def scroll_left(self) -> str:
-        """Scroll hacia la izquierda (gesto de 2 dedos)"""
+        """Scroll left (2-finger gesture)."""
         return self.send_command("SCROLL_LEFT")
 
     def scroll_right(self) -> str:
-        """Scroll hacia la derecha (gesto de 2 dedos)"""
+        """Scroll right (2-finger gesture)."""
         return self.send_command("SCROLL_RIGHT")
 
     def next_reading_control(self) -> str:
@@ -123,21 +123,21 @@ class BlindAuditorClient:
         """Control de lectura anterior (gesto en L: abajo y luego izquierda)"""
         return self.send_command("RC_PREV")
 
-    # ── Navegación por granularidad (macro y micro) ───────────────────────────
+    # --- Granularity navigation (macro and micro) -------------------------
     def next_heading(self) -> str:
-        """Salta al siguiente encabezado y lo enfoca"""
+        """Jumps to the next heading and focuses it."""
         return self.send_command("NEXT_HEADING")
 
     def prev_heading(self) -> str:
-        """Salta al encabezado anterior y lo enfoca"""
+        """Jumps to the previous heading and focuses it."""
         return self.send_command("PREV_HEADING")
 
     def next_control(self) -> str:
-        """Salta al siguiente control (elemento interactivo) y lo enfoca"""
+        """Jumps to the next control (interactive element) and focuses it."""
         return self.send_command("NEXT_CONTROL")
 
     def prev_control(self) -> str:
-        """Salta al control anterior y lo enfoca"""
+        """Jumps to the previous control and focuses it."""
         return self.send_command("PREV_CONTROL")
 
     def next_list_item(self) -> str:
@@ -149,19 +149,19 @@ class BlindAuditorClient:
         return self.send_command("PREV_LIST_ITEM")
 
     def next_link(self) -> str:
-        """Salta al siguiente enlace y lo enfoca"""
+        """Jumps to the next link and focuses it."""
         return self.send_command("NEXT_LINK")
 
     def prev_link(self) -> str:
-        """Salta al enlace anterior y lo enfoca"""
+        """Jumps to the previous link and focuses it."""
         return self.send_command("PREV_LINK")
 
     def next_focusable(self) -> str:
-        """Salta al siguiente elemento enfocable y lo enfoca"""
+        """Jumps to the next focusable element and focuses it."""
         return self.send_command("NEXT_FOCUSABLE")
 
     def prev_focusable(self) -> str:
-        """Salta al elemento enfocable anterior y lo enfoca"""
+        """Jumps to the previous focusable element and focuses it."""
         return self.send_command("PREV_FOCUSABLE")
 
     def text_next(self, granularity: str = "WORD") -> str:
@@ -181,15 +181,15 @@ class BlindAuditorClient:
         return self.send_command(f"LONG_PRESS|{x},{y}")
 
     def read_from_top(self) -> str:
-        """Leer todo desde arriba (swipe right then down)"""
+        """Read all from the top (swipe right then down)."""
         return self.send_command("READ_FROM_TOP")
 
     def read_from_next(self) -> str:
-        """Leer desde el siguiente elemento (2-finger triple tap)"""
+        """Read from the next element (2-finger triple tap)."""
         return self.send_command("READ_FROM_NEXT")
 
     def pause_speech(self) -> str:
-        """Pausar/reanudar el TTS (2-finger tap)"""
+        """Pause/resume TTS (2-finger tap)."""
         return self.send_command("PAUSE_SPEECH")
 
     def open_talkback_menu(self) -> str:
@@ -197,7 +197,7 @@ class BlindAuditorClient:
         return self.send_command("OPEN_TALKBACK_MENU")
 
     def type_text_fast(self, text: str) -> str:
-        """Inyectar texto como teclado virtual (sin leer tecla por tecla)"""
+        """Inject text as a virtual keyboard (without reading key by key)."""
         return self.send_command(f"TYPE_TEXT_FAST|{text}")
 
     def tap(self, x: int, y: int) -> str:
@@ -225,7 +225,7 @@ class BlindAuditorClient:
         return self.send_command("GET_TREE")
 
     def get_focused(self) -> str:
-        """Obtiene elemento enfocado"""
+        """Gets the focused element."""
         return self.send_command("GET_FOCUSED")
 
     def back(self) -> str:

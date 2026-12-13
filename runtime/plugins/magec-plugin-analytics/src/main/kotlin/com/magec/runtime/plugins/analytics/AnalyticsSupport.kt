@@ -14,7 +14,7 @@ data class AnalyticsEvent(
     val label: String = "",
 )
 
-/** Resumen real calculado sobre los eventos guardados. */
+/** Real summary computed over the stored events. */
 data class AnalyticsSummary(
     val total: Int,
     val byName: List<Pair<String, Int>>,

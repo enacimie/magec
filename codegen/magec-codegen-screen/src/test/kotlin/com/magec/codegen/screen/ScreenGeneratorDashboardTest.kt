@@ -19,8 +19,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Filtros de list (chip que cicla valores) e `isLoading` del dashboard
- * (apagado con datos reales, no antes de que lleguen).
+ * List filters (chip cycling values) and the dashboard's `isLoading`
+ * (turned off with real data, not before it arrives).
  */
 class ScreenGeneratorDashboardTest {
 
@@ -94,7 +94,7 @@ class ScreenGeneratorDashboardTest {
         val statUpdateAt = viewModel.indexOf("it.copy(tareas = items.size.toLong())")
         val loadingOffAt = viewModel.indexOf("it.copy(isLoading = false)")
         assertTrue(loadingOffAt > statUpdateAt, "loading must turn off after data arrives — got:\n$viewModel")
-        // El apagado inmediato (fuera de collect) ya no existe: la única
+        // The immediate turn-off (outside collect) no longer exists: the only
         // appearance is the one inside the collect.
         val afterLastCollect = viewModel.substringAfterLast("getAll().collect")
         assertTrue(
@@ -151,7 +151,7 @@ class ScreenGeneratorDashboardTest {
         val screen = screenFile("TaskListScreen.kt")
         val viewModel = screenFile("TaskListViewModel.kt")
 
-        // T9: dos campos ISO con claves "<field>.from"/"<field>.to".
+        // T9: two ISO fields with keys "<field>.from"/"<field>.to".
         assertTrue(
             screen.contains("state.activeFilters[\"due.from\"] ?: \"\""),
             "from bound missing — got:\n$screen",
@@ -160,7 +160,7 @@ class ScreenGeneratorDashboardTest {
             screen.contains("viewModel.setDateBound(\"due.to\", it)"),
             "to bound must write through the VM — got:\n$screen",
         )
-        // El VM aplica el rango inclusivo parseando ISO.
+        // The VM applies the inclusive range by parsing ISO.
         assertTrue(
             viewModel.contains("java.time.LocalDate.parse(raw)"),
             "range parsing in VM missing — got:\n$viewModel",
@@ -169,7 +169,7 @@ class ScreenGeneratorDashboardTest {
             viewModel.contains("d >= from") && viewModel.contains("d <= to"),
             "inclusive bounds missing — got:\n$viewModel",
         )
-        // Un bound vacío o inválido no oculta la lista entera.
+        // An empty or invalid bound does not hide the whole list.
         assertTrue(
             viewModel.contains("if (from != null) result = result.filter"),
             "invalid bound must not filter everything away — got:\n$viewModel",
@@ -200,15 +200,15 @@ class ScreenGeneratorDashboardTest {
         assertTrue(screen.contains("drawArc(color = piePalette"), "pie graphics missing — got:\n$screen")
         assertTrue(screen.contains("val chartColor = MaterialTheme.colorScheme.primary"), "line color must be hoisted (DrawScope isn't composable) — got:\n$screen")
         assertTrue(screen.contains("common_chart_pie"), "pie needs an a11y contentDescription — got:\n$screen")
-        // Leyendas accesibles etiqueta+valor (+% en pastel).
+        // Accessible legends label+value (+% on pie).
         assertTrue(
             screen.contains("contentDescription = \"${'$'}label: ${'$'}value\""),
             "legend semantics missing — got:\n$screen",
         )
         assertTrue(screen.contains("(value * 100 / pastelTotal)"), "pie percentages missing — got:\n$screen")
-        // List widget con título real (title en Task es requerida → sin `?:`).
+        // List widget with a real title (title in Task is required -> no `?:`).
         assertTrue(screen.contains("headlineContent = { Text(item.title) }"), "list title field missing — got:\n$screen")
-        // Imports de graphics condicionados a dashboards con charts.
+        // graphics imports conditioned on dashboards with charts.
         assertTrue(screen.contains("import androidx.compose.foundation.Canvas"), "canvas import missing — got:\n$screen")
     }
 
@@ -239,7 +239,7 @@ class ScreenGeneratorDashboardTest {
         ScreenGenerator().generate(spec, tempDir)
         val viewModel = screenFile("StatsViewModel.kt")
 
-        // T26: el where ya no se ignora (antes: count = items.size y sum sin filtro).
+        // T26: the where is no longer ignored (before: count = items.size and sum without filter).
         assertTrue(
             viewModel.contains("items.filter { (it.status == \"Done\") }.size.toLong()"),
             "count-where must filter — got:\n$viewModel",

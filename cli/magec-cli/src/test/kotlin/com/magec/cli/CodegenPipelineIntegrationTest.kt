@@ -258,13 +258,13 @@ class CodegenPipelineIntegrationTest {
         assertTrue(withAlarms.success, "Pipeline failed: ${withAlarms.errors}")
         val manifest = Files.readString(withAlarms.outputDir!!.resolve("app/src/main/AndroidManifest.xml"))
 
-        // Componentes del manifiesto declarados por el plugin (en modo copia
-        // los manifiestos de los módulos no se copian: la única fuente es el catálogo).
+        // Manifest components declared by the plugin (in copy mode
+        // module manifests are not copied: the catalog is the only source).
         assertTrue(manifest.contains("com.magec.runtime.plugins.alarms.AlarmReceiver"))
         assertTrue(manifest.contains("com.magec.runtime.plugins.alarms.BootReceiver"))
         assertTrue(manifest.contains("android.intent.action.BOOT_COMPLETED"))
         assertTrue(manifest.contains("com.magec.runtime.plugins.alarms.FIRE"))
-        // Permisos del plugin.
+        // Plugin permissions.
         assertTrue(manifest.contains("android.permission.POST_NOTIFICATIONS"))
         assertTrue(manifest.contains("android.permission.RECEIVE_BOOT_COMPLETED"))
         assertTrue(manifest.contains("android.permission.SCHEDULE_EXACT_ALARM"))
@@ -287,7 +287,7 @@ class CodegenPipelineIntegrationTest {
         assertTrue(manifest.contains("android.hardware.camera"), "camera use also declares the feature")
     }
 
-    // ─── Fingerprint: secretos y runtime consumido (auditoría B1/B2) ──────
+    // --- Fingerprint: secrets and consumed runtime (audit B1/B2) ---
 
     private fun minimalSpecWithSecret(): String = """
         schema: "1.0"
@@ -318,7 +318,7 @@ class CodegenPipelineIntegrationTest {
 
         // Explicit artifact mode: deterministic (copies no sources) and does not
         // depends on which AARs the machine has (a missing artifact also
-        // entra en el digest).
+        // enters the digest).
         val first = CodegenPipeline(projectDir, useRuntimeArtifact = true).execute()
         assertTrue(first.success, "Pipeline failed: ${first.errors}")
         val secretsFile = first.outputDir!!
@@ -328,7 +328,7 @@ class CodegenPipelineIntegrationTest {
         val second = CodegenPipeline(projectDir, useRuntimeArtifact = true).execute()
         assertTrue(second.codegenSkipped, "unchanged project must skip codegen")
 
-        // Rotar la key: antes esto dejaba Secrets.kt obsoleto con skipped=true.
+        // Rotate the key: previously this left a stale Secrets.kt with skipped=true.
         envFile.writeText("TEST_KEY=two")
         val third = CodegenPipeline(projectDir, useRuntimeArtifact = true).execute()
         assertFalse(third.codegenSkipped, "a rotated secret must invalidate the cache")
@@ -361,8 +361,8 @@ class CodegenPipelineIntegrationTest {
 
     @Test
     fun `changing copied runtime sources invalidates the codegen cache`() {
-        // projectDir debe ser hermano de runtime/ para que devRuntimeRoots()
-        // lo resuelva como `../runtime` (precedencia del modo copia).
+        // projectDir must be a sibling of runtime/ so devRuntimeRoots()
+        // resolves it as `../runtime` (copy-mode precedence).
         val project = File(tempDir.toFile(), "project")
         project.mkdirs()
         File(project, "app.yaml").writeText(

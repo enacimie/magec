@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
- * Serializadores ISO (T19): el cable REST es ISO-8601 y debe coincidir con lo
- * que el DSL produce/consume (`parse` de fechas, SEL `today`).
+ * ISO serializers (T19): the REST wire is ISO-8601 and must match what
+ * the DSL produces/consumes (date `parse`, SEL `today`).
  */
 class IsoSerializersTest {
 

@@ -26,24 +26,24 @@ import java.util.concurrent.Executors;
 /**
  * BlindAuditorService (Magec).
  *
- * AccessibilityService que expone un servidor de sockets (puerto 5005) para:
+ * AccessibilityService exposing a socket server (port 5005) for:
  *  - emitir gestos reales de TalkBack (swipe, tap, scroll, reading controls, explore-by-touch...),
- *  - capturar los eventos de accesibilidad que TalkBack anuncia (buffer),
- *  - exponer el árbol de accesibilidad y el elemento enfocado.
+ *  - capturing the accessibility events TalkBack announces (buffer),
+ *  - exposing the accessibility tree and the focused element.
  *
- * Mejoras frente a la versión original (charla web):
- *  - Gestos conscientes del tamaño de pantalla: las coordenadas se diseñan sobre un
- *    lienzo de referencia 1080x2400 y se escalan al tamaño real del dispositivo,
- *    de modo que funciona en cualquier móvil/emulador (no solo el Moto G73).
- *  - Inyección de texto real mediante AccessibilityNodeInfo.ACTION_SET_TEXT sobre el
- *    campo editable enfocado (funciona en un dispositivo real; la versión anterior
- *    invocaba `adb shell input text` desde dentro del servicio, que no existe on-device).
+ * Improvements over the original version (web chat):
+ *  - Screen-size aware gestures: coordinates are designed on a
+ *    1080x2400 reference canvas and scaled to the device's real size,
+ *    so it works on any phone/emulator (not only the Moto G73).
+ *  - Real text injection via AccessibilityNodeInfo.ACTION_SET_TEXT on the
+ *    focused editable field (works on a real device; the previous version
+ *    invoked `adb shell input text` from inside the service, which does not exist on-device).
  */
 public class BlindAuditorService extends AccessibilityService {
     private static final String TAG = "BlindAuditor";
     private static final int PORT = 5005;
 
-    // Lienzo de referencia sobre el que se diseñan las coordenadas de los gestos.
+    // Reference canvas on which gesture coordinates are designed.
     private static final float DESIGN_W = 1080f;
     private static final float DESIGN_H = 2400f;
 
@@ -56,16 +56,16 @@ public class BlindAuditorService extends AccessibilityService {
     private final Deque<String> eventBuffer = new ArrayDeque<>();
     private final Object bufferLock = new Object();
 
-    // Último elemento con foco de accesibilidad. En Compose, findFocus(FOCUS_ACCESSIBILITY)
-    // no funciona, así que cacheamos el nodo fuente de los eventos de foco para poder
-    // obtener coordenadas reales en DOUBLE_TAP/LONG_PRESS.
+    // Last element with accessibility focus. In Compose, findFocus(FOCUS_ACCESSIBILITY)
+    // does not work, so we cache the source node of focus events to be able to
+    // get real coordinates for DOUBLE_TAP/LONG_PRESS.
     private final Object focusLock = new Object();
     private String lastFocusedDesc;
     private String lastFocusedText;
     private String lastFocusedClass;
     private android.graphics.Rect lastFocusedBounds;
 
-    // Tamaño real de pantalla (se rellena en onServiceConnected).
+    // Real screen size (filled in onServiceConnected).
     private int screenW = (int) DESIGN_W;
     private int screenH = (int) DESIGN_H;
 
@@ -92,7 +92,7 @@ public class BlindAuditorService extends AccessibilityService {
         startServer();
     }
 
-    // ── Escalado de coordenadas diseño -> pantalla real ──────────────────────
+    // -- Coordinate scaling: design -> real screen --------------------
     private int sx(int x) { return Math.round(x * screenW / DESIGN_W); }
     private int sy(int y) { return Math.round(y * screenH / DESIGN_H); }
 
@@ -196,9 +196,9 @@ public class BlindAuditorService extends AccessibilityService {
                 sendReply("OK RC_PREV (down-left L) dispatched");
                 break;
 
-            // Navegación por granularidad "macro" (estructural, entre nodos). Réplica de la
-            // navegación de TalkBack con acciones públicas: recorre el árbol, filtra por
-            // granularidad y mueve el foco de accesibilidad al siguiente/anterior.
+            // "Macro" granularity navigation (structural, between nodes). Replica of the
+            // TalkBack navigation with public actions: walks the tree, filters by
+            // granularity and moves the accessibility focus to the next/previous.
             case "NEXT_HEADING":
                 sendReply(navigateByGranularity("HEADING", true));
                 break;
@@ -230,8 +230,8 @@ public class BlindAuditorService extends AccessibilityService {
                 sendReply(navigateByGranularity("FOCUSABLE", false));
                 break;
 
-            // Navegación por granularidad "micro" (texto dentro del nodo enfocado), con la
-            // acción pública ACTION_NEXT/PREVIOUS_AT_MOVEMENT_GRANULARITY que usa TalkBack.
+            // "Micro" granularity navigation (text inside the focused node), with the
+            // public ACTION_NEXT/PREVIOUS_AT_MOVEMENT_GRANULARITY action TalkBack uses.
             // param = CHARACTER | WORD | LINE | PARAGRAPH.
             case "TEXT_NEXT":
                 sendReply(navigateText(param, true));
@@ -240,8 +240,8 @@ public class BlindAuditorService extends AccessibilityService {
                 sendReply(navigateText(param, false));
                 break;
 
-            // Activar el elemento enfocado con ACTION_CLICK (lo que TalkBack ejecuta
-            // internamente al hacer doble-tap; más fiable que inyectar el gesto).
+            // Activate the focused element with ACTION_CLICK (what TalkBack executes
+            // internally on double-tap; more reliable than injecting the gesture).
             case "ACTIVATE":
                 sendReply(activateFocused());
                 break;
@@ -353,7 +353,7 @@ public class BlindAuditorService extends AccessibilityService {
         }
     }
 
-    // ── Gestos (coordenadas de diseño escaladas a pantalla real) ─────────────
+    // -- Gestures (design coordinates scaled to the real screen) ----------
     private void swipeGesture(int x1, int y1, int x2, int y2, long duration) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             sendReply("ERR device too old for gestures");
@@ -370,8 +370,8 @@ public class BlindAuditorService extends AccessibilityService {
             sendReply("ERR device too old for gestures");
             return;
         }
-        // x,y proceden de getBoundsInScreen (coordenadas de pantalla real): NO se escalan
-        // (a diferencia de los gestos de swipe, definidos sobre el lienzo de diseño).
+        // x,y come from getBoundsInScreen (real-screen coordinates): they are NOT scaled
+        // (unlike the swipe gestures, defined on the design canvas).
         Path path = new Path();
         path.moveTo(x, y);
         dispatchGesture(buildGesture(path, 50), defaultCallback("Tap@" + x + "," + y), null);
@@ -381,7 +381,7 @@ public class BlindAuditorService extends AccessibilityService {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             return;
         }
-        // x,y proceden de getBoundsInScreen (coordenadas de pantalla real): NO se escalan.
+        // x,y come from getBoundsInScreen (real-screen coordinates): they are NOT scaled.
         Path path = new Path();
         path.moveTo(x, y);
         dispatchGesture(buildGesture(path, duration), defaultCallback("LongPress"), null);
@@ -505,7 +505,7 @@ public class BlindAuditorService extends AccessibilityService {
         };
     }
 
-    // ── Inyección de texto real (ACTION_SET_TEXT sobre el campo enfocado) ────
+    // -- Real text injection (ACTION_SET_TEXT on the focused field) -------
     private boolean injectText(String text) {
         if (text == null || text.isEmpty()) return false;
         AccessibilityNodeInfo root = getRootInActiveWindow();
@@ -538,7 +538,7 @@ public class BlindAuditorService extends AccessibilityService {
     }
 
     private AccessibilityNodeInfo findEditableTarget(AccessibilityNodeInfo root) {
-        // 1) Foco de input: el campo que se está editando ahora mismo.
+        // 1) Input focus: the field being edited right now.
         AccessibilityNodeInfo input = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
         if (input != null) {
             if (isEditable(input)) return input;
@@ -550,8 +550,8 @@ public class BlindAuditorService extends AccessibilityService {
             if (isEditable(acc)) return acc;
             acc.recycle();
         }
-        // 3) Nodo enfocado cacheado (Compose no siempre expone el foco vía findFocus):
-        //    buscamos el editable situado en esas coordenadas.
+        // 3) Cached focused node (Compose does not always expose focus via findFocus):
+        //    we look for the editable located at those coordinates.
         android.graphics.Rect cached;
         synchronized (focusLock) {
             cached = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;
@@ -560,7 +560,7 @@ public class BlindAuditorService extends AccessibilityService {
             AccessibilityNodeInfo byBounds = findEditableAtBounds(root, cached);
             if (byBounds != null) return byBounds;
         }
-        // 4) Recorrido: editable que tenga foco.
+        // 4) Walk: an editable that has focus.
         return findFocusedEditable(root);
     }
 
@@ -604,8 +604,8 @@ public class BlindAuditorService extends AccessibilityService {
     }
 
     private void announceTyped(String text) {
-        // Refleja en el buffer lo "tecleado" para que el agente sepa qué escribió,
-        // como haría TalkBack al leer el contenido del campo.
+        // Mirrors the "typed" text into the buffer so the agent knows what it wrote,
+        // as TalkBack would when reading the field's content.
         String eventStr = "EVT|TYPE_ANNOUNCEMENT|" + getPackageName()
                 + "|[TYPED] " + text + "|com.magec.blindauditor.VirtualKeyboard";
         synchronized (bufferLock) {
@@ -662,8 +662,8 @@ public class BlindAuditorService extends AccessibilityService {
         sb.append("|");
         sb.append(event.getPackageName());
         sb.append("|");
-        // En TYPE_VIEW_TEXT_TRAVERSED el texto recorrido va en event.getText(); el
-        // contentDescription es la etiqueta del campo, no lo que el usuario oye al recorrer.
+        // In TYPE_VIEW_TEXT_TRAVERSED the traversed text goes in event.getText(); the
+        // contentDescription is the field's label, not what the user hears while traversing.
         if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY
                 && event.getText() != null && !event.getText().isEmpty()) {
             StringBuilder t = new StringBuilder();
@@ -678,7 +678,7 @@ public class BlindAuditorService extends AccessibilityService {
     }
 
     private String extractText(AccessibilityEvent event, AccessibilityNodeInfo src) {
-        // 1) Texto a nivel de evento (views del sistema, anuncios, notificaciones).
+        // 1) Event-level text (system views, announcements, notifications).
         if (event.getContentDescription() != null
                 && event.getContentDescription().length() > 0) {
             return event.getContentDescription().toString();
@@ -688,13 +688,13 @@ public class BlindAuditorService extends AccessibilityService {
             for (CharSequence cs : event.getText()) t.append(cs);
             if (t.length() > 0) return t.toString();
         }
-        // 2) Nodo fuente (Compose expone la semántica aquí, no en el evento).
+        // 2) Source node (Compose exposes the semantics here, not in the event).
         return nodeLabel(src);
     }
 
     private String nodeLabel(AccessibilityNodeInfo src) {
         if (src == null) return "";
-        // Etiqueta propia o agregada de descendientes no interactivos (como hace TalkBack).
+        // Own label or aggregation of non-interactive descendants (as TalkBack does).
         String label = aggregateText(src, 3);
         if (label.length() > 0) return label;
         if (src.getHintText() != null && src.getHintText().length() > 0) {
@@ -780,7 +780,7 @@ public class BlindAuditorService extends AccessibilityService {
     }
 
     private String getFocusedElement() {
-        // Preferimos la caché (funciona en Compose, donde el recorrido isFocused() da null).
+        // We prefer the cache (works in Compose, where walking isFocused() gives null).
         synchronized (focusLock) {
             if (lastFocusedBounds != null) {
                 StringBuilder sb = new StringBuilder("OK focused:");
@@ -791,7 +791,7 @@ public class BlindAuditorService extends AccessibilityService {
                 return sb.toString();
             }
         }
-        // Fallback: recorrido del árbol (views tradicionales).
+        // Fallback: tree walk (traditional views).
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "ERR no active window";
         AccessibilityNodeInfo focused = findFocused(root);
@@ -826,11 +826,11 @@ public class BlindAuditorService extends AccessibilityService {
         return null;
     }
 
-    // ── Navegación por granularidad (réplica de la navegación de TalkBack con acciones
-    //    públicas de accesibilidad; genérica para cualquier app e independiente de la
-    //    versión de TalkBack, cuyos gestos de control de lectura no se pueden inyectar) ──
+    // -- Granularity navigation (replica of TalkBack navigation with public
+    //    accessibility actions; generic for any app and independent of the
+    //    TalkBack version, whose reading-control gestures cannot be injected) --
 
-    // Granularidad "macro": saltar entre nodos por tipo (como el Reading Control de TalkBack).
+    // "Macro" granularity: jump between nodes by type (like TalkBack's Reading Control).
     private String navigateByGranularity(String granularity, boolean next) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "ERR no active window";
@@ -860,8 +860,8 @@ public class BlindAuditorService extends AccessibilityService {
                 if (b.equals(cur)) { currentIdx = i; break; }
             }
             if (currentIdx == -1) {
-                // El teclado o el scroll pueden desplazar los bounds y romper la coincidencia
-                // exacta; sin este fallback la navegación reinicia al primer elemento (WCAG 2.4.3).
+                // The keyboard or scrolling can shift the bounds and break the exact
+                // match; without this fallback navigation restarts at the first element (WCAG 2.4.3).
                 long bestDist = Long.MAX_VALUE;
                 int cx = cur.centerX(), cy = cur.centerY();
                 for (int i = 0; i < matches.size(); i++) {
@@ -892,13 +892,13 @@ public class BlindAuditorService extends AccessibilityService {
             case "HEADING":
                 return node.isHeading();
             case "CONTROL":
-                // Elementos interactivos (botones, checkboxes, campos...): el "Controls" de TalkBack.
+                // Interactive elements (buttons, checkboxes, fields...): TalkBack's "Controls".
                 return node.isClickable() || node.isCheckable() || node.isEditable();
             case "LINK":
                 CharSequence cn = node.getClassName();
                 return cn != null && cn.toString().toLowerCase().contains("link");
             case "LIST_ITEM":
-                // Nodos que son elemento de una colección (lista/cuadrícula).
+                // Nodes that are items of a collection (list/grid).
                 return node.getCollectionItemInfo() != null;
             case "FOCUSABLE":
                 return node.isFocusable() && node.isEnabled() && node.isVisibleToUser();
@@ -913,7 +913,7 @@ public class BlindAuditorService extends AccessibilityService {
         boolean matches = matchesGranularity(node, granularity);
         if (matches) {
             out.add(node);  // se recicla al final en navigateByGranularity
-            // De un encabezado no descendemos (sus hijos forman parte de él).
+            // We do not descend from a heading (its children are part of it).
             if (granularity.equals("HEADING")) return;
         }
         for (int i = 0; i < node.getChildCount(); i++) {
@@ -923,7 +923,7 @@ public class BlindAuditorService extends AccessibilityService {
         if (!matches) node.recycle();
     }
 
-    // Granularidad "micro": recorrer texto dentro del nodo enfocado (Character/Word/Line/Paragraph).
+    // "Micro" granularity: traverse text inside the focused node (Character/Word/Line/Paragraph).
     private String navigateText(String granularity, boolean next) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "ERR no active window";
@@ -955,10 +955,10 @@ public class BlindAuditorService extends AccessibilityService {
         return "OK TEXT " + granularity + " " + (next ? "next" : "prev") + " result=" + ok;
     }
 
-    // Scroll programático del contenedor scrolleable (ACTION_SCROLL_FORWARD/BACKWARD sobre el
-    // nodo). Los gestos de 2 dedos inyectados no los reconoce TalkBack 17, así que el scroll por
-    // gesto no hacía nada; la acción de nodo sí desplaza el contenido y expone los elementos que
-    // estaban fuera del viewport (p.ej. el botón Save al final de un formulario largo).
+    // Programmatic scroll of the scrollable container (ACTION_SCROLL_FORWARD/BACKWARD on the
+    // node). Injected 2-finger gestures are not recognized by TalkBack 17, so gesture-based
+    // scrolling did nothing; the node action does shift the content and exposes the elements
+    // that were outside the viewport (e.g. the Save button at the end of a long form).
     private String scrollContainer(boolean forward) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return "ERR no active window";
@@ -1003,15 +1003,15 @@ public class BlindAuditorService extends AccessibilityService {
         return null;
     }
 
-    // Activa el elemento enfocado con ACTION_CLICK (la acción que TalkBack ejecuta al hacer
-    // doble-tap; más fiable que inyectar el gesto, que TalkBack no siempre reconoce).
+    // Activates the focused element with ACTION_CLICK (the action TalkBack executes on
+    // double-tap; more reliable than injecting the gesture, which TalkBack does not always recognize).
     private String activateFocused() {
-        // El elemento anunciado puede vivir en otra ventana (popups de Compose:
-        // dropdowns, menús): buscar solo en la ventana activa encontraba el nodo
-        // del formulario que queda DEBAJO del popup, con los mismos bounds pero
-        // sin etiqueta y sin click (toolcheck/taskflow, 2026-12-12). Se recorren
-        // todas las ventanas y se exige un nodo clicable; después, el fallback
-        // de foco de accesibilidad.
+        // The announced element may live in another window (Compose popups:
+        // dropdowns, menus): searching only in the active window found the node
+        // of the form BELOW the popup, with the same bounds but
+        // no label and no click (toolcheck/taskflow, 2026-12-12). All windows are walked
+        // and a clickable node is required; afterwards, the accessibility
+        // focus fallback.
         android.graphics.Rect cur;
         synchronized (focusLock) {
             cur = lastFocusedBounds != null ? new android.graphics.Rect(lastFocusedBounds) : null;

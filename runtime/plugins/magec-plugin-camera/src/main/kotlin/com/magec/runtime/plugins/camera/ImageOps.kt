@@ -20,29 +20,29 @@ import java.net.URL
  *
  * Acepta `content://`, `file://`, rutas absolutas y `http(s)://` (descarga
  * direct). No new dependencies: orientation is read from MediaStore
- * cuando la URI lo permite.
+ * when the URI allows it.
  */
 object ImageOps {
 
-    /** Timeouts de red para fuentes http(s). */
+    /** Network timeouts for http(s) sources. */
     private const val REMOTE_CONNECT_TIMEOUT_MS = 15_000
     private const val REMOTE_READ_TIMEOUT_MS = 30_000
 
-    /** Tope de descarga remota (una imagen mayor no cabe razonablemente en memoria). */
+    /** Remote download cap (a larger image does not reasonably fit in memory). */
     const val MAX_REMOTE_BYTES: Long = 15L * 1024 * 1024
 
-    /** Metadatos de una imagen sin decodificarla por completo. */
+    /** Metadata of an image without fully decoding it. */
     data class Info(
         val width: Int,
         val height: Int,
-        /** Tamaño en octetos, o -1 si la fuente no lo informa. */
+        /** Size in bytes, or -1 when the source does not report it. */
         val bytes: Long,
         val mimeType: String,
     ) {
         val sizeLabel: String get() = if (bytes >= 0) CameraSupport.humanBytes(bytes) else "tamaño desconocido"
     }
 
-    /** URI utilizable con `ContentResolver` a partir de una fuente declarada. */
+    /** URI usable with `ContentResolver` from a declared source. */
     fun uriFor(context: Context, source: String): Uri = when (CameraSupport.sourceKind(source)) {
         CameraSupport.SourceKind.CONTENT,
         CameraSupport.SourceKind.FILE_URI,
@@ -61,8 +61,8 @@ object ImageOps {
     }
 
     /**
-     * Ejecuta [block] con una fuente local: las remotas se descargan **una
-     * sola vez** a un fichero temporal (con timeouts y tope de bytes) que se
+     * Runs [block] with a local source: remote ones are downloaded **once**
+     * to a temporary file (with timeouts and a byte cap) that is
      * always deletes it. Previously a URL was downloaded 2-3 times (bounds + pixels
      * + sizeOf) and without a timeout it could hang the thread indefinitely.
      */
@@ -78,7 +78,7 @@ object ImageOps {
         }
     }
 
-    /** Descarga http(s) a un temporal con timeouts, redirecciones y tope. */
+    /** Downloads http(s) to a temp file with timeouts, redirects and a cap. */
     private fun downloadRemote(context: Context, source: String): File {
         val connection = (URL(source).openConnection() as java.net.HttpURLConnection).apply {
             connectTimeout = REMOTE_CONNECT_TIMEOUT_MS
@@ -124,7 +124,7 @@ object ImageOps {
     private fun open(context: Context, source: String): InputStream =
         when (CameraSupport.sourceKind(source)) {
             CameraSupport.SourceKind.REMOTE -> {
-                // Solo si alguien llama a open() con una remota sin pasar por
+                // Only if someone calls open() with a remote one without going through
                 // withLocalSource: mantiene timeouts y tope.
                 val connection = (URL(source).openConnection() as java.net.HttpURLConnection).apply {
                     connectTimeout = REMOTE_CONNECT_TIMEOUT_MS
@@ -154,7 +154,7 @@ object ImageOps {
 
     /**
      * Decodes the image fitted to [maxSize] (largest side, in pixels),
-     * con muestreo previo para no cargar el original completo en memoria y
+     * with prior sampling so the full original is not loaded into memory and
      * rotation applied per MediaStore. One download when remote.
      */
     fun decode(context: Context, source: String, maxSize: Int = 1024): Bitmap =
@@ -182,7 +182,7 @@ object ImageOps {
             if (orientation == 0) scaled else rotate(scaled, orientation)
         }
 
-    /** Codifica a JPEG y devuelve (base64 sin saltos de línea, octetos). */
+    /** Encodes to JPEG and returns (line-free base64, bytes). */
     fun toJpegBase64(bitmap: Bitmap, quality: Int = 85): Pair<String, Int> {
         val stream = ByteArrayOutputStream()
         val compressed = bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(CameraSupport.QUALITY_RANGE.first, CameraSupport.QUALITY_RANGE.last), stream)

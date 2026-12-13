@@ -29,8 +29,8 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Factory plugin: AI compatible with the OpenAI API.
  *
- * Funciona con OpenAI y con cualquier proveedor compatible (OpenRouter, Groq,
- * Together, Ollama, vLLM, LM Studio…) cambiando `baseUrl`/`model` — el mismo
+ * Works with OpenAI and with any compatible provider (OpenRouter, Groq,
+ * Together, Ollama, vLLM, LM Studio...) by changing `baseUrl`/`model` - the same
  * chat, audio and image schema.
  *
  * Configuration in app.yaml (the key is ALWAYS via `secret.NAME`, never literal):
@@ -48,13 +48,13 @@ import kotlinx.serialization.json.JsonObject
  *
  * Acciones:
  * - `openai.converse` (`message`, `imageBase64?`, `imageUrl?`, `imageMimeType?` —sniff si falta—, `videoBase64?`, `videoUrl?`, `model?`) → `{reply, model, finishReason}`
- *   (vídeo: parte `video_url` de OpenRouter; solo modelos con entrada `video`)
+ *   (video: OpenRouter's `video_url` part; only models with `video` input)
  * - `openai.reset` → `{cleared: true}`
  * - `openai.transcribe` (`audioBase64`, `language?`, `prompt?`, `mimeType?` —sniff si falta—, `model?`) → `{text}`
  * - `openai.speak` (`text`, `voice?`, `format?`, `model?`) → `{audioBase64, mimeType}`
  * - `openai.generateImage` (`prompt`, `size?`, `count?`, `model?`) → `{imageBase64, revisedPrompt}`
  * - `openai.generateVideo` (`prompt`, `duration?`, `resolution?`, `aspectRatio?`, `generateAudio?`, `model?`,
- *   `pollIntervalMs?`, `timeoutMs?`) → `{videoUrl, status, jobId}` (solo OpenRouter, asíncrono con poll)
+ *   `pollIntervalMs?`, `timeoutMs?`) -> `{videoUrl, status, jobId}` (OpenRouter only, asynchronous with polling)
  *
  * Pantalla: `type: plugin`, `plugin: openai`, `screen: chat`.
  */
@@ -73,7 +73,7 @@ class OpenAiPlugin : MagecPlugin {
 
     private var clientHolder: Lazy<HttpClient> = lazy { createClient() }
 
-    /** Cliente compartido; visible para tests del ciclo de vida. */
+    /** Shared client; visible for life-cycle tests. */
     internal val client: HttpClient get() = clientHolder.value
 
     private fun createClient(): HttpClient =
@@ -86,9 +86,9 @@ class OpenAiPlugin : MagecPlugin {
         }
 
     override fun onTeardown() {
-        // Sin uso no hay cliente que cerrar (crearlo para cerrarlo
+        // Without use there is no client to close (creating one just to close it
         // would spin threads for nothing); after closing, the lazy re-arms
-        // para que el plugin siga utilizable.
+        // so the plugin stays usable.
         if (clientHolder.isInitialized()) {
             runCatching { clientHolder.value.close() }
             clientHolder = lazy { createClient() }
@@ -224,8 +224,8 @@ class OpenAiPlugin : MagecPlugin {
                 ).fold(
                     onSuccess = { result ->
                         if (result.videoUrl.isNullOrBlank()) {
-                            // Job vivo pero sin vídeo al agotar el timeout: no
-                            // es un éxito (un `${result.videoUrl}` vacío no
+                            // A live job without a video when the timeout runs out: this is
+                            // not a success (an empty `${result.videoUrl}` would
                             // reproduce nada). El jobId permite reintentar.
                             ActionResult.Error(
                                 "openai.generateVideo: el trabajo ${result.jobId} no terminó a tiempo " +
@@ -312,7 +312,7 @@ class OpenAiPlugin : MagecPlugin {
         checkApiKey()
         val bytes = Base64.decode(audioBase64, Base64.DEFAULT)
         // Real MIME (explicit mimeType -> magic-bytes sniff -> mp4): the
-        // multipart ya no miente con "audio/m4a" para un MP3 de `speak` (P6).
+        // multipart no longer lies with "audio/m4a" for a `speak` MP3 (P6).
         val mime = (mimeType?.takeIf { it.isNotBlank() } ?: OpenAiPayloads.sniffAudioMime(audioBase64))
             .substringBefore(';').trim()
         val ext = OpenAiPayloads.audioExtensionFor(mime)
@@ -405,10 +405,10 @@ class OpenAiPlugin : MagecPlugin {
     }
 
     /**
-     * Genera un vídeo (OpenRouter, API asíncrona `POST /videos` + poll).
+     * Generates a video (OpenRouter, asynchronous `POST /videos` API + polling).
      *
-     * Devuelve siempre éxito con `status`: `completed` (con `videoUrl` y
-     * `jobId`) o el último estado visto (`pending`/`in_progress` si se
+     * Always returns success with `status`: `completed` (with `videoUrl` and
+     * `jobId`) or the last state seen (`pending`/`in_progress` when the
      * exhausted `timeoutMs`). `failed` and HTTP >= 400 are Error with the reason
      * of the provider. `videoUrl` requires the same Bearer to download
      * (OpenRouter's design, not ours): megabytes are not pulled into base64
@@ -497,7 +497,7 @@ class OpenAiPlugin : MagecPlugin {
         throw IllegalStateException("unreachable")
     }
 
-    /** Resultado de `generateVideo` (ver su KDoc para el estado honesto). */
+    /** Result of `generateVideo` (see its KDoc for the honest state). */
     data class VideoResult(
         val videoUrl: String?,
         val jobId: String,
@@ -530,10 +530,10 @@ class OpenAiPlugin : MagecPlugin {
 }
 
 /**
- * `runCatching` que respeta la cancelación estructurada: una
+ * `runCatching` that respects structured cancellation: an
  * `CancellationException` se relanza en vez de convertirse en
  * `Result.failure` (which would break cancellation and leave orphaned work,
- * p. ej. el polling de `generateVideo`).
+ * e.g. the polling of `generateVideo`).
  */
 private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
     try {

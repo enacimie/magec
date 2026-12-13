@@ -17,8 +17,8 @@ import java.nio.file.Path
 
 /**
  * `confirm` (T15): stops being decorative - the wired buttons (delete of the
- * detail, call del form) emiten un AlertDialog real cuyo ACEPTAR ejecuta la
- * acción; el botón abre el diálogo en lugar de actuar directo.
+ * detail, form call) emit a real AlertDialog whose ACCEPT runs the
+ * action; the button opens the dialog instead of acting directly.
  */
 class ScreenGeneratorConfirmTest {
 
@@ -65,7 +65,7 @@ class ScreenGeneratorConfirmTest {
             screen.contains("onClick = { detailConfirm0 = true }"),
             "delete button must open the dialog — got:\n$screen",
         )
-        // El diálogo ejecuta delete solo en Aceptar, con el mensaje del YAML.
+        // The dialog runs delete only on Accept, with the YAML's message.
         assertTrue(
             screen.contains("if (detailConfirm0) {"),
             "dialog block missing — got:\n$screen",
@@ -103,7 +103,7 @@ class ScreenGeneratorConfirmTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskFormScreen.kt")
 
-        // El cuerpo vive en un lambda capturado una sola vez, lo invoca Aceptar.
+        // The body lives in a lambda captured once; Accept invokes it.
         assertTrue(
             screen.contains("val formConfirm0Body: () -> Unit = {"),
             "call body must be captured in a lambda — got:\n$screen",

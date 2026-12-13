@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * DI de dashboard multi-entidad (B5) y rutas parametrizadas que no se
+ * Multi-entity dashboard DI (B5) and parameterized routes that were not
  * llaman `id` (B6).
  */
 class AppGeneratorDashboardAndRoutesTest {
@@ -176,11 +176,11 @@ class AppGeneratorDashboardAndRoutesTest {
     @Test
     fun `form route with id keeps a plain create route and loads for edit`() {
         // Regression (toolcheck on device, 2026-12-12): when omitting the
-        // registro plano de toda pantalla parametrizada, un form con ruta
+        // plain registration of every parameterized screen, a form with a route
         // /{id} stopped being the creation-FAB target; the CRUD pattern
         // standard (create from the list, edit from the detail) could not
-        // expresarse. El form debe registrarse dos veces: sin id (crear) y
-        // con id (loadForEdit).
+        // expressible. The form must register twice: without id (create) and
+        // with id (loadForEdit).
         val spec = spec(
             mapOf(
                 "TaskList" to Screen(type = ScreenType.LIST, entity = "Task"),

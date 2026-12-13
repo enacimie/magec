@@ -6,9 +6,9 @@ import com.magec.runtime.ui.ErrorScreen
 import org.koin.java.KoinJavaComponent
 
 /**
- * Renderiza una pantalla aportada por un plugin de fábrica.
+ * Renders a screen provided by a factory plugin.
  *
- * El codegen la emite para pantallas `type: plugin` de app.yaml:
+ * The codegen emits it for app.yaml's `type: plugin` screens:
  *
  * ```yaml
  * screens:
@@ -18,8 +18,8 @@ import org.koin.java.KoinJavaComponent
  *     screen: live
  * ```
  *
- * Si el plugin no está activo o la pantalla no existe, se muestra un error
- * honesto en lugar de una pantalla vacía.
+ * When the plugin is not active or the screen does not exist, an honest error
+ * is shown instead of a blank screen.
  */
 @Composable
 fun PluginScreenRoute(
@@ -28,8 +28,8 @@ fun PluginScreenRoute(
     navController: NavController,
     params: Map<String, String> = emptyMap(),
 ) {
-    // Koin puede no estar listo (preview, test, arranque): un error honesto
-    // en vez de lanzar desde composición.
+    // Koin may not be ready (preview, test, startup): an honest error
+    // instead of throwing from composition.
     val registry = androidx.compose.runtime.remember {
         runCatching { KoinJavaComponent.getKoin().get<PluginRegistry>() }.getOrNull()
     }

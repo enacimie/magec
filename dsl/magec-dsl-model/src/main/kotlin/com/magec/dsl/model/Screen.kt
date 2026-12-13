@@ -16,8 +16,8 @@ data class Screen(
     val items: ItemsConfig? = null,
     val empty: EmptyConfig? = null,
     /**
-     * Campos del formulario/detalle, en orden de renderizado. Cada entrada es
-     * un nombre de campo (`- title`) o un componente embebido (F4):
+     * Form/detail fields, in render order. Each entry is
+     * a field name (`- title`) or an embedded component (F4):
      * `- component: {plugin: palette, component: swatches, props: {...}}`.
      */
     val fields: List<FieldRef> = emptyList(),
@@ -32,35 +32,35 @@ data class Screen(
     val sections: List<SettingsSection> = emptyList(),
     val widgets: List<Widget> = emptyList(),
     // ─── type: plugin (F7) ───────────────────────────────────────────────
-    /** Id del plugin que aporta la pantalla (p. ej. "sensors"). */
+    /** Id of the plugin providing the screen (e.g. "sensors"). */
     val plugin: String? = null,
-    /** Id de la pantalla dentro del plugin (p. ej. "live"). */
+    /** Screen id inside the plugin (e.g. "live"). */
     val screen: String? = null,
-    /** Parámetros estáticos que recibe la pantalla del plugin. */
+    /** Static parameters the plugin screen receives. */
     val params: Map<String, String> = emptyMap(),
 )
 
 /**
- * Suscripción a un evento de plugin en streaming (F3).
+ * Subscription to a streaming plugin event (F3).
  *
  * ```yaml
  * events:
  *   - plugin: sensors
  *     event: motion
- *     throttleMs: "2000"   # intervalo mínimo entre ejecuciones (muestreo)
+ *     throttleMs: "2000"   # minimum interval between runs (sampling)
  *     onEvent:
  *       - {type: set, field: lectura, value: "${event.accelerometerX}"}
  * ```
  *
- * `${event.<clave>}` funciona como `${result.<clave>}` pero con los datos
- * del evento. Dentro de llamadas anidadas sigue disponible junto al
- * `${result.x}` más interno.
+ * `${event.<key>}` works like `${result.<key>}` but with the event's
+ * data. Inside nested calls it stays available next to the
+ * innermost `${result.x}`.
  */
 @Serializable
 data class EventSubscription(
     val plugin: String? = null,
     val event: String? = null,
-    /** Intervalo mínimo entre ejecuciones en ms (0 = cada evento). */
+    /** Minimum interval between runs in ms (0 = every event). */
     val throttleMs: String? = null,
     val onEvent: List<Action> = emptyList(),
 )
@@ -75,7 +75,7 @@ enum class ScreenType {    @SerialName("list") LIST,
     @SerialName("dashboard") DASHBOARD,
     @SerialName("web") WEB,
     @SerialName("wizard") WIZARD,
-    /** Pantalla aportada por un plugin de fábrica (F7). */
+    /** Screen provided by a factory plugin (F7). */
     @SerialName("plugin") PLUGIN,
 }
 

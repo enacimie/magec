@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Wiring del plugin `text`: cada acción registrada devuelve `{value}` con el
+ * Wiring of the `text` plugin: each registered action returns `{value}` with the
  * correct type, and invalid params give a readable error (never a
  * resultado silenciosamente incorrecto).
  */

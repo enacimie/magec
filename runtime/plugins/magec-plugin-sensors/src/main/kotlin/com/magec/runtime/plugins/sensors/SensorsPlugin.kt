@@ -50,10 +50,10 @@ class SensorsPlugin : MagecPlugin {
     private var config: PluginConfig? = null
     private var sensorConfig: SensorConfig = SensorConfig.from(rate = null, smoothing = null)
 
-    // Holder re-armable: `onTeardown` apaga el hub y rearma el lazy para que
-    // el plugin siga utilizable tras un cierre de app (hook M11/B14). El hub
-    // se construye al registrar (los eventos referencian sus flujos), pero
-    // es barato: no enlaza listeners del sistema hasta `start()`.
+    // Re-armable holder: `onTeardown` shuts the hub down and re-arms the lazy so
+    // the plugin stays usable after an app close (hook M11/B14). The hub
+    // is built at registration (the events reference its flows), but
+    // it is cheap: it does not bind system listeners until `start()`.
     private var hubHolder: Lazy<SensorHub> = lazy {
         val context = KoinJavaComponent.getKoin().get<Context>()
         SensorHub(context, sensorConfig)
@@ -62,7 +62,7 @@ class SensorsPlugin : MagecPlugin {
 
     override fun onTeardown() {
         // Without use there is no hub to shut down (creating one just to shut it
-        // SensorManager para nada); tras apagar, el lazy se rearma.
+        // a SensorManager for nothing); after shutdown, the lazy re-arms.
         if (hubHolder.isInitialized()) {
             runCatching { hubHolder.value.shutdown() }
             hubHolder = lazy {
@@ -94,8 +94,8 @@ class SensorsPlugin : MagecPlugin {
         registry.registerAction("sensors.start") {
             val warnings = hub.start()
             if (!hub.running.value) {
-                // Nada registrado de verdad: error accionable, no un success
-                // con running:true (era el viejo fake-success).
+                // Nothing truly registered: actionable error, not a success
+                // with running:true (that was the old fake-success).
                 return@registerAction ActionResult.Error(
                     "Ningún sensor quedó activo: ${warnings.joinToString("; ")}",
                 )

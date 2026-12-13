@@ -12,9 +12,9 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * La caché de runtime en disco debe corresponder al bundle del CLI: el modo
- * copia la usa como última fuente y una versión antigua generaba apps que
- * compilaban contra código desincronizado.
+ * The on-disk runtime cache must correspond to the CLI's bundle: copy mode
+ * uses it as the last source and an old version generated apps that
+ * compiled against out-of-sync code.
  */
 class BundleInstallerTest {
 
@@ -67,8 +67,8 @@ class BundleInstallerTest {
 
     @Test
     fun `same version but different bundle content is stale`() {
-        // El escenario del desarrollo de la plataforma: recompilar el CLI sin
-        // subir PLATFORM_VERSION. Con marcador de solo versión, un runtime
+        // The platform-development scenario: rebuilding the CLI without
+        // bumping PLATFORM_VERSION. With a version-only marker, a runtime
         // stale would pass as good; the bundle digest prevents that.
         fakeInstall(marker = "${BundleInstaller.runtimeVersion}+0000000000000000")
         assertFalse(BundleInstaller.isUpToDate, "a foreign digest must not be trusted")
@@ -78,11 +78,11 @@ class BundleInstallerTest {
     fun `ensureInstalled refreshes a stale cache and writes the marker`() {
         if (!BundleInstaller.hasBundledRuntime()) {
             // Sin bundle embebido (p. ej. ejecutando desde clases sueltas) no
-            // hay nada que instalar; el test no aplica.
+            // there is nothing to install; the test does not apply.
             return
         }
         fakeInstall(marker = "0.0.1-antigua")
-        // Módulo fantasma de una versión vieja: debe desaparecer al purgar.
+        // Ghost module of an old version: it must disappear on purge.
         val leftover = File(BundleInstaller.runtimeRoot, "plugins/magec-plugin-inexistente/src/main/kotlin/Old.kt")
         leftover.parentFile.mkdirs()
         leftover.writeText("// resto de una instalación antigua")
@@ -116,7 +116,7 @@ class BundleInstallerTest {
         assertNotNull(target.walkTopDown().firstOrNull { it.name.endsWith(".kt") })
     }
 
-    /** Simula una instalación previa: core + wrapper (+ marcador opcional). */
+    /** Simulates a prior installation: core + wrapper (+ optional marker). */
     private fun fakeInstall(marker: String?) {
         val coreDir = File(BundleInstaller.runtimeRoot, "magec-runtime-android/src/main/kotlin/com/magec/runtime")
         coreDir.mkdirs()

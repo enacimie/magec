@@ -3,7 +3,7 @@ package com.magec.runtime.plugins.media
 import java.util.Locale
 
 /**
- * Utilidades del reproductor. Puras (JVM-testables): el plugin aporta el
+ * Player utilities. Pure (JVM-testable): the plugin supplies the
  * `MediaPlayer` and the video surface.
  */
 object MediaSupport {
@@ -15,16 +15,16 @@ object MediaSupport {
 
     fun sourceKind(source: String): SourceKind = when {
         source.startsWith("content://") -> SourceKind.CONTENT
-        // Un file:// es una ruta local con esquema: setDataSource(Context, Uri)
+        // A file:// is a local path with a scheme: setDataSource(Context, Uri)
         // does not resolve it through ContentResolver (it would fail in prepare()); it is passed
-        // como ruta sin esquema.
+        // as a scheme-less path.
         source.startsWith("file://") -> SourceKind.LOCAL
         source.startsWith("http://") || source.startsWith("https://") -> SourceKind.REMOTE
         source.startsWith("/") -> SourceKind.LOCAL
         else -> SourceKind.UNKNOWN
     }
 
-    /** Nombre visible de una fuente (último segmento, sin query). */
+    /** Visible name of a source (last segment, no query). */
     fun displayName(source: String): String {
         val withoutQuery = source.substringBefore('?').substringBefore('#')
         return withoutQuery.trimEnd('/').substringAfterLast('/').ifEmpty { source }
@@ -53,11 +53,11 @@ object MediaSupport {
         }
     }
 
-    /** Duración legible para los resultados de acción (`"3:20"` o `"0:00"`). */
+    /** Readable duration for action results (`"3:20"` or `"0:00"`). */
     fun describeDuration(durationMs: Int): String = formatTime(durationMs)
 }
 
-/** Configuración del plugin media declarada en app.yaml. */
+/** Media plugin configuration declared in app.yaml. */
 data class MediaConfig(
     val autoPlay: Boolean = true,
     val loop: Boolean = false,

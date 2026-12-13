@@ -17,10 +17,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Contrato del tap en items de lista: el `/id` solo se emite si el destino
- * es un detail que declara exactamente un param. Antes era incondicional y
+ * Contract of the tap on list items: the `/id` is emitted only if the destination
+ * is a detail that declares exactly one param. Previously it was unconditional and
  * navigating to "route/id" without a placeholder matched no destination in
- * runtime; sin detail la lista es plana (sin affordance falsa).
+ * runtime; without detail the list is flat (no false affordance).
  */
 class ScreenGeneratorListNavigationTest {
 

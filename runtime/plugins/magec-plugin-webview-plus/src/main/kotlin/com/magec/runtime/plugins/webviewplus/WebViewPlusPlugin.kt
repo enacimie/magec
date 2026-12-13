@@ -15,17 +15,17 @@ import kotlinx.coroutines.flow.asSharedFlow
 /**
  * Factory plugin: advanced embedded browser.
  *
- * Extiende la pantalla `web` del DSL con lo que necesitan las apps reales
- * (JuegosWeb, videollamadas tipo Jitsi, visores):
- * - JavaScript, DOM storage, zoom y autoplay configurables.
- * - Vídeo a pantalla completa (`onShowCustomView`).
- * - Subida de ficheros desde la web (`onShowFileChooser`).
+ * Extends the DSL's `web` screen with what real apps need
+ * (WebGames, Jitsi-style video calls, viewers):
+ * - JavaScript, DOM storage, zoom and configurable autoplay.
+ * - Fullscreen video (`onShowCustomView`).
+ * - File upload from the web (`onShowFileChooser`).
  * - WebRTC: camera/microphone granted to the page if the app has the
- *   permisos (añade `use: [camera, microphone]` en app.yaml para solicitarlos).
- * - Bloqueo de hosts (publicidad/trackers) por sufijo de dominio.
- * - Acciones sobre la sesión abierta: `load`, `evalJs`, `goBack`, `blockHosts`.
+ *   permissions (add `use: [camera, microphone]` in app.yaml to request them).
+ * - Host blocking (ads/trackers) by domain suffix.
+ * - Actions on the open session: `load`, `evalJs`, `goBack`, `blockHosts`.
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: webview-plus
@@ -37,20 +37,20 @@ import kotlinx.coroutines.flow.asSharedFlow
  * `params: {url: "https://example.com"}`.
  *
  * The actions require the `browser` screen to be open (there is no
- * navegador en segundo plano); si no lo está, devuelven un error honesto.
+ * browser in the background); when it is not, they return an honest error.
  */
 class WebViewPlusPlugin : MagecPlugin {
     override val id = "webview-plus"
     override val version = "1.0.0"
     override val enabledByDefault = true
 
-    /** Contrato que implementa la pantalla abierta. */
+    /** Contract implemented by the open screen. */
     interface BrowserSession {
-        /** False si la pantalla no tiene WebView vivo (nada que cargar). */
+        /** False when the screen has no live WebView (nothing to load). */
         fun loadUrl(url: String): Boolean
         suspend fun evaluateJs(script: String): String
         fun goBack(): Boolean
-        /** False si la pantalla no tiene WebView vivo (nada que bloquear). */
+        /** False when the screen has no live WebView (nothing to block). */
         fun setBlockedHosts(hosts: List<String>): Boolean
         val currentUrl: String?
     }
@@ -83,7 +83,7 @@ class WebViewPlusPlugin : MagecPlugin {
 
     override fun config(): PluginConfig? = pluginConfig
 
-    /** La pantalla se registra al entrar y se desregistra al salir. */
+    /** The screen registers itself on enter and deregisters on exit. */
     fun attachSession(session: BrowserSession) {
         activeSession = session
     }
@@ -105,7 +105,7 @@ class WebViewPlusPlugin : MagecPlugin {
                     if (session.loadUrl(url)) {
                         ActionResult.Success(mapOf("url" to url))
                     } else {
-                        // Sin WebView no hay navegación: error honesto, no un
+                        // Without a WebView there is no navigation: honest error, not a
                         // success that loaded nothing.
                         ActionResult.Error(
                             "webview-plus.load: la pantalla browser está abierta pero sin WebView " +
@@ -174,7 +174,7 @@ class WebViewPlusPlugin : MagecPlugin {
         },
     )
 
-    /** Ejecuta [block] con la sesión activa o devuelve el error honesto. */
+    /** Runs [block] with the active session or returns the honest error. */
     private inline fun withSession(action: String, block: (BrowserSession) -> ActionResult): ActionResult {
         val session = activeSession
             ?: return ActionResult.Error(

@@ -1,15 +1,15 @@
 package com.magec.runtime.plugins.http
 
 /**
- * Resolución de URLs y parsing de configuración del plugin http.
+ * URL resolution and configuration parsing for the http plugin.
  * Pure logic (JVM-testable).
  */
 object HttpSupport {
 
     /**
-     * Si [url] es absoluta (http/https) se usa tal cual; si es relativa se
-     * resuelve contra [baseUrl]. Sin base ni esquema, se devuelve tal cual
-     * para que el cliente HTTP falle con un mensaje claro.
+     * If [url] is absolute (http/https) it is used as-is; a relative one is
+     * resolved against [baseUrl]. Without a base or scheme it is returned as-is
+     * so the HTTP client fails with a clear message.
      */
     fun resolveUrl(baseUrl: String, url: String): String {
         if (url.startsWith("http://") || url.startsWith("https://")) return url
@@ -17,13 +17,13 @@ object HttpSupport {
         return baseUrl.trimEnd('/') + "/" + url.trimStart('/')
     }
 
-    /** true solo para URLs http(s) que el plugin puede solicitar. */
+    /** true only for http(s) URLs the plugin may request. */
     fun isSupported(url: String): Boolean =
         url.startsWith("http://") || url.startsWith("https://")
 }
 
 /**
- * Configuración validada del plugin http (valores acotados; nunca negativos).
+ * Validated http plugin configuration (bounded values; never negative).
  */
 data class HttpConfig(
     val baseUrl: String = "",

@@ -23,7 +23,7 @@ import org.koin.java.KoinJavaComponent
 /**
  * Factory plugin: native speech synthesis (TextToSpeech).
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: tts
@@ -38,7 +38,7 @@ import org.koin.java.KoinJavaComponent
  * Resultado de `speak`: `{spoken: true}` o error legible.
  *
  * Events: `tts.done` -> `{text}` when an utterance finishes (allows
- * encadenar voz → acción → voz, p. ej. STT → chat → TTS).
+ * chaining voice -> action -> voice, e.g. STT -> chat -> TTS).
  */
 class TtsPlugin : MagecPlugin {
     override val id = "tts"
@@ -59,8 +59,8 @@ class TtsPlugin : MagecPlugin {
 
     override fun onTeardown() {
         // Without use there is no engine to shut down (creating one just to shut it
-        // un servicio para nada); tras apagar, el lazy se rearma para
-        // que el plugin siga utilizable.
+        // a service for nothing); after shutdown, the lazy re-arms so
+        // the plugin stays usable.
         if (engineHolder.isInitialized()) {
             runCatching { engineHolder.value.shutdown() }
             engineHolder = lazy {
@@ -73,7 +73,7 @@ class TtsPlugin : MagecPlugin {
     /** Eventos `tts.done` pendientes de coleccionar (capacidad acotada). */
     private val doneEvents = MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 8)
 
-    /** Locuciones terminadas, como flujo para el registro de eventos (F3). */
+    /** Finished utterances, as a flow for the event registry (F3). */
     val done: SharedFlow<Map<String, Any?>> = doneEvents.asSharedFlow()
 
     /** `tts.beforeSpeaking` payloads waiting to be collected (bounded). */
@@ -98,10 +98,10 @@ class TtsPlugin : MagecPlugin {
     }
 
     override fun register(registry: PluginRegistry) {
-        // Declarar tts calienta el motor al arrancar (init asíncrono nativo)
-        // para que el primer `speak` no tenga latencia; las locuciones que
+        // Declaring tts warms the engine at startup (native async init)
+        // so the first `speak` has no latency; utterances that
         // terminan de verdad (`onDone` nativo, no `stop()`) alimentan `tts.done`.
-        // Un solo colector: re-registrar no debe emitir cada done por duplicado.
+        // A single collector: re-registering must not emit every done twice.
         if (doneCollector == null) {
             doneCollector = eventScope.launch {
                 engine.completed.map { text -> mapOf<String, Any?>("text" to text) }.collect { payload ->

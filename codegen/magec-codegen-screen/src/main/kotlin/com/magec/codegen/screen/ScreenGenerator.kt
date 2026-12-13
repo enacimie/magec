@@ -43,16 +43,16 @@ import java.nio.file.Path
 class ScreenGenerator : BaseGenerator() {
 
     /**
-     * Secuencia de variables de resultado dentro de un árbol de acciones
-     * (B1). Se reinicia al empezar cada árbol (botón, rama de permiso o
-     * suscripción de evento) y se incrementa con cada `call` emitido, de
-     * modo que dos `call` hermanos en el mismo `onSuccess`/`onEvent` no
-     * redeclaren `pluginResultN` en el mismo bloque.
+     * Sequence of result variables inside an action tree
+     * (B1). It resets at the start of each tree (button, permission branch or
+     * event subscription) and increments with each emitted `call`, so that
+     * two sibling `call`s in the same `onSuccess`/`onEvent` do not
+     * redeclare `pluginResultN` in the same block.
      */
     private var resultSeq = 0
 
-    // Referencias para `%T`/`%M`: KotlinPoet gestiona los imports (antes se
-    // escribían nombres cualificados dentro de los strings generados).
+    // References for `%T`/`%M`: KotlinPoet manages the imports (previously
+    // qualified names were written inside the generated strings).
     private val koinType = ClassName("org.koin.java", "KoinJavaComponent")
     private val pluginRegistryType = ClassName("com.magec.runtime.plugin", "PluginRegistry")
     private val pluginResultsType = ClassName("com.magec.runtime.plugin", "PluginResults")
@@ -75,8 +75,8 @@ class ScreenGenerator : BaseGenerator() {
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
         for ((name, screen) in spec.screens) {
-            // Las pantallas de plugin (type: plugin) las renderiza el plugin
-            // vía PluginScreenRoute en el NavGraph: no tienen UiState/ViewModel
+            // Plugin screens (type: plugin) are rendered by the plugin
+            // via PluginScreenRoute in the NavGraph: they have no UiState/ViewModel
             // ni composable generados.
             if (screen.type == ScreenType.PLUGIN) continue
             generated.addAll(generateUiState(spec, name, screen, outputDir))
@@ -121,8 +121,8 @@ class ScreenGenerator : BaseGenerator() {
                 props.add("form" to (formStateType.copy(nullable = true) to "null"))
                 props.add("isSaving" to (ClassName("kotlin", "Boolean") to "false"))
                 props.add("saveSuccess" to (ClassName("kotlin", "Boolean") to "false"))
-                // T11: borrado con señal propia: la cadena de onDelete se
-                // ejecuta antes del back y no debe confundirse con guardar.
+                // T11: deletion with its own signal: the onDelete chain
+                // runs before the back and must not be confused with saving.
                 props.add("deleted" to (ClassName("kotlin", "Boolean") to "false"))
                 props.add("validationMessage" to (ClassName("kotlin", "String").copy(nullable = true) to "null"))
                 for ((fieldName, field) in relationFields(spec.entities[screen.entity])) {
@@ -136,7 +136,7 @@ class ScreenGenerator : BaseGenerator() {
                 val asyncType = ClassName("com.magec.runtime.data", "AsyncValue").parameterizedBy(entityClass)
                 props.add("item" to (asyncType to "%T.Loading"))
                 props.add("deleted" to (ClassName("kotlin", "Boolean") to "false"))
-                // Etiquetas de relaciones mostradas en el detail (no sus ids).
+                // Relation labels shown in the detail (not their ids).
                 for ((fieldName, _) in relationFields(spec.entities[screen.entity])
                     .filter { it.first in screen.fieldNames }) {
                     val optionList = ClassName("kotlin.collections", "List")
@@ -341,15 +341,15 @@ class ScreenGenerator : BaseGenerator() {
                 if (f != null) {
                     when {
                         f.type == FieldType.BOOLEAN && filter.type == FilterType.TOGGLE -> {
-                            // T9: chip de dos estados; "true" deja pasar solo
-                            // los items con el flag activo.
+                            // T9: two-state chip; "true" only lets through
+                            // items with the flag active.
                             filterFun.addStatement("filters[%S]?.let { filterValue ->", filter.field)
                             filterFun.addStatement("    if (filterValue == \"true\") result = result.filter { it.${filter.field} == true }")
                             filterFun.addStatement("}")
                         }
                         f.type == FieldType.DATE && filter.type == FilterType.DATE_RANGE -> {
-                            // T9: rango inclusivo por ISO yyyy-MM-dd; bound
-                            // vacío o inválido no filtra (nunca todo oculto).
+                            // T9: inclusive range via ISO yyyy-MM-dd; a
+                            // empty or invalid bound does not filter (never everything hidden).
                             filterFun.addStatement("filters[\"${filter.field}.from\"]?.let { raw ->")
                             filterFun.addStatement("    val from = runCatching { java.time.LocalDate.parse(raw) }.getOrNull()")
                             filterFun.addStatement("    if (from != null) result = result.filter { it.${filter.field}?.let { d -> d >= from } == true }")
@@ -369,8 +369,8 @@ class ScreenGenerator : BaseGenerator() {
             }
         }
 
-        // T9: los límites del filtro dateRange viajan por activeFilters con
-        // claves "<field>.from" / "<field>.to"; vacío == sin límite.
+        // T9: the dateRange filter bounds travel through activeFilters with
+        // keys "<field>.from" / "<field>.to"; empty == no bound.
         if (screen.filter.any { it.type == FilterType.DATE_RANGE }) {
             classBuilder.addFunction(
                 FunSpec.builder("setDateBound")
@@ -402,8 +402,8 @@ class ScreenGenerator : BaseGenerator() {
 
         filterFun.addStatement("val items = result")
         filterFun.addStatement("_state.update { it.copy(items = %T.Success(items), count = items.size.toLong()) }", ClassName("com.magec.runtime.data", "AsyncValue"))
-        // Summaries reales: count/sum/avg sobre los items filtrados (antes
-        // solo `count` se actualizaba y el resto mostraba 0 para siempre).
+        // Real summaries: count/sum/avg over the filtered items (previously
+        // only `count` updated and the rest showed 0 forever).
         val summaryCurrencyFields = entity?.fields
             ?.filter { it.value.type == FieldType.CURRENCY }
             ?.keys ?: emptySet()
@@ -489,9 +489,9 @@ class ScreenGenerator : BaseGenerator() {
 
         addRelationOptionsLoader(classBuilder, relations, spec)
         if (relations.isNotEmpty()) {
-            // Sin esto las opciones de relación nunca se cargaban (dropdown
-            // vacío): el collect queda vivo en viewModelScope y se cancela
-            // con el ViewModel.
+            // Without this the relation options never loaded (empty
+            // dropdown): the collect stays alive in viewModelScope and is cancelled
+            // with the ViewModel.
             classBuilder.addFunction(
                 FunSpec.builder("init")
                     .addStatement("loadRelationOptions()")
@@ -561,8 +561,8 @@ class ScreenGenerator : BaseGenerator() {
             val validateOnSave = screen.onSave
                 ?.firstOrNull { it.type == ActionType.SAVE }
                 ?.validate != false
-            // Validación real: required + min/max (antes el form guardaba
-            // cualquier cosa y `min`/`max` no tenían efecto).
+            // Real validation: required + min/max (previously the form saved
+            // anything and `min`/`max` had no effect).
             val validations = mutableListOf<String>()
             for ((fieldName, field) in spec.entities[screen.entity]?.fields.orEmpty()) {
                 if (!validateOnSave) break
@@ -584,8 +584,8 @@ class ScreenGenerator : BaseGenerator() {
                             validations += "$check -> ${kotlinStringLiteral("$label is required")}"
                         }
                         FieldType.RELATION_LIST -> {
-                            // Una lista vacía no es "respondida": antes un
-                            // `tags` required pasaba con emptyList() (2026-12-12).
+                            // An empty list is not "answered": previously a
+                            // required `tags` passed with emptyList() (2026-12-12).
                             val check = if (nullable) {
                                 "form.entity.$fieldName.isNullOrEmpty()"
                             } else {
@@ -721,8 +721,8 @@ class ScreenGenerator : BaseGenerator() {
                 .apply {
                     if (relations.isNotEmpty()) addStatement("loadRelationOptions()")
                 }
-                // Colección reactiva: al volver de editar (o tras un set/delete)
-                // Room reemite y el detail no muestra datos obsoletos.
+                // Reactive collection: when returning from editing (or after a set/delete)
+                // Room re-emits and the detail shows no stale data.
                 .addStatement("viewModelScope.launch {")
                 .addStatement("    repository.getAll().collect { items ->")
                 .addStatement("        val item = items.firstOrNull { it.id == id }")
@@ -808,10 +808,10 @@ class ScreenGenerator : BaseGenerator() {
                 WidgetType.STAT -> {
                     val expr = widget.expression ?: ""
                     val valueField = widget.value ?: "amount"
-                    // T26: el where ya no se ignora. Se reutiliza el mismo
-                    // parser que los summaries de list (soporta
-                    // `count(e where c)`, `sum(e, field)` y `sum(e where c, field)`);
-                    // si falta el campo inline se sintetiza desde `value`.
+                    // T26: the where is no longer ignored. The same
+                    // parser as the list summaries is reused (it supports
+                    // `count(e where c)`, `sum(e, field)` and `sum(e where c, field)`);
+                    // when the inline field is missing it is synthesized from `value`.
                     val statEntityKey = widget.entity ?: defaultEntity
                     val statEntity = spec.entities[statEntityKey]
                     val statCurrency = statEntity?.fields
@@ -860,8 +860,8 @@ class ScreenGenerator : BaseGenerator() {
             }
             loadDataFun.addStatement("}")
         }
-        // isLoading se apaga dentro de cada collect (con datos reales): antes
-        // se apagaba justo tras lanzarlos y la UI salía de loading en vacío.
+        // isLoading turns off inside each collect (with real data): previously
+        // it turned off right after launching them and the UI left loading while empty.
         classBuilder.addFunction(loadDataFun.build())
     }
 
@@ -893,8 +893,8 @@ class ScreenGenerator : BaseGenerator() {
                 SettingType.CURRENCY -> "getLong"
                 else -> "getString"
             }
-            // El default del YAML llega al DataStore (antes se ignoraba y
-            // el ajuste arrancaba en ""/false/0).
+            // The YAML default reaches the DataStore (previously it was ignored and
+            // the setting started at ""/false/0).
             val defaultArg = when (setting.type) {
                 SettingType.BOOLEAN -> ", ${setting.default?.toBooleanStrictOrNull() ?: false}"
                 SettingType.INT -> ", ${setting.default?.toIntOrNull() ?: 0}"
@@ -982,7 +982,7 @@ class ScreenGenerator : BaseGenerator() {
         if (spec.entities.values.any { e -> e.fields.values.any { it.type == FieldType.IMAGE } }) {
             fileBuilder.addImport("coil.compose", "AsyncImage")
         }
-        // T16: gráficos reales (barra/línea/pastel) en dashboards.
+        // T16: real charts (bar/line/pie) in dashboards.
         if (spec.screens.values.any { s ->
                 s.type == ScreenType.DASHBOARD && s.widgets.any { it.type == WidgetType.CHART }
             }
@@ -990,11 +990,11 @@ class ScreenGenerator : BaseGenerator() {
             fileBuilder.addImport("androidx.compose.foundation", "Canvas", "background")
             fileBuilder.addImport("androidx.compose.foundation.layout", "fillMaxHeight")
         }
-        // T2: selectores reales de fecha/hora en form/wizard.
+        // T2: real date/time pickers in form/wizard.
         if (spec.entities.values.any { e ->
                 e.fields.values.any { it.type == FieldType.DATE || it.type == FieldType.DATETIME || it.type == FieldType.TIME }
             } ||
-            // T17: también cuando un ajuste es date/time.
+            // T17: also when a setting is date/time.
             spec.settings.values.any {
                 it.type == SettingType.DATE || it.type == SettingType.TIME
             }
@@ -1025,8 +1025,8 @@ class ScreenGenerator : BaseGenerator() {
 
         funBuilder.addStatement("val state by viewModel.state.collectAsStateWithLifecycle()")
         funBuilder.addStatement("val context = LocalContext.current")
-        // Snapshots reactivos de los ajustes usados por los SEL de la
-        // pantalla (`settings.<hoja>` → `setting_<hoja>`).
+        // Reactive snapshots of the settings used by the screen's SELs
+        // (`settings.<leaf>` -> `setting_<leaf>`).
         emitSettingsSnapshots(spec, screen, funBuilder)
 
         when (screen.type) {
@@ -1035,9 +1035,9 @@ class ScreenGenerator : BaseGenerator() {
             ScreenType.DETAIL -> generateDetailScreen(spec, name, screen, funBuilder, entityPkg)
             ScreenType.DASHBOARD -> generateDashboardScreen(spec, name, screen, funBuilder, entityPkg)
             ScreenType.SETTINGS -> generateSettingsScreen(spec, name, screen, funBuilder)
-            // T18: sin auth real (backend fuera de alcance) estas pantallas
-            // las rechaza el validador; aquí se corta además el código muerto
-            // cosmético que mostraba un spinner sin autenticar nunca.
+            // T18: without real auth (backend out of scope) these screens
+            // are rejected by the validator; here the dead cosmetic code
+            // that showed a never-authenticating spinner is also cut.
             ScreenType.LOGIN, ScreenType.REGISTER ->
                 error("LOGIN/REGISTER screens have no real implementation and are blocked by the validator")
             ScreenType.WEB -> generateWebScreen(spec, name, screen, funBuilder)
@@ -1099,7 +1099,7 @@ class ScreenGenerator : BaseGenerator() {
                     val values = field?.values
                     val filterLabelRes = "stringResource(R.string.entity_${CodegenUtils.snakeCase(screen.entity ?: "item")}_field_${CodegenUtils.snakeCase(filter.field)}_label)"
                     if (filter.type == FilterType.TOGGLE && field?.type == FieldType.BOOLEAN) {
-                        // T9: chip de dos estados para booleanos (activo = solo true).
+                        // T9: two-state chip for booleans (active = only true).
                         funBuilder.addStatement("            FilterChip(")
                         funBuilder.addStatement("                selected = state.activeFilters[%S] == \"true\",", filter.field)
                         funBuilder.addStatement("                onClick = { viewModel.onFilterChanged(%S, \"true\") },", filter.field)
@@ -1107,7 +1107,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                modifier = Modifier.semantics { stateDescription = if (state.activeFilters[%S] == \"true\") \"selected\" else \"not selected\" },", filter.field)
                         funBuilder.addStatement("            )")
                     } else if (filter.type == FilterType.DATE_RANGE && field?.type == FieldType.DATE) {
-                        // T9: rango inclusivo con dos campos ISO; bound vacio = abierto.
+                        // T9: inclusive range with two ISO fields; an empty bound = open.
                         for (bound in listOf("from" to "common_filter_from", "to" to "common_filter_to")) {
                             val (boundKey, boundRes) = bound
                             funBuilder.addStatement("            MagecOutlinedTextField(")
@@ -1243,10 +1243,10 @@ class ScreenGenerator : BaseGenerator() {
             spec.screens[it.value.screen]?.type == ScreenType.DETAIL && spec.screens[it.value.screen]?.entity == screen.entity
         }
         val detailRoute = detailRouteEntry?.key ?: (screen.entity ?: "item") + "Detail"
-        // El tap solo existe si el destino declara exactamente el id: sin
-        // params la ruta no tiene placeholder y navegar a "ruta/id" no
-        // matchea ningún destino (crash de NavController); sin detail con
-        // params la lista es plana, sin affordance falsa.
+        // The tap only exists if the destination declares exactly the id: without
+        // params the route has no placeholder and navigating to "route/id"
+        // matches no destination (NavController crash); without a detail with
+        // params the list is flat, with no false affordance.
         val detailTakesId = detailRouteEntry?.value?.params?.size == 1 &&
             spec.screens[detailRouteEntry.value.screen]?.type == ScreenType.DETAIL &&
             spec.screens[detailRouteEntry.value.screen]?.entity == screen.entity
@@ -1275,13 +1275,13 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("LaunchedEffect(Unit) {")
         funBuilder.addStatement("    if (state.form == null) viewModel.initNew()")
         if (hasRelationFields(entity)) {
-            // Opciones de dropdown: sin esta llamada el menú se quedaba en
-            // "Content is loading" para siempre (toolcheck, 2026-12-12).
+            // Dropdown options: without this call the menu stayed at
+            // "Content is loading" forever (toolcheck, 2026-12-12).
             funBuilder.addStatement("    viewModel.init()")
         }
         funBuilder.addStatement("}")
-        // T4: los campos image/file traen runtime de importación (launcher +
-        // snackbar) aunque la pantalla no declare acciones.
+        // T4: image/file fields bring the import runtime (launcher +
+        // snackbar) even when the screen declares no actions.
         val mediaFields = mediaFieldNames(spec, screen)
         val locationFields = locationFieldNames(spec, screen)
         if (screenNeedsActionRuntime(screen) || mediaFields.isNotEmpty() || locationFields.isNotEmpty() ||
@@ -1293,9 +1293,9 @@ class ScreenGenerator : BaseGenerator() {
                 emitDialogStateAndHost(funBuilder, "")
             }
         }
-        // Los estados de campo (dropdowns, revelado, pickers, texto de
-        // ubicación) se declaran ANTES de los launchers: sus lambdas los
-        // capturan y Kotlin exige declaración previa.
+        // Field states (dropdowns, reveal, pickers, location
+        // text) are declared BEFORE the launchers: their lambdas capture
+        // them and Kotlin requires prior declaration.
         val formFieldNames = if (screen.fields.isNotEmpty()) {
             screen.fieldNames
         } else {
@@ -1424,7 +1424,7 @@ class ScreenGenerator : BaseGenerator() {
                 generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity", allowCurrentLocation = spec.use.contains("location"))
             }
         } else {
-            // Orden del YAML: campos y componentes embebidos (F4) mezclados.
+            // YAML order: fields and embedded components (F4) mixed.
             var componentIndex = 0
             for (ref in declaredRefs) {
                 when (ref) {
@@ -1462,8 +1462,8 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                Text(stringResource(R.string.common_save))")
         funBuilder.addStatement("            }")
         funBuilder.addStatement("        }")
-        // Validación real (required/min/max) inline: antes el form guardaba
-        // cualquier cosa y el mensaje no existía.
+        // Real validation (required/min/max) inline: previously the form saved
+        // anything and the message did not exist.
         if (formHasValidation(spec, screen)) {
             funBuilder.addStatement("        state.validationMessage?.let { message ->")
             funBuilder.addStatement("            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })")
@@ -1493,9 +1493,9 @@ class ScreenGenerator : BaseGenerator() {
             }
         }
 
-        // Acciones del formulario: botones `call`, `showDialog`, `showChoose`
-        // y `requestPermission` (F5), con `visibleIf`/`enabledIf` evaluados
-        // contra el estado vivo del form (T6).
+        // Form actions: `call`, `showDialog`, `showChoose`
+        // and `requestPermission` (F5) buttons, with `visibleIf`/`enabledIf` evaluated
+        // against the live form state (T6).
         var formPermissionIndex = 0
         var formChooseIndex = 0
         var formActionIndex = 0
@@ -1804,8 +1804,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        )")
             }
             FieldType.DATE -> {
-                // T2: editor real con el date picker de Material 3 (antes era
-                // un campo de solo lectura con icono que sugería clic falso).
+                // T2: real editor with the Material 3 date picker (previously it was
+                // a read-only field with an icon suggesting a false click).
                 val nullable = CodegenUtils.isNullable(field)
                 funBuilder.addStatement("        MagecOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
@@ -1849,8 +1849,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             FieldType.DATETIME -> {
-                // T2: dos pasos reales (fecha → hora) combinados en un Instant
-                // con la zona del dispositivo.
+                // T2: two real steps (date -> time) combined into an Instant
+                // in the device's time zone.
                 val nullable = CodegenUtils.isNullable(field)
                 funBuilder.addStatement("        MagecOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
@@ -1919,7 +1919,7 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             FieldType.TIME -> {
-                // T2: time picker real de Material 3.
+                // T2: real Material 3 time picker.
                 val nullable = CodegenUtils.isNullable(field)
                 funBuilder.addStatement("        MagecOutlinedTextField(")
                 funBuilder.addStatement("            value = form.entity.$fieldName?.toString() ?: \"\",")
@@ -1983,15 +1983,15 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             FieldType.FILE -> {
-                // T4: el fichero se elige con el picker del sistema y se
-                // copia a almacenamiento privado; el campo guarda la ruta.
+                // T4: the file is picked with the system picker and
+                // copied to private storage; the field stores the path.
                 funBuilder.addStatement("        Column {")
                 funBuilder.addStatement("            Text($labelRes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { heading() })")
                 funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
-                // El nombre se muestra como texto, no como campo de solo
-                // lectura: un OutlinedTextField readOnly se anuncia como
-                // editable y reporta un nodo de semántica de 35px (barrida
-                // toolcheck, 2026-12-12). La acción real es el botón.
+                // The name shows as text, not as a read-only
+                // field: a readOnly OutlinedTextField announces itself as
+                // editable and reports a 35px semantics node (the
+                // toolcheck sweep, 2026-12-12). The real action is the button.
                 funBuilder.addStatement("            val ${fieldName}Display = com.magec.runtime.form.FormMedia.storedName(form.entity.$fieldName)")
                 funBuilder.addStatement("            if (${fieldName}Display.isNotEmpty()) {")
                 funBuilder.addStatement("                Text(")
@@ -2003,8 +2003,8 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             FieldType.RELATION_LIST -> {
-                // T3: multiselección real con las mismas opciones que
-                // `relation` (el VM ya carga los labels del destino).
+                // T3: real multiselection with the same options as
+                // `relation` (the VM already loads the destination labels).
                 val prop = relationPropName(fieldName)
                 val curExpr = if (CodegenUtils.isNullable(field)) "form.entity.$fieldName ?: emptyList()" else "form.entity.$fieldName"
                 funBuilder.addStatement("        val ${fieldName}Options = state.$prop")
@@ -2042,9 +2042,9 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("        }")
             }
             FieldType.LOCATION -> {
-                // T5: editor real «lat, lng» con escritura validada y, si la
-                // app declara `use: [location]`, botón de ubicación actual
-                // (permiso en runtime mediante launcher real).
+                // T5: real "lat, lng" editor with validated writing and, if the
+                // app declares `use: [location]`, a current-location button
+                // (runtime permission via a real launcher).
                 funBuilder.addStatement("        Column {")
                 funBuilder.addStatement("            Text($labelRes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { heading() })")
                 funBuilder.addStatement("            Spacer(modifier = Modifier.height(8.dp))")
@@ -2092,8 +2092,8 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Fila de lectura de un campo en detail (extraído del loop para poder
-     * mezclar campos y componentes embebidos en el orden del YAML).
+     * Field-reading row in detail (extracted from the loop to be able to
+     * mix fields and embedded components in YAML order).
      */
     private fun emitDetailField(
         funBuilder: FunSpec.Builder,
@@ -2123,13 +2123,13 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = if ($checkedExpr) stringResource(R.string.common_yes) else stringResource(R.string.common_no))")
                 }
                 FieldType.PASSWORD -> {
-                    // La contraseña nunca se muestra en claro: el detail
-                    // informa de que hay valor sin revelarlo.
+                    // The password is never shown in the clear: the detail
+                    // reports that a value exists without revealing it.
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = if ((item.data.$fieldName ?: \"\").isEmpty()) \"—\" else stringResource(R.string.a11y_password_hidden))")
                 }
                 FieldType.RELATION -> {
-                    // Etiqueta de la entidad relacionada, no su id (el
-                    // ViewModel carga las opciones al abrir el detail).
+                    // Label of the related entity, not its id (the
+                    // ViewModel loads the options when the detail opens).
                     val prop = relationPropName(fieldName)
                     val raw = if (CodegenUtils.isNullable(field))
                         "item.data.$fieldName ?: \"\"" else "item.data.$fieldName"
@@ -2138,8 +2138,8 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = $valueExpr)")
                 }
                 FieldType.RELATION_LIST -> {
-                    // T3: la lista de relaciones se lee como lista de
-                    // etiquetas ("Casa, Trabajo"), no como ids.
+                    // T3: the relation list reads as a list of
+                    // labels ("Home, Work"), not as ids.
                     val prop = relationPropName(fieldName)
                     val listExpr = if (CodegenUtils.isNullable(field))
                         "(item.data.$fieldName ?: emptyList()).joinToString(\", \") { id -> state.$prop.firstOrNull { it.id == id }?.label ?: id }.ifEmpty { \"—\" }"
@@ -2148,10 +2148,10 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = $listExpr)")
                 }
                 FieldType.FILE -> {
-                    // T27: nombre legible (nunca la ruta privada) + «Abrir»
-                    // con intent real; el motivo de fallo se anuncia por
-                    // snackbar (nunca silencio). La pantalla declara el
-                    // runtime de feedback cuando existe algún campo `file`.
+                    // T27: readable name (never the private path) + "Open"
+                    // with a real intent; the failure reason is announced via
+                    // snackbar (never silence). The screen declares the
+                    // feedback runtime when some `file` field exists.
                     val varName = "${fieldName}Path"
                     funBuilder.addStatement("                val $varName = item.data.$fieldName")
                     funBuilder.addStatement("                DetailRow(label = $labelRes, value = com.magec.runtime.form.FormMedia.storedName($varName).ifEmpty { \"—\" })")
@@ -2293,7 +2293,7 @@ class ScreenGenerator : BaseGenerator() {
                 emitDetailField(funBuilder, screen, screenKey, fieldName, field)
             }
         } else {
-            // Orden del YAML: campos y componentes embebidos (F4) mezclados.
+            // YAML order: fields and embedded components (F4) mixed.
             var componentIndex = 0
             for (ref in declaredRefs) {
                 when (ref) {
@@ -2324,8 +2324,8 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                    verticalArrangement = Arrangement.spacedBy(12.dp),")
         funBuilder.addStatement("                ) {")
 
-        // Índice propio para las variables del botón de permiso
-        // (permissionGrantedN/permissionLauncherN) de esta pantalla.
+        // Own index for the permission button's variables
+        // (permissionGrantedN/permissionLauncherN) on this screen.
         var permissionButtonIndex = 0
         var detailChooseIndex = 0
         var detailActionIndex = 0
@@ -2455,8 +2455,8 @@ class ScreenGenerator : BaseGenerator() {
                     }
                 }
                 ActionType.SET -> {
-                    // `=expr` se transpila y `secret.X` se resuelve, igual que
-                    // en las cadenas: antes se guardaba el literal "=today".
+                    // `=expr` is transpiled and `secret.X` is resolved, just like
+                    // in the chains: previously the literal "=today" was stored.
                     val setCtx = CallCtx(
                         entityName = entityName,
                         currencyFields = currencyFields,
@@ -2686,9 +2686,9 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("        }")
                 }
                 WidgetType.CHART -> {
-                    // T16: `kind` deja de ser decorativo: barra, línea y
-                    // pastel dibujan gráficos reales; la leyenda etiqueta +
-                    // valor (+%) mantiene los datos legibles por TalkBack.
+                    // T16: `kind` stops being decorative: bar, line and
+                    // pie draw real charts; the legend label +
+                    // value (+%) keeps the data readable through TalkBack.
                     val chartKind = widget.kind ?: WidgetKind.BAR
                     funBuilder.addStatement("        Card(")
                     funBuilder.addStatement("            modifier = Modifier.fillMaxWidth(),")
@@ -2776,9 +2776,9 @@ class ScreenGenerator : BaseGenerator() {
                     funBuilder.addStatement("        }")
                 }
                 WidgetType.LIST -> {
-                    // T16: la lista usa un campo de título real (title/name/
-                    // label como en las listas CRUD); id solo como último
-                    // recurso (antes mostraba el UUID en cada fila).
+                    // T16: the list uses a real title field (title/name/
+                    // label as in CRUD lists); id only as a last
+                    // resort (previously it showed the UUID on every row).
                     val listEntityName = widget.entity ?: spec.entities.keys.firstOrNull()
                     val listEntity = listEntityName?.let { spec.entities[it] }
                     val titleField = listOf("title", "name", "label").firstOrNull { f ->
@@ -2894,11 +2894,11 @@ class ScreenGenerator : BaseGenerator() {
                     }
                     else -> {
                         val setterName = "set${fieldName.replaceFirstChar { it.uppercase() }}"
-                        // T17: date/time/datetime en ajustes usan los mismos
-                        // selectores M3 que los campos de formulario; se
-                        // persisten como ISO canónico (LocalDate/LocalTime
-                        // toString) para que el round-trip con DataStore sea
-                        // fiel (String) y legible.
+                        // T17: date/time/datetime settings use the same
+                        // M3 pickers as form fields; they
+                        // persist as canonical ISO (LocalDate/LocalTime
+                        // toString) so the round-trip with the DataStore is
+                        // faithful (String) and readable.
                         if (setting.type == SettingType.DATE) {
                             funBuilder.addStatement("        var ${fieldName}DatePicking by remember { mutableStateOf(false) }")
                             funBuilder.addStatement("        MagecOutlinedTextField(")
@@ -2979,10 +2979,10 @@ class ScreenGenerator : BaseGenerator() {
                             SettingType.CURRENCY -> "CurrencyFormatter.parse(it)"
                             else -> "it"
                         }
-                        // T10: min/max en ajustes numéricos se validan AL
-                        // escribir: fuera de rango no se persiste y el error
-                        // se anuncia en vivo (antes: min/max bloqueados por no
-                        // tener ningún efecto).
+                        // T10: min/max on numeric settings are validated WHEN
+                        // typing: out of range does not persist and the error
+                        // is announced live (previously: min/max was blocked for
+                        // having no effect).
                         val numeric = setting.type in setOf(SettingType.INT, SettingType.DECIMAL, SettingType.CURRENCY)
                         val hasRange = numeric && (setting.min != null || setting.max != null)
                         if (hasRange) {
@@ -2991,8 +2991,8 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("        MagecOutlinedTextField(")
                         funBuilder.addStatement("            value = state.$fieldName.toString(),")
                         if (hasRange) {
-                            // `input` (no `it`): la lambda del rango declara el
-                            // parámetro explícito porque anida varias sentencias.
+                            // `input` (not `it`): the range lambda declares the
+                            // explicit parameter because it nests several statements.
                             val parseNull = when (setting.type) {
                                 SettingType.INT -> "input.toIntOrNull()"
                                 SettingType.DECIMAL -> "input.toDoubleOrNull()"
@@ -3198,7 +3198,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        onNavigate(%S)", "back")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
-        // T4: igual que el form, los campos image/file activan el runtime.
+        // T4: like the form, image/file fields activate the runtime.
         val wizardMediaFields = mediaFieldNames(spec, screen)
         val wizardLocationFields = locationFieldNames(spec, screen)
         if (screenNeedsActionRuntime(screen) || wizardMediaFields.isNotEmpty() ||
@@ -3306,15 +3306,15 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        )")
 
         // Emit each step; only the active one is composed (including step 0:
-        // antes se quedaba siempre visible y se solapaba con los demás).
+        // previously it stayed always visible and overlapped the others).
         var index = 0
         val emittedComponents = mutableSetOf<Int>()
         for ((_, fieldsInStep) in stepFields) {
             funBuilder.addStatement("        if (currentStep == $index) {")
             for ((fieldName, field) in resolveWizardFields(entity, fieldsInStep)) {
                 generateFormField(funBuilder, fieldName, field, entity, screen.entity ?: "entity", allowCurrentLocation = spec.use.contains("location"))
-                // T7: los componentes embebidos (F4) se renderizan tras el
-                // campo al que escriben, en el paso donde ese campo vive.
+                // T7: embedded components (F4) render after the
+                // field they write into, in the step where that field lives.
                 screen.fieldComponents.forEachIndexed { componentIndex, component ->
                     if (componentIndex in emittedComponents) return@forEachIndexed
                     if (component.props["field"]?.trim() != fieldName) return@forEachIndexed
@@ -3367,9 +3367,9 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("        }")
         }
 
-        // Acciones del wizard: botones `call`, `showDialog`, `showChoose` y
-        // `requestPermission` (F5), con `visibleIf`/`enabledIf` sobre el
-        // estado vivo del formulario (T6), igual que en form.
+        // Wizard actions: `call`, `showDialog`, `showChoose` and
+        // `requestPermission` (F5) buttons, with `visibleIf`/`enabledIf` over the
+        // live form state (T6), same as in form.
         var wizardPermissionIndex = 0
         var wizardChooseIndex = 0
         var wizardActionIndex = 0
@@ -3479,7 +3479,7 @@ class ScreenGenerator : BaseGenerator() {
         return names.mapNotNull { n -> entity.fields.entries.firstOrNull { it.key == n }?.let { it.key to it.value } }
     }
 
-    /** True si la entidad tiene campos relation/relationList (dropdowns). */
+    /** True when the entity has relation/relationList fields (dropdowns). */
     private fun hasRelationFields(entity: Entity?): Boolean =
         entity?.fields?.values?.any {
             it.type == FieldType.RELATION || it.type == FieldType.RELATION_LIST
@@ -3488,10 +3488,10 @@ class ScreenGenerator : BaseGenerator() {
 
 
     /**
-     * Expresión Kotlin que actualiza el prop de un summary a partir de su
-     * `expression` (mismo vocabulario que el validador: count/sum/avg con
-     * `where` opcional). La condición se transpila con SEL real sobre `it`.
-     * Devuelve null si no es una forma soportada (no debería: validado).
+     * Kotlin expression that updates a summary's prop from its
+     * `expression` (same vocabulary as the validator: count/sum/avg with an
+     * optional `where`). The condition is transpiled with real SEL over `it`.
+     * Returns null when it is not a supported shape (should not happen: validated).
      */
     private fun summaryUpdateExpression(
         name: String,
@@ -3570,11 +3570,11 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Genera `loadRelationOptions()` para un ViewModel con dropdowns de
-     * relación (form, wizard o detail): un collect por campo, porque
-     * `Room.getAll()` es un Flow infinito y dos collects secuenciales
-     * dejarían el segundo menú sin cargar. Las etiquetas se resuelven en
-     * tiempo de codegen desde los campos de la entidad destino.
+     * Generates `loadRelationOptions()` for a ViewModel with relation
+     * dropdowns (form, wizard or detail): one collect per field, because
+     * `Room.getAll()` is an infinite Flow and two sequential collects
+     * would leave the second menu unloaded. The labels are resolved at
+     * codegen time from the destination entity's fields.
      */
     private fun addRelationOptionsLoader(
         classBuilder: TypeSpec.Builder,
@@ -3623,17 +3623,17 @@ class ScreenGenerator : BaseGenerator() {
     private data class CallCtx(
         val entityName: String?,
         val currencyFields: Set<String>,
-        /** Prefijo Kotlin para acceder a los campos (p. ej. "item.data"). */
+        /** Kotlin prefix to access the fields (e.g. "item.data"). */
         val itemVar: String,
-        /** FQN del objeto generado con los secretos de build (F6). */
+        /** FQN of the generated object with the build secrets (F6). */
         val secretsFqn: String,
-        /** Ajustes declarados: `settings.<hoja>` se lee del DataStore. */
+        /** Declared settings: `settings.<leaf>` reads from the DataStore. */
         val settings: Map<String, com.magec.dsl.model.Setting>,
-        /** Campos nullable: las comparaciones de orden se emiten con guarda nula. */
+        /** Nullable fields: ordering comparisons are emitted with a null guard. */
         val nullableFields: Set<String> = emptySet(),
-        /** Variable `pluginResultN` en cuyo ámbito se resuelven `${result.x}`. */
+        /** Variable `pluginResultN` whose scope resolves `${result.x}`. */
         val resultVar: String? = null,
-        /** Variable `eventN` en cuyo ámbito se resuelven `${event.x}` (F3). */
+        /** Variable `eventN` whose scope resolves `${event.x}` (F3). */
         val eventVar: String? = null,
     )
 
@@ -3646,9 +3646,9 @@ class ScreenGenerator : BaseGenerator() {
     private fun screenHasEvents(screen: Screen): Boolean = screen.events.isNotEmpty()
 
     /**
-     * Pantallas que necesitan `actionScope`/`snackbarHostState`: botones
-     * `call`, botones `requestPermission` o suscripciones `events:` (todos
-     * informan errores por snackbar y lanzan corrutinas).
+     * Screens that need `actionScope`/`snackbarHostState`: `call`
+     * buttons, `requestPermission` buttons or `events:` subscriptions (all
+     * report errors via snackbar and launch coroutines).
      */
     /** True si onSave/onDelete declaran cadenas `call` (T11). */
     private fun screenHasPostCommitCalls(screen: Screen): Boolean =
@@ -3660,8 +3660,8 @@ class ScreenGenerator : BaseGenerator() {
             screenHasEvents(screen) || screenHasDialogActions(screen) || screenHasChooseActions(screen)
 
     /**
-     * Condición SEL de una acción de form/wizard transpilada contra el estado
-     * vivo del formulario (T6): mismo ámbito que los valores `=campo`.
+     * SEL condition of a form/wizard action transpiled against the
+     * live form state (T6): same scope as the `=campo` values.
      */
     private fun formConditionExpr(
         raw: String?,
@@ -3687,9 +3687,9 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Campos `image`/`file` que la pantalla de edición muestra (T4): con
-     * ellos el form/wizard necesita launcher de picker + snackbar de error
-     * aunque no declare acciones.
+     * `image`/`file` fields the edit screen shows (T4): with them the
+     * form/wizard needs a picker launcher + error snackbar
+     * even when no actions are declared.
      */
     private fun mediaFieldNames(spec: AppSpec, screen: Screen): List<String> {
         if (screen.type != ScreenType.FORM && screen.type != ScreenType.WIZARD) return emptyList()
@@ -3707,10 +3707,10 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Campos `file` que el DETAIL muestra (T27): la fila imprime el nombre
-     * legible (nunca la ruta privada) y ofrece «Abrir» con intent; el botón
-     * necesita snackbar para anunciar fallos, así que su presencia activa el
-     * runtime de feedback de la pantalla.
+     * `file` fields the DETAIL shows (T27): the row prints the readable
+     * name (never the private path) and offers "Open" with an intent; the button
+     * needs a snackbar to announce failures, so its presence activates the
+     * screen's feedback runtime.
      */
     private fun detailFileFieldNames(spec: AppSpec, screen: Screen): List<String> {
         if (screen.type != ScreenType.DETAIL) return emptyList()
@@ -3725,11 +3725,11 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Launchers de picker por campo `image`/`file` (T4): se emiten en la
-     * parte incondicional (M12: el contrato del launcher no admite registro
-     * condicional) y copian lo elegido a almacenamiento privado vía
-     * `FormMedia.persist`, escribiendo la ruta en el campo. El fallo de
-     * importación se anuncia por snackbar (nunca silencio).
+     * Picker launchers per `image`/`file` field (T4): emitted in the
+     * unconditional part (M12: the launcher contract admits no conditional
+     * registration) and copy the selection to private storage via
+     * `FormMedia.persist`, writing the path into the field. The import
+     * failure is announced via snackbar (never silence).
      */
     private fun emitMediaLauncherDeclarations(
         funBuilder: FunSpec.Builder,
@@ -3763,7 +3763,7 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
-    /** Botonera de picker/quitar para un campo `image`/`file` (T4). */
+    /** Picker/remove button row for an `image`/`file` field (T4). */
     private fun emitMediaFieldButtons(
         funBuilder: FunSpec.Builder,
         fieldName: String,
@@ -3790,8 +3790,8 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Campos `location` que la pantalla de edición muestra (T5). El botón de
-     * ubicación actual solo se emite si además la app declaró `use: [location]`.
+     * `location` fields the edit screen shows (T5). The current-location
+     * button is emitted only if the app also declared `use: [location]`.
      */
     private fun locationFieldNames(spec: AppSpec, screen: Screen): List<String> {
         if (!spec.use.contains("location")) return emptyList()
@@ -3809,7 +3809,7 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
-    /** Lectura de ubicación + escritura (compartida por botón y rama de permiso). */
+    /** Location read + write (shared by button and permission branch). */
     private fun emitLocationFetch(
         funBuilder: FunSpec.Builder,
         fieldName: String,
@@ -3826,8 +3826,8 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Launcher de permiso de ubicación por campo `location` (T5): se emite
-     * incondicional junto a los de media; denegación anunciada, nunca silencio.
+     * Location permission launcher per `location` field (T5): emitted
+     * unconditionally next to the media ones; denial is announced, never silent.
      */
     private fun emitLocationLauncherDeclarations(
         funBuilder: FunSpec.Builder,
@@ -3852,7 +3852,7 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
-    /** True si el form/wizard tiene campos con required/min/max que validar. */
+    /** True when the form/wizard has fields with required/min/max to validate. */
     private fun formHasValidation(spec: AppSpec, screen: Screen): Boolean {
         val entity = spec.entities[screen.entity ?: ""] ?: return false
         return entity.fields.values.any { f ->
@@ -3860,7 +3860,7 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
-    /** Cadena Kotlin segura para un literal (backslash, comillas, $, saltos). */
+    /** Kotlin-safe string for a literal (backslash, quotes, $, newlines). */
     private fun kotlinStringLiteral(value: String): String {
         val escaped = value
             .replace("\\", "\\\\")
@@ -3922,9 +3922,9 @@ class ScreenGenerator : BaseGenerator() {
         return "state.form?.entity?.let { item -> ($transpiled) } ?: stringResource(R.string.screen_${screenKey}_title)"
     }
 
-    /** Expresión Kotlin `Any?` a partir de un valor de acción. */
+    /** Kotlin `Any?` expression from an action value. */
     private fun resolveActionValue(raw: String, ctx: CallCtx, site: String): String {
-        // F6: `secret.NAME` → constante generada en build (nunca en el YAML).
+        // F6: `secret.NAME` -> constant generated at build (never in the YAML).
         if (raw.startsWith("secret.")) {
             return "${ctx.secretsFqn}.${raw.removePrefix("secret.")}"
         }
@@ -3932,9 +3932,9 @@ class ScreenGenerator : BaseGenerator() {
         // SEL prefix requires content.
         if (raw.length > 1 && raw.startsWith("=")) {
             val expression = raw.removePrefix("=")
-            // `settings.<hoja>` se transpila a placeholder y se sustituye
-            // por la lectura del snapshot `setting_<hoja>` emitido al inicio
-            // del composable (reactivo, válido también en onClick).
+            // `settings.<leaf>` transpiles to a placeholder and is replaced
+            // by the read of the `setting_<leaf>` snapshot emitted at the start
+            // of the composable (reactive, also valid in onClick).
             val transpiled = SelHelper.transpileStrict(
                 expression,
                 site = site,
@@ -3950,8 +3950,8 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Hojas `settings.<hoja>` referenciadas por un SEL crudo (sin `=`).
-     * Los literales de string no cuentan (`"settings.x"` no es una lectura).
+     * `settings.<leaf>` leaves referenced by a raw SEL (without `=`).
+     * String literals do not count (`"settings.x"` is not a read).
      */
     private fun collectSettingsRefsFromSel(expression: String): List<String> {
         val withoutStrings = expression
@@ -3964,9 +3964,9 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Sustituye cada `__SETTING_X__` por la lectura del snapshot
-     * `setting_<clave declarada>`. Falla alto si la hoja no existe (el
-     * validador la rechaza antes con mejor mensaje).
+     * Replaces each `__SETTING_X__` with the read of the declared
+     * `setting_<key>` snapshot. Fails loud when the leaf does not exist (the
+     * validator rejects it earlier with a better message).
      */
     private fun expandSettingsPlaceholders(
         transpiled: String,
@@ -3985,10 +3985,10 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Ajustes usados por los SEL de una pantalla (acciones, cadenas,
-     * condiciones y eventos), en orden de aparición y sin duplicados.
-     * Solo cuentan las hojas declaradas: las desconocidas las rechaza el
-     * validador y [expandSettingsPlaceholders] falla alto.
+     * Settings used by a screen's SELs (actions, chains,
+     * conditions and events), in appearance order and without duplicates.
+     * Only declared leaves count: unknown ones are rejected by the
+     * validator and [expandSettingsPlaceholders] fails loud.
      */
     private fun screenSettingsRefs(
         spec: AppSpec,
@@ -3997,8 +3997,8 @@ class ScreenGenerator : BaseGenerator() {
         val seen = LinkedHashSet<String>()
         fun scanSel(raw: String?, selMarker: Boolean) {
             if (raw == null) return
-            // value/message/url/data/params llevan `=` cuando son SEL; las
-            // condiciones visibleIf/enabledIf siempre son SEL.
+            // value/message/url/data/params carry `=` when they are SEL; the
+            // visibleIf/enabledIf conditions are always SEL.
             val expression = if (selMarker) {
                 if (raw.length <= 1 || !raw.startsWith("=")) return
                 raw.removePrefix("=")
@@ -4037,9 +4037,9 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Emite un snapshot reactivo por ajuste usado (`val setting_<clave> by
+     * Emits one reactive snapshot per used setting (`val setting_<key> by
      * DataStore…collectAsStateWithLifecycle`), tras `val context`. Sin
-     * referencias no se emite nada (cero código muerto).
+     * references nothing is emitted (zero dead code).
      */
     private fun emitSettingsSnapshots(
         spec: AppSpec,
@@ -4085,19 +4085,19 @@ class ScreenGenerator : BaseGenerator() {
         return "${kotlinStringLiteral("${action.route ?: ""}?")} + $parts"
     }
 
-    /** Expresión Kotlin `String` (con `?.toString()` defensivo) a partir de un valor. */
+    /** Kotlin `String` expression (with defensive `?.toString()`) from a value. */
     private fun resolveActionString(raw: String, ctx: CallCtx, site: String): String =
         "(${resolveActionValue(raw, ctx, site)})?.toString() ?: \"\""
 
-    /** Sustituye `${result.<key>}` por acceso al mapa de resultado. */
+    /** Replaces `${result.<key>}` with access to the result map. */
     private fun expandResultTemplates(raw: String, resultVar: String?): String =
         expandTemplates(raw, resultVar, eventVar = null)
 
     /**
-     * Sustituye `${result.<key>}` y `${event.<key>}` por accesos a sus mapas.
-     * Ambos pueden convivir en un valor: dentro de una llamada anidada en
-     * onEvent, `${result.x}` es el resultado más interno y `${event.x}` el
-     * evento que disparó la cadena.
+     * Replaces `${result.<key>}` and `${event.<key>}` with map accesses.
+     * Both can coexist in one value: inside a nested call within
+     * onEvent, `${result.x}` is the innermost result and `${event.x}` the
+     * event that fired the chain.
      */
     private fun expandTemplates(raw: String, resultVar: String?, eventVar: String?): String {
         if (!raw.contains("\${")) return kotlinStringLiteral(raw)
@@ -4116,8 +4116,8 @@ class ScreenGenerator : BaseGenerator() {
                     kotlinStringLiteral(key)
                 }]?.toString() ?: \"\")")
             } else {
-                // Los flujos de eventos emiten el mapa plano directamente
-                // (no un ActionResult): `event0["x"]`, no `event0.data["x"]`.
+                // Event flows emit the flat map directly
+                // (not an ActionResult): `event0["x"]`, not `event0.data["x"]`.
                 val variable = eventVar ?: "event"
                 pieces.add("($variable[${
                     kotlinStringLiteral(key)
@@ -4132,29 +4132,29 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Emite un botón de acción `call`: despacha la acción del plugin y ejecuta
-     * onSuccess/onError (con `${result.x}` disponible). Requiere que la pantalla
+     * Emits a `call` action button: dispatches the plugin action and runs
+     * onSuccess/onError (with `${result.x}` available). Requires the screen
      * haya declarado `actionScope` / `snackbarHostState` / `context`.
      */
-    /** Clave de recurso del mensaje `confirm` (espejo de ResourceGenerator), o null. */
+    /** Resource key of the `confirm` message (mirror of ResourceGenerator), or null. */
     private fun confirmResName(screenName: String, action: Action): String? {
         if (action.confirm.isNullOrBlank()) return null
         val actionLabel = action.buttonLabel()
         return "screen_${CodegenUtils.snakeCase(screenName)}_action_${CodegenUtils.snakeCase(actionLabel)}_confirm"
     }
 
-    /** Recurso de texto del botón (espejo de ResourceGenerator: cero literales). */
+    /** Button text resource (mirror of ResourceGenerator: zero literals). */
     private fun actionResName(screenKey: String, action: Action): String =
         "screen_${screenKey}_action_${CodegenUtils.snakeCase(action.buttonLabel())}"
 
-    /** Expresión Compose del rótulo: `stringResource(...)`, nunca literal. */
+    /** Compose expression of the label: `stringResource(...)`, never a literal. */
     private fun actionLabelExpr(screenKey: String, action: Action): String =
         "stringResource(R.string.${actionResName(screenKey, action)})"
 
     /**
-     * Diálogo de confirmación (T15): `confirm` dejó de ser decorativo — el
-     * botón abre este AlertDialog y `onConfirm` (una o más sentencias Kotlin)
-     * se ejecuta solo con Aceptar. Cancelar/descartar no ejecuta nada.
+     * Confirmation dialog (T15): `confirm` stopped being decorative - the
+     * button opens this AlertDialog and `onConfirm` (one or more Kotlin statements)
+     * runs only on Accept. Cancel/dismiss executes nothing.
      */
     private fun emitConfirmDialog(
         funBuilder: FunSpec.Builder,
@@ -4192,8 +4192,8 @@ class ScreenGenerator : BaseGenerator() {
         confirmVar: String = "confirmAction",
     ) {
         if (confirmRes != null) {
-            // T15: el cuerpo vive UNA vez en un lambda que comparten el botón
-            // (que solo abre el diálogo) y el Aceptar del diálogo.
+            // T15: the body lives ONCE in a lambda shared by the button
+            // (which only opens the dialog) and the dialog's Accept.
             funBuilder.addStatement("${indent}var $confirmVar by remember { mutableStateOf(false) }")
             funBuilder.addStatement("${indent}val ${confirmVar}Body: () -> Unit = {")
             funBuilder.addStatement("${indent}    actionScope.launch {")
@@ -4233,11 +4233,11 @@ class ScreenGenerator : BaseGenerator() {
 
 
     /**
-     * Declara el estado de expansión de los dropdowns (ENUM/RELATION) y el de
-     * revelado de contraseña (PASSWORD) en la parte incondicional del
-     * composable (M12b): dentro de
-     * `if (currentStep == N)` un `remember` cambia de slot al cambiar de paso
-     * y viola el contrato de Compose.
+     * Declares the expansion state of the dropdowns (ENUM/RELATION) and the
+     * password reveal state (PASSWORD) in the unconditional part of the
+     * composable (M12b): inside
+     * `if (currentStep == N)` a `remember` changes slot when the step changes
+     * and violates the Compose contract.
      */
     private fun emitExpandedStateDeclarations(
         funBuilder: FunSpec.Builder,
@@ -4267,11 +4267,11 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Declara estado + launcher de cada botón `requestPermission` de la
-     * pantalla en la parte **incondicional** del composable (M12): dentro de
-     * un `when`/`if` condicional, el registro del launcher cambia de slot al
-     * cargar el dato (primera composición no lo registra) y viola el
-     * contrato de `rememberLauncherForActivityResult`.
+     * Declares state + launcher for every `requestPermission` button of the
+     * screen in the **unconditional** part of the composable (M12): inside a
+     * conditional `when`/`if`, the launcher registration changes slot when the
+     * data loads (the first composition does not register it) and violates the
+     * `rememberLauncherForActivityResult` contract.
      */
     private fun emitPermissionStateDeclarations(
         funBuilder: FunSpec.Builder,
@@ -4362,8 +4362,8 @@ class ScreenGenerator : BaseGenerator() {
         confirmRes: String? = null,
         confirmVar: String = "confirmPerm",
     ) {
-        // Validado en build; si llegara algo irresoluble, botón honesto
-        // en vez de código que no compila.
+        // Validated at build; if something unresolvable arrived, honest button
+        // instead of code that does not compile.
         val entry = KnownPermissions.resolve(action.permission)
         if (entry == null) {
             funBuilder.addStatement(
@@ -4378,8 +4378,8 @@ class ScreenGenerator : BaseGenerator() {
         val grantedVar = "permissionGranted$index"
         val launcherVar = "permissionLauncher$index"
         if (confirmRes != null) {
-            // T15: cuerpo único en un lambda compartido por el botón y el
-            // Aceptar del diálogo de confirmación.
+            // T15: single body in a lambda shared by the button and the
+            // Accept of the confirmation dialog.
             funBuilder.addStatement("${indent}var $confirmVar by remember { mutableStateOf(false) }")
             funBuilder.addStatement("${indent}val ${confirmVar}Body: () -> Unit = {")
             funBuilder.addStatement("${indent}    if ($grantedVar.value) {")
@@ -4469,7 +4469,7 @@ class ScreenGenerator : BaseGenerator() {
         }
     }
 
-    /** Cuerpo del despacho de una acción de plugin con sus cadenas. */
+    /** Body of a plugin action dispatch with its chains. */
     private fun emitPluginCall(
         funBuilder: FunSpec.Builder,
         site: String,
@@ -4477,7 +4477,7 @@ class ScreenGenerator : BaseGenerator() {
         ctx: CallCtx,
         indent: String,
         setStatement: (field: String, valueExpr: String) -> String,
-        /** Prefijo de las variables de resultado (evita choques entre cadenas). */
+        /** Prefix of the result variables (avoids clashes between chains). */
         resultPrefix: String = "pluginResult",
     ) {
         val pluginId = action.plugin ?: return
@@ -4517,9 +4517,9 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Suscripciones `events:` (F3): colecciona el flujo del plugin mientras la
-     * pantalla está en composición y ejecuta `onEvent` con `${event.x}`.
-     * Requiere `snackbarHostState` (ya declarado por [screenNeedsActionRuntime]).
+     * `events:` subscriptions (F3): collects the plugin flow while the
+     * screen is in composition and runs `onEvent` with `${event.x}`.
+     * Requires `snackbarHostState` (already declared by [screenNeedsActionRuntime]).
      */
     private fun emitEventSubscriptions(
         funBuilder: FunSpec.Builder,
@@ -4750,12 +4750,12 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("${indent}}")
     }
 
-    /** Acción dentro de onSuccess/onError (un nivel; validado en SemanticValidator). */
+    /** Action inside onSuccess/onError (one level; validated in SemanticValidator). */
     /**
-     * Cadenas de `onSave`/`onDelete` (T11): se emiten dentro del
-     * LaunchedEffect de éxito, ANTES del back, de modo que los `call`
-     * terminan de despachar mientras la pantalla vive. `save`/`back`/`delete`
-     * se omiten (el flujo ya los ejecuta); `set` está vetado por el
+     * `onSave`/`onDelete` chains (T11): emitted inside the
+     * success LaunchedEffect, BEFORE the back, so the `call`s
+     * finish dispatching while the screen lives. `save`/`back`/`delete`
+     * are skipped (the flow already runs them); `set` is banned by the
      * validador.
      */
     private fun emitPostCommitChain(
@@ -4852,14 +4852,14 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Componente embebido de plugin (F4) dentro de un form o detail.
+     * Embedded plugin component (F4) inside a form or detail.
      *
-     * Busca `"plugin/componente"` en el registro; si falta (no debería pasar:
-     * validado en build) muestra un error honesto en vez de romper la
-     * pantalla. Las props estáticas salen del YAML; `"selected"` se
-     * sobrescribe con el valor vivo del campo para no desincronizarse al
-     * editar un registro existente. El evento `select` escribe en el campo
-     * indicado por la prop `field` (también validado en build).
+     * Looks up `"plugin/component"` in the registry; if missing (it should not:
+     * validated at build) it shows an honest error instead of breaking the
+     * screen. Static props come from the YAML; `"selected"` is
+     * overwritten with the field's live value to avoid desync when
+     * editing an existing record. The `select` event writes into the field
+     * given by the `field` prop (also validated at build).
      */
     private fun emitComponent(
         funBuilder: FunSpec.Builder,
@@ -4897,8 +4897,8 @@ class ScreenGenerator : BaseGenerator() {
     }
 
     /**
-     * Conversión de `text: String` al tipo del campo, con fallback al valor
-     * actual ([fallbackExpr]) cuando el parseo falla (campos no nullable).
+     * Conversion of `text: String` to the field type, with fallback to the current
+     * value ([fallbackExpr]) when parsing fails (non-nullable fields).
      */
     private fun fieldFromStringExpr(fieldName: String, field: Field, fallbackExpr: String): String {
         val nullable = CodegenUtils.isNullable(field)

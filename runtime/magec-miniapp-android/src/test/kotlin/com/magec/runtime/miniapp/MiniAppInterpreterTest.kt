@@ -13,7 +13,7 @@ import java.nio.file.Path
 /**
  * Tests of the mini-app screen interpreter.
  *
- * Escribe archivos YAML reales en disco y verifica carga, parseo,
+ * Writes real YAML files to disk and verifies loading, parsing,
  * screen discovery, caching and invalidation.
  */
 class MiniAppInterpreterTest {
@@ -310,7 +310,7 @@ class MiniAppInterpreterTest {
     fun `screen id with traversal is rejected`() {
         writeScreen("home", "type: list")
 
-        // screenId llega de rutas/argumentos: no puede escapar de screens/.
+        // screenId arrives from routes/arguments: it cannot escape screens/.
         listOf("../secret", "..\\secret", "a/b", "..").forEach { evil ->
             assertThrows(MiniAppException::class.java) {
                 interpreter.load(miniAppId, evil)

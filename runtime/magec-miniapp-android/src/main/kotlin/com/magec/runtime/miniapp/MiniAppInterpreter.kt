@@ -6,7 +6,7 @@ import com.charleskorn.kaml.YamlConfiguration
 /**
  * Interpreter of mini-app screens.
  *
- * Carga y parsea archivos `screens/<id>.yaml` de una mini-app instalada
+ * Loads and parses `screens/<id>.yaml` files of an installed mini-app
  * into [MiniAppScreen], with an in-memory LRU cache. The Compose rendering
  * happens separately (the interpreter only resolves the data model).
  */
@@ -26,7 +26,7 @@ class MiniAppInterpreter(
     }
 
     /**
-     * Carga una pantalla de una mini-app.
+     * Loads a screen of a mini-app.
      *
      * @throws MiniAppException when the screen does not exist or the YAML is invalid.
      */
@@ -49,7 +49,7 @@ class MiniAppInterpreter(
         return screen
     }
 
-    /** Pantallas disponibles de una mini-app, ordenadas. */
+    /** Available screens of a mini-app, sorted. */
     fun listScreens(miniAppId: String): List<String> {
         val dir = screensDir(miniAppId)
         if (!dir.exists()) return emptyList()
@@ -60,7 +60,7 @@ class MiniAppInterpreter(
             ?: emptyList()
     }
 
-    /** Invalida la caché (una mini-app o completa). */
+    /** Invalidates the cache (one mini-app or all). */
     fun clearCache(miniAppId: String? = null) {
         if (miniAppId == null) {
             cache.clear()
@@ -70,8 +70,8 @@ class MiniAppInterpreter(
     }
 
     private fun screenFile(miniAppId: String, screenId: String): java.io.File {
-        // screenId llega de rutas/argumentos de navegación: se sanea igual
-        // que miniAppId para que no pueda escapar de screens/ (path traversal).
+        // screenId arrives from navigation routes/arguments: it is sanitized just
+        // like miniAppId so it cannot escape screens/ (path traversal).
         if (screenId.isBlank() || screenId.contains('/') || screenId.contains('\\') || screenId == "..") {
             throw MiniAppException("Invalid screen id: '$screenId'")
         }

@@ -11,10 +11,10 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * Tests del registro de mini-apps.
+ * Tests of the mini-app registry.
  *
  * Covers registration, enable/disable, routes and real persistence
- * (fichero JSON), tanto en memoria como en disco.
+ * (JSON file), both in-memory and on disk.
  */
 class MiniAppRegistryTest {
 

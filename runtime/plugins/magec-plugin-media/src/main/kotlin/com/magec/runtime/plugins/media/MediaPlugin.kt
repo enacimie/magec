@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent
 
-/** Estado actual del reproductor, para acciones y pantalla. */
+/** Current player state, for actions and screen. */
 data class MediaState(
     val source: String?,
     val prepared: Boolean,
@@ -33,14 +33,14 @@ data class MediaState(
 /**
  * Factory plugin: audio and video player.
  *
- * Un único `MediaPlayer` gestionado por el plugin: las acciones lo controlan
- * desde app.yaml y la pantalla le engancha una `SurfaceView` para el vídeo
- * (el audio suena igual sin superficie). Sin dependencias nuevas — no se usa
- * Media3/ExoPlayer, con las limitaciones reales que eso implica: formatos
- * soportados por la plataforma y sin servicio en primer plano (la
- * reproducción se detiene si el sistema reclama el proceso).
+ * A single `MediaPlayer` owned by the plugin: actions control it
+ * from app.yaml and the screen attaches a `SurfaceView` for video
+ * (audio sounds the same without a surface). No new dependencies - Media3 is not used
+ * over Media3/ExoPlayer, with the real limitations that implies: formats
+ * supported by the platform and no foreground service (the
+ * playback stops if the system reclaims the process).
  *
- * Configuración en app.yaml:
+ * Configuration in app.yaml:
  * ```yaml
  * plugins:
  *   - id: media
@@ -51,16 +51,16 @@ data class MediaState(
  * Acciones:
  * - `media.play` (`source` — `content://`, `file://`, `http(s)://` o ruta)
  *   → `{source, durationMs, playing}`
- * - `media.pause` / `media.resume` / `media.stop` → estado resultante
+ * - `media.pause` / `media.resume` / `media.stop` -> resulting state
  * - `media.seek` (`positionMs`) → `{positionMs}`
  * - `media.state` → `{source, prepared, playing, looping, positionMs, durationMs, error}`
  *
  * Pantalla: `type: plugin`, `plugin: media`, `screen: player`,
  * `params: {source: "https://.../video.mp4"}` (optional; without it you can
- * pegar una URL en la propia pantalla).
+ * pasting a URL in the screen itself).
  *
- * Eventos: `media.completed` → `{source}` cuando termina una reproducción
- * (solo sin `loop`: en bucle no hay final).
+ * Events: `media.completed` -> `{source}` when a playback finishes
+ * (only without `loop`: in a loop there is no end).
  */
 class MediaPlugin : MagecPlugin {
     override val id = "media"
@@ -76,7 +76,7 @@ class MediaPlugin : MagecPlugin {
     private var lastError: String? = null
     private var videoSurface: Surface? = null
 
-    /** Reproducciones terminadas, como flujo para el registro (F3). */
+    /** Finished playbacks, as a flow for the registry (F3). */
     private val completedEvents = MutableSharedFlow<Map<String, Any?>>(extraBufferCapacity = 1)
     val completed: SharedFlow<Map<String, Any?>> = completedEvents.asSharedFlow()
 
@@ -87,7 +87,7 @@ class MediaPlugin : MagecPlugin {
 
     override fun onTeardown() {
         // The plugin's MediaPlayer is its own (lives outside the screen), so
-        // que el teardown debe liberar la sesión nativa aunque el audio siga
+        // that teardown must release the native session even if audio keeps
         // sonando: stop() suelta y nullifica (P14). Idempotente: sin reproductor
         // activo no hace nada.
         runCatching { stop() }
@@ -192,10 +192,10 @@ class MediaPlugin : MagecPlugin {
         ) { navController: NavController -> MediaPlayerScreen(navController, this, "") },
     )
 
-    // ─── API usada también por la pantalla ───────────────────────────────
+    // --- API also used by the screen ------------------------------------
 
     /**
-     * Prepara y (según configuración) arranca una fuente. Libera la anterior.
+     * Prepares and (per configuration) starts a source. Releases the previous one.
      * Preparation is synchronous on IO: network/format errors are
      * are returned as failures, not as background exceptions.
      */
@@ -219,7 +219,7 @@ class MediaPlugin : MagecPlugin {
 
                             MediaSupport.SourceKind.LOCAL -> {
                                 // file://path → path (setDataSource(String) no
-                                // acepta el prefijo del esquema).
+                                // accepts the scheme prefix).
                                 val path = if (source.startsWith("file://")) {
                                     Uri.parse(source).path ?: source.removePrefix("file://")
                                 } else {
@@ -244,8 +244,8 @@ class MediaPlugin : MagecPlugin {
                         isLooping = config.loop
                         videoSurface?.let { surface -> setSurface(surface) }
                     } catch (t: Throwable) {
-                        // Sin esto, un prepare()/setDataSource fallido deja el
-                        // MediaPlayer nativo (y su sesión) sin liberar: `player`
+                        // Without this, a failed prepare()/setDataSource leaves the
+                        // native MediaPlayer (and its session) unreleased: `player`
                         // does not point to it yet and releasePlayer() would not see it.
                         release()
                         throw t
@@ -266,13 +266,13 @@ class MediaPlugin : MagecPlugin {
         player?.takeIf { it.isPlaying }?.pause()
     }
 
-    /** Reanuda si hay algo preparado y parado (no tras completarse: para eso, seek a 0). */
+    /** Resumes when something is prepared and stopped (not after completion: for that, seek to 0). */
     fun resume() {
         val current = player ?: return
         if (!current.isPlaying) current.start()
     }
 
-    /** Detiene y libera el reproductor. */
+    /** Stops and releases the player. */
     fun stop() {
         releasePlayer()
         currentSource = null
@@ -286,8 +286,8 @@ class MediaPlugin : MagecPlugin {
     }
 
     /**
-     * Engancha la superficie de vídeo de la pantalla (o la quita con null).
-     * Seguro antes de preparar: se aplica al `MediaPlayer` en cuanto exista.
+     * Attaches the screen's video surface (or removes it with null).
+     * Safe before preparing: it is applied to the `MediaPlayer` as soon as one exists.
      */
     fun attachSurface(surface: Surface?) {
         videoSurface = surface

@@ -14,8 +14,8 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Una entrada de `MiniAppScreen.fields`: nombre de campo plano o componente
- * embebido (mismo vocabulario que app.yaml, F4).
+ * An entry of `MiniAppScreen.fields`: a plain field name or an embedded
+ * component (same vocabulary as app.yaml, F4).
  *
  * ```yaml
  * fields:
@@ -32,7 +32,7 @@ sealed interface MiniAppField {
     data class Component(val component: MiniAppComponentRef) : MiniAppField
 }
 
-/** Referencia a un componente embebible `plugin/componente` con sus props. */
+/** Reference to an embeddable `plugin/component` with its props. */
 @Serializable
 data class MiniAppComponentRef(
     val plugin: String? = null,
@@ -43,7 +43,7 @@ data class MiniAppComponentRef(
     fun fullId(): String = "${plugin?.trim().orEmpty()}/${component?.trim().orEmpty()}"
 }
 
-/** Nombres de campo planos (ignora componentes embebidos). */
+/** Plain field names (ignores embedded components). */
 val MiniAppScreen.fieldNames: List<String>
     get() = fields.mapNotNull { (it as? MiniAppField.Field)?.name }
 

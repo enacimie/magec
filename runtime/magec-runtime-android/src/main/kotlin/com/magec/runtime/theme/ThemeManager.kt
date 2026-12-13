@@ -11,7 +11,7 @@ import org.koin.java.KoinJavaComponent
 enum class DarkModePreference {
     SYSTEM, ALWAYS, NEVER;
 
-    /** Id estable para app.yaml y acciones ("light"/"dark"/"system"). */
+    /** Stable id for app.yaml and actions ("light"/"dark"/"system"). */
     val id: String
         get() = when (this) {
             SYSTEM -> "system"
@@ -32,13 +32,13 @@ enum class DarkModePreference {
 }
 
 /**
- * Estado global del tema.
+ * Global theme state.
  *
- * Es un singleton con estado observable de Compose: el tema generado
- * (`AppTheme`) lee [isDark] y por tanto **toda la app recompone** cuando el
- * plugin `theme` cambia la preferencia. La elección del usuario persiste en
- * `SharedPreferences`; el `defaultTheme` de app.yaml se aplica solo si el
- * usuario no ha elegido todavía (y no se persiste, para que cambiar el YAML
+ * It is a singleton with observable Compose state: the generated theme
+ * (`AppTheme`) reads [isDark] so **the whole app recomposes** when
+ * the `theme` plugin changes the preference. The user's choice persists in
+ * `SharedPreferences`; app.yaml's `defaultTheme` applies only when the
+ * user has not chosen yet (and it is not persisted, so editing the YAML
  * siga teniendo efecto).
  */
 object ThemeManager {
@@ -47,13 +47,13 @@ object ThemeManager {
 
     private val _preference = mutableStateOf(DarkModePreference.SYSTEM)
 
-    /** Preferencia actual como estado de Compose. */
+    /** Current preference as Compose state. */
     val preference: State<DarkModePreference> get() = _preference
 
     @Volatile
     private var initialized = false
 
-    /** Lee la preferencia persistida; idempotente. */
+    /** Reads the persisted preference; idempotent. */
     fun initialize(context: Context) {
         if (initialized) return
         initialized = true
@@ -63,7 +63,7 @@ object ThemeManager {
         _preference.value = DarkModePreference.parse(stored) ?: DarkModePreference.SYSTEM
     }
 
-    /** Cambia la preferencia y la persiste. */
+    /** Changes the preference and persists it. */
     fun setDarkMode(context: Context, preference: DarkModePreference) {
         initialize(context)
         _preference.value = preference
@@ -73,7 +73,7 @@ object ThemeManager {
             .apply()
     }
 
-    /** Aplica el default de app.yaml solo si el usuario no ha elegido aún. */
+    /** Applies the app.yaml default only when the user has not chosen yet. */
     fun applyDefault(context: Context, preference: DarkModePreference) {
         initialize(context)
         val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -83,12 +83,12 @@ object ThemeManager {
         }
     }
 
-    /** Preferencia actual como id ("light"/"dark"/"system"). */
+    /** Current preference as an id ("light"/"dark"/"system"). */
     fun currentId(): String = _preference.value.id
 
     /**
-     * Resuelve la preferencia con el ajuste del sistema. Lo llama el tema
-     * generado; lee el estado de Compose, así que cualquier cambio recompone.
+     * Resolves the preference with the system setting. The generated theme calls it;
+     * it reads Compose state, so any change recomposes.
      */
     fun isDark(systemDark: Boolean): Boolean {
         ensureInitialized()
@@ -99,7 +99,7 @@ object ThemeManager {
         }
     }
 
-    /** Variante composable (lee el ajuste del sistema por sí misma). */
+    /** Composable variant (reads the system setting by itself). */
     @Composable
     fun isDarkTheme(): Boolean {
         val preference = _preference.value

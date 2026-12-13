@@ -26,9 +26,9 @@ class InMemoryKeyValueBackend(initial: Map<String, String> = emptyMap()) : KeyVa
 /**
  * Persistent key-value store with observable state (TinyDB style).
  *
- * Los valores se guardan como texto (JSON opcional); la app decide el
- * formato. Todas las mutaciones actualizan el [entries] StateFlow y
- * persisten en el backend.
+ * Values are stored as text (JSON optional); the app decides the
+ * format. All mutations update the [entries] StateFlow and
+ * persist in the backend.
  */
 class KeyValueStore(private val backend: KeyValueBackend) {
 

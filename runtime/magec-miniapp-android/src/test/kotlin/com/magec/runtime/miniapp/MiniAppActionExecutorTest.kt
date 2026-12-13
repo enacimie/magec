@@ -14,9 +14,9 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * Tests del ejecutor de acciones de mini-app: resolución de params,
+ * Tests of the mini-app action executor: param resolution,
  * encadenado `${result.x}`/`onSuccess`/`onError`, `set` en formulario y en
- * registro, y límite de profundidad.
+ * registration, and the depth limit.
  */
 class MiniAppActionExecutorTest {
 
@@ -44,7 +44,7 @@ class MiniAppActionExecutorTest {
         outcome(name)
     }
 
-    // ─── Resolución de params (pura) ────────────────────────────────────────
+    // --- Param resolution (pure) -----------------------------------------
 
     @Test
     fun `params resolve literals, fields and previous results`() {
@@ -285,7 +285,7 @@ class MiniAppActionExecutorTest {
         )
     }
 
-    // ─── Navegación y errores de forma ──────────────────────────────────────
+    // --- Navigation and shape errors -------------------------------------
 
     @Test
     fun `navigate resolves relative routes to the mini app`() = runBlocking {

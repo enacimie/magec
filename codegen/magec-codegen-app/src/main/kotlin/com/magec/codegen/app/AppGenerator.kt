@@ -28,13 +28,13 @@ import java.nio.file.Path
 
 class AppGenerator(
     /**
-     * F6: valores de los secretos declarados en app.yaml, resueltos en build
-     * desde `.env.local`/entorno. Se inyectan como constantes en `Secrets.kt`.
+     * F6: values of the secrets declared in app.yaml, resolved at build
+     * from `.env.local`/the environment. They are injected as constants in `Secrets.kt`.
      */
     private val secrets: Map<String, String> = emptyMap(),
 ) : BaseGenerator() {
 
-    /** Plugins con clase `MagecPlugin` declarados en el spec. */
+    /** Plugins with a `MagecPlugin` class declared in the spec. */
     private val AppSpec.codePlugins: List<Pair<com.magec.dsl.model.PluginRef, PluginCatalog.Entry>>
         get() = plugins.mapNotNull { ref ->
             PluginCatalog.find(ref.id)
@@ -42,19 +42,19 @@ class AppGenerator(
                 ?.let { ref to it }
         }
 
-    /** True cuando la app declara la capacidad de mini-apps (`plugins: miniapps`). */
+    /** True when the app declares the mini-apps capability (`plugins: [miniapps]`). */
     private val AppSpec.hasMiniApps: Boolean
         get() = plugins.any { PluginCatalog.find(it.id)?.kind == PluginCatalog.Kind.CAPABILITY }
 
-    // Referencias de tipo compartidas para `%T`: KotlinPoet gestiona los
-    // imports (antes se escribían nombres cualificados a mano en el código).
+    // Shared type references for `%T`: KotlinPoet manages the
+    // imports (previously qualified names were hand-written in the code).
     private val koinType = ClassName("org.koin.java", "KoinJavaComponent")
     private val pluginRegistryType = ClassName("com.magec.runtime.plugin", "PluginRegistry")
     private val navArgument = MemberName("androidx.navigation", "navArgument")
     private val pluginScreenRoute = MemberName("com.magec.runtime.plugin", "PluginScreenRoute")
     private val fileType = ClassName("java.io", "File")
 
-    // Composables de top-level: `MemberName` (KotlinPoet los importa igual).
+    // Top-level composables: `MemberName` (KotlinPoet imports them the same).
     private val rememberDrawerState = MemberName("androidx.compose.material3", "rememberDrawerState")
     private val rememberCoroutineScope = MemberName("androidx.compose.runtime", "rememberCoroutineScope")
     private val modalNavigationDrawer = MemberName("androidx.compose.material3", "ModalNavigationDrawer")
@@ -76,8 +76,8 @@ class AppGenerator(
     }
 
     /**
-     * `Secrets.kt` con las constantes inyectadas en build (F6). Solo se genera
-     * cuando app.yaml declara secretos; ningún valor viaja en el YAML.
+     * `Secrets.kt` with the constants injected at build (F6). Only generated
+     * when app.yaml declares secrets; no value travels in the YAML.
      */
     private fun generateSecrets(spec: AppSpec, outputDir: Path): List<Path> {
         if (secrets.isEmpty()) return emptyList()
@@ -218,10 +218,10 @@ class AppGenerator(
 
         classBuilder.addFunction(onCreateFun.build())
 
-        // Cierre del ciclo de vida (hook M11/B14): al destruirse la
-        // Activity porque termina (no por rotación), los plugins liberan
-        // sus recursos nativos. Solo se emite si hay plugins que cerrar;
-        // sin ellos sería código muerto en el APK.
+        // Life-cycle close (hook M11/B14): when the Activity is destroyed
+        // because it finishes (not on rotation), the plugins release
+        // their native resources. Only emitted when there are plugins to close;
+        // without them it would be dead code in the APK.
         if (spec.codePlugins.isNotEmpty() || spec.hasMiniApps) {
             val onDestroyFun = FunSpec.builder("onDestroy")
                 .addModifiers(KModifier.OVERRIDE)
@@ -254,8 +254,8 @@ class AppGenerator(
             .addAnnotation(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build())
 
         funBuilder.addStatement("val navController = rememberNavController()")
-        // Anunciar el título de pantalla al navegar (accesibilidad por construcción): sin esto,
-        // la navegación entre pestañas/destinos dentro de la misma Activity es silenciosa para
+        // Announce the screen title on navigation (accessibility by construction): without this,
+        // tab/destination navigation inside the same Activity is silent for
         // TalkBack (no dispara TYPE_WINDOW_STATE_CHANGED) → WCAG 4.1.3 / 2.4.1.
         funBuilder.addStatement("val a11yView = LocalView.current")
         funBuilder.addStatement("val a11yContext = LocalContext.current")
@@ -295,8 +295,8 @@ class AppGenerator(
             funBuilder.addStatement("        modifier = Modifier.padding(padding),")
             funBuilder.addStatement("    ) {")
         } else if (nav != null && nav.type == NavigationType.RAIL) {
-            // T8: NavigationRail real (antes bloqueado por no existir). Las
-            // pestañas viven en un carril lateral; el contenido, al lado.
+            // T8: real NavigationRail (previously blocked for not existing). The
+            // tabs live in a side rail; the content, next to it.
             funBuilder.addStatement("val navBackStackEntry by navController.currentBackStackEntryAsState()")
             funBuilder.addStatement("val currentRoute = navBackStackEntry?.destination?.route")
             funBuilder.addStatement("Row(modifier = Modifier.fillMaxSize()) {")
@@ -366,10 +366,10 @@ class AppGenerator(
         val parameterizedScreens = nav?.routes?.filter { it.value.params.isNotEmpty() }?.map { it.value.screen }?.toSet() ?: emptySet()
 
         for ((screenName, screen) in spec.screens) {
-            // Un form con ruta parametrizada sigue necesitando su registro sin
-            // id: es el destino de creación (FAB de la lista). Sin él, editar
-            // y crear no podían convivir (toolcheck en dispositivo, 2026-12-12:
-            // «Editar» abría un form en blanco). Detail sí exige su parámetro.
+            // A form with a parameterized route still needs its record-less
+            // target: it is the creation destination (list FAB). Without it, editing
+            // and creating could not coexist (device toolcheck, 2026-12-12:
+            // "Edit" opened a blank form). Detail does require its parameter.
             if (screenName in parameterizedScreens && screen.type != ScreenType.FORM) continue
             if (screen.type == ScreenType.PLUGIN && screen.params.isNotEmpty()) {
                 funBuilder.emitParameterizedPluginScreen(screenName, screen)
@@ -377,9 +377,9 @@ class AppGenerator(
             }
             funBuilder.addStatement("        composable(%S) {", screenName)
             if (screen.type == ScreenType.PLUGIN) {
-                // La pantalla de plugin sustituye al Scaffold generado: sin
-                // este anuncio, cambiar a su pestaña es silencioso para
-                // TalkBack (auditoría Capa 4 de la pestaña Voz, 2026-12-12).
+                // The plugin screen replaces the generated Scaffold: without
+                // this announcement, switching to its tab is silent for
+                // TalkBack (Layer 4 audit of the Voice tab, 2026-12-12).
                 funBuilder.addStatement(
                     "            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(screenName)}_title)) }",
                 )
@@ -409,7 +409,7 @@ class AppGenerator(
                     }
                     funBuilder.addStatement("            val viewModel: $screenPkg.$viewModelName = koinViewModel()")
                     funBuilder.addStatement("            LaunchedEffect(Unit) { a11yView.announceForAccessibility(a11yContext.getString(R.string.screen_${CodegenUtils.snakeCase(route.screen)}_title)) }")
-                    // El primer parámetro declarado es el id del registro
+                    // The first declared parameter is the record id
                     // (validado: detail/form admiten exactamente uno).
                     val recordParam = route.params.keys.first()
                     if (screenDef?.type == ScreenType.DETAIL) {
@@ -430,7 +430,7 @@ class AppGenerator(
             }
         }
 
-        // Registrar pantallas de plugins de fábrica dinámicamente
+        // Register factory plugin screens dynamically
         if (spec.codePlugins.isNotEmpty()) {
             funBuilder.addStatement("        // Plugin screens (registered dynamically)")
             funBuilder.addStatement("        val pluginRegistry = %T.getKoin().get<%T>()", koinType, pluginRegistryType)
@@ -439,18 +439,18 @@ class AppGenerator(
             // NOTE: the composable lambda parameter is a NavBackStackEntry;
             // capture the outer NavController instead (no shadowing).
             funBuilder.addStatement("            composable(screen.route) {")
-            // Las pantallas de plugin sustituyen a la pantalla compuesta: sin
-            // este anuncio, cambiar a una pestaña de plugin es silencioso
-            // para TalkBack (auditoría Capa 4 de la pestaña Voz, 2026-12-12).
+            // Plugin screens replace the composed screen: without
+            // this announcement, switching to a plugin tab is silent
+            // for TalkBack (Layer 4 audit of the Voice tab, 2026-12-12).
             funBuilder.addStatement("                LaunchedEffect(screen.route) { a11yView.announceForAccessibility(a11yContext.getString(R.string.a11y_screen_changed)) }")
             funBuilder.addStatement("                screen.composable(navController)")
             funBuilder.addStatement("            }")
             funBuilder.addStatement("        }")
         }
 
-        // Registrar pantallas de mini-apps instaladas (Fase 2) dinámicamente.
-        // Solo cuando la app declara la capacidad `miniapps` en app.yaml:
-        // el runtime de mini-apps es un módulo aparte y no se compila si no se usa.
+        // Register installed mini-app screens (Phase 2) dynamically.
+        // Only when the app declares the `miniapps` capability in app.yaml:
+        // the mini-app runtime is a separate module and is not compiled when unused.
         if (spec.hasMiniApps) {
             funBuilder.addStatement("        // Mini-app screens (installed at runtime)")
             funBuilder.addStatement(
@@ -496,7 +496,7 @@ class AppGenerator(
         val file = CodegenUtils.buildFileSpec(pkg, "NavGraph") {
             addNavImports()
             addImport("androidx.compose.runtime", "LaunchedEffect")
-            // Etiquetas de tabs (drawer/rail/bar) vía recursos: cero literales.
+            // Tab labels (drawer/rail/bar) via resources: zero literals.
             if (nav != null && nav.tabs.isNotEmpty()) {
                 addImport("androidx.compose.ui.res", "stringResource")
             }
@@ -553,9 +553,9 @@ class AppGenerator(
     }
 
     /**
-     * Cuerpo de un destino del NavGraph para una pantalla. Las pantallas
+     * Body of a NavGraph destination for a screen. The screens
      * `type: plugin` delegan en [com.magec.runtime.plugin.PluginScreenRoute];
-     * el resto usa el composable generado + ViewModel.
+     * the rest uses the generated composable + ViewModel.
      */
     private fun FunSpec.Builder.emitScreenBody(
         screenName: String,
@@ -653,16 +653,16 @@ class AppGenerator(
                         .add("module {\n")
                         .apply {
                             for ((screenName, screen) in spec.screens) {
-                                // Las pantallas de plugin no tienen ViewModel: su render
-                                // vive en el plugin (PluginScreenRoute).
+                                // Plugin screens have no ViewModel: their render
+                                // lives in the plugin (PluginScreenRoute).
                                 if (screen.type == com.magec.dsl.model.ScreenType.PLUGIN) continue
                                 val vmType = ClassName(screenPkg, CodegenUtils.viewModelClassName(screenName))
                                 val entity = spec.entities[screen.entity]
                                 // Constructor args mirror ScreenGenerator's per-type
                                 // ViewModels: entity-backed ones take their repository,
                                 // settings takes the DataStore, web/login/register are
-                                // parameterless. El dashboard toma un repo por entidad
-                                // distinta usada en sus widgets (no un único get()).
+                                // parameterless. The dashboard takes one repo per distinct
+                                // entity used in its widgets (not a single get()).
                                 fun repoGet(name: String) = CodeBlock.of(
                                     "get<%T>()",
                                     ClassName(entityPkg, CodegenUtils.repositoryClassName(name)),
@@ -913,9 +913,9 @@ class AppGenerator(
         val composableLambda = LambdaTypeName.get(returnType = UNIT)
             .copy(annotations = listOf(AnnotationSpec.builder(ClassName("androidx.compose.runtime", "Composable")).build()))
 
-        // Con el plugin `theme` declarado, el modo (claro/oscuro/sistema) se
-        // controla en runtime y persiste; sin él, el comportamiento es el de
-        // siempre (app.yaml) y no se arrastra código del plugin.
+        // With the `theme` plugin declared, the mode (light/dark/system) is
+        // controlled at runtime and persisted; without it, the behavior is the
+        // usual one (app.yaml) and no plugin code is dragged along.
         val darkThemeParameter = ParameterSpec.builder("darkTheme", ClassName("kotlin", "Boolean"))
         if (spec.plugins.any { it.id == "theme" }) {
             darkThemeParameter.defaultValue(
@@ -1061,8 +1061,8 @@ class AppGenerator(
 
 
     /**
-     * Expresión Kotlin para un valor de configuración de plugin: `secret.NAME`
-     * se convierte en la constante generada (F6); el resto es un literal.
+     * Kotlin expression for a plugin config value: `secret.NAME`
+     * becomes the generated constant (F6); the rest is a literal.
      */
     private fun configValueExpr(spec: AppSpec, value: String): String {
         if (value.startsWith("secret.")) {

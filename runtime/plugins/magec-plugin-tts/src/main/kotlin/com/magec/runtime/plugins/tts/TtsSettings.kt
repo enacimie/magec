@@ -11,23 +11,23 @@ data class TtsVoice(
 
 /**
  * Voice configuration normalization. Pure logic (JVM-testable);
- * el clamping evita valores fuera de rango que el TTS nativo ignora o
+ * clamping avoids out-of-range values that the native TTS ignores or
  * interpreta de forma sorprendente.
  */
 object TtsSettings {
 
-    /** Velocidad: 1.0 = normal. Rango aceptado por Android: 0.1–2.0. */
+    /** Speed: 1.0 = normal. Range accepted by Android: 0.1-2.0. */
     fun clampRate(value: Float): Float = value.coerceIn(0.1f, 2.0f)
 
-    /** Tono: 1.0 = normal. Rango aceptado por Android: 0.5–2.0. */
+    /** Pitch: 1.0 = normal. Range accepted by Android: 0.5-2.0. */
     fun clampPitch(value: Float): Float = value.coerceIn(0.5f, 2.0f)
 
     fun parseFloat(raw: String?, default: Float): Float =
         raw?.trim()?.toFloatOrNull() ?: default
 
     /**
-     * Construye la voz a partir de los parámetros (config o acción),
-     * aplicando defaults y clamping. El idioma debe ser una etiqueta BCP-47
+     * Builds the voice from the parameters (config or action),
+     * applying defaults and clamping. The language must be a BCP-47 tag
      * ("es-ES", "en-US"); empty = system language.
      */
     fun voice(

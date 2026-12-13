@@ -11,9 +11,9 @@ import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 
 /**
- * Tests del verificador de mini-apps.
+ * Tests of the mini-app verifier.
  *
- * Genera un par de claves ECDSA P-256 real en el test y firma/verifica
+ * Generates a real ECDSA P-256 key pair in the test and signs/verifies
  * paquetes reales — sin mocks ni claves hardcodeadas.
  */
 class MiniAppVerifierTest {

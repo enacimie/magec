@@ -15,7 +15,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Una entrada de `Screen.fields`: nombre de campo plano o componente
+ * An entry of `Screen.fields`: a plain field name or an embedded component
  * embebido de plugin (F4).
  *
  * ```yaml
@@ -27,11 +27,11 @@ import kotlinx.serialization.encoding.Encoder
  *       props: {field: color}
  * ```
  *
- * El serializador acepta ambas formas (compatible hacia atrás: todos los
- * YAML existentes con strings siguen parseando igual). Trabaja sobre
- * `YamlNode` (no sobre `JsonDecoder`): kaml decide el camino por el
- * descriptor antes de llamar a `deserialize`, así que un descriptor de clase
- * rechazaría los escalares (`- title`) sin llegar aquí.
+ * The serializer accepts both shapes (backward compatible: all existing
+ * YAMLs with strings keep parsing the same). It works over
+ * `YamlNode` (not over `JsonDecoder`): kaml picks the path by the
+ * descriptor before calling `deserialize`, so a class descriptor
+ * would reject the scalars (`- title`) without ever getting here.
  */
 @Serializable(with = FieldRefSerializer::class)
 sealed interface FieldRef {
@@ -42,7 +42,7 @@ sealed interface FieldRef {
     data class Component(val component: ComponentRef) : FieldRef
 }
 
-/** Referencia a un componente embebible `plugin/componente` con sus props. */
+/** Reference to an embeddable `plugin/component` with its props. */
 @Serializable
 data class ComponentRef(
     val plugin: String? = null,
@@ -53,11 +53,11 @@ data class ComponentRef(
     fun fullId(): String = "${plugin?.trim().orEmpty()}/${component?.trim().orEmpty()}"
 }
 
-/** Nombres de campo planos de una pantalla (ignora componentes embebidos). */
+/** Plain field names of a screen (ignores embedded components). */
 val Screen.fieldNames: List<String>
     get() = fields.mapNotNull { (it as? FieldRef.Field)?.name }
 
-/** Referencias a componentes de una pantalla, en orden. */
+/** Component references of a screen, in order. */
 val Screen.fieldComponents: List<ComponentRef>
     get() = fields.mapNotNull { (it as? FieldRef.Component)?.component }
 

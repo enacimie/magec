@@ -11,10 +11,10 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Serializadores kotlinx para los tipos temporales de `java.time` usados por
- * las entidades REST (T19). El cable es ISO-8601 (mismo formato que aceptan
- * los convertidores Room y los `parse` del DSL), de modo que JSON del servidor
- * y UI comparten representación.
+ * kotlinx serializers for the `java.time` temporal types used by
+ * REST entities (T19). The wire is ISO-8601 (the same format accepted by
+ * the Room converters and the DSL's `parse`), so server JSON
+ * and the UI share one representation.
  */
 object IsoLocalDateSerializer : KSerializer<LocalDate> {
     override val descriptor: SerialDescriptor =

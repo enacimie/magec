@@ -5,8 +5,8 @@ import android.content.Context
 /**
  * Backend persistente sobre SharedPreferences.
  *
- * Los valores se guardan como String; `readAll` ignora claves de otro tipo
- * (defensivo ante un fichero de preferencias compartido).
+ * Values are stored as String; `readAll` ignores keys of another type
+ * (defensive against a shared preferences file).
  */
 class SharedPreferencesKeyValueBackend(context: Context, storeName: String) : KeyValueBackend {
 

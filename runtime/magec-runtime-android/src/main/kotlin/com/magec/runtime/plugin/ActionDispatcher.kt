@@ -26,15 +26,15 @@ data class ActionContext(
 )
 
 /**
- * Despachador de acciones de app (API del runtime para pantallas propias).
+ * App action dispatcher (runtime API for the app's own screens).
  *
  * Contrato de `CallPlugin`:
- * - el resultado (éxito o error) llega a [onCallResult] si está definido;
- * - sin [onCallResult], un error informa por [onShowSnackbar] (nunca en
- *   silencio); el éxito no tiene nada que encadenar por sí solo;
- * - una excepción del handler se convierte en `ActionResult.Error` — no
- *   escapa ni tumba el scope (que usa `SupervisorJob`);
- * - [close] cancela el scope **propio**; si el scope lo aportó el llamador
+ * - the result (success or error) reaches [onCallResult] when it is defined;
+ * - without [onCallResult], an error reports via [onShowSnackbar] (never in
+ *   silence); success has nothing to chain on its own;
+ * - a handler exception becomes `ActionResult.Error` - it does not
+ *   escape nor kill the scope (which uses a `SupervisorJob`);
+ * - [close] cancels the **own** scope; when the scope was provided by the caller
  *   (p. ej. `rememberCoroutineScope`), no se toca.
  */
 class ActionDispatcher private constructor(
@@ -63,7 +63,7 @@ class ActionDispatcher private constructor(
     var onShare: ((String) -> Unit)? = null
     var onShowSnackbar: ((String) -> Unit)? = null
 
-    /** Resultado de cada `CallPlugin` (clave: plugin y acción corta). */
+    /** Result of each `CallPlugin` (key: plugin and short action). */
     var onCallResult: ((plugin: String, action: String, result: ActionResult) -> Unit)? = null
 
     fun dispatch(action: AppAction, context: ActionContext = ActionContext()) {
@@ -103,7 +103,7 @@ class ActionDispatcher private constructor(
         }
     }
 
-    /** Cancela el scope propio (no hace nada si es del llamador). */
+    /** Cancels the own scope (does nothing when it belongs to the caller). */
     fun close() {
         if (ownsScope) scope.cancel()
     }

@@ -57,9 +57,9 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
 /**
- * Intent de captura: en Android 10+ guarda la foto en MediaStore y devuelve
- * su URI (resolución completa); en versiones anteriores no hay URI y se usa
- * la miniatura que entrega la app de cámara.
+ * Capture intent: on Android 10+ it saves the photo in MediaStore and returns
+ * its URI (full resolution); on earlier versions there is no URI and the
+ * thumbnail delivered by the camera app is used.
  */
 internal fun buildCaptureIntent(context: Context): Pair<Intent, Uri?> {
     val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
@@ -101,7 +101,7 @@ fun CameraCaptureScreen(
     var base64Text by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    // Al cancelar, la fila creada en MediaStore queda vacía (0 bytes) en la
+    // On cancel, the row created in MediaStore stays empty (0 bytes) in the
     // user gallery: it is deleted explicitly.
     fun discardPendingRow() {
         pendingUri?.let { uri ->
@@ -341,8 +341,8 @@ fun CameraCaptureScreen(
 }
 
 /**
- * Lanza un intent informando del fallo real (sin app de cámara, sin
- * actividad que pueda compartir) en lugar de romper la pantalla.
+ * Launches an intent reporting the real failure (no camera app, no
+ * activity able to share) instead of breaking the screen.
  */
 private fun launchCatching(
     intent: Intent,

@@ -7,7 +7,7 @@ import java.util.Locale
  *
  * On-device ML Kit works with the primary subtag (`es`, `en`, `zh`...), so
  * that `es-MX` or `ES_es` reduce to `es`. The real validation that the
- * idioma está soportado la hace `TranslateLanguage.fromLanguageTag` en el
+ * language is supported is done by `TranslateLanguage.fromLanguageTag` in the
  * plugin (the list grows with ML Kit versions; duplicating it here would be
  * a desync source).
  */
@@ -17,7 +17,7 @@ object TranslateSupport {
 
     /**
      * `ES`, `es-MX`, `es_es` -> `es`. Returns null when no valid code remains
-     * aprovechable (vacío, solo separadores).
+     * usable (empty, separators only).
      */
     fun normalize(code: String?): String? {
         val cleaned = code?.trim()?.lowercase(Locale.US)?.replace('_', '-')
@@ -29,8 +29,8 @@ object TranslateSupport {
     }
 
     /**
-     * Igual que [normalize] pero con mensaje de error listo para devolver al
-     * usuario.
+     * Like [normalize] but with an error message ready to return to the
+     * user.
      */
     fun normalizeOrError(code: String?, parameter: String): Result<String> {
         val normalized = normalize(code)
@@ -41,8 +41,8 @@ object TranslateSupport {
     }
 
     /**
-     * Normaliza y comprueba que el texto no está vacío ni excede el límite
-     * razonable de una llamada on-device.
+     * Normalizes and checks that the text is not empty and does not exceed the limit
+     * reasonable for an on-device call.
      */
     fun validateText(text: String?): Result<String> {
         val value = text?.trim().orEmpty()
@@ -59,11 +59,11 @@ object TranslateSupport {
         return Result.success(value)
     }
 
-    /** Mismo idioma origen y destino no es un error, pero se informa. */
+    /** Same source and target language is not an error, but it is reported. */
     fun sameLanguage(from: String, to: String): Boolean = from == to
 }
 
-/** Configuración del plugin translate declarada en app.yaml. */
+/** Translate plugin configuration declared in app.yaml. */
 data class TranslateConfig(
     val from: String? = null,
     val to: String? = null,

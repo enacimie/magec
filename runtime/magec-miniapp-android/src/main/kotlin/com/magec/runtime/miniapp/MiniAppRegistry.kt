@@ -7,10 +7,10 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
 /**
- * Persistencia del registro de mini-apps.
+ * Persistence of the mini-app registry.
  *
  * Minimal and testable abstraction: the production implementation uses
- * [FileMiniAppStorage]; los tests pueden usar [InMemoryMiniAppStorage].
+ * [FileMiniAppStorage]; tests may use [InMemoryMiniAppStorage].
  */
 interface MiniAppStorage {
     fun load(): List<MiniApp>
@@ -18,9 +18,9 @@ interface MiniAppStorage {
 }
 
 /**
- * Persistencia JSON sobre un fichero.
+ * JSON persistence over a file.
  *
- * No depende de `android.content.Context`: recibe el fichero ya resuelto
+ * It does not depend on `android.content.Context`: it receives the already resolved file
  * (in production, `File(context.filesDir, "miniapps/registry.json")`).
  */
 class FileMiniAppStorage(private val file: java.io.File) : MiniAppStorage {
@@ -36,9 +36,9 @@ class FileMiniAppStorage(private val file: java.io.File) : MiniAppStorage {
         return try {
             json.decodeFromString(listSerializer, file.readText())
         } catch (_: Exception) {
-            // Registro corrupto o parcial: se conserva una copia para
+            // Corrupt or partial registry: a copy is kept for
             // diagnosis and it is treated as empty. Previously it was overwritten in the
-            // siguiente save sin dejar rastro (pérdida silenciosa total).
+            // next save without a trace (complete silent loss).
             runCatching {
                 file.copyTo(
                     java.io.File(file.parentFile, "${file.name}.corrupt.${System.currentTimeMillis()}"),
@@ -56,7 +56,7 @@ class FileMiniAppStorage(private val file: java.io.File) : MiniAppStorage {
         val tmp = java.io.File(file.parentFile, "${file.name}.tmp")
         tmp.writeText(json.encodeToString(listSerializer, miniApps))
         if (!tmp.renameTo(file)) {
-            // Fallback si el rename falla (volumen distinto no aplica aquí,
+            // Fallback if the rename fails (a different volume does not apply here,
             // but never leave an orphaned tmp).
             file.writeText(tmp.readText())
             tmp.delete()
@@ -80,8 +80,8 @@ class InMemoryMiniAppStorage : MiniAppStorage {
 /**
  * Registro de mini-apps instaladas.
  *
- * Mantiene estado reactivo ([miniApps]) y persiste cada cambio.
- * Las rutas de las mini-apps activas se exponen como [MiniAppRoute]
+ * Keeps reactive state ([miniApps]) and persists each change.
+ * Routes of active mini-apps are exposed as [MiniAppRoute]
  * so the NavGraph registers them dynamically.
  */
 class MiniAppRegistry(
@@ -90,18 +90,18 @@ class MiniAppRegistry(
     private val _miniApps = MutableStateFlow(storage.load())
     val miniApps: StateFlow<List<MiniApp>> = _miniApps.asStateFlow()
 
-    /** Registra (o reemplaza) una mini-app instalada. */
+    /** Registers (or replaces) an installed mini-app. */
     fun register(miniApp: MiniApp) {
         val current = _miniApps.value.filterNot { it.id == miniApp.id } + miniApp
         persist(current)
     }
 
-    /** Elimina una mini-app desinstalada. */
+    /** Removes an uninstalled mini-app. */
     fun unregister(miniAppId: String) {
         persist(_miniApps.value.filterNot { it.id == miniAppId })
     }
 
-    /** Activa/desactiva una mini-app instalada. */
+    /** Enables/disables an installed mini-app. */
     fun toggle(miniAppId: String) {
         persist(
             _miniApps.value.map { miniApp ->
@@ -110,23 +110,23 @@ class MiniAppRegistry(
         )
     }
 
-    /** Obtiene una mini-app por id. */
+    /** Gets a mini-app by id. */
     fun get(miniAppId: String): MiniApp? = _miniApps.value.find { it.id == miniAppId }
 
-    /** Todas las mini-apps instaladas. */
+    /** All installed mini-apps. */
     fun getAll(): List<MiniApp> = _miniApps.value
 
     /** Mini-apps activas. */
     fun getActive(): List<MiniApp> = _miniApps.value.filter { it.isEnabled }
 
-    /** Verifica instalación (independientemente de si está activa). */
+    /** Checks installation (regardless of whether it is active). */
     fun isInstalled(miniAppId: String): Boolean = get(miniAppId) != null
 
     /** Verifies installation and activation. */
     fun isActive(miniAppId: String): Boolean = get(miniAppId)?.isEnabled == true
 
     /**
-     * Rutas de las mini-apps activas, ordenadas por mini-app.
+     * Routes of the active mini-apps, ordered per mini-app.
      *
      * La ruta completa es `<miniAppId>/<screenId>`.
      */

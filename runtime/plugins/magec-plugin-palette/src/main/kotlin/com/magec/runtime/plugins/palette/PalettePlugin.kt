@@ -9,9 +9,9 @@ import com.magec.runtime.plugin.PluginScreen
 /**
  * Factory plugin: embeddable color picker (F4).
  *
- * No aporta acciones ni pantallas: su valor es el componente
+ * It provides no actions nor screens: its value is the component
  * `palette/swatches`, which the generated screens render inside of
- * `fields:` y que escribe el color elegido en el campo indicado por la prop
+ * `fields:` and that writes the chosen color into the field given by the prop
  * `field`.
  *
  * ```yaml

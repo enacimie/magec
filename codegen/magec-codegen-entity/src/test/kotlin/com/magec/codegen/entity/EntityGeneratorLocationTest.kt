@@ -11,8 +11,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * `location` sin default no tiene "valor neutro" honesto: `Location(0,0)` es
- * una coordenada inventada (isla Null). Igual que los temporales, el campo
+ * `location` without default has no honest "neutral value": `Location(0,0)` is
+ * an invented coordinate (Null Island). Like the temporal types, the field
  * required without default must be able to express "not answered yet" (null).
  */
 class EntityGeneratorLocationTest {

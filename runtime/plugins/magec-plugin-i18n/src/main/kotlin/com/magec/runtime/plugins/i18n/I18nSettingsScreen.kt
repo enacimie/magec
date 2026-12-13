@@ -36,7 +36,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
 /**
- * Pantalla del plugin i18n: idioma real de la app (Android 13+) o aviso
+ * I18n plugin screen: real app language (Android 13+) or a notice
  * honest about the limitation on older versions.
  */
 @Composable

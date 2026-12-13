@@ -15,8 +15,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Botones `requestPermission` (F5): diálogo real del sistema con ramas
- * granted/denied, en detail y form, con el setter correspondiente.
+ * `requestPermission` buttons (F5): real system dialog with
+ * granted/denied branches, in detail and form, with the matching setter.
  */
 class ScreenGeneratorPermissionTest {
 

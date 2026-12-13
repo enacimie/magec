@@ -8,7 +8,7 @@ import kotlin.math.sin
 
 /**
  * PCM tone synthesis. Pure logic (JVM-testable): the plugin only supplies
- * la salida de audio ([android.media.AudioTrack]).
+ * the audio output ([android.media.AudioTrack]).
  */
 object ToneSynth {
 
@@ -22,7 +22,7 @@ object ToneSynth {
     private val SEMITONES = mapOf('C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11)
     private val NOTE_PATTERN = Regex("^([A-Ga-g])([#b]?)(-?[0-9])$")
 
-    /** Interpreta un nombre de forma de onda; null si no se reconoce. */
+    /** Interprets a waveform name; null when unrecognized. */
     fun parseWaveform(value: String?): Waveform? =
         value?.trim()?.uppercase()?.replace("-", "")?.let { name ->
             Waveform.entries.firstOrNull { it.name == name }
@@ -30,7 +30,7 @@ object ToneSynth {
 
     /**
      * Frequency of a note in Anglo-Saxon notation (`A4` = 440 Hz, `C#3`,
-     * `Bb5`). Null si la nota no se reconoce.
+     * `Bb5`). Null when the note is not recognized.
      */
     fun noteFrequency(note: String?): Double? {
         val match = NOTE_PATTERN.find(note?.trim().orEmpty()) ?: return null
@@ -45,12 +45,12 @@ object ToneSynth {
         return midiToFrequency(midi)
     }
 
-    /** Frecuencia de un número MIDI (A4 = 69 → 440 Hz). */
+    /** Frequency of a MIDI number (A4 = 69 -> 440 Hz). */
     fun midiToFrequency(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
 
     /**
-     * Resuelve la frecuencia a partir de `frequency` (Hz) o `note`.
-     * Devuelve null si ninguno es válido — el llamador informa del error.
+     * Resolves the frequency from `frequency` (Hz) or `note`.
+     * Returns null when none is valid - the caller reports the error.
      */
     fun resolveFrequency(frequency: String?, note: String?): Double? {
         frequency?.trim()?.toDoubleOrNull()
@@ -111,6 +111,6 @@ object ToneSynth {
         return samples
     }
 
-    /** Bytes de un buffer PCM 16-bit. */
+    /** Bytes of a 16-bit PCM buffer. */
     fun byteCount(samples: ShortArray): Int = samples.size * 2
 }

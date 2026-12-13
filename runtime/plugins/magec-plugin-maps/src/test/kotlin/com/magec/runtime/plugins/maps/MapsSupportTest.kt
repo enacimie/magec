@@ -27,7 +27,7 @@ class MapsSupportTest {
             "google.navigation:q=Torre+Eiffel&mode=walking",
             MapsSupport.directionsUrl("Torre Eiffel", "walking").getOrThrow(),
         )
-        // Modo desconocido: se ignora, no rompe.
+        // Unknown mode: it is ignored, nothing breaks.
         assertEquals(
             "google.navigation:q=Casa",
             MapsSupport.directionsUrl("Casa", "teletransporte").getOrThrow(),

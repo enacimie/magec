@@ -100,7 +100,7 @@ class TextPlugin : MagecPlugin {
 
     override fun config(): PluginConfig? = config
 
-    // ── Registro con errores legibles ──────────────────────────────────────
+    // --- Registration with readable errors ------------------------------
 
     private fun register(
         registry: PluginRegistry,

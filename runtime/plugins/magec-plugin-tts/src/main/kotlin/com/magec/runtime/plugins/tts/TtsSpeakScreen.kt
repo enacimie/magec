@@ -28,7 +28,7 @@ import androidx.navigation.NavController
 import com.magec.runtime.ui.MagecOutlinedTextField
 
 /**
- * Pantalla de prueba del motor de voz: texto, idioma y controles.
+ * Voice-engine test screen: text, language and controls.
  */
 @Composable
 fun TtsSpeakScreen(
@@ -43,8 +43,8 @@ fun TtsSpeakScreen(
     var language by remember { mutableStateOf(defaultLanguage) }
     var rate by remember { mutableStateOf(defaultRate.toString()) }
     var pitch by remember { mutableStateOf(defaultPitch.toString()) }
-    // P5: el mensaje de error de speak() era descartado por la pantalla; ahora
-    // se anuncia (se limpia al intentarlo de nuevo con éxito).
+    // P5: speak()'s error message was discarded by the screen; now
+    // it is announced (cleared when a new attempt succeeds).
     var speakError by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -100,8 +100,8 @@ fun TtsSpeakScreen(
         ) {
             Button(
                 onClick = {
-                    // El error del motor (idioma no soportado, sin servicio)
-                    // se muestra en pantalla: antes se descartaba en silencio.
+                    // The engine error (unsupported language, no service)
+                    // is shown on screen: previously it was silently discarded.
                     speakError = engine.speak(text, TtsSettings.voice(language, rate, pitch))
                 },
                 enabled = text.isNotBlank(),
