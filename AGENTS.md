@@ -206,20 +206,30 @@ screens:
   entity: EntityName
   label: "Label"
   expression: "count(entities)" | "sum(...)" | "avg(...)"
+  value: fieldName         # REQUIRED for sum/avg; must be numeric (int/decimal/currency)
 
 - type: chart
   kind: pie|bar|line
   entity: EntityName
   groupBy: fieldName
-  value: fieldName
+  value: fieldName         # optional; if present must be numeric
   label: "Chart title"
 
 - type: list
   entity: EntityName
   label: "Recent"
   limit: 5
-  sort: "field desc"
+  sort: "field desc"       # field may be a declared field or an automatic one (id/createdAt/updatedAt)
 ```
+
+Chart `value` semantics: omitting it aggregates the record **count** per group
+(`group.size.toLong()`); providing it sums that numeric field per group. A
+non-numeric `value` on a chart, or on a `sum`/`avg` stat, is a blocking
+validation error (it would otherwise chart zeros silently).
+
+List-screen `sort` and list-widget `sort` accept the automatic entity fields
+`id`, `createdAt`, `updatedAt` even though they are absent from the declared
+`fields:` map (the entity generator always emits them).
 
 ### Action Types
 
@@ -374,6 +384,11 @@ screens:
   manifest entry, e.g. `android.permission.CAMERA`).
 - If already granted, the tap runs `onSuccess` without asking again;
   `POST_NOTIFICATIONS` on API < 33 is treated as granted (no dialog exists).
+- The result callback lives in the composable's unconditional region (outside
+  the `when` that binds `item`), so `=field` SEL in a detail-screen `onSuccess`
+  chain resolves through the state (`permissionItem = state.item.dataOrNull()`),
+  not the conditional `item` binding; the already-granted button shortcut keeps
+  using `item.data` inside its own conditional branch.
 - Without `onError` -> snackbar `Permission denied: <permission>` (never
   silence); with an explicit `onError: []` the denial is silenced.
 - Install-time permission (`INTERNET`, …), unknown permission, permission not
@@ -544,6 +559,10 @@ For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + str
 - FAB on list → navigates to the form route (first `navigate` action)
 - Sort is null-safe (`compareBy(nullsLast())`)
 - Currency stored as Long (cents), displayed via CurrencyFormatter
+- SEL temporal keywords (`today`, `now`) and the `LocalDate`/`LocalTime`/
+  `Instant` types they resolve to are emitted fully-qualified in every
+  transpiled snippet (`SelHelper`), so `=today`/`=now` in action values and
+  conditions compile on entities without a temporal field.
 
 ## Accessibility (automatic, no config needed)
 
