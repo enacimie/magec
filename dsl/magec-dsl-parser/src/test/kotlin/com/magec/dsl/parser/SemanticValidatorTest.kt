@@ -2084,6 +2084,121 @@ class SemanticValidatorTest {
     }
 
     @Test
+    fun `sort accepts the entity auto fields`() {
+        val spec = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))),
+            ),
+            screens = mapOf(
+                "Home" to Screen(
+                    type = ScreenType.LIST,
+                    entity = "Task",
+                    sort = "createdAt desc",
+                ),
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.LIST,
+                            entity = "Task",
+                            sort = "updatedAt asc",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val errors = SemanticValidator(spec).validate()
+        assertTrue(
+            errors.none { "not a field of" in it.message },
+            "auto fields must sort like declared ones: $errors",
+        )
+
+        val bogus = baseSpec(
+            entities = mapOf(
+                "Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true))),
+            ),
+            screens = mapOf(
+                "Home" to Screen(
+                    type = ScreenType.LIST,
+                    entity = "Task",
+                    sort = "madeUp",
+                ),
+            ),
+        )
+        val bogusErrors = SemanticValidator(bogus).validate()
+        assertTrue(
+            bogusErrors.any { "madeUp" in it.message && "createdAt" in it.suggestion.orEmpty() },
+            "the sort suggestion must list the automatic fields: $bogusErrors",
+        )
+    }
+
+    @Test
+    fun `chart value must be numeric and omission means count`() {
+        val entities = mapOf(
+            "Task" to Entity(fields = mapOf(
+                "title" to Field(type = FieldType.TEXT, required = true),
+                "amount" to Field(type = FieldType.INT, optional = true),
+            )),
+        )
+        val textValue = baseSpec(
+            entities = entities,
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.CHART,
+                            entity = "Task",
+                            groupBy = "title",
+                            value = "title",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertTrue(
+            SemanticValidator(textValue).validate()
+                .any { "Chart widget value 'title' must be numeric" in it.message },
+            "summing a text field would chart silent zeros",
+        )
+
+        val numeric = baseSpec(
+            entities = entities,
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.CHART,
+                            entity = "Task",
+                            groupBy = "title",
+                            value = "amount",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertTrue(SemanticValidator(numeric).validate().isEmpty(), "numeric chart value must pass")
+
+        val count = baseSpec(
+            entities = entities,
+            screens = mapOf(
+                "Stats" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        com.magec.dsl.model.Widget(
+                            type = com.magec.dsl.model.WidgetType.CHART,
+                            entity = "Task",
+                            groupBy = "title",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertTrue(SemanticValidator(count).validate().isEmpty(), "chart without value counts records")
+    }
+
+    @Test
     fun `dashboard widget sort is validated and list-only`() {
         val spec = baseSpec(
             entities = mapOf(

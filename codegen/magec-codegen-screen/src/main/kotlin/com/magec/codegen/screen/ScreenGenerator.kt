@@ -850,10 +850,17 @@ class ScreenGenerator : BaseGenerator() {
                 }
                 WidgetType.CHART -> {
                     val groupByField = widget.groupBy ?: "id"
-                    val valueField = widget.value ?: "amount"
                     loadDataFun.addStatement("    $repoName.getAll().collect { items ->")
                     loadDataFun.addStatement("        val grouped = items.groupBy { it.$groupByField.toString().ifEmpty { \"Unknown\" } }")
-                    loadDataFun.addStatement("            .mapValues { (_, group) -> group.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } }")
+                    if (widget.value == null) {
+                        // No `value:` means record count per group: the old
+                        // silent `amount` fallback emitted unresolved Kotlin
+                        // (caught by autonomous-authoring trials, both arms).
+                        loadDataFun.addStatement("            .mapValues { (_, group) -> group.size.toLong() }")
+                    } else {
+                        val valueField = widget.value!!
+                        loadDataFun.addStatement("            .mapValues { (_, group) -> group.sumOf { (it.$valueField as? Number)?.toLong() ?: 0L } }")
+                    }
                     loadDataFun.addStatement("        _state.update { it.copy($propName = grouped, isLoading = false) }")
                     loadDataFun.addStatement("    }")
                 }
@@ -2191,6 +2198,11 @@ class ScreenGenerator : BaseGenerator() {
             "viewModel.setField(${kotlinStringLiteral(field)}, $value)"
         }
         if (screenHasPermissionActions(screen)) {
+            // The launcher lives in the unconditional composable region
+            // (M12), outside the `when` that binds `item`: expose the loaded
+            // record through the state, the same way event subscriptions do,
+            // so `=field` chains inside permission branches compile.
+            funBuilder.addStatement("val permissionItem = state.item.dataOrNull()")
             emitPermissionStateDeclarations(
                 funBuilder = funBuilder,
                 site = "detail screen '$name'",
@@ -2201,7 +2213,7 @@ class ScreenGenerator : BaseGenerator() {
                         ?.filter { it.value.type == FieldType.CURRENCY }
                         ?.keys ?: emptySet(),
                         nullableFields = entity?.fields?.filter { CodegenUtils.isNullable(it.value) }?.keys ?: emptySet(),
-                    itemVar = "item.data",
+                    itemVar = "permissionItem?",
                     secretsFqn = "${packageName(spec)}.Secrets",
                     settings = spec.settings,
                 ),

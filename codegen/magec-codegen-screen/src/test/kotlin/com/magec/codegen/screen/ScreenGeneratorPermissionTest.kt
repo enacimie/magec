@@ -97,6 +97,45 @@ class ScreenGeneratorPermissionTest {
     }
 
     @Test
+    fun `detail launcher chains resolve through the state not the conditional item`() {
+        // The launcher is hoisted to the unconditional region (M12), where
+        // the `item` binding of the success branch does not exist: chains
+        // must read the loaded record through permissionItem (state-based).
+        val spec = spec(
+            mapOf(
+                "NotaDetail" to Screen(
+                    type = ScreenType.DETAIL,
+                    entity = "Nota",
+                    actions = listOf(
+                        permissionAction(
+                            onSuccess = listOf(
+                                Action(type = ActionType.SET, field = "estado", value = "=title"),
+                            ),
+                        ),
+                    ),
+                )
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("NotaDetailScreen.kt")
+
+        assertTrue(
+            screen.contains("val permissionItem = state.item.dataOrNull()"),
+            "state-based record binding missing - got:\n$screen",
+        )
+        assertTrue(
+            screen.contains("permissionItem?.title"),
+            "SEL in the hoisted chain must target permissionItem - got:\n$screen",
+        )
+        val launcherAt = screen.indexOf("val permissionLauncher0")
+        val badRef = screen.indexOf("item.data.", 0)
+        assertTrue(
+            badRef == -1 || badRef > launcherAt,
+            "the hoisted launcher region must not reference the conditional item binding - got:\n$screen",
+        )
+    }
+
+    @Test
     fun `detail without onError informs denial by snackbar`() {
         val spec = spec(
             mapOf(

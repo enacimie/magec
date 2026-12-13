@@ -177,6 +177,42 @@ class ScreenGeneratorDashboardTest {
     }
 
     @Test
+    fun `chart aggregates count per group without value and sums with it`() {
+        val spec = spec(
+            mapOf(
+                "Counted" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(type = WidgetType.CHART, kind = WidgetKind.PIE, entity = "Task", groupBy = "status", label = "Recuentos"),
+                    ),
+                ),
+                "Summed" to Screen(
+                    type = ScreenType.DASHBOARD,
+                    widgets = listOf(
+                        Widget(type = WidgetType.CHART, kind = WidgetKind.BAR, entity = "Task", groupBy = "status", value = "amount", label = "Importes"),
+                    ),
+                ),
+            )
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val counted = screenFile("CountedViewModel.kt")
+        val summed = screenFile("SummedViewModel.kt")
+
+        assertTrue(
+            counted.contains("mapValues { (_, group) -> group.size.toLong() }"),
+            "no-value chart must count records per group - got:\n$counted",
+        )
+        assertTrue(
+            !counted.contains("it.amount as? Number"),
+            "no-value chart must not reference the removed silent amount fallback - got:\n$counted",
+        )
+        assertTrue(
+            summed.contains("mapValues { (_, group) -> group.sumOf { (it.amount as? Number)?.toLong() ?: 0L } }"),
+            "value chart must keep the numeric sum - got:\n$summed",
+        )
+    }
+
+    @Test
     fun `chart kinds render distinct graphics and titled list widgets`() {
         val spec = spec(
             mapOf(

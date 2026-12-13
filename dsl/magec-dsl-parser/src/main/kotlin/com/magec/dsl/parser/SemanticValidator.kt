@@ -1638,12 +1638,13 @@ class SemanticValidator(
                     val parts = sort.trim().split(Regex("\\s+"))
                     val field = parts.firstOrNull().orEmpty()
                     val dir = parts.getOrNull(1)?.lowercase()
-                    if (field.isEmpty() || entity.fields[field] == null) {
+                    if (field.isEmpty() || (entity.fields[field] == null && field !in AUTO_FIELDS)) {
                         errors.add(
                             ValidationError(
                                 message = "Sort field '$field' is not a field of '${screen.entity}'",
                                 path = "$path.sort",
-                                suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}.",
+                                suggestion = "Fields: ${entity.fields.keys.joinToString(", ")}, " +
+                                    "${AUTO_FIELDS.joinToString(", ")} (automatic).",
                             )
                         )
                     }
@@ -1852,13 +1853,14 @@ class SemanticValidator(
                             )
                         }
                         val field = raw.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
-                        if (field.isEmpty() || widgetEntity?.second?.fields?.get(field) == null) {
+                        if (field.isEmpty() || (widgetEntity?.second?.fields?.get(field) == null && field !in AUTO_FIELDS)) {
                             errors.add(
                                 ValidationError(
                                     message = "Widget sort field '$field' is not a field of '${widgetEntity?.first}'",
                                     path = "$path.widgets[$index].sort",
                                     suggestion = "Use 'field' or 'field asc|desc'. Fields: " +
-                                        "${widgetEntity?.second?.fields?.keys?.joinToString(", ")}.",
+                                        "${widgetEntity?.second?.fields?.keys?.joinToString(", ")}, " +
+                                        "${AUTO_FIELDS.joinToString(", ")} (automatic).",
                                 )
                             )
                         }
@@ -1873,8 +1875,28 @@ class SemanticValidator(
                             )
                         )
                     }
-                    // The codegen uses `value ?: "amount"` and an expression
-                    // desconocida cae a count en silencio.
+                    if (widget.type == com.magec.dsl.model.WidgetType.CHART &&
+                        widget.value != null
+                    ) {
+                        // A chart `value:` drives a sumOf over the group; a
+                        // non-numeric target would silently chart zeros.
+                        // Omitting `value:` is valid and means record count
+                        // per group (see the chart codegen).
+                        val target = widget.value?.trim()?.let { widgetEntity?.second?.fields?.get(it) }
+                        if (target != null &&
+                            target.type != com.magec.dsl.model.FieldType.INT &&
+                            target.type != com.magec.dsl.model.FieldType.DECIMAL &&
+                            target.type != com.magec.dsl.model.FieldType.CURRENCY
+                        ) {
+                            errors.add(
+                                ValidationError(
+                                    message = "Chart widget value '${widget.value?.trim()}' must be numeric (int/decimal/currency), not ${target.type.name.lowercase()}",
+                                    path = "$path.widgets[$index].value",
+                                    suggestion = "Pick a numeric field, or omit 'value' to chart the record count per group.",
+                                )
+                            )
+                        }
+                    }
                     if (widget.type == com.magec.dsl.model.WidgetType.STAT) {
                         val expression = widget.expression
                         if (expression != null &&
@@ -1902,8 +1924,8 @@ class SemanticValidator(
                             )
                         }
                         // For sum/avg, `value` must be numeric: the codegen
-                        // runs sumOf/average over it and a text field does
-                        // compila (silencioso antes).
+                        // runs sumOf/average over it, so a text field would
+                        // compile only to aggregate nothing.
                         val valueField = widget.value?.trim()
                         if (valueField != null &&
                             (expression?.contains("sum(") == true || expression?.contains("avg(") == true)
@@ -2580,6 +2602,12 @@ class SemanticValidator(
     }
 
     companion object {
+        /**
+         * Properties every generated entity carries (id plus audit timestamps,
+         * see the entity generator). Sort may reference them even when they
+         * are absent from the declared `fields:` map.
+         */
+        val AUTO_FIELDS = setOf("id", "createdAt", "updatedAt")
         /**
          * Maximum nesting depth of `onSuccess`/`onError` chains. Six levels
          * cover real orchestrations (e.g. encode → search → extract id →
