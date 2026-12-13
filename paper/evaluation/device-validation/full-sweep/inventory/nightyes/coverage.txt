@@ -1,0 +1,5 @@
+inventory: 3 dumps, 2 screens declared
+  distinct screen texts: 19
+  OK  Home             via=body    expected=['Inventory'] -> 2 dump(s), e.g. inventory-00-home.xml
+  OK  ProductForm      via=body    expected=['Edit Product', 'New Product', 'Product Form'] -> 1 dump(s), e.g. inventory-10-form.xml
+coverage: complete

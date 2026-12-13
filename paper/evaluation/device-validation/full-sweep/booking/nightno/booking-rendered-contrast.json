@@ -1,0 +1,452 @@
+{
+  "package": "com.example.booking",
+  "label": "booking",
+  "runs": [
+    {
+      "night": "no",
+      "screens": [
+        {
+          "name": "00-home",
+          "ours": true,
+          "nodes_sampled": 5,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                317,
+                1038,
+                464
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                359,
+                316,
+                422
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                485,
+                212,
+                527
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Bookings",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                175,
+                280,
+                249
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                2148,
+                1038,
+                2295
+              ],
+              "bg": "#1E51C0",
+              "fg": "#FFFFFF",
+              "ratio": 7.0156
+            }
+          ]
+        },
+        {
+          "name": "10-form",
+          "ours": true,
+          "nodes_sampled": 12,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Guest name",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                338,
+                1038,
+                506
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Guest name",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                401,
+                322,
+                464
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Date",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                548,
+                1038,
+                716
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Date",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                548,
+                152,
+                590
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Select date",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                944,
+                612,
+                1007,
+                675
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Guests",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                758,
+                1038,
+                926
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Guests",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                758,
+                187,
+                800
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Notes",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                968,
+                1038,
+                1283
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Notes",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                1031,
+                203,
+                1094
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Save",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                500,
+                1446,
+                580,
+                1499
+              ],
+              "bg": "#1E51C0",
+              "fg": "#FFFFFF",
+              "ratio": 7.0156
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Navigate back",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                12,
+                150,
+                138,
+                276
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "New Reservation",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                148,
+                175,
+                576,
+                249
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            }
+          ]
+        },
+        {
+          "name": "20-home-saved",
+          "ours": true,
+          "nodes_sampled": 9,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                317,
+                1038,
+                464
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                359,
+                316,
+                422
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "1 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                485,
+                212,
+                527
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Ana",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                569,
+                1038,
+                758
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "1",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                979,
+                643,
+                996,
+                685
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Ana",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                606,
+                161,
+                669
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "2026-12-13T22:32:58.475Z",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                669,
+                528,
+                722
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Bookings",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                175,
+                280,
+                249
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                2148,
+                1038,
+                2295
+              ],
+              "bg": "#1E51C0",
+              "fg": "#FFFFFF",
+              "ratio": 7.0156
+            }
+          ]
+        }
+      ],
+      "foreign_foreground": 0
+    }
+  ]
+}

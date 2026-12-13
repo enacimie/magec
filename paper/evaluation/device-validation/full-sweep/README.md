@@ -37,7 +37,29 @@ todas las capturas y darían cobertura falsa.
 
 ## Resultados
 
-<!--RESULTS-->
+| App | Pantallas | Capturas por tema | Pares de texto | Mínimo claro | Mínimo oscuro | Errores L1 | Avisos L1 | Cobertura |
+|---|---|---|---|---|---|---|---|---|
+| booking | 2 | 3 | 26 | 7,0156:1 | 7,0204:1 | 0 | 0 | completa |
+| inventory | 2 | 3 | 24 | 7,0156:1 | 7,0204:1 | 0 | 0 | completa |
+| expenses | 5 | 6 | 82 | 7,0156:1 | 7,0102:1 | 0 | 1 | completa |
+| taskflow | 9 | 12 | 188 | 7,2698:1 | 7,0309:1 | 0 | 1 | completa |
+| wizardsettings (fixture del ensayo) | 7 | 12 | 127 | 7,0156:1 | 7,0102:1 | 0 | 0 | completa |
+
+Totales de la barrida (incluidas las 6 capturas del fixture `agent-fix-e2e` en
+`../dark-mode/`): **12 corridas, 84 capturas, 976 pares de texto medidos en
+píxel, mínimo 7,0102:1, 0 pares bajo umbral**, 2 pares de componente sin etiqueta
+con mínimo 4,5529:1 (cota 3:1), 0 capturas con primer plano de otra app, 0
+árboles ilegibles. Capa 1 sobre los mismos árboles: **0 errores, 4 avisos** (un
+fragmento recortado por el `ScrollView` en expenses y otro en taskflow, uno por
+tema), cobertura de etiquetas 100 % en todas las corridas.
+
+Los 18 pantallas de las cuatro aplicaciones quedan cubiertas con árbol y captura
+por tema; el fixture del ensayo añade las 7 (wizard de dos pasos, relaciones,
+ajustes acotados) y el `agent-fix-e2e` las 6 del regression fixture.
+
+Reproducir: `./run-full-sweep.sh` (dispositivo) y `python3 rerun_checks.py`
+(posproceso sin dispositivo). `python3 aggregate.py` imprime los totales.
+
 
 ## Hallazgos de esta sesión
 

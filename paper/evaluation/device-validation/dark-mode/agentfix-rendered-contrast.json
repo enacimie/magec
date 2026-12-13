@@ -1,0 +1,1466 @@
+{
+  "package": "com.magec.agentfixe2e",
+  "label": "agentfix",
+  "runs": [
+    {
+      "night": "no",
+      "screens": [
+        {
+          "name": "00-lista",
+          "ours": true,
+          "nodes_sampled": 7,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#1E51C0",
+              "fg": "#FFFFFF",
+              "ratio": 7.0156
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Lista",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                227,
+                2253,
+                302,
+                2295
+              ],
+              "bg": "#F3EDF7",
+              "fg": "#000000",
+              "ratio": 18.2677
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Panel",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                772,
+                2253,
+                857,
+                2295
+              ],
+              "bg": "#F3EDF7",
+              "fg": "#49454F",
+              "ratio": 8.1282
+            }
+          ]
+        },
+        {
+          "name": "10-form",
+          "ours": true,
+          "nodes_sampled": 13,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Nombre",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                466,
+                1038,
+                634
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Nombre",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                529,
+                243,
+                592
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Cantidad",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                676,
+                1038,
+                844
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Cantidad",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                739,
+                263,
+                802
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Categoria, dropdown",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                886,
+                1038,
+                1054
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Categoria",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                949,
+                277,
+                1012
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Revisado",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                1128,
+                223,
+                1191
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.view.View",
+              "desc": "",
+              "text": "",
+              "kind": "graphic",
+              "threshold": 3.0,
+              "bounds": [
+                901,
+                1096,
+                1038,
+                1222
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#79747E",
+              "ratio": 4.5529
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Nota",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                1264,
+                1038,
+                1579
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Nota",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                1327,
+                180,
+                1390
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Save",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                500,
+                1742,
+                580,
+                1795
+              ],
+              "bg": "#1E51C0",
+              "fg": "#FFFFFF",
+              "ratio": 7.0156
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Navigate back",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                12,
+                278,
+                138,
+                404
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "=nombre",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                148,
+                303,
+                374,
+                377
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            }
+          ]
+        },
+        {
+          "name": "15-form-filled",
+          "ours": true,
+          "nodes_sampled": 5,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#F1F0F7",
+              "fg": "#1A1B20",
+              "ratio": 15.1834
+            }
+          ]
+        },
+        {
+          "name": "20-lista-item",
+          "ours": true,
+          "nodes_sampled": 5,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#F1F0F7",
+              "fg": "#1A1B20",
+              "ratio": 15.1834
+            }
+          ]
+        },
+        {
+          "name": "30-detail",
+          "ours": true,
+          "nodes_sampled": 5,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#49454F",
+              "ratio": 9.3439
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#F1F0F7",
+              "fg": "#1A1B20",
+              "ratio": 15.1834
+            }
+          ]
+        },
+        {
+          "name": "40-panel",
+          "ours": true,
+          "nodes_sampled": 7,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Proximos a vencer: 0",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                466,
+                1038,
+                698
+              ],
+              "bg": "#E6E0E9",
+              "fg": "#000000",
+              "ratio": 16.2035
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Por categoria (conteo, sin value)",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                782,
+                713,
+                845
+              ],
+              "bg": "#E6E0E9",
+              "fg": "#000000",
+              "ratio": 16.2035
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Suma de cantidad",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                1360,
+                432,
+                1423
+              ],
+              "bg": "#E6E0E9",
+              "fg": "#000000",
+              "ratio": 16.2035
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Ultimos",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                1528,
+                193,
+                1591
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Panel",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                185,
+                377
+              ],
+              "bg": "#FFFFFF",
+              "fg": "#000000",
+              "ratio": 21.0
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Lista",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                227,
+                2253,
+                302,
+                2295
+              ],
+              "bg": "#F3EDF7",
+              "fg": "#49454F",
+              "ratio": 8.1282
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Panel",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                772,
+                2253,
+                857,
+                2295
+              ],
+              "bg": "#F3EDF7",
+              "fg": "#000000",
+              "ratio": 18.2677
+            }
+          ]
+        }
+      ],
+      "foreign_foreground": 0,
+      "missed": [
+        "tap-text:Save",
+        "tap-desc:AuditRender"
+      ]
+    },
+    {
+      "night": "yes",
+      "screens": [
+        {
+          "name": "00-lista",
+          "ours": true,
+          "nodes_sampled": 7,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#6793F1",
+              "fg": "#000000",
+              "ratio": 7.0204
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Lista",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                227,
+                2253,
+                302,
+                2295
+              ],
+              "bg": "#211F26",
+              "fg": "#E6E1E5",
+              "ratio": 12.6226
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Panel",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                772,
+                2253,
+                857,
+                2295
+              ],
+              "bg": "#211F26",
+              "fg": "#CAC4D0",
+              "ratio": 9.5589
+            }
+          ]
+        },
+        {
+          "name": "10-form",
+          "ours": true,
+          "nodes_sampled": 13,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Nombre",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                466,
+                1038,
+                634
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Nombre",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                529,
+                243,
+                592
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Cantidad",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                676,
+                1038,
+                844
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Cantidad",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                739,
+                263,
+                802
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Categoria, dropdown",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                886,
+                1038,
+                1054
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Categoria",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                949,
+                277,
+                1012
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Revisado",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                1128,
+                223,
+                1191
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.view.View",
+              "desc": "",
+              "text": "",
+              "kind": "graphic",
+              "threshold": 3.0,
+              "bounds": [
+                901,
+                1096,
+                1038,
+                1222
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#938F99",
+              "ratio": 5.4078
+            },
+            {
+              "class": "android.view.View",
+              "desc": "Form field: Nota",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                1264,
+                1038,
+                1579
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Nota",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                1327,
+                180,
+                1390
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Save",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                500,
+                1742,
+                580,
+                1795
+              ],
+              "bg": "#6793F1",
+              "fg": "#000000",
+              "ratio": 7.0204
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Navigate back",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                12,
+                278,
+                138,
+                404
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "=nombre",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                148,
+                303,
+                374,
+                377
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            }
+          ]
+        },
+        {
+          "name": "15-form-filled",
+          "ours": true,
+          "nodes_sampled": 5,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#1A1B20",
+              "fg": "#F1F0F7",
+              "ratio": 15.1834
+            }
+          ]
+        },
+        {
+          "name": "20-lista-item",
+          "ours": true,
+          "nodes_sampled": 5,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#1A1B20",
+              "fg": "#F1F0F7",
+              "ratio": 15.1834
+            }
+          ]
+        },
+        {
+          "name": "30-detail",
+          "ours": true,
+          "nodes_sampled": 5,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Search",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                445,
+                1038,
+                592
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Search",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                179,
+                487,
+                316,
+                550
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "0 results",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                0,
+                613,
+                212,
+                655
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#CAC4D0",
+              "ratio": 10.0479
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Registros",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                283,
+                377
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.widget.Button",
+              "desc": "Add new item",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                891,
+                1875,
+                1038,
+                2022
+              ],
+              "bg": "#1A1B20",
+              "fg": "#F1F0F7",
+              "ratio": 15.1834
+            }
+          ]
+        },
+        {
+          "name": "40-panel",
+          "ours": true,
+          "nodes_sampled": 7,
+          "pairs_below_7": 0,
+          "pairs": [
+            {
+              "class": "android.view.View",
+              "desc": "Proximos a vencer: 0",
+              "text": "",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                466,
+                1038,
+                698
+              ],
+              "bg": "#36343B",
+              "fg": "#E6E1E5",
+              "ratio": 9.5057
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Por categoria (conteo, sin value)",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                782,
+                713,
+                845
+              ],
+              "bg": "#36343B",
+              "fg": "#E6E1E5",
+              "ratio": 9.5057
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Suma de cantidad",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                84,
+                1360,
+                432,
+                1423
+              ],
+              "bg": "#36343B",
+              "fg": "#E6E1E5",
+              "ratio": 9.5057
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Ultimos",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                42,
+                1528,
+                193,
+                1591
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Panel",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                43,
+                303,
+                185,
+                377
+              ],
+              "bg": "#1C1B1F",
+              "fg": "#E6E1E5",
+              "ratio": 13.2683
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Lista",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                227,
+                2253,
+                302,
+                2295
+              ],
+              "bg": "#211F26",
+              "fg": "#CAC4D0",
+              "ratio": 9.5589
+            },
+            {
+              "class": "android.widget.TextView",
+              "desc": "",
+              "text": "Panel",
+              "kind": "text",
+              "threshold": 7.0,
+              "bounds": [
+                772,
+                2253,
+                857,
+                2295
+              ],
+              "bg": "#211F26",
+              "fg": "#E6E1E5",
+              "ratio": 12.6226
+            }
+          ]
+        }
+      ],
+      "foreign_foreground": 0,
+      "missed": [
+        "tap-text:Save",
+        "tap-desc:AuditRender"
+      ]
+    }
+  ]
+}

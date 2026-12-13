@@ -1,0 +1,87 @@
+{
+  "summary": {
+    "screens_analyzed": 6,
+    "total_errors": 0,
+    "total_warnings": 1,
+    "avg_label_coverage": 100.0,
+    "wcag_conformant": true,
+    "package_filter": "com.example.expenses"
+  },
+  "screens": [
+    {
+      "file": "expenses-00-home.xml",
+      "total_nodes": 39,
+      "clickable_elements": 5,
+      "labeled_elements": 5,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "expenses-10-form.xml",
+      "total_nodes": 38,
+      "clickable_elements": 8,
+      "labeled_elements": 8,
+      "label_coverage": 100.0,
+      "issues": [
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 996x12px); size not measurable here",
+          "element": "android.view.View",
+          "resource_id": ""
+        }
+      ],
+      "issue_count": 1,
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "file": "expenses-20-home-saved.xml",
+      "total_nodes": 44,
+      "clickable_elements": 6,
+      "labeled_elements": 6,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "expenses-30-detail.xml",
+      "total_nodes": 33,
+      "clickable_elements": 3,
+      "labeled_elements": 3,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "expenses-40-summary.xml",
+      "total_nodes": 35,
+      "clickable_elements": 2,
+      "labeled_elements": 2,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "expenses-50-settings.xml",
+      "total_nodes": 36,
+      "clickable_elements": 5,
+      "labeled_elements": 5,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

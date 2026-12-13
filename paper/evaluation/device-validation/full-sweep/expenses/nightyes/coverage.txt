@@ -1,0 +1,8 @@
+expenses: 6 dumps, 5 screens declared
+  distinct screen texts: 57
+  OK  Home             via=body    expected=['Expenses'] -> 2 dump(s), e.g. expenses-00-home.xml
+  OK  ExpenseForm      via=body    expected=['Edit Expense', 'Expense Form', 'New Expense'] -> 1 dump(s), e.g. expenses-10-form.xml
+  OK  ExpenseDetail    via=app bar expected=['Groceries', 'note'] -> 1 dump(s), e.g. expenses-30-detail.xml
+  OK  Summary          via=body    expected=['Summary'] -> 1 dump(s), e.g. expenses-40-summary.xml
+  OK  Settings         via=body    expected=['Settings'] -> 1 dump(s), e.g. expenses-50-settings.xml
+coverage: complete

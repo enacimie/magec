@@ -1,0 +1,12 @@
+taskflow: 12 dumps, 9 screens declared
+  distinct screen texts: 103
+  OK  Dashboard        via=body    expected=['Dashboard'] -> 1 dump(s), e.g. taskflow-00-dashboard.xml
+  OK  ProjectList      via=body    expected=['Projects'] -> 2 dump(s), e.g. taskflow-10-projects.xml
+  OK  ProjectDetail    via=app bar expected=['Atlas', 'name'] -> 1 dump(s), e.g. taskflow-40-pdetail.xml
+  OK  ProjectForm      via=body    expected=['Edit Project', 'New Project', 'Project Form'] -> 1 dump(s), e.g. taskflow-20-pform.xml
+  OK  TaskList         via=body    expected=['Tasks'] -> 2 dump(s), e.g. taskflow-50-tasks.xml
+  OK  TaskDetail       via=app bar expected=['Draft report', 'title'] -> 1 dump(s), e.g. taskflow-80-tdetail.xml
+  OK  TaskForm         via=body    expected=['Edit Task', 'New Task', 'Task Form'] -> 1 dump(s), e.g. taskflow-60-tform.xml
+  OK  CommentForm      via=body    expected=['New Comment'] -> 1 dump(s), e.g. taskflow-90-cform.xml
+  OK  Settings         via=body    expected=['Settings'] -> 1 dump(s), e.g. taskflow-95-settings.xml
+coverage: complete

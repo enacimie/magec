@@ -1,0 +1,153 @@
+{
+  "summary": {
+    "screens_analyzed": 12,
+    "total_errors": 0,
+    "total_warnings": 1,
+    "avg_label_coverage": 100.0,
+    "wcag_conformant": true,
+    "package_filter": "com.example.taskflow"
+  },
+  "screens": [
+    {
+      "file": "taskflow-00-dashboard.xml",
+      "total_nodes": 36,
+      "clickable_elements": 3,
+      "labeled_elements": 3,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-10-projects.xml",
+      "total_nodes": 46,
+      "clickable_elements": 7,
+      "labeled_elements": 7,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-20-pform.xml",
+      "total_nodes": 40,
+      "clickable_elements": 10,
+      "labeled_elements": 10,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-30-plist.xml",
+      "total_nodes": 51,
+      "clickable_elements": 8,
+      "labeled_elements": 8,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-40-pdetail.xml",
+      "total_nodes": 44,
+      "clickable_elements": 4,
+      "labeled_elements": 4,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-50-tasks.xml",
+      "total_nodes": 46,
+      "clickable_elements": 7,
+      "labeled_elements": 7,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-60-tform.xml",
+      "total_nodes": 43,
+      "clickable_elements": 10,
+      "labeled_elements": 10,
+      "label_coverage": 100.0,
+      "issues": [
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 996x44px); size not measurable here",
+          "element": "android.widget.EditText",
+          "resource_id": ""
+        }
+      ],
+      "issue_count": 1,
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "file": "taskflow-65-project-dropdown.xml",
+      "total_nodes": 7,
+      "clickable_elements": 1,
+      "labeled_elements": 1,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-70-tlist.xml",
+      "total_nodes": 50,
+      "clickable_elements": 8,
+      "labeled_elements": 8,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-80-tdetail.xml",
+      "total_nodes": 50,
+      "clickable_elements": 5,
+      "labeled_elements": 5,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-90-cform.xml",
+      "total_nodes": 24,
+      "clickable_elements": 5,
+      "labeled_elements": 5,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "taskflow-95-settings.xml",
+      "total_nodes": 45,
+      "clickable_elements": 8,
+      "labeled_elements": 8,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+booking: 3 dumps, 2 screens declared
+  distinct screen texts: 21
+  OK  Home             via=body    expected=['Bookings'] -> 2 dump(s), e.g. booking-00-home.xml
+  OK  ReservationForm  via=body    expected=['Edit Reservation', 'New Reservation', 'Reservation Form'] -> 1 dump(s), e.g. booking-10-form.xml
+coverage: complete

@@ -1,0 +1,10 @@
+wizard-settings: 12 dumps, 7 screens declared
+  distinct screen texts: 57
+  OK  BookList         via=body    expected=['Library'] -> 3 dump(s), e.g. wizardsettings-00-books.xml
+  OK  BookDetail       via=app bar expected=['Dune', 'title'] -> 1 dump(s), e.g. wizardsettings-80-bdetail.xml
+  OK  BookForm         via=body    expected=['Book'] -> 2 dump(s), e.g. wizardsettings-50-wizard1.xml
+  OK  AuthorList       via=body    expected=['Authors'] -> 2 dump(s), e.g. wizardsettings-10-authors.xml
+  OK  AuthorDetail     via=app bar expected=['Herbert', 'name'] -> 1 dump(s), e.g. wizardsettings-35-adetail.xml
+  OK  AuthorForm       via=body    expected=['Author'] -> 3 dump(s), e.g. wizardsettings-20-aform.xml
+  OK  Settings         via=body    expected=['Settings'] -> 1 dump(s), e.g. wizardsettings-90-settings.xml
+coverage: complete
