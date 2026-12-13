@@ -587,7 +587,14 @@ For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + str
 
 - All touch targets ≥ 48dp
 - contentDescription on all interactive elements
-- Contrast AAA 7:1 enforced by MagecTheme (adjusts colors automatically)
+- Contrast AAA 7:1 enforced by MagecTheme in BOTH themes: `accessibleBrand`
+  keeps a brand color when it already hosts its text at 7:1 and stays 3:1 from
+  the page (WCAG 1.4.11); otherwise it pushes the brand away from the page
+  color until both hold. Text-role slots (dialog/text buttons, validation
+  messages, headings, chart marks) are resolved against the surface separately
+  via `brandTextOnSurface`, and button/FAB/chip containers are bound to the
+  verified palette pair through `MagecDefaults` instead of Compose's tonal
+  defaults
 - mergeDescendants on list items
 - liveRegion for result count announcements
 - Full focus navigation + TalkBack support
