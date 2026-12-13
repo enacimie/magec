@@ -67,6 +67,7 @@ class ResourceGenerator : BaseGenerator() {
             appendLine("    <string name=\"a11y_add_item\">Add new item</string>")
             appendLine("    <string name=\"a11y_search_field\">Search</string>")
             appendLine("    <string name=\"a11y_loading\">Content is loading</string>")
+            appendLine("    <string name=\"a11y_no_options\">No options available</string>")
             appendLine("    <string name=\"a11y_error_occurred\">An error occurred</string>")
             appendLine("    <string name=\"a11y_empty_list\">No items available</string>")
             appendLine("    <string name=\"a11y_list_item\">List item</string>")

@@ -169,6 +169,7 @@ class TranslationManifestGenerator : BaseGenerator() {
         put("a11y_add_item", entry("Add new item", "a11y", "imperative", "general"))
         put("a11y_search_field", entry("Search", "a11y", "neutral", "general"))
         put("a11y_loading", entry("Content is loading", "a11y", "neutral", "general"))
+        put("a11y_no_options", entry("No options available", "a11y", "neutral", "general"))
         put("a11y_error_occurred", entry("An error occurred", "a11y", "neutral", "general"))
         put("a11y_empty_list", entry("No items available", "a11y", "neutral", "general"))
         put("a11y_list_item", entry("List item", "a11y", "neutral", "general"))

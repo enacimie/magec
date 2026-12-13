@@ -84,6 +84,30 @@ class ScreenGeneratorFormTypesTest {
             )
         }
         assertTrue(screen.contains("viewModel.init()"), "screen must start loading — got:\n$screen")
+
+        // An empty relation table must not be announced as a loading state: on a
+        // fresh install the dropdowns said "Content is loading" forever, which a
+        // screen reader user reads as "wait". The flow now marks the field loaded,
+        // and only the not-yet-emitted case keeps the loading label.
+        val uiState = screenFile("TaskFormUiState.kt")
+        for (field in listOf("project", "tags")) {
+            assertTrue(
+                uiState.contains("relationLoaded_$field"),
+                "UiState needs a loaded flag for $field — got:\n$uiState",
+            )
+            assertTrue(
+                viewModel.contains("relationLoaded_$field = true"),
+                "loader must set the loaded flag for $field — got:\n$viewModel",
+            )
+            assertTrue(
+                screen.contains("${field}Options.isEmpty() && !${field}Loaded"),
+                "menu must branch on the loaded flag for $field — got:\n$screen",
+            )
+        }
+        assertTrue(
+            screen.contains("R.string.a11y_no_options"),
+            "empty-but-loaded dropdowns need the no-options label — got:\n$screen",
+        )
     }
 
     @Test

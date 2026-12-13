@@ -129,6 +129,7 @@ class ScreenGenerator : BaseGenerator() {
                     val optionList = ClassName("kotlin.collections", "List")
                         .parameterizedBy(ClassName("com.magec.runtime.form", "RelationOption"))
                     props.add(relationPropName(fieldName) to (optionList to "emptyList()"))
+                    props.add(relationLoadedPropName(fieldName) to (ClassName("kotlin", "Boolean") to "false"))
                 }
             }
             ScreenType.DETAIL -> {
@@ -142,6 +143,7 @@ class ScreenGenerator : BaseGenerator() {
                     val optionList = ClassName("kotlin.collections", "List")
                         .parameterizedBy(ClassName("com.magec.runtime.form", "RelationOption"))
                     props.add(relationPropName(fieldName) to (optionList to "emptyList()"))
+                    props.add(relationLoadedPropName(fieldName) to (ClassName("kotlin", "Boolean") to "false"))
                 }
             }
             ScreenType.DASHBOARD -> {
@@ -1770,6 +1772,7 @@ class ScreenGenerator : BaseGenerator() {
             FieldType.RELATION -> {
                 val prop = relationPropName(fieldName)
                 funBuilder.addStatement("        val ${fieldName}Options = state.$prop")
+                funBuilder.addStatement("        val ${fieldName}Loaded = state.${relationLoadedPropName(fieldName)}")
                 funBuilder.addStatement("        ExposedDropdownMenuBox(")
                 funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
                 funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
@@ -1786,8 +1789,13 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
                 funBuilder.addStatement("                onDismissRequest = { ${fieldName}Expanded = false },")
                 funBuilder.addStatement("            ) {")
-                funBuilder.addStatement("                if (${fieldName}Options.isEmpty()) {")
+                funBuilder.addStatement("                if (${fieldName}Options.isEmpty() && !${fieldName}Loaded) {")
                 funBuilder.addStatement("                    DropdownMenuItem(text = { Text(stringResource(R.string.a11y_loading)) }, onClick = {})")
+                funBuilder.addStatement("                } else if (${fieldName}Options.isEmpty()) {")
+                // An empty relation table is not a loading state: telling a screen
+                // reader user to wait is a lie, and it was what the sweeps saw on a
+                // fresh install (relation dropdown showed "Content is loading").
+                funBuilder.addStatement("                    DropdownMenuItem(text = { Text(stringResource(R.string.a11y_no_options)) }, onClick = {})")
                 funBuilder.addStatement("                }")
                 funBuilder.addStatement("                for (opt in ${fieldName}Options) {")
                 funBuilder.addStatement("                    DropdownMenuItem(")
@@ -2023,6 +2031,7 @@ class ScreenGenerator : BaseGenerator() {
                 val prop = relationPropName(fieldName)
                 val curExpr = if (CodegenUtils.isNullable(field)) "form.entity.$fieldName ?: emptyList()" else "form.entity.$fieldName"
                 funBuilder.addStatement("        val ${fieldName}Options = state.$prop")
+                funBuilder.addStatement("        val ${fieldName}Loaded = state.${relationLoadedPropName(fieldName)}")
                 funBuilder.addStatement("        ExposedDropdownMenuBox(")
                 funBuilder.addStatement("            expanded = ${fieldName}Expanded,")
                 funBuilder.addStatement("            onExpandedChange = { ${fieldName}Expanded = it },")
@@ -2039,8 +2048,13 @@ class ScreenGenerator : BaseGenerator() {
                 funBuilder.addStatement("                expanded = ${fieldName}Expanded,")
                 funBuilder.addStatement("                onDismissRequest = { ${fieldName}Expanded = false },")
                 funBuilder.addStatement("            ) {")
-                funBuilder.addStatement("                if (${fieldName}Options.isEmpty()) {")
+                funBuilder.addStatement("                if (${fieldName}Options.isEmpty() && !${fieldName}Loaded) {")
                 funBuilder.addStatement("                    DropdownMenuItem(text = { Text(stringResource(R.string.a11y_loading)) }, onClick = {})")
+                funBuilder.addStatement("                } else if (${fieldName}Options.isEmpty()) {")
+                // An empty relation table is not a loading state: telling a screen
+                // reader user to wait is a lie, and it was what the sweeps saw on a
+                // fresh install (relation dropdown showed "Content is loading").
+                funBuilder.addStatement("                    DropdownMenuItem(text = { Text(stringResource(R.string.a11y_no_options)) }, onClick = {})")
                 funBuilder.addStatement("                }")
                 funBuilder.addStatement("                for (opt in ${fieldName}Options) {")
                 funBuilder.addStatement("                    val selected = opt.id in $curExpr")
@@ -3618,9 +3632,10 @@ class ScreenGenerator : BaseGenerator() {
                 "    ${CodegenUtils.snakeCase(fieldName)}Repo.getAll().collect { items ->",
             )
             initFun.addStatement(
-                "        _state.update { it.copy(%N = items.map { o -> %T(o.id, $labelAccessor) }) }",
+                "        _state.update { it.copy(%N = items.map { o -> %T(o.id, $labelAccessor) }, %N = true) }",
                 prop,
                 ClassName("com.magec.runtime.form", "RelationOption"),
+                relationLoadedPropName(fieldName),
             )
             initFun.addStatement("    }")
             initFun.addStatement("}")
@@ -3639,6 +3654,11 @@ class ScreenGenerator : BaseGenerator() {
 
     private fun relationPropName(fieldName: String): String =
         "relationOptions_${CodegenUtils.snakeCase(fieldName)}"
+
+    /** Whether the relation flow has emitted: separates an empty table from a
+     * query still in flight. */
+    private fun relationLoadedPropName(fieldName: String): String =
+        "relationLoaded_${CodegenUtils.snakeCase(fieldName)}"
 
     // ─── Acciones type: call (F2) ────────────────────────────────────────
 
