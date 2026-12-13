@@ -133,19 +133,22 @@ class SelTranspiler(
             val leftNullable = leftExpr is Expr.Path && hasNullableRoot(leftExpr)
             val rightNullable = rightExpr is Expr.Path && hasNullableRoot(rightExpr)
             if (leftNullable || rightNullable) {
-                // El smart-cast no aplica sobre receptores en cadena
-                // delegated (`state.form?.entity?.count`), so the
-                // ordering comparison propagates through `?.let`: with
-                // null the whole thing is `false`, which is exactly the semantics
-                // ordering that holds null (null is not >, <, >= or <=).
+                // Smart-cast does not apply to chained delegated receivers
+                // (`state.form?.entity?.count`), so the ordering comparison
+                // propagates through `?.let`: with null the whole thing is
+                // `false`, exactly the semantics of an ordering that holds
+                // null (null is not >, <, >= or <=). The unwrapped value is
+                // bound to a NAMED lambda parameter, never `it`: a field
+                // reference on the other side (`it.intervalo`) must keep
+                // resolving to the enclosing element, not the shadowed one.
                 val op = opSymbol(expr.operator)
                 val left = transpile(expr.left)
                 val right = transpile(expr.right)
                 return when {
                     leftNullable && rightNullable ->
-                        "($left?.let { lv -> $right?.let { lv $op it } } == true)"
-                    leftNullable -> "($left?.let { it $op $right } == true)"
-                    else -> "($right?.let { $left $op it } == true)"
+                        "($left?.let { lv -> $right?.let { rv -> lv $op rv } } == true)"
+                    leftNullable -> "($left?.let { lv -> lv $op $right } == true)"
+                    else -> "($right?.let { rv -> $left $op rv } == true)"
                 }
             }
         }
@@ -253,14 +256,16 @@ class SelTranspiler(
         val isCurrencyDiv = expr.operator == ArithOp.DIV &&
             isCurrencyRef(expr.left) && isNumericLiteral(expr.right)
         val isDateShift = (expr.operator == ArithOp.SUB || expr.operator == ArithOp.ADD) &&
-            isLocalDateExpr(expr.left) && isNumericLiteral(expr.right)
+            isLocalDateExpr(expr.left) &&
+            (isNumericLiteral(expr.right) || isDayOffsetExpr(expr.right))
 
         return when {
             isCurrencyMul -> "CurrencyMath.multiply(${transpile(expr.left)}, ${transpile(expr.right)})"
             isCurrencyDiv -> "CurrencyMath.divide(${transpile(expr.left)}, ${transpile(expr.right)})"
             isDateShift -> {
                 val method = if (expr.operator == ArithOp.SUB) "minusDays" else "plusDays"
-                "${transpile(expr.left)}.$method(${transpile(expr.right)})"
+                val days = dayOffsetArg(expr.right)
+                "${transpile(expr.left)}.$method($days)"
             }
             else -> {
                 val op = when (expr.operator) {
@@ -287,6 +292,18 @@ class SelTranspiler(
         is Expr.FuncCall -> expr.name == "plusDays" || expr.name == "minusDays"
         else -> false
     }
+
+    /**
+     * A day offset given as a field reference (e.g. `today + interval`).
+     * Any path except a currency amount: a currency would silently shift
+     * dates by cents, which is never the author's intent.
+     */
+    private fun isDayOffsetExpr(expr: Expr): Boolean =
+        expr is Expr.Path && !isCurrencyRef(expr)
+
+    /** LocalDate.plusDays takes a Long and Kotlin widens only literals. */
+    private fun dayOffsetArg(expr: Expr): String =
+        if (isNumericLiteral(expr)) transpile(expr) else "(${transpile(expr)}).toLong()"
 
     private fun isCurrencyRef(expr: Expr): Boolean {
         if (expr !is Expr.Path) return false
@@ -431,8 +448,8 @@ class SelTranspiler(
         }
         "isEmpty" -> "${transpile(func.args[0])}.isEmpty()"
         "size" -> "${transpile(func.args[0])}.size"
-        "plusDays" -> "${transpile(func.args[0])}.plusDays(${transpile(func.args[1])})"
-        "minusDays" -> "${transpile(func.args[0])}.minusDays(${transpile(func.args[1])})"
+        "plusDays" -> "${transpile(func.args[0])}.plusDays(${dayOffsetArg(func.args[1])})"
+        "minusDays" -> "${transpile(func.args[0])}.minusDays(${dayOffsetArg(func.args[1])})"
         "upper" -> "${transpile(func.args[0])}.uppercase()"
         "lower" -> "${transpile(func.args[0])}.lowercase()"
         "contains" -> "${transpile(func.args[0])}.contains(${transpile(func.args[1])})"

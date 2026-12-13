@@ -103,15 +103,15 @@ class ScreenGeneratorListSummaryTest {
         val viewModel = screenFile("TaskListViewModel.kt")
 
         assertTrue(
-            viewModel.contains("mes = items.filter { (it.amount?.let { it > 0 } == true) }.sumOf { it.amount ?: 0 }.toLong()"),
+            viewModel.contains("mes = items.filter { (it.amount?.let { lv -> lv > 0 } == true) }.sumOf { it.amount ?: 0 }.toLong()"),
             "sum with where missing — got:\n$viewModel",
         )
         assertTrue(
-            viewModel.contains("activos = items.filter { (it.amount?.let { it > 0 } == true) }.size.toLong()"),
+            viewModel.contains("activos = items.filter { (it.amount?.let { lv -> lv > 0 } == true) }.size.toLong()"),
             "count with where missing — got:\n$viewModel",
         )
         assertTrue(
-            viewModel.contains("run { val filtered = items.filter { (it.amount?.let { it > 0 } == true) }; if (filtered.isEmpty()) 0L else filtered.map { it.amount ?: 0 }.average().toLong() }"),
+            viewModel.contains("run { val filtered = items.filter { (it.amount?.let { lv -> lv > 0 } == true) }; if (filtered.isEmpty()) 0L else filtered.map { it.amount ?: 0 }.average().toLong() }"),
             "avg with where missing — got:\n$viewModel",
         )
     }

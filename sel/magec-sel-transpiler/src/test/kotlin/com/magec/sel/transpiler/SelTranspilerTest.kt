@@ -127,6 +127,41 @@ class SelTranspilerTest {
     }
 
     @Test
+    fun `date shift widens field offsets to Long`() {
+        // Round-2 authoring trial: `today + interval` (Int field) fell into
+        // the generic + branch and emitted LocalDate + Int, which does not
+        // compile; explicit plusDays(today, interval) missed the widening
+        // too. LocalDate.plusDays takes a Long and Kotlin widens only
+        // numeric literals.
+        assertEquals(
+            "LocalDate.now().plusDays((it.interval).toLong())",
+            transpile("today + interval", "Expense"),
+        )
+        assertEquals(
+            "LocalDate.now().minusDays((it.interval).toLong())",
+            transpile("today - interval", "Expense"),
+        )
+        assertEquals(
+            "it.date.plusDays((it.interval).toLong())",
+            transpile("plusDays(date, interval)", "Expense"),
+        )
+        // literals keep their clean form (the expected type widens them)
+        assertEquals("LocalDate.now().plusDays(7)", transpile("today + 7", "Expense"))
+    }
+
+    @Test
+    fun `guarded ordering binds the unwrapped value to a named parameter`() {
+        // Round-2 E2E fixture: `due < today + intervalo` put a field
+        // reference on the right of a nullable-guarded comparison. If the
+        // guard reused `it`, `it.intervalo` would resolve to the LocalDate
+        // and not to the element, so the guard must use a named parameter.
+        assertEquals(
+            "(item.due?.let { lv -> lv < LocalDate.now().plusDays((item.intervalo).toLong()) } == true)",
+            transpileNullable("due < today + intervalo", setOf("due")),
+        )
+    }
+
+    @Test
     fun `date shift supports plus and minus`() {
         assertEquals(
             "LocalDate.now().plusDays(7)",
@@ -253,7 +288,7 @@ class SelTranspilerTest {
     @Test
     fun `ordering on nullable field gets non-null guard`() {
         assertEquals(
-            "(item.dueDate?.let { it < LocalDate.now() } == true)",
+            "(item.dueDate?.let { lv -> lv < LocalDate.now() } == true)",
             transpileNullable("dueDate < today", setOf("dueDate")),
         )
     }
@@ -297,7 +332,7 @@ class SelTranspilerTest {
             transpileNullable("count(tasks where project == empty) == 0", setOf("project")),
         )
         assertEquals(
-            "(tasks.filter { it -> (it.dueDate?.let { it < LocalDate.now() } == true) }.count() > 0)",
+            "(tasks.filter { it -> (it.dueDate?.let { lv -> lv < LocalDate.now() } == true) }.count() > 0)",
             transpileNullable("count(tasks where dueDate < today) > 0", setOf("dueDate")),
         )
     }

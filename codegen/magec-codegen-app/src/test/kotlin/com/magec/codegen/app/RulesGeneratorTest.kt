@@ -89,7 +89,7 @@ class RulesGeneratorTest {
               public const val expenseValidExpression: String =
                   "amount > 0 and category != empty and date <= today"
 
-              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (!item.category.isNullOrBlank())) && (item.date?.let { it <= java.time.LocalDate.now() } == true))
+              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (!item.category.isNullOrBlank())) && (item.date?.let { lv -> lv <= java.time.LocalDate.now() } == true))
             }
             """.trimIndent(),
             out,
@@ -140,7 +140,7 @@ class RulesGeneratorTest {
               public const val recentExpensesExpression: String =
                   "expenses where date >= today - 7 orderBy date desc limit 5"
 
-              public fun recentExpenses(expenses: List<Expense>): List<Expense> = expenses.filter { it -> (it.date?.let { it >= java.time.LocalDate.now().minusDays(7) } == true) }.sortedByDescending { it.date }.take(5)
+              public fun recentExpenses(expenses: List<Expense>): List<Expense> = expenses.filter { it -> (it.date?.let { lv -> lv >= java.time.LocalDate.now().minusDays(7) } == true) }.sortedByDescending { it.date }.take(5)
             }
             """.trimIndent(),
             out,

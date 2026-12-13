@@ -714,7 +714,7 @@ class ScreenGeneratorFormTypesTest {
         // ordering lost smart-cast, the Kotlin of a delegated chain
         // (`state.form?.entity?.count`, Int?) no compila.
         assertTrue(
-            form.contains("count?.let { it > 3 } == true"),
+            form.contains("count?.let { lv -> lv > 3 } == true"),
             "nullable ordering must propagate through ?.let — got:\n$form",
         )
         // Dos botones envueltos (call + requestPermission), no uno.

@@ -305,11 +305,11 @@ class ScreenGeneratorDashboardTest {
         val viewModel = screenFile("StatsViewModel.kt")
 
         assertTrue(
-            viewModel.contains("it.due?.let { it < java.time.LocalDate.now() } == true"),
+            viewModel.contains("it.due?.let { lv -> lv < java.time.LocalDate.now() } == true"),
             "date ordering must be null-guarded — got:\n$viewModel",
         )
         assertTrue(
-            viewModel.contains("it.amount?.let { it > 100 } == true"),
+            viewModel.contains("it.amount?.let { lv -> lv > 100 } == true"),
             "int ordering must be null-guarded — got:\n$viewModel",
         )
         assertFalse(
