@@ -72,7 +72,7 @@ object CodegenUtils {
         addImport("androidx.lifecycle.compose", "collectAsStateWithLifecycle")
                 addImport("org.koin.androidx.compose", "koinViewModel")
         addImport("com.magec.runtime.data", "AsyncValue", "CurrencyFormatter")
-        addImport("com.magec.runtime.ui", "LoadingScreen", "ErrorScreen", "EmptyScreen", "DetailRow", "MagecOutlinedTextField")
+        addImport("com.magec.runtime.ui", "LoadingScreen", "ErrorScreen", "EmptyScreen", "DetailRow", "MagecOutlinedTextField", "MagecDefaults")
     }
 
     fun FileSpec.Builder.addNavImports() = apply {

@@ -1074,6 +1074,8 @@ class ScreenGenerator : BaseGenerator() {
             val fabIcon = CodegenUtils.iconRef(navigateAction.icon ?: "add")
             funBuilder.addStatement("    floatingActionButton = {")
             funBuilder.addStatement("        FloatingActionButton(")
+            funBuilder.addStatement("            containerColor = MagecDefaults.fabContainerColor(),")
+            funBuilder.addStatement("            contentColor = MagecDefaults.fabContentColor(),")
             funBuilder.addStatement("            onClick = { onNavigate(%S) },", navigateAction.route ?: "")
             funBuilder.addStatement("            modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_add_item) },")
             funBuilder.addStatement("        ) {")
@@ -1108,6 +1110,7 @@ class ScreenGenerator : BaseGenerator() {
                     if (filter.type == FilterType.TOGGLE && field?.type == FieldType.BOOLEAN) {
                         // T9: two-state chip for booleans (active = only true).
                         funBuilder.addStatement("            FilterChip(")
+                        funBuilder.addStatement("                colors = MagecDefaults.filterChipColors(),")
                         funBuilder.addStatement("                selected = state.activeFilters[%S] == \"true\",", filter.field)
                         funBuilder.addStatement("                onClick = { viewModel.onFilterChanged(%S, \"true\") },", filter.field)
                         funBuilder.addStatement("                label = { Text($filterLabelRes) },")
@@ -1130,6 +1133,7 @@ class ScreenGenerator : BaseGenerator() {
                     } else if (values != null) {
                     val valuesLiteral = values.joinToString(", ") { kotlinStringLiteral(it) }
                     funBuilder.addStatement("            FilterChip(")
+                    funBuilder.addStatement("                colors = MagecDefaults.filterChipColors(),")
                     funBuilder.addStatement("                selected = state.activeFilters[%S] != null,", filter.field)
                     funBuilder.addStatement(
                         "                onClick = {",
@@ -1459,6 +1463,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("        Spacer(modifier = Modifier.height(16.dp))")
 
         funBuilder.addStatement("        Button(")
+        funBuilder.addStatement("            colors = MagecDefaults.buttonColors(),")
         funBuilder.addStatement("            onClick = { viewModel.save() },")
         funBuilder.addStatement("            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),")
         funBuilder.addStatement("            enabled = !state.isSaving,")
@@ -2405,6 +2410,7 @@ class ScreenGenerator : BaseGenerator() {
                         funBuilder.addStatement("                    var $detailConfirmVar by remember { mutableStateOf(false) }")
                     }
                     funBuilder.addStatement("                    Button(")
+                    funBuilder.addStatement("                        colors = MagecDefaults.buttonColors(),")
                     funBuilder.addStatement(
                         "                        onClick = { ${if (navConfirm != null) "$detailConfirmVar = true" else "onNavigate($navExpr)"} },",
                     )
@@ -2844,7 +2850,7 @@ class ScreenGenerator : BaseGenerator() {
             funBuilder.addStatement("        Text(")
             funBuilder.addStatement("            text = stringResource(R.string.screen_${screenKey}_section_${sectionKey}),")
             funBuilder.addStatement("            style = MaterialTheme.typography.titleSmall,")
-            funBuilder.addStatement("            color = MaterialTheme.colorScheme.primary,")
+            funBuilder.addStatement("            color = MaterialTheme.colorScheme.onSurface,")
             funBuilder.addStatement("            modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp).semantics { heading() },")
             funBuilder.addStatement("        )")
 
@@ -3363,6 +3369,7 @@ class ScreenGenerator : BaseGenerator() {
         funBuilder.addStatement("                ) { Text(stringResource(R.string.common_back)) }")
         funBuilder.addStatement("            }")
         funBuilder.addStatement("            Button(")
+        funBuilder.addStatement("            colors = MagecDefaults.buttonColors(),")
         funBuilder.addStatement("                onClick = {")
         funBuilder.addStatement("                    if (currentStep < $totalSteps - 1) currentStep++ else viewModel.save()")
         funBuilder.addStatement("                },")
@@ -4222,9 +4229,11 @@ class ScreenGenerator : BaseGenerator() {
                 "$confirmVar" + "Body()",
             )
             funBuilder.addStatement("${indent}Button(")
+            funBuilder.addStatement("${indent}    colors = MagecDefaults.buttonColors(),")
             funBuilder.addStatement("${indent}    onClick = { $confirmVar = true },")
         } else {
             funBuilder.addStatement("${indent}Button(")
+            funBuilder.addStatement("${indent}    colors = MagecDefaults.buttonColors(),")
             funBuilder.addStatement("${indent}    onClick = {")
             funBuilder.addStatement("${indent}        actionScope.launch {")
             resultSeq = 0
@@ -4417,9 +4426,11 @@ class ScreenGenerator : BaseGenerator() {
                 "$confirmVar" + "Body()",
             )
             funBuilder.addStatement("${indent}Button(")
+            funBuilder.addStatement("${indent}    colors = MagecDefaults.buttonColors(),")
             funBuilder.addStatement("${indent}    onClick = { $confirmVar = true },")
         } else {
         funBuilder.addStatement("${indent}Button(")
+        funBuilder.addStatement("${indent}    colors = MagecDefaults.buttonColors(),")
         funBuilder.addStatement("${indent}    onClick = {")
         funBuilder.addStatement("${indent}        if ($grantedVar.value) {")
         emitPermissionBranch(
