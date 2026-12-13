@@ -1,3 +1,5 @@
+[Artefacto interno de simulacro. La ronda de revision a la que responde este documento fue generada por IA como ejercicio de endurecimiento del paper; no existe un revisor real detras. Su valor es el auditoria de reivindicaciones que provoco, no su envio. Nota de estado: escrito antes de la tercera ronda de ajustes, la dimension RQ4 y los ensayos de autoria autonoma (2026-12-13), por lo que partes de su contenido quedaron desactualizadas; ver RESULTS.md y los ultimos commits del paper.]
+
 # Respuesta al Revisor 2 (segunda ronda)
 
 **Manuscrito:** Accessibility-by-Construction: A Declarative Framework for Generating Mobile Applications with WCAG-Aligned Structural Guarantees and Linguistic Infrastructure
