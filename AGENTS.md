@@ -512,7 +512,8 @@ PascalCase icon from material-icons-extended works). An unknown
 
 ### SEL (Magec Expression Language)
 
-Used in: `computed`, `rules`, `visibleIf`, `enabledIf`, `summary.expression`
+Used in: `computed`, `rules`, `visibleIf`, `enabledIf`, `summary.expression`,
+widget `expression`/`where`, and `=expr` action values/params.
 
 ```
 # Comparisons
@@ -526,17 +527,35 @@ expr1 and expr2
 expr1 or expr2
 not expr
 
+# Arithmetic
+field + 1        # + - * / % on int/decimal/currency
+due <= today + intervalDays    # date shift by literal or numeric field
+
 # Collections
 entities where condition
 count(entities where condition)
 sum(entities, field)
 avg(entities, field)
 
+# Functions (whitelist; an unlisted call is a blocking error)
+plusDays(dateExpr, days)  minusDays(dateExpr, days)
+upper(s) lower(s) trim(s) length(s) contains(s, sub) startsWith(s, pre)
+endsWith(s, suf) toString(x) toInt(x) toDecimal(x)
+min(list) max(list) avg(list, field) sum(list, field) count(list)
+isEmpty(x) size(list) abs(n) round(n) ceil(n) floor(n)
+
 # References
 settings.fieldName
-today
+today                # LocalDate.now()
+now                  # Instant.now()
 item.fieldName
 ```
+
+Date shifts widen the offset with `.toLong()` (Kotlin does not widen Int
+implicitly), so `today + interval` compiles for any int field; guarded
+ordering comparisons (`due < today + interval` on optional fields) bind the
+unwrapped value to a named lambda parameter, so `it.` still refers to the
+element on the other side.
 
 ## Codegen Behavior (what gets generated)
 
