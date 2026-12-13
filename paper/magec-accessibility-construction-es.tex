@@ -159,7 +159,7 @@ La Figura~\ref{fig:a11y} resume las propiedades de accesibilidad integradas en c
 
 \textbf{Resolución de contraste (AAA 7:1).} El módulo \texttt{MagecTheme} calcula las paletas de color mediante el cálculo de luminancia relativa~\cite{ref18}. Para cualquier color primario/secundario especificado por el usuario, el generador ajusta iterativamente la luminosidad hasta que el ratio de contraste frente al texto blanco alcanza al menos 7,0:1, superando WCAG 1.4.6 (AAA). El texto del cuerpo logra 21:1 (negro puro sobre blanco). El texto secundario logra 9,34:1. Los estados de error logran 7,27:1. Los placeholders de los campos de formulario usan colores de opacidad completa (nunca el 38\% de opacidad por defecto de Material 3, que incumple AA~\cite{ref20}).
 
-\textbf{Objetivos táctiles.} Los controles interactivos imponen una altura mínima de 48dp (\texttt{heightIn(min = 48.dp)}). La anchura no se restringe de forma independiente: los controles de formulario usan \texttt{fillMaxWidth()}, mientras que los botones se dimensionan según su contenido. La cifra de 48dp sigue la guía de la plataforma Android, no WCAG: 2.5.8 (AA) exige 24x24 px CSS y 2.5.5 (AAA) exige 44x44 px CSS. Por tanto, tratamos el tamaño del objetivo como una propiedad estructural alineada con la plataforma, no como una afirmación de conformidad AAA. El contraste se resuelve en los dos temas y para los dos papeles del color: una marca se conserva cuando aloja su texto a 7,0:1 y se mantiene a 3:1 de la página, y si no se mueve hasta cumplir ambos, mientras que los colores de marca y de error usados como texto se resuelven frente a la superficie (Sección~\ref{sec:validation}). Medido sobre las cuatro especificaciones: mínimos de 7,0156:1 (claro) y 7,0090:1 (oscuro) con la marca por defecto, y de 7,2698:1 y 7,0309:1 en TaskFlow, cuyo primario verde oscuro no requiere ajuste en el tema claro. Muestrear las pantallas renderizadas en el emulador los reproduce: 609 pares de texto medidos en 54 capturas, mínimo 7,0102:1, ningún par por debajo de 7:1 y ningún componente por debajo de 3:1 de la página.
+\textbf{Objetivos táctiles.} Los controles interactivos imponen una altura mínima de 48dp (\texttt{heightIn(min = 48.dp)}). La anchura no se restringe de forma independiente: los controles de formulario usan \texttt{fillMaxWidth()}, mientras que los botones se dimensionan según su contenido. La cifra de 48dp sigue la guía de la plataforma Android, no WCAG: 2.5.8 (AA) exige 24x24 px CSS y 2.5.5 (AAA) exige 44x44 px CSS. Por tanto, tratamos el tamaño del objetivo como una propiedad estructural alineada con la plataforma, no como una afirmación de conformidad AAA. El contraste se resuelve en los dos temas y para los dos papeles del color: una marca se conserva cuando aloja su texto a 7,0:1 y se mantiene a 3:1 de la página, y si no se mueve hasta cumplir ambos, mientras que los colores de marca y de error usados como texto se resuelven frente a la superficie (Sección~\ref{sec:validation}). Medido sobre las cuatro especificaciones: mínimos de 7,0156:1 (claro) y 7,0090:1 (oscuro) con la marca por defecto, y de 7,2698:1 y 7,0309:1 en TaskFlow, cuyo primario verde oscuro no requiere ajuste en el tema claro. Muestrear las pantallas renderizadas en el emulador los reproduce: 976 pares de texto medidos en 84 capturas en ambos temas, mínimo 7,0102:1, ningún par por debajo de 7:1 y ningún componente por debajo de 3:1 de la página.
 
 \textbf{Descripciones de contenido (WCAG 1.1.1, 4.1.2).} Todos los elementos interactivos incluyen \texttt{contentDescription} resuelto a partir de recursos de cadenas estructurados. Los iconos dentro de botones se combinan con el texto adyacente; los iconos aislados usan etiquetas descriptivas. Los iconos decorativos usan \texttt{null} para evitar ruido en el lector de pantalla.
 
@@ -383,18 +383,18 @@ TaskFlow ejercita el conjunto completo de características: relaciones multi-ent
 
 \begin{table}[!htbp]
 \centering
-\caption{Resultados de validación de las aplicaciones generadas.}
+\caption{Resultados de validación de las aplicaciones generadas. Las columnas de Capa~1 y los mínimos de contraste salen de la barrida completa de las 18 pantallas en ambos temas (Sección~8.3, paquete de replicación); la columna de contraste informa el peor par de texto del tema.}
 \label{tab:results}
 \begin{tabularx}{\textwidth}{@{}lrrrrr@{}}
 \toprule
-App & Pantallas & Errores L1 & Avisos L1 & Contraste AAA & Cadenas en duro \\
+App & Pantallas & Errores L1 & Avisos L1 & Contraste claro / oscuro & Cadenas en duro \\
 \midrule
-Booking & 2 & 0 & 0 & 7.0:1 sí & 0 \\
-Inventory & 2 & 0 & 0 & 7.0:1 sí & 0 \\
-Expenses & 5 & 0 & 0 & 7.0:1 sí & 0 \\
-TaskFlow & 9 & 0 & 0 & 7.87:1 sí & 0 \\
+Booking & 2 & 0 & 0 & 7,0156 / 7,0204 & 0 \\
+Inventory & 2 & 0 & 0 & 7,0156 / 7,0204 & 0 \\
+Expenses & 5 & 0 & 2 & 7,0156 / 7,0102 & 0 \\
+TaskFlow & 9 & 0 & 2 & 7,2698 / 7,0309 & 0 \\
 \midrule
-\textbf{Total} & \textbf{18} & \textbf{0} & \textbf{0} & \textbf{Todos pasan} & \textbf{0} \\
+\textbf{Total} & \textbf{18} & \textbf{0} & \textbf{4} & \textbf{Todos sobre 7,0} & \textbf{0} \\
 \botrule
 \end{tabularx}
 \end{table}
@@ -403,7 +403,7 @@ TaskFlow & 9 & 0 & 0 & 7.87:1 sí & 0 \\
 
 Los ratios de contraste de la Tabla~\ref{tab:results} están redondeados a dos decimales. Las tres entradas de 7,0:1 son exactamente 7,0017:1: el bucle de ajuste se detiene en el primer candidato en o por encima de 7,0, así que el margen es real pero fino, y lo reportamos en lugar de esconderlo tras el redondeo. El 7,87:1 de TaskFlow es el peor par de una paleta que no requirió ajuste del primario. Los mínimos correspondientes del tema oscuro son 7,0156:1 y 7,87:1. Los informes por tema están en el paquete de replicación.
 
-Las 18 pantallas superan el análisis estructural de la Capa~1 con cero errores y cero avisos. La verificación de contraste confirma AAA (7:1) para todos los pares texto/fondo en las cuatro aplicaciones. El análisis estático confirma cero cadenas codificadas en duro.
+Las 18 pantallas superan el análisis estructural de la Capa~1 con cero errores, en el tema claro y en el oscuro, y la barrida que produjo esos árboles se comprueba por cobertura: cada pantalla declarada se abrió de verdad, emparejada por el título de su barra superior y no por aparecer en cualquier parte del volcado. Cuatro capturas llevan un aviso de geometría recortada (un control desplazado fuera del viewport, que el volcador informa como fragmento) y ninguna captura fue ilegible. La verificación de contraste confirma AAA (7:1) para los nueve pares de texto que renderiza cada tema, primero sobre la paleta y otra vez sobre píxeles muestreados: 976 pares medidos en 84 capturas, mínimo 7,0102:1, y ningún clicable sin etiqueta por debajo de la frontera de componente de 3:1. El análisis estático confirma cero cadenas codificadas en duro.
 
 \textbf{PI2: Qué aporta la auditoría experiencial.} Las comprobaciones estructurales encontraron cero errores en las 18 pantallas, pero no capturan cambios de estado a nivel de interacción. El Blind Auditor reportó ocho hallazgos en la auditoría de creación de TaskFlow; se reducen a cuatro defectos distintos: una notificación sin nombre (WCAG~4.1.2), cierre del teclado sin anuncio, scroll sin anuncio y guardado sin confirmación (WCAG~4.1.3). Solo la confirmación de guardado sigue abierta y se reprodujo en la única corrida de emulador del 2026-12-12 (Tabla~\ref{tab:l4-runs}). Los hallazgos de teclado y scroll no se reprodujeron tras la corrección del formateador y se tratan como probables artefactos; la notificación sin nombre no se re-probó. La Tabla~\ref{tab:l4-ledger} lista los ocho reportes y su estado. La sesión de fiabilidad fue solo de navegación y no valida los hallazgos de creación.
 
