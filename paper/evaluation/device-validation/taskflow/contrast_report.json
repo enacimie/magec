@@ -4,64 +4,234 @@
     "secondary": "#0D47A1",
     "surface": "#FFFFFF"
   },
-  "adjusted_colors": {
-    "primary": "#1B5E20",
-    "onPrimary": "#FFFFFF",
-    "secondary": "#0D47A1",
-    "onSecondary": "#FFFFFF",
-    "surface": "#FFFFFF",
-    "onSurface": "#000000",
-    "onSurfaceVariant": "#49454F",
-    "error": "#A7221C",
-    "onError": "#FFFFFF"
-  },
-  "pairs": [
-    {
-      "pair": "onPrimary on primary",
-      "description": "Button text on primary",
-      "fg": "#FFFFFF",
-      "bg": "#1B5E20",
-      "ratio": 7.87,
-      "aaa": true,
-      "aa": true
+  "themes": {
+    "light": {
+      "adjusted_colors": {
+        "primary": "#1B5E20",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0D47A1",
+        "onSecondary": "#FFFFFF",
+        "surface": "#FFFFFF",
+        "onSurface": "#000000",
+        "onSurfaceVariant": "#49454F",
+        "error": "#A7221C",
+        "onError": "#FFFFFF",
+        "primaryText": "#1B5E20",
+        "secondaryText": "#0D47A1",
+        "errorText": "#A7221C",
+        "inverseSurface": "#1C1B1F",
+        "inverseOnSurface": "#E6E1E5"
+      },
+      "pairs": [
+        {
+          "pair": "onPrimary on primary",
+          "description": "Button label on primary container",
+          "fg": "#FFFFFF",
+          "bg": "#1B5E20",
+          "ratio": 7.87,
+          "ratio_exact": 7.8695,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSecondary on secondary",
+          "description": "Button label on secondary container",
+          "fg": "#FFFFFF",
+          "bg": "#0D47A1",
+          "ratio": 8.63,
+          "ratio_exact": 8.6311,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurface on surface",
+          "description": "Body text on surface",
+          "fg": "#000000",
+          "bg": "#FFFFFF",
+          "ratio": 21.0,
+          "ratio_exact": 21.0,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurfaceVariant on surface",
+          "description": "Secondary text / placeholder on surface",
+          "fg": "#49454F",
+          "bg": "#FFFFFF",
+          "ratio": 9.34,
+          "ratio_exact": 9.3439,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onError on error",
+          "description": "Text on solid error surface",
+          "fg": "#FFFFFF",
+          "bg": "#A7221C",
+          "ratio": 7.27,
+          "ratio_exact": 7.2698,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "primaryText on surface",
+          "description": "Brand text / dialog button on surface",
+          "fg": "#1B5E20",
+          "bg": "#FFFFFF",
+          "ratio": 7.87,
+          "ratio_exact": 7.8695,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "secondaryText on surface",
+          "description": "Secondary brand text on surface",
+          "fg": "#0D47A1",
+          "bg": "#FFFFFF",
+          "ratio": 8.63,
+          "ratio_exact": 8.6311,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "errorText on surface",
+          "description": "Validation message on surface",
+          "fg": "#A7221C",
+          "bg": "#FFFFFF",
+          "ratio": 7.27,
+          "ratio_exact": 7.2698,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "inverseOnSurface on inverseSurface",
+          "description": "Snackbar text on snackbar",
+          "fg": "#E6E1E5",
+          "bg": "#1C1B1F",
+          "ratio": 13.27,
+          "ratio_exact": 13.2683,
+          "aaa": true,
+          "aa": true
+        }
+      ],
+      "all_pairs_ge_7": true,
+      "min_pair": "Text on solid error surface",
+      "min_ratio": 7.2698
     },
-    {
-      "pair": "onSecondary on secondary",
-      "description": "Button text on secondary",
-      "fg": "#FFFFFF",
-      "bg": "#0D47A1",
-      "ratio": 8.63,
-      "aaa": true,
-      "aa": true
-    },
-    {
-      "pair": "onSurface on surface",
-      "description": "Body text on surface",
-      "fg": "#000000",
-      "bg": "#FFFFFF",
-      "ratio": 21.0,
-      "aaa": true,
-      "aa": true
-    },
-    {
-      "pair": "onSurfaceVariant on surface",
-      "description": "Secondary text / placeholder on surface",
-      "fg": "#49454F",
-      "bg": "#FFFFFF",
-      "ratio": 9.34,
-      "aaa": true,
-      "aa": true
-    },
-    {
-      "pair": "onError on error",
-      "description": "Text on error",
-      "fg": "#FFFFFF",
-      "bg": "#A7221C",
-      "ratio": 7.27,
-      "aaa": true,
-      "aa": true
+    "dark": {
+      "adjusted_colors": {
+        "primary": "#78A07B",
+        "onPrimary": "#000000",
+        "secondary": "#7899CB",
+        "onSecondary": "#000000",
+        "surface": "#1C1B1F",
+        "onSurface": "#E6E1E5",
+        "onSurfaceVariant": "#CAC4D0",
+        "error": "#A7221C",
+        "onError": "#FFFFFF",
+        "primaryText": "#8EB091",
+        "secondaryText": "#8CA8D3",
+        "errorText": "#D59694",
+        "inverseSurface": "#E6E1E5",
+        "inverseOnSurface": "#1C1B1F"
+      },
+      "pairs": [
+        {
+          "pair": "onPrimary on primary",
+          "description": "Button label on primary container",
+          "fg": "#000000",
+          "bg": "#78A07B",
+          "ratio": 7.11,
+          "ratio_exact": 7.1129,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSecondary on secondary",
+          "description": "Button label on secondary container",
+          "fg": "#000000",
+          "bg": "#7899CB",
+          "ratio": 7.22,
+          "ratio_exact": 7.2175,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurface on surface",
+          "description": "Body text on surface",
+          "fg": "#E6E1E5",
+          "bg": "#1C1B1F",
+          "ratio": 13.27,
+          "ratio_exact": 13.2683,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurfaceVariant on surface",
+          "description": "Secondary text / placeholder on surface",
+          "fg": "#CAC4D0",
+          "bg": "#1C1B1F",
+          "ratio": 10.05,
+          "ratio_exact": 10.0479,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onError on error",
+          "description": "Text on solid error surface",
+          "fg": "#FFFFFF",
+          "bg": "#A7221C",
+          "ratio": 7.27,
+          "ratio_exact": 7.2698,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "primaryText on surface",
+          "description": "Brand text / dialog button on surface",
+          "fg": "#8EB091",
+          "bg": "#1C1B1F",
+          "ratio": 7.15,
+          "ratio_exact": 7.153,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "secondaryText on surface",
+          "description": "Secondary brand text on surface",
+          "fg": "#8CA8D3",
+          "bg": "#1C1B1F",
+          "ratio": 7.06,
+          "ratio_exact": 7.0614,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "errorText on surface",
+          "description": "Validation message on surface",
+          "fg": "#D59694",
+          "bg": "#1C1B1F",
+          "ratio": 7.03,
+          "ratio_exact": 7.0309,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "inverseOnSurface on inverseSurface",
+          "description": "Snackbar text on snackbar",
+          "fg": "#1C1B1F",
+          "bg": "#E6E1E5",
+          "ratio": 13.27,
+          "ratio_exact": 13.2683,
+          "aaa": true,
+          "aa": true
+        }
+      ],
+      "all_pairs_ge_7": true,
+      "min_pair": "Validation message on surface",
+      "min_ratio": 7.0309
     }
-  ],
-  "wcag_aaa_conformant": true,
-  "wcag_aa_conformant": true
+  },
+  "target": "text/background pairs >= 7:1 (contrast criterion only; not a full WCAG AAA conformance claim)",
+  "overall_all_pairs_ge_7": true
 }

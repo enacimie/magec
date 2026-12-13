@@ -4,7 +4,8 @@
     "total_errors": 0,
     "total_warnings": 0,
     "avg_label_coverage": 100.0,
-    "wcag_conformant": true
+    "wcag_conformant": true,
+    "package_filter": null
   },
   "screens": [
     {

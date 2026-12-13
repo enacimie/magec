@@ -2,7 +2,7 @@
   "summary": {
     "screens_analyzed": 44,
     "total_errors": 0,
-    "total_warnings": 0,
+    "total_warnings": 6,
     "avg_label_coverage": 100.0,
     "wcag_conformant": true,
     "package_filter": "com.magec.toolcheck"
@@ -190,10 +190,27 @@
       "clickable_elements": 28,
       "labeled_elements": 28,
       "label_coverage": 100.0,
-      "issues": [],
-      "issue_count": 0,
+      "issues": [
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 337x14px); size not measurable here",
+          "element": "android.view.View",
+          "resource_id": ""
+        },
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 258x14px); size not measurable here",
+          "element": "android.view.View",
+          "resource_id": ""
+        }
+      ],
+      "issue_count": 2,
       "errors": 0,
-      "warnings": 0
+      "warnings": 2
     },
     {
       "file": "19_error_requeridos.xml",
@@ -201,10 +218,27 @@
       "clickable_elements": 28,
       "labeled_elements": 28,
       "label_coverage": 100.0,
-      "issues": [],
-      "issue_count": 0,
+      "issues": [
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 337x14px); size not measurable here",
+          "element": "android.view.View",
+          "resource_id": ""
+        },
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 258x14px); size not measurable here",
+          "element": "android.view.View",
+          "resource_id": ""
+        }
+      ],
+      "issue_count": 2,
       "errors": 0,
-      "warnings": 0
+      "warnings": 2
     },
     {
       "file": "20_dropdown_proyecto.xml",
@@ -223,10 +257,27 @@
       "clickable_elements": 28,
       "labeled_elements": 28,
       "label_coverage": 100.0,
-      "issues": [],
-      "issue_count": 0,
+      "issues": [
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 337x14px); size not measurable here",
+          "element": "android.view.View",
+          "resource_id": ""
+        },
+        {
+          "rule": "WCAG 2.5.8 Target Size (Minimum)",
+          "level": "AA",
+          "severity": "warning",
+          "message": "Clickable element partially outside the scroll viewport (reported 258x14px); size not measurable here",
+          "element": "android.view.View",
+          "resource_id": ""
+        }
+      ],
+      "issue_count": 2,
       "errors": 0,
-      "warnings": 0
+      "warnings": 2
     },
     {
       "file": "22_multiselect_tags.xml",

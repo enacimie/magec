@@ -179,3 +179,32 @@ other extra attempt was a self-initiated improvement pass, not an error
 recovery. The five round-1 replicated defects (auto-field sort, chart
 value, theme enums, targetSdk coupling, SEL date expressions) produced
 zero blocking errors in round 2.
+
+## Post-trial audit of a trial specification (2026-12-13)
+
+The trial evidence is start-screen evidence: Layer 1 was run on the launch
+screen of each APK. When the p2 DeepSeek reading-log specification was rebuilt
+as a device fixture (`../device-validation/wizard-settings/`) and walked to its
+wizard, the app died on the floating action button:
+
+```
+java.lang.IllegalArgumentException: Navigation destination that matches route
+BookForm cannot be found in the navigation graph
+```
+
+Cause: the generator registered `BookForm/{id}` (the route declares
+`params: {id: string}`) and emitted the creation navigation as bare `BookForm`.
+The record-less target was registered for `type: form` but not for
+`type: wizard`, so every agent-authored wizard with an id parameter was broken
+at runtime while passing every trial check we had run.
+
+Disposition: fixed in `AppGenerator` (creation target registered for WIZARD as
+well, and the parameterized wizard now calls `loadForEdit`, which its ViewModel
+already exposed). Covered by `AppGeneratorDashboardAndRoutesTest` and
+re-verified on the emulator: the wizard opens and its 5 screens pass Layer 1 in
+both themes with zero errors (`../device-validation/wizard-settings/`).
+
+This is the eighth pipeline defect of the silent-failure family and the first
+one that no trial check could have caught: the trials measured build attempts
+and the start screen, not navigation. It also bounds what the trial evidence
+supports, and the paper says so in Section 8.3.

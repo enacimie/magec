@@ -1,0 +1,237 @@
+{
+  "input_colors": {
+    "primary": "#2563EB",
+    "secondary": "#7C3AED",
+    "surface": "#FFFFFF"
+  },
+  "themes": {
+    "light": {
+      "adjusted_colors": {
+        "primary": "#1E51C0",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#6C32CE",
+        "onSecondary": "#FFFFFF",
+        "surface": "#FFFFFF",
+        "onSurface": "#000000",
+        "onSurfaceVariant": "#49454F",
+        "error": "#A7221C",
+        "onError": "#FFFFFF",
+        "primaryText": "#1E51C0",
+        "secondaryText": "#6C32CE",
+        "errorText": "#A7221C",
+        "inverseSurface": "#1C1B1F",
+        "inverseOnSurface": "#E6E1E5"
+      },
+      "pairs": [
+        {
+          "pair": "onPrimary on primary",
+          "description": "Button label on primary container",
+          "fg": "#FFFFFF",
+          "bg": "#1E51C0",
+          "ratio": 7.02,
+          "ratio_exact": 7.0156,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSecondary on secondary",
+          "description": "Button label on secondary container",
+          "fg": "#FFFFFF",
+          "bg": "#6C32CE",
+          "ratio": 7.03,
+          "ratio_exact": 7.0349,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurface on surface",
+          "description": "Body text on surface",
+          "fg": "#000000",
+          "bg": "#FFFFFF",
+          "ratio": 21.0,
+          "ratio_exact": 21.0,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurfaceVariant on surface",
+          "description": "Secondary text / placeholder on surface",
+          "fg": "#49454F",
+          "bg": "#FFFFFF",
+          "ratio": 9.34,
+          "ratio_exact": 9.3439,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onError on error",
+          "description": "Text on solid error surface",
+          "fg": "#FFFFFF",
+          "bg": "#A7221C",
+          "ratio": 7.27,
+          "ratio_exact": 7.2698,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "primaryText on surface",
+          "description": "Brand text / dialog button on surface",
+          "fg": "#1E51C0",
+          "bg": "#FFFFFF",
+          "ratio": 7.02,
+          "ratio_exact": 7.0156,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "secondaryText on surface",
+          "description": "Secondary brand text on surface",
+          "fg": "#6C32CE",
+          "bg": "#FFFFFF",
+          "ratio": 7.03,
+          "ratio_exact": 7.0349,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "errorText on surface",
+          "description": "Validation message on surface",
+          "fg": "#A7221C",
+          "bg": "#FFFFFF",
+          "ratio": 7.27,
+          "ratio_exact": 7.2698,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "inverseOnSurface on inverseSurface",
+          "description": "Snackbar text on snackbar",
+          "fg": "#E6E1E5",
+          "bg": "#1C1B1F",
+          "ratio": 13.27,
+          "ratio_exact": 13.2683,
+          "aaa": true,
+          "aa": true
+        }
+      ],
+      "all_pairs_ge_7": true,
+      "min_pair": "Button label on primary container",
+      "min_ratio": 7.0156
+    },
+    "dark": {
+      "adjusted_colors": {
+        "primary": "#6793F1",
+        "onPrimary": "#000000",
+        "secondary": "#AB81F3",
+        "onSecondary": "#000000",
+        "surface": "#1C1B1F",
+        "onSurface": "#E6E1E5",
+        "onSurfaceVariant": "#CAC4D0",
+        "error": "#A7221C",
+        "onError": "#FFFFFF",
+        "primaryText": "#80A5F3",
+        "secondaryText": "#B894F5",
+        "errorText": "#D59694",
+        "inverseSurface": "#E6E1E5",
+        "inverseOnSurface": "#1C1B1F"
+      },
+      "pairs": [
+        {
+          "pair": "onPrimary on primary",
+          "description": "Button label on primary container",
+          "fg": "#000000",
+          "bg": "#6793F1",
+          "ratio": 7.02,
+          "ratio_exact": 7.0204,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSecondary on secondary",
+          "description": "Button label on secondary container",
+          "fg": "#000000",
+          "bg": "#AB81F3",
+          "ratio": 7.17,
+          "ratio_exact": 7.1659,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurface on surface",
+          "description": "Body text on surface",
+          "fg": "#E6E1E5",
+          "bg": "#1C1B1F",
+          "ratio": 13.27,
+          "ratio_exact": 13.2683,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onSurfaceVariant on surface",
+          "description": "Secondary text / placeholder on surface",
+          "fg": "#CAC4D0",
+          "bg": "#1C1B1F",
+          "ratio": 10.05,
+          "ratio_exact": 10.0479,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "onError on error",
+          "description": "Text on solid error surface",
+          "fg": "#FFFFFF",
+          "bg": "#A7221C",
+          "ratio": 7.27,
+          "ratio_exact": 7.2698,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "primaryText on surface",
+          "description": "Brand text / dialog button on surface",
+          "fg": "#80A5F3",
+          "bg": "#1C1B1F",
+          "ratio": 7.01,
+          "ratio_exact": 7.0102,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "secondaryText on surface",
+          "description": "Secondary brand text on surface",
+          "fg": "#B894F5",
+          "bg": "#1C1B1F",
+          "ratio": 7.01,
+          "ratio_exact": 7.009,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "errorText on surface",
+          "description": "Validation message on surface",
+          "fg": "#D59694",
+          "bg": "#1C1B1F",
+          "ratio": 7.03,
+          "ratio_exact": 7.0309,
+          "aaa": true,
+          "aa": true
+        },
+        {
+          "pair": "inverseOnSurface on inverseSurface",
+          "description": "Snackbar text on snackbar",
+          "fg": "#1C1B1F",
+          "bg": "#E6E1E5",
+          "ratio": 13.27,
+          "ratio_exact": 13.2683,
+          "aaa": true,
+          "aa": true
+        }
+      ],
+      "all_pairs_ge_7": true,
+      "min_pair": "Secondary brand text on surface",
+      "min_ratio": 7.009
+    }
+  },
+  "target": "text/background pairs >= 7:1 (contrast criterion only; not a full WCAG AAA conformance claim)",
+  "overall_all_pairs_ge_7": true
+}
