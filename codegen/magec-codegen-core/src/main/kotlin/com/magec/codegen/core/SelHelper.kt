@@ -81,7 +81,11 @@ object SelHelper {
             nullableFields = nullableFields,
             stringFields = stringFields,
         )
-        return transpiler.transpile(ast)
+        // Qualify temporal helpers here, once, for every call site: the
+        // transpiled snippet lands inside files whose imports depend on the
+        // entity's field types, so a bare `LocalDate.now()` only compiled by
+        // accident (an entity with a date field happened to import it).
+        return CodegenUtils.qualifySelReferences(transpiler.transpile(ast))
     }
 
     fun transpileCondition(

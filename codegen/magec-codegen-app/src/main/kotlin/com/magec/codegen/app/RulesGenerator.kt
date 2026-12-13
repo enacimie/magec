@@ -46,8 +46,6 @@ class RulesGenerator : BaseGenerator() {
 
         val pkg = rulesPackage(spec)
         val objectBuilder = TypeSpec.objectBuilder("Rules")
-        var usesLocalDate = false
-        var usesInstant = false
 
         for ((ruleName, expression) in spec.rules) {
             val site = "rule '$ruleName'"
@@ -58,15 +56,11 @@ class RulesGenerator : BaseGenerator() {
                     .build()
             )
             val fn = buildRuleFunction(spec, ruleName, expression, site)
-            if ("LocalDate.now()" in fn.toString()) usesLocalDate = true
-            if ("Instant.now()" in fn.toString()) usesInstant = true
             objectBuilder.addFunction(fn)
         }
 
         val file = CodegenUtils.buildFileSpec(pkg, "Rules") {
             addType(objectBuilder.build())
-            if (usesLocalDate) addImport("java.time", "LocalDate")
-            if (usesInstant) addImport("java.time", "Instant")
         }
         file.writeTo(outputDir)
         return listOf(outputPath(outputDir, pkg, "Rules.kt"))

@@ -82,7 +82,6 @@ class RulesGeneratorTest {
             package com.example.test.generated.rules
 
             import com.example.test.generated.entity.Expense
-            import java.time.LocalDate
             import kotlin.Boolean
             import kotlin.String
 
@@ -90,7 +89,7 @@ class RulesGeneratorTest {
               public const val expenseValidExpression: String =
                   "amount > 0 and category != empty and date <= today"
 
-              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (!item.category.isNullOrBlank())) && (item.date?.let { it <= LocalDate.now() } == true))
+              public fun expenseValid(item: Expense): Boolean = (((item.amount > 0) && (!item.category.isNullOrBlank())) && (item.date?.let { it <= java.time.LocalDate.now() } == true))
             }
             """.trimIndent(),
             out,
@@ -110,7 +109,6 @@ class RulesGeneratorTest {
             package com.example.test.generated.rules
 
             import com.example.test.generated.entity.Expense
-            import java.time.LocalDate
             import kotlin.Boolean
             import kotlin.Long
             import kotlin.String
@@ -120,7 +118,7 @@ class RulesGeneratorTest {
               public const val overBudgetExpression: String =
                   "sum(expenses where date.month == today.month, amount) > settings.monthlyBudget"
 
-              public fun overBudget(expenses: List<Expense>, monthlyBudget: Long): Boolean = (expenses.filter { it -> (it.date != null && (it.date.monthValue == LocalDate.now().monthValue)) }.sumOf { it.amount } > monthlyBudget)
+              public fun overBudget(expenses: List<Expense>, monthlyBudget: Long): Boolean = (expenses.filter { it -> (it.date != null && (it.date.monthValue == java.time.LocalDate.now().monthValue)) }.sumOf { it.amount } > monthlyBudget)
             }
             """.trimIndent(),
             out,
@@ -135,7 +133,6 @@ class RulesGeneratorTest {
             package com.example.test.generated.rules
 
             import com.example.test.generated.entity.Expense
-            import java.time.LocalDate
             import kotlin.String
             import kotlin.collections.List
 
@@ -143,7 +140,7 @@ class RulesGeneratorTest {
               public const val recentExpensesExpression: String =
                   "expenses where date >= today - 7 orderBy date desc limit 5"
 
-              public fun recentExpenses(expenses: List<Expense>): List<Expense> = expenses.filter { it -> (it.date?.let { it >= LocalDate.now().minusDays(7) } == true) }.sortedByDescending { it.date }.take(5)
+              public fun recentExpenses(expenses: List<Expense>): List<Expense> = expenses.filter { it -> (it.date?.let { it >= java.time.LocalDate.now().minusDays(7) } == true) }.sortedByDescending { it.date }.take(5)
             }
             """.trimIndent(),
             out,
