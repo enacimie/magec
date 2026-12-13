@@ -177,11 +177,8 @@ def main():
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
     steps = args.walk.split(",")
-    report = {"package": args.package, "label": args.label, "runs": []}
 
-    for night in args.night.split(","):
-        adb("shell", "cmd", "uimode", "night", night)
-        time.sleep(1.5)
+    def relaunch():
         adb("shell", "am", "force-stop", args.package)
         time.sleep(1)
         if args.activity:
@@ -189,7 +186,15 @@ def main():
         else:
             adb("shell", "monkey", "-p", args.package, "-c",
                 "android.intent.category.LAUNCHER", "1")
-        time.sleep(6)
+        time.sleep(5)
+
+    report = {"package": args.package, "label": args.label, "runs": []}
+
+    for night in args.night.split(","):
+        adb("shell", "cmd", "uimode", "night", night)
+        time.sleep(1.5)
+        relaunch()
+        time.sleep(1)
         for _ in range(3):
             if not dismiss_anr():
                 break
@@ -226,7 +231,10 @@ def main():
                     if target is None:
                         if attempt == 2:
                             run.setdefault("missed", []).append(step)
-                        continue
+                            # A missing target means the app is not where the walk
+                            # thinks it is. Continuing would measure a confused
+                            # state; restart and let the next steps re-converge.
+                            relaunch()
                     cx, cy = center(target["bounds"])
                     adb("shell", "input", "tap", str(cx), str(cy))
                     time.sleep(2.5)
@@ -240,6 +248,9 @@ def main():
                     # The tap had no effect (focus, animation, wrong hit box).
                     # Retrying is honest; recording the state as visited is not.
                     run.setdefault("retried", []).append(step)
+                    if attempt == 2:
+                        run.setdefault("missed", []).append(step)
+                        relaunch()
             elif kind == "scroll":
                 if arg == "down":
                     adb("shell", "input", "swipe", "540", "1700", "540", "600", "350")
