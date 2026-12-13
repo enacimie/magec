@@ -128,3 +128,45 @@ copied from an agent's self-report without checking the file.
 - Layer 1: emulator magec (Android 15, x86_64 google_apis), SDK emulator
   36.6.11 (the distribution emulator 30.0.12 cannot boot this image);
   per-trial evidence in layer1/<trial>/tree-00-start.xml and l1.json.
+
+## Round 2 (post-fix re-run)
+
+After the five tool fixes and the reference update, the same four briefs
+were re-dispatched through the identical protocol to measure the loop's
+effect: fresh agents, isolated workspaces from the start (p2-trial-N-*
+for the Qwen arm, p2-ds-trial-N-* for the DeepSeek arm), frozen reference
+2 (AGENTS-frozen-2.md, sha256 1d4eac0f, 716 lines), rebuilt CLI jar
+(compileSdk floor, chart count mode, auto-field sort, hoisted permission
+chains, qualified temporal SEL). Same models, same harness, same build
+serialization. Launched 2026-12-13T15:0xZ (Qwen: four parallel subagents;
+DeepSeek: sequential queue ds-runner3.sh). Prompts verbatim in each
+workspace's PROMPT.md; round-1 workspaces explicitly forbidden as input.
+
+Results are appended below as host-verified (APK + schema + Layer 1);
+comparison note: the same applicationId per brief across arms requires
+pm clear between installs (round-1 incident 4, already fixed in
+run-layer1.sh).
+
+### Round 2 trial table (host-verified only)
+
+| Arm  | Trial                | APK (host-verified)              | Attempts | Error classes | Schema | Layer 1 |
+|------|----------------------|----------------------------------|----------|---------------|--------|---------|
+| Qwen | p2 4 gym-log         | yes, 22,464,060 B, sha256 b93156b3 | 1 | none (round 1: 2) | PASS | pending |
+| Qwen | p2 1 recipes         | yes, 22,407,679 B, sha256 3dd9b88a | 1 | none (round 1: 2 with auto-field trap; void run: 6) | PASS | pending |
+| Qwen | p2 2 reading-log     | yes, 22,445,500 B, sha256 f12f2d0c | 2 | slider on optional decimal emitted Float into Double? setter (fixed same day, jar rebuilt mid-round) | PASS | pending |
+| Qwen | p2 3 plant-care      | pending | | | | |
+| DS   | p2 1 recipes         | pending | | | | |
+| DS   | p2 2 reading-log     | pending | | | | |
+| DS   | p2 3 plant-care      | pending | | | | |
+| DS   | p2 4 gym-log         | pending | | | | |
+
+Jar revision during round 2: the p2 round started with the jar built after
+the five round-1 fixes. The p2 Qwen reading-log trial surfaced a sixth
+defect of the same silent-failure family (`widget: slider` on a decimal
+field emitted the slider Float straight into the Double setter, so the
+generated form did not compile). It was fixed the same day and the jar
+reinstalled to ~/.magec; builds that started before the swap used the
+previous jar. The affected trial recovered by dropping the slider (a
+valid spec choice recorded in its decisions.md). This round therefore
+measures "post round-1 fixes", not "post all six fixes"; the slider fix
+is covered by a generator test and the agent-fix-e2e fixture is rebuilt.
