@@ -57,7 +57,7 @@ class BlindAuditorClient:
             return False
 
     def send_command(self, command: str) -> str:
-        """Envía un comando y lee la respuesta hasta ---END---"""
+        """Sends a command and reads the response until ---END---"""
         if not self.socket:
             raise RuntimeError("No conectado")
 
@@ -71,7 +71,7 @@ class BlindAuditorClient:
             raise
 
     def ping(self) -> bool:
-        """Prueba conexión"""
+        """Connection test"""
         response = self.send_command("PING")
         return response == "OK PONG"
 
@@ -141,11 +141,11 @@ class BlindAuditorClient:
         return self.send_command("PREV_CONTROL")
 
     def next_list_item(self) -> str:
-        """Salta al siguiente elemento de lista y lo enfoca"""
+        """Jumps to the next list item and focuses it"""
         return self.send_command("NEXT_LIST_ITEM")
 
     def prev_list_item(self) -> str:
-        """Salta al elemento de lista anterior y lo enfoca"""
+        """Jumps to the previous list item and focuses it"""
         return self.send_command("PREV_LIST_ITEM")
 
     def next_link(self) -> str:
@@ -165,15 +165,15 @@ class BlindAuditorClient:
         return self.send_command("PREV_FOCUSABLE")
 
     def text_next(self, granularity: str = "WORD") -> str:
-        """Avanza por el texto del nodo enfocado (CHARACTER|WORD|LINE|PARAGRAPH)"""
+        """Advances through the focused node's text (CHARACTER|WORD|LINE|PARAGRAPH)"""
         return self.send_command(f"TEXT_NEXT|{granularity}")
 
     def text_prev(self, granularity: str = "WORD") -> str:
-        """Retrocede por el texto del nodo enfocado (CHARACTER|WORD|LINE|PARAGRAPH)"""
+        """Goes back through the focused node's text (CHARACTER|WORD|LINE|PARAGRAPH)"""
         return self.send_command(f"TEXT_PREV|{granularity}")
 
     def explore_touch(self) -> str:
-        """Arrastrar el dedo en zigzag para descubrir elementos (explore by touch)"""
+        """Drag the finger in zigzag to discover elements (explore by touch)"""
         return self.send_command("EXPLORE_TOUCH")
 
     def long_press(self, x: int, y: int) -> str:
@@ -193,7 +193,7 @@ class BlindAuditorClient:
         return self.send_command("PAUSE_SPEECH")
 
     def open_talkback_menu(self) -> str:
-        """Abrir el menú de TalkBack (swipe down then right)"""
+        """Open the TalkBack menu (swipe down then right)"""
         return self.send_command("OPEN_TALKBACK_MENU")
 
     def type_text_fast(self, text: str) -> str:
@@ -201,19 +201,19 @@ class BlindAuditorClient:
         return self.send_command(f"TYPE_TEXT_FAST|{text}")
 
     def tap(self, x: int, y: int) -> str:
-        """Toca en coordenadas específicas"""
+        """Taps at specific coordinates"""
         return self.send_command(f"TAP|{x},{y}")
 
     def double_tap(self, x: int, y: int) -> str:
-        """Doble toque en coordenadas específicas"""
+        """Double-taps at specific coordinates"""
         return self.send_command(f"DOUBLE_TAP|{x},{y}")
 
     def activate(self) -> str:
-        """Activa el elemento enfocado con ACTION_CLICK (doble-tap de TalkBack, fiable)"""
+        """Activates the focused element with ACTION_CLICK (TalkBack double-tap, reliable)"""
         return self.send_command("ACTIVATE")
 
     def get_events(self) -> list[str]:
-        """Obtiene eventos de accesibilidad en buffer"""
+        """Gets buffered accessibility events"""
         response = self.send_command("GET_EVENTS")
         if response.startswith("OK events:"):
             events = response.replace("OK events:", "").strip()
@@ -221,7 +221,7 @@ class BlindAuditorClient:
         return []
 
     def get_tree(self) -> str:
-        """Obtiene árbol de accesibilidad"""
+        """Gets the accessibility tree"""
         return self.send_command("GET_TREE")
 
     def get_focused(self) -> str:
@@ -229,15 +229,15 @@ class BlindAuditorClient:
         return self.send_command("GET_FOCUSED")
 
     def back(self) -> str:
-        """Botón atrás"""
+        """Back button"""
         return self.send_command("GLOBAL_BACK")
 
     def home(self) -> str:
-        """Botón home"""
+        """Home button"""
         return self.send_command("GLOBAL_HOME")
 
     def disconnect(self):
-        """Cierra conexión"""
+        """Closes the connection"""
         if self.socket:
             self.socket.close()
             self.socket = None

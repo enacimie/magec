@@ -1,10 +1,10 @@
 """
-Cerebro del agente que usa opencode como LLM (llamada directa al CLI).
+Agent brain that uses opencode as the LLM (direct CLI call).
 
 Estrategia: en vez de llamar a una API remota (OpenAI-compatible), se invoca
 `opencode run` en modo no interactivo. Cada `think()` reconstruye el contexto
 completo (system prompt + historial de anuncios de TalkBack) y pide al modelo
-que responda ÚNICAMENTE con el objeto JSON de decisión (sin usar herramientas).
+that answers ONLY with the decision JSON object (without using tools).
 
 Mantiene la misma interfaz que BlindAgentBrain (reset / think /
 reset_with_custom_system_prompt) para que AuditSession pueda usar cualquiera

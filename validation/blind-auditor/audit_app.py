@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Auditoría de accesibilidad de una app Android NATIVA con TalkBack real (Magec).
+Accessibility audit of a NATIVE Android app with real TalkBack (Magec).
 
-Sustituye a main.py (que era para chatbots web). Lanza la app objetivo, construye
-un objetivo CRUD a partir del perfil y ejecuta una AuditSession conducida por un
-agente LLM (opencode por defecto) que simula un usuario ciego.
+Replaces main.py (which was for web chatbots). Launches the target app, builds
+a CRUD objective from the profile and runs an AuditSession driven by an
+LLM agent (opencode by default) that simulates a blind user.
 
 Ejemplos:
   # Auditar la app generada TaskFlow (todas las tareas CRUD)
@@ -56,7 +56,7 @@ def build_goal(profile, task: str | None) -> str:
 
 async def main():
     parser = argparse.ArgumentParser(
-        description="Auditoría de accesibilidad de apps Android nativas con TalkBack real"
+        description="Accessibility audit of native Android apps with real TalkBack"
     )
     parser.add_argument(
         '--app', type=str, required=True,
@@ -76,13 +76,13 @@ async def main():
         help="Directorio de resultados (default: ./audit_results)"
     )
     parser.add_argument('--max-steps', type=int, default=60,
-                        help="Máximo de pasos del agente (default: 60)")
+                        help="Agent step budget (default: 60)")
     parser.add_argument('--timeout', type=int, default=420,
-                        help="Timeout de sesión en segundos (default: 420)")
+                        help="Session timeout in seconds (default: 420)")
     parser.add_argument('--model', type=str, default=None,
                         help="Modelo para el backend elegido (opencode: provider/model)")
     parser.add_argument('--no-launch', action='store_true',
-                        help="No lanzar la app (asumir que ya está abierta)")
+                        help="Do not launch the app (assume it is already open)")
     parser.add_argument('--verbose', '-v', action='store_true', help="Logging detallado")
     args = parser.parse_args()
 
@@ -95,7 +95,7 @@ async def main():
         logger.error(str(e))
         sys.exit(1)
 
-    logger.info("Auditoría iniciada: %s (%s)", profile.name, profile.package)
+    logger.info("Audit started: %s (%s)", profile.name, profile.package)
 
     controller = ADBController(device_serial=args.device_serial)
     logger.info("Dispositivo: %s", controller.device_serial)
@@ -103,15 +103,15 @@ async def main():
     if not args.no_launch:
         if not controller.is_app_installed(profile.package):
             logger.error(
-                "La app '%s' no está instalada en el dispositivo. "
-                "Instálala primero (p. ej. `adb install <apk>`).", profile.package
+                "The app '%s' is not installed on the device. "
+                "Install it first (e.g. `adb install <apk>`).", profile.package
             )
             sys.exit(1)
         controller.launch_app(profile.package, profile.activity)
-        logger.info("Esperando 4s a que la app arranque...")
+        logger.info("Waiting 4s for the app to start...")
         await asyncio.sleep(4.0)
     else:
-        logger.info("--no-launch: asumiendo que la app ya está abierta")
+        logger.info("--no-launch: assuming the app is already open")
 
     output_dir = Path(args.output_dir) / profile.name
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -143,10 +143,10 @@ async def main():
             logger.info("  [%d] %s", i, bug)
         logger.info("Resultados en: %s", output_dir)
     except KeyboardInterrupt:
-        logger.info("Auditoría interrumpida por el usuario")
+        logger.info("Audit interrupted by the user")
         sys.exit(1)
     except Exception as e:
-        logger.error("Error durante la auditoría: %s", e, exc_info=True)
+        logger.error("Error during the audit: %s", e, exc_info=True)
         sys.exit(1)
 
 

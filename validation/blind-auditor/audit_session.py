@@ -1,15 +1,15 @@
 """
-Sesión de auditoría de accesibilidad de una app NATIVA usando TalkBack real.
+Accessibility audit session of a NATIVE app using real TalkBack.
 
-El agente recibe como input principal el texto que TalkBack anuncia (experiencia
-real de usuario ciego). El árbol de accesibilidad NO se usa como input (sería un
-atajo); solo se usa internamente para obtener coordenadas del elemento enfocado.
+The agent receives as main input the text TalkBack announces (real blind
+user experience). The accessibility tree is NOT used as input (that would be a
+shortcut); it is only used internally to get coordinates of the focused element.
 
 Adaptado para apps nativas CRUD (Magec):
   - Cerebro intercambiable: opencode (por defecto) o API OpenAI-compatible.
-  - Sin detección de "respuesta de chatbot": el completion lo decide el agente
-    según el objetivo CRUD, y el feedback de cada acción (snackbar, navegación,
-    anuncio de estado) se captura en el siguiente paso vía _wait_for_feedback.
+  - No "chatbot response" detection: completion is decided by the agent
+    according to the CRUD objective, and the feedback of each action (snackbar, navigation,
+    status announcement) is captured on the next step via _wait_for_feedback.
 """
 import asyncio
 import re
@@ -113,8 +113,8 @@ class AuditSession:
         max_wait: float = 8.0,
         poll_interval: float = 0.3,
     ) -> str:
-        """Espera reactivamente a que TalkBack termine de hablar y devuelve la
-        secuencia temporal de anuncios."""
+        """Reactively waits until TalkBack finishes speaking and returns the
+        temporal sequence of announcements."""
         start_time = time.monotonic()
         last_event_time = start_time
         all_events: list[tuple[float, str]] = []
@@ -131,7 +131,7 @@ class AuditSession:
             await asyncio.sleep(poll_interval)
 
         if not all_events:
-            return "[silencio - TalkBack no anunció nada]"
+            return "[silence - TalkBack announced nothing]"
         return self._format_temporal_sequence(all_events)
 
     def _format_temporal_sequence(self, events: list[tuple[float, str]]) -> str:
@@ -176,8 +176,8 @@ class AuditSession:
         return " → ".join([f"[{t:.1f}s] {d}" for t, d in announced])
 
     def _get_focused_coords(self) -> tuple[int, int] | None:
-        """Coordenadas del elemento enfocado (la única forma válida de obtener
-        coordenadas sin usar el árbol como atajo)."""
+        """Coordinates of the focused element (the only valid way to get
+        coordinates without using the tree as a shortcut)."""
         try:
             result = self.client.get_focused()
             if result.startswith("ERR") or result == "OK no focused element":
@@ -196,7 +196,7 @@ class AuditSession:
         feedback_history: list[str] = []
         wcag_accum: list[str] = []
 
-        await asyncio.sleep(2.0)  # dar tiempo a que la app esté lista
+        await asyncio.sleep(2.0)  # give the app time to be ready
 
         for step in range(1, self.audit_config.max_steps + 1):
             step_start = time.monotonic()
@@ -371,7 +371,7 @@ class AuditSession:
             elif action == ActionType.HOME:
                 self.client.home()
             else:
-                logger.warning("Acción no soportada: %s", action)
+                logger.warning("Unsupported action: %s", action)
         except Exception as e:
             logger.error("Error ejecutando %s: %s", action, e)
 
@@ -381,14 +381,14 @@ class AuditSession:
         found = any(target_lower in fb.lower() for fb in self._recent_tts_feedbacks)
         if not found:
             logger.warning(
-                "Target '%s' no encontrado en feedback reciente de TalkBack (posible atajo).",
+                "Target '%s' not found in recent TalkBack feedback (possible shortcut).",
                 target,
             )
         return found
 
     def _find_element_coords(self, target: str) -> tuple[int, int] | None:
         """Valida que el target fue anunciado por TalkBack recientemente (anti-atajo)
-        y devuelve las coordenadas del elemento enfocado."""
+        and returns the coordinates of the focused element."""
         if not self._target_was_announced(target):
             return None
         return self._get_focused_coords()

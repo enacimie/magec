@@ -1,9 +1,9 @@
 """
-Perfiles de apps nativas a auditar y sus tareas CRUD.
+Profiles of native apps to audit and their CRUD tasks.
 
-Sustituye a chat_profiles.py (que era para chatbots web). Cada perfil describe
-una app Android nativa (paquete + actividad principal) y una serie de tareas
-CRUD que el agente ciego debe intentar completar con TalkBack.
+Replaces chat_profiles.py (which was for web chatbots). Each profile describes
+a native Android app (package + main activity) and a set of tasks
+that the blind agent must try to complete with TalkBack.
 
 Las apps generadas por Magec usan applicationId = <app.id> del app.yaml y una
 MainActivity en <app.id>.generated.MainActivity.
@@ -25,7 +25,7 @@ class AppProfile:
     navigate_task: str = ""
 
     def all_tasks(self) -> list[tuple[str, str]]:
-        """Retorna (tipo, descripción) para cada tarea no vacía."""
+        """Returns (type, description) for each non-empty task."""
         out = []
         if self.create_task:
             out.append(("create", self.create_task))
@@ -40,7 +40,7 @@ class AppProfile:
         return out
 
     def combined_goal(self) -> str:
-        """Objetivo único que encadena todas las tareas CRUD."""
+        """Single objective that chains all the CRUD tasks."""
         steps = [desc for _, desc in self.all_tasks()]
         return (
             f"You are auditing the native Android app '{self.name}'. "
@@ -142,7 +142,7 @@ PROFILES: dict[str, AppProfile] = {
     # Ajusta paquete/actividad a la app baseline real que se instale en el dispositivo.
     "baseline-tasks": AppProfile(
         name="BaselineTasks",
-        package="org.tasks",                 # ejemplo: app "Tasks" de F-Droid
+        package="org.tasks",                 # example: the F-Droid "Tasks" app
         activity="com.todoroo.astrid.activity.MainActivity",
         entity="task",
         create_task="Create a new task: activate the Add button, type a title 'Prueba baseline', and save.",

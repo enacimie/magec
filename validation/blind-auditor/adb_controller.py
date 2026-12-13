@@ -1,5 +1,5 @@
 """
-Controlador ADB para interactuar con el emulador Android.
+ADB controller to interact with the Android emulator.
 """
 import logging
 import subprocess
@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 class ADBController:
-    """Controla el dispositivo Android vía ADB."""
+    """Controls the Android device via ADB."""
 
     def __init__(self, device_serial: Optional[str] = None):
         self.device_serial = device_serial
@@ -18,7 +18,7 @@ class ADBController:
             self.device_serial = self._auto_detect_device()
 
     def _auto_detect_device(self) -> str:
-        """Auto-detecta el dispositivo ADB conectado."""
+        """Auto-detects the connected ADB device."""
         try:
             result = subprocess.run(
                 ['adb', 'devices'],
@@ -57,7 +57,7 @@ class ADBController:
             )
 
     def launch_browser(self, package: str, url: str, force_stop: bool = False):
-        """Inicia el navegador con una URL (sin forzar parada por defecto)."""
+        """Starts the browser with a URL (without force-stopping by default)."""
         if force_stop:
             self._run_adb('shell', 'am', 'force-stop', package)
             time.sleep(1)
@@ -76,7 +76,7 @@ class ADBController:
             logger.info(f"Navegador iniciado: {package} -> {url}")
 
     def launch_app(self, package: str, activity: str, force_stop: bool = True):
-        """Lanza una app nativa por su componente package/activity."""
+        """Launches a native app by its package/activity component."""
         if force_stop:
             self.force_stop_app(package)
             time.sleep(1)
@@ -88,11 +88,11 @@ class ADBController:
             logger.info(f"App nativa lanzada: {component}")
 
     def force_stop_app(self, package: str):
-        """Fuerza el cierre de una app."""
+        """Force-closes an app."""
         self._run_adb('shell', 'am', 'force-stop', package)
 
     def current_focus(self) -> str:
-        """Devuelve la actividad/ventana actualmente en foco."""
+        """Returns the activity/window currently in focus."""
         result = self._run_adb('shell', 'dumpsys', 'window')
         for line in result.stdout.splitlines():
             if 'mCurrentFocus' in line or 'mFocusedApp' in line:
@@ -100,12 +100,12 @@ class ADBController:
         return ""
 
     def is_app_installed(self, package: str) -> bool:
-        """Comprueba si un paquete está instalado."""
+        """Checks whether a package is installed."""
         result = self._run_adb('shell', 'pm', 'list', 'packages', package)
         return f"package:{package}" in result.stdout
 
     def _get_activity_name(self, package: str) -> str:
-        """Retorna el nombre de la actividad principal del paquete."""
+        """Returns the package's main activity name."""
         activity_map = {
             'com.android.chrome': 'com.google.android.apps.chrome.Main',
             'com.android.chrome': 'com.google.android.apps.chrome.Main',
@@ -115,32 +115,32 @@ class ADBController:
         return activity_map.get(package, 'MainActivity')
 
     def tap_screen(self, x: int, y: int):
-        """Toca un punto específico de la pantalla."""
+        """Taps a specific point on the screen."""
         self._run_adb('shell', 'input', 'tap', str(x), str(y))
 
     def swipe_screen(self, x1: int, y1: int, x2: int, y2: int, duration_ms: int = 300):
-        """Realiza un gesto de deslizamiento."""
+        """Performs a swipe gesture."""
         self._run_adb(
             'shell', 'input', 'swipe',
             str(x1), str(y1), str(x2), str(y2), str(duration_ms)
         )
 
     def press_back(self):
-        """Presiona el botón de retroceso."""
+        """Presses the back button."""
         self._run_adb('shell', 'input', 'keyevent', '4')
 
     def press_home(self):
-        """Presiona el botón de inicio."""
+        """Presses the home button."""
         self._run_adb('shell', 'input', 'keyevent', '3')
 
     def type_text(self, text: str):
-        """Escribe texto (solo funciona en campos de texto enfocados)."""
+        """Types text (only works on focused text fields)."""
         # Escapar caracteres especiales
         escaped = text.replace(' ', r'\ ').replace("'", r"\'")
         self._run_adb('shell', 'input', 'text', escaped, timeout=30)
 
     def get_screen_size(self) -> tuple[int, int]:
-        """Obtiene el tamaño de la pantalla."""
+        """Gets the screen size."""
         result = self._run_adb('shell', 'wm', 'size')
         if result.returncode == 0:
             # Parsear: "Physical size: 1080x2400"
@@ -152,12 +152,12 @@ class ADBController:
         return 1080, 2400  # Default
 
     def is_screen_on(self) -> bool:
-        """Verifica si la pantalla está encendida."""
+        """Checks whether the screen is on."""
         result = self._run_adb('shell', 'dumpsys', 'power')
         return 'Display Power: state=ON' in result.stdout
 
     def wake_screen(self):
-        """Enciende la pantalla si está apagada."""
+        """Turns the screen on if it is off."""
         if not self.is_screen_on():
             self._run_adb('shell', 'input', 'keyevent', '26')  # KEYCODE_POWER
             time.sleep(1)
