@@ -12,6 +12,19 @@ class GradleGenerator(
     private val useRuntimeArtifact: Boolean = false,
 ) : BaseGenerator() {
 
+    companion object {
+        /**
+         * Minimum `compileSdk` required by the bundled androidx dependencies
+         * (androidx.core 1.15.0 needs 35). A spec may legitimately target a
+         * lower API; compilation uses whichever of that target or this floor
+         * is higher, so a lower `targetSdk` never breaks the build.
+         */
+        const val MIN_COMPILE_SDK = 35
+    }
+
+    private fun compileSdkFor(spec: AppSpec): Int =
+        maxOf(spec.app.targetSdkInt, MIN_COMPILE_SDK)
+
     override fun generate(spec: AppSpec, outputDir: Path): List<Path> {
         val generated = mutableListOf<Path>()
         generated.add(generateSettingsGradle(spec, outputDir))
@@ -98,7 +111,7 @@ class GradleGenerator(
             appendLine()
             appendLine("android {")
             appendLine("    namespace = \"${spec.app.id}\"")
-            appendLine("    compileSdk = ${spec.app.targetSdkInt}")
+            appendLine("    compileSdk = ${compileSdkFor(spec)}")
             appendLine()
             appendLine("    defaultConfig {")
             appendLine("        applicationId = \"${spec.app.id}\"")
