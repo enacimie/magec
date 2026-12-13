@@ -5,7 +5,7 @@ import com.magec.runtime.plugin.ActionResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Efectos que una acción de mini-app produce en la UI del anfitrión. */
+/** Effects a mini-app action produces on the host UI. */
 sealed interface MiniAppEffect {
     data class SetField(val field: String, val value: String) : MiniAppEffect
     data class RecordUpdated(val field: String) : MiniAppEffect
@@ -23,7 +23,7 @@ sealed interface MiniAppEffect {
  * Mismo vocabulario que app.yaml:
  * - `=campo` → valor del campo (estado del formulario o del registro)
  * - `${result.clave}` (solo en cadenas) → dato del último resultado
- * - `${event.clave}` (solo en onEvent) → dato del evento que disparó
+ * - `${event.key}` (only in onEvent) -> data of the event that fired
  * - el resto, literal
  */
 object MiniAppActionParams {
@@ -57,8 +57,8 @@ object MiniAppActionParams {
 /**
  * Ejecutor de acciones de pantallas de mini-app.
  *
- * El transporte se inyecta ([dispatch]): en producción despacha contra el
- * `PluginRegistry` real del anfitrión; en tests permite verificar el
+ * The transport is injected ([dispatch]): in production it dispatches against the
+ * the host's real `PluginRegistry`; in tests it lets you verify the
  * encadenado (`${result.x}`, `=campo`, onSuccess/onError) sin Android.
  */
 class MiniAppActionExecutor(
@@ -80,7 +80,7 @@ class MiniAppActionExecutor(
         run(listOf(action), environment, result = null, depth = 0)
 
     /**
-     * Ejecuta la cadena `onEvent` de una suscripción con los datos del
+     * Runs a subscription's `onEvent` chain with the event's data,
      * evento (`${event.clave}`). Dentro de llamadas anidadas sigue
      * disponible junto al `${result.x}` más interno.
      */
@@ -146,7 +146,7 @@ class MiniAppActionExecutor(
                 )
                 // Defensa: `showChoose` lo intercepta el host como botón
                 // (diálogo autocontenido con sus ramas); dentro de cadenas no
-                // hay composición donde mostrarlo.
+                // there is a composition to show it in.
                 MiniAppActionType.SHOW_CHOOSE -> listOf(
                     MiniAppEffect.Snackbar(
                         "showChoose solo funciona como botón de pantalla, no dentro de cadenas"

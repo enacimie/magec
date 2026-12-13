@@ -13,14 +13,14 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * Plugin de fábrica: navegador embebido avanzado.
+ * Factory plugin: advanced embedded browser.
  *
  * Extiende la pantalla `web` del DSL con lo que necesitan las apps reales
  * (JuegosWeb, videollamadas tipo Jitsi, visores):
  * - JavaScript, DOM storage, zoom y autoplay configurables.
  * - Vídeo a pantalla completa (`onShowCustomView`).
  * - Subida de ficheros desde la web (`onShowFileChooser`).
- * - WebRTC: cámara/micrófono concedidos a la página si la app tiene los
+ * - WebRTC: camera/microphone granted to the page if the app has the
  *   permisos (añade `use: [camera, microphone]` en app.yaml para solicitarlos).
  * - Bloqueo de hosts (publicidad/trackers) por sufijo de dominio.
  * - Acciones sobre la sesión abierta: `load`, `evalJs`, `goBack`, `blockHosts`.
@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.asSharedFlow
  * Pantalla: `type: plugin`, `plugin: webview-plus`, `screen: browser`,
  * `params: {url: "https://example.com"}`.
  *
- * Las acciones requieren que la pantalla `browser` esté abierta (no hay
+ * The actions require the `browser` screen to be open (there is no
  * navegador en segundo plano); si no lo está, devuelven un error honesto.
  */
 class WebViewPlusPlugin : MagecPlugin {
@@ -106,7 +106,7 @@ class WebViewPlusPlugin : MagecPlugin {
                         ActionResult.Success(mapOf("url" to url))
                     } else {
                         // Sin WebView no hay navegación: error honesto, no un
-                        // success que no cargó nada.
+                        // success that loaded nothing.
                         ActionResult.Error(
                             "webview-plus.load: la pantalla browser está abierta pero sin WebView " +
                                 "(ábrala con params {url: …} o navegue antes de cargar)",

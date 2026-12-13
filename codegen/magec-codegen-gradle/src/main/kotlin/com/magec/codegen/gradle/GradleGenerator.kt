@@ -183,8 +183,8 @@ class GradleGenerator(
             }
             if (useRuntimeArtifact) {
                 appendLine("    implementation(\"com.magec:magec-runtime-android:${com.magec.codegen.core.CodegenUtils.PLATFORM_VERSION}\")")
-                // Compilación por necesidad: solo los plugins declarados en
-                // app.yaml entran al APK. Sin declaración, su código ni se
+                // Compile by need: only the plugins declared in
+                // app.yaml enter the APK. Without a declaration, its code is not even
                 // descarga ni se compila.
                 for (plugin in spec.plugins) {
                     val entry = com.magec.dsl.model.PluginCatalog.find(plugin.id) ?: continue

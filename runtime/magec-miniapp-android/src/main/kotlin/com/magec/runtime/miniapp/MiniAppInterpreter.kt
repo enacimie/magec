@@ -4,14 +4,14 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 
 /**
- * Intérprete de pantallas de mini-apps.
+ * Interpreter of mini-app screens.
  *
  * Carga y parsea archivos `screens/<id>.yaml` de una mini-app instalada
- * a [MiniAppScreen], con caché LRU en memoria. La renderización Compose
- * se realiza aparte (el intérprete solo resuelve el modelo de datos).
+ * into [MiniAppScreen], with an in-memory LRU cache. The Compose rendering
+ * happens separately (the interpreter only resolves the data model).
  */
 class MiniAppInterpreter(
-    /** Directorio raíz de instalación (mismo que usa [MiniAppManager]). */
+    /** Installation root directory (the same one [MiniAppManager] uses). */
     private val installRoot: java.io.File,
     private val maxCachedScreens: Int = 50,
 ) {
@@ -28,7 +28,7 @@ class MiniAppInterpreter(
     /**
      * Carga una pantalla de una mini-app.
      *
-     * @throws MiniAppException si la pantalla no existe o el YAML es inválido.
+     * @throws MiniAppException when the screen does not exist or the YAML is invalid.
      */
     fun load(miniAppId: String, screenId: String): MiniAppScreen {
         val cacheKey = "$miniAppId/$screenId"

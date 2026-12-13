@@ -18,7 +18,7 @@ data class AlarmRecord(
     val body: String = "",
 )
 
-/** Serialización del almacén de recordatorios (JSON en SharedPreferences). */
+/** Serialization of the reminders store (JSON in SharedPreferences). */
 object AlarmsCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -34,16 +34,16 @@ object AlarmSupport {
     /** Margen mínimo: programar para "ahora mismo" no es un recordatorio. */
     const val MIN_LEAD_MS = 1_000L
 
-    /** Un año; más allá casi siempre es un error de unidades (ms vs s). */
+    /** One year; beyond it, it is almost always a unit mistake (ms vs s). */
     const val MAX_FUTURE_MS = 366L * 24 * 60 * 60 * 1000
 
     /**
      * Lee `inMs`, `inMinutes`, `atEpochMs` o el par `date`+`time` de los
      * params y devuelve el instante de disparo, con errores legibles cuando
-     * falta o no es válido. `date` es `YYYY-MM-DD` (formato de los campos
+     * missing or invalid. `date` is `YYYY-MM-DD` (the format of the fields
      * `date` de Magec) y `time` es `HH:MM` en 24 h (formato de los campos
      * `time`); sin `time` se programa a las 09:00. La zona horaria es la
-     * del dispositivo. Precedencia: inMs > inMinutes > atEpochMs >
+     * of the device. Precedence: inMs > inMinutes > atEpochMs >
      * date+time.
      */
     fun parseSchedule(params: Map<String, Any?>, now: Long): Result<Long> {
@@ -127,7 +127,7 @@ object AlarmSupport {
         return Result.success(triggerAt)
     }
 
-    /** "en 45 s", "en 10 min", "en 3 h", "en 2 días", "ya vencido". */
+    /** "in 45 s", "in 10 min", "in 3 h", "in 2 days", "expired". */
     fun formatWhen(triggerAt: Long, now: Long): String {
         val delta = triggerAt - now
         return when {

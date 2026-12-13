@@ -14,7 +14,7 @@ data class StoredFileInfo(
     val mimeType: String,
 )
 
-/** Códec de la respuesta `list`. */
+/** Codec of the `list` response. */
 object FileStorageCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -37,7 +37,7 @@ object FileStorageSupport {
     /**
      * Nombre seguro: sin rutas (`/`, `\\`), sin `.`/`..`, sin caracteres
      * reservados. Es la defensa contra path traversal en un nombre que llega
-     * de una acción o de la UI.
+     * of an action or of the UI.
      */
     fun sanitizeName(raw: String?): Result<String> {
         val name = raw?.trim().orEmpty()

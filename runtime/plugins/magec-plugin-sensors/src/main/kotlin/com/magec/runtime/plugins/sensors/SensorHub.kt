@@ -17,11 +17,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.roundToInt
 
 /**
- * Hub de sensores con estado observable: acelerómetro, giroscopio, campo
- * magnético, luz y podómetro (si están disponibles en el dispositivo).
+ * Sensor hub with observable state: accelerometer, gyroscope, magnetic field
+ * magnetic field, light and pedometer (when available on the device).
  *
- * El suavizado (media móvil) se aplica a las señales de 3 ejes para que la UI
- * no vibre; el podómetro requiere permiso ACTIVITY_RECOGNITION en API 29+.
+ * Smoothing (moving average) is applied to the 3-axis signals so the UI
+ * not to vibrate; the pedometer requires the ACTIVITY_RECOGNITION permission on API 29+.
  */
 class SensorHub(context: Context, private val config: SensorConfig) {
 
@@ -44,7 +44,7 @@ class SensorHub(context: Context, private val config: SensorConfig) {
     private val magFilter = MotionFilter(config.smoothingWindow)
     private val shakeDetector = ShakeDetector(config.shakeThreshold, config.shakeDebounceMs)
 
-    /** Últimas muestras crudas, para el cálculo de orientación. */
+    /** Latest raw samples, for orientation computation. */
     private var lastAccel: FloatArray? = null
     private var lastMag: FloatArray? = null
 
@@ -103,7 +103,7 @@ class SensorHub(context: Context, private val config: SensorConfig) {
 
     val hasStepSensor: Boolean get() = manager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null
 
-    /** API 29+ exige permiso runtime para el podómetro. */
+    /** API 29+ requires a runtime permission for the pedometer. */
     val stepsPermissionNeeded: Boolean
         get() {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
@@ -120,8 +120,8 @@ class SensorHub(context: Context, private val config: SensorConfig) {
     /**
      * Registra los listeners de los sensores disponibles.
      * Devuelve avisos legibles de los sensores no disponibles. `_running`
-     * solo queda en `true` si al menos un sensor se registró de verdad: sin
-     * SensorManager o sin ningún sensor, la pantalla está parada (nada de
+     * stays `true` only if at least one sensor really registered: without
+     * SensorManager or with no sensor at all, the screen is stopped (no
      * "running:true" falso).
      */
     fun start(): List<String> {
@@ -178,7 +178,7 @@ class SensorHub(context: Context, private val config: SensorConfig) {
         stop()
     }
 
-    /** Orientación (azimuth, pitch, roll) en grados, si hay datos suficientes. */
+    /** Orientation (azimuth, pitch, roll) in degrees, when there is enough data. */
     private fun orientationOf(): List<Float>? {
         val sm = manager ?: return null
         val accel = lastAccel ?: return null

@@ -31,7 +31,7 @@ data class MediaState(
 )
 
 /**
- * Plugin de fábrica: reproductor de audio y vídeo.
+ * Factory plugin: audio and video player.
  *
  * Un único `MediaPlayer` gestionado por el plugin: las acciones lo controlan
  * desde app.yaml y la pantalla le engancha una `SurfaceView` para el vídeo
@@ -56,7 +56,7 @@ data class MediaState(
  * - `media.state` → `{source, prepared, playing, looping, positionMs, durationMs, error}`
  *
  * Pantalla: `type: plugin`, `plugin: media`, `screen: player`,
- * `params: {source: "https://…/video.mp4"}` (opcional; sin él se puede
+ * `params: {source: "https://.../video.mp4"}` (optional; without it you can
  * pegar una URL en la propia pantalla).
  *
  * Eventos: `media.completed` → `{source}` cuando termina una reproducción
@@ -86,7 +86,7 @@ class MediaPlugin : MagecPlugin {
     }
 
     override fun onTeardown() {
-        // El MediaPlayer del plugin es propio (vive fuera de la pantalla), así
+        // The plugin's MediaPlayer is its own (lives outside the screen), so
         // que el teardown debe liberar la sesión nativa aunque el audio siga
         // sonando: stop() suelta y nullifica (P14). Idempotente: sin reproductor
         // activo no hace nada.
@@ -196,8 +196,8 @@ class MediaPlugin : MagecPlugin {
 
     /**
      * Prepara y (según configuración) arranca una fuente. Libera la anterior.
-     * La preparación es síncrona en IO: los errores de red/formato se
-     * devuelven como fallo, no como excepción de fondo.
+     * Preparation is synchronous on IO: network/format errors are
+     * are returned as failures, not as background exceptions.
      */
     suspend fun play(source: String, autoPlay: Boolean = config.autoPlay): Result<MediaState> =
         withContext(Dispatchers.IO) {
@@ -246,7 +246,7 @@ class MediaPlugin : MagecPlugin {
                     } catch (t: Throwable) {
                         // Sin esto, un prepare()/setDataSource fallido deja el
                         // MediaPlayer nativo (y su sesión) sin liberar: `player`
-                        // aún no apunta a él y releasePlayer() no lo vería.
+                        // does not point to it yet and releasePlayer() would not see it.
                         release()
                         throw t
                     }

@@ -5,13 +5,13 @@ package com.magec.runtime.miniapp
  *
  * Espejo de `com.magec.dsl.model.KnownPermissions` (el módulo runtime no
  * puede depender del DSL JVM): mismos nombres cortos y mismos manifiestos.
- * Si se añade un permiso solicitable, hay que añadirlo en ambos sitios.
+ * If a requestable permission is added, it must be added in both places.
  */
 object MiniAppPermissions {
 
     /** Un permiso solicitable. */
     data class Entry(
-        /** Permiso tal cual va en el manifiesto del anfitrión. */
+        /** The permission as-is goes into the host manifest. */
         val manifest: String,
         /** Nombre corto para `permission:`. */
         val shortName: String? = null,

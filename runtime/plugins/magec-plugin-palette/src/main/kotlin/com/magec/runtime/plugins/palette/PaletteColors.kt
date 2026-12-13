@@ -6,8 +6,8 @@ import java.util.Locale
 /**
  * Parseo de colores hex para el selector de paleta. Puro (JVM-testable).
  *
- * Formato aceptado: `#RRGGBB` o `#AARRGGBB` (mayúsculas o minúsculas).
- * Todo lo demás es inválido y se informa en vez de adivinarse.
+ * Accepted format: `#RRGGBB` or `#AARRGGBB` (upper or lowercase).
+ * Everything else is invalid and is reported instead of guessed.
  */
 object PaletteColors {
 
@@ -21,7 +21,7 @@ object PaletteColors {
 
     private val HEX = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 
-    /** Normaliza `#rrggbb` → `#RRGGBB`, o null si no es un hex válido. */
+    /** Normalizes `#rrggbb` -> `#RRGGBB`, or null when the hex is invalid. */
     fun normalize(raw: String?): String? {
         val trimmed = raw?.trim().orEmpty()
         return if (HEX.matches(trimmed)) trimmed.uppercase(Locale.US) else null
@@ -29,7 +29,7 @@ object PaletteColors {
 
     /**
      * Colores válidos de una lista separada por comas, normalizados y sin
-     * duplicados (manteniendo el primer orden de aparición).
+     * duplicates (keeping the first appearance order).
      */
     fun parse(csv: String?): List<String> {
         if (csv.isNullOrBlank()) return emptyList()
@@ -55,9 +55,9 @@ object PaletteColors {
     fun toColor(hex: String): Color {
         val clean = hex.removePrefix("#")
         val argb = if (clean.length == 6) "FF$clean" else clean
-        // `Color(Int)` interpreta 0xAARRGGBB; `Color(ULong)` trataría el
+        // `Color(Int)` interprets 0xAARRGGBB; `Color(ULong)` would treat the
         // número como el empaquetado crudo de Compose (bits de color space)
-        // y pintaría basura: el crash lo demostró en pantalla (T28).
+        // and would paint garbage: the crash proved it on screen (T28).
         return Color(argb.toLong(16).toInt())
     }
 }

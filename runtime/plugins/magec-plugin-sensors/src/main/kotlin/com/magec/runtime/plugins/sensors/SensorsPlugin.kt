@@ -61,7 +61,7 @@ class SensorsPlugin : MagecPlugin {
     private val hub: SensorHub get() = hubHolder.value
 
     override fun onTeardown() {
-        // Sin uso no hay hub que apagar (crearlo para apagarlo ataría el
+        // Without use there is no hub to shut down (creating one just to shut it
         // SensorManager para nada); tras apagar, el lazy se rearma.
         if (hubHolder.isInitialized()) {
             runCatching { hubHolder.value.shutdown() }

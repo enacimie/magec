@@ -23,10 +23,10 @@ import org.koin.java.KoinJavaComponent
 import kotlin.coroutines.resume
 
 /**
- * Plugin de fábrica: reconocimiento de voz (STT) con el servicio del
- * dispositivo (`SpeechRecognizer`), no una transcripción en la nube propia.
+ * Factory plugin: speech recognition (STT) with the device's
+ * device (`SpeechRecognizer`), not a transcription in our own cloud.
  *
- * La acción **suspende** hasta que hay resultado, así que encaja en las
+ * The action **suspends** until there is a result, so it fits the
  * cadenas `type: call` de app.yaml: voz → texto → `openai.converse` → `tts`.
  *
  * Configuración en app.yaml:

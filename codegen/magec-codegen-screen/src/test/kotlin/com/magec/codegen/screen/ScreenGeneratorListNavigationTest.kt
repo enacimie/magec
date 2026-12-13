@@ -19,7 +19,7 @@ import java.nio.file.Path
 /**
  * Contrato del tap en items de lista: el `/id` solo se emite si el destino
  * es un detail que declara exactamente un param. Antes era incondicional y
- * navegar a "ruta/id" sin placeholder no matcheaba ningún destino en
+ * navigating to "route/id" without a placeholder matched no destination in
  * runtime; sin detail la lista es plana (sin affordance falsa).
  */
 class ScreenGeneratorListNavigationTest {

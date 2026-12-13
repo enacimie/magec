@@ -38,7 +38,7 @@ import com.magec.runtime.ui.EmptyScreen
 import com.magec.runtime.ui.MagecOutlinedTextField
 
 /**
- * Pantalla del almacén clave→valor: listar, añadir, borrar y vaciar.
+ * Key-value store screen: list, add, delete and clear.
  */
 @Composable
 fun KeyValueStoreScreen(navController: NavController, store: KeyValueStore) {

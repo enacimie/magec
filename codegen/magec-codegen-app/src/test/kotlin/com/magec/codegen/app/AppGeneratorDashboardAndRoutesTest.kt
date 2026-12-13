@@ -73,7 +73,7 @@ class AppGeneratorDashboardAndRoutesTest {
         AppGenerator().generate(spec, tempDir)
         val nav = file("com/example/app/generated/nav/NavGraph.kt")
 
-        // T8: rail deja de estar bloqueado; carril real con items por pestaña.
+        // T8: rail is no longer blocked; a real rail with per-tab items.
         assertTrue(nav.contains("NavigationRail {"), "rail missing — got:\n$nav")
         assertTrue(nav.contains("NavigationRailItem("), "rail items missing — got:\n$nav")
         assertTrue(nav.contains("selected = currentRoute == \"Home\""), "selection missing — got:\n$nav")
@@ -175,10 +175,10 @@ class AppGeneratorDashboardAndRoutesTest {
 
     @Test
     fun `form route with id keeps a plain create route and loads for edit`() {
-        // Regresión (toolcheck en dispositivo, 2026-12-12): al omitir el
+        // Regression (toolcheck on device, 2026-12-12): when omitting the
         // registro plano de toda pantalla parametrizada, un form con ruta
-        // /{id} dejaba de ser destino del FAB de creación; el patrón CRUD
-        // estándar (crear desde la lista, editar desde el detail) no podía
+        // /{id} stopped being the creation-FAB target; the CRUD pattern
+        // standard (create from the list, edit from the detail) could not
         // expresarse. El form debe registrarse dos veces: sin id (crear) y
         // con id (loadForEdit).
         val spec = spec(

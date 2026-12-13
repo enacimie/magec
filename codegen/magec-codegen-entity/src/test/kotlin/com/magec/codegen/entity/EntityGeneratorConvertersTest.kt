@@ -12,10 +12,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Converters de `relationList` (T3): existían pero estaban muertos —
+ * `relationList` converters (T3): they existed but were dead -
  * referenciaban un `kotlinx.serialization.builtins.StringSerializer` que no
- * existe y ningún E2E llegaba a compilarlos. Se serializa con los
- * serializers de compilación de `Json`.
+ * exists and no E2E got to compile them. It serializes with the
+ * compile-time serializers of `Json`.
  */
 class EntityGeneratorConvertersTest {
 

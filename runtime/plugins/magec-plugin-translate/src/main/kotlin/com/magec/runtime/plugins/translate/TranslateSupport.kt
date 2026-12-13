@@ -3,20 +3,20 @@ package com.magec.runtime.plugins.translate
 import java.util.Locale
 
 /**
- * Normalización de códigos de idioma. Pura (JVM-testable).
+ * Language-code normalization. Pure (JVM-testable).
  *
- * ML Kit on-device trabaja con el subtag primario (`es`, `en`, `zh`…), así
- * que `es-MX` o `ES_es` se reducen a `es`. La validación real de que el
+ * On-device ML Kit works with the primary subtag (`es`, `en`, `zh`...), so
+ * that `es-MX` or `ES_es` reduce to `es`. The real validation that the
  * idioma está soportado la hace `TranslateLanguage.fromLanguageTag` en el
- * plugin (la lista crece con las versiones de ML Kit; duplicarla aquí sería
- * una fuente de desincronización).
+ * plugin (the list grows with ML Kit versions; duplicating it here would be
+ * a desync source).
  */
 object TranslateSupport {
 
     val TEXT_MAX_LENGTH = 5_000
 
     /**
-     * `ES`, `es-MX`, `es_es` → `es`. Devuelve null si no queda un código
+     * `ES`, `es-MX`, `es_es` -> `es`. Returns null when no valid code remains
      * aprovechable (vacío, solo separadores).
      */
     fun normalize(code: String?): String? {

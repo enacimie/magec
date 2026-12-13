@@ -67,12 +67,12 @@ import org.koin.java.KoinJavaComponent
 /**
  * Host Compose de pantallas de mini-apps.
  *
- * Carga la pantalla vía [MiniAppScreenController] y renderiza según el
+ * Loads the screen via [MiniAppScreenController] and renders according to the
  * tipo: lista, detalle, formulario, wizard, settings, web (WebView real) y
- * `plugin` (pantalla de un plugin del anfitrión: dibujar, sensores, chat…).
+ * `plugin` (host plugin screen: draw, sensors, chat...).
  *
  * Las pantallas pueden declarar `actions:` con el mismo vocabulario que
- * app.yaml: `call` a plugins del anfitrión (con `=campo` y `${result.clave}`
+ * app.yaml: `call` to host plugins (with `=campo` and `${result.clave}`
  * en cadenas), `set`, `navigate` (relativo a la mini-app), `back`,
  * `openUrl`, `share` y `showSnackbar`.
  */
@@ -103,7 +103,7 @@ fun MiniAppScreenHost(
     val snackbarHostState = remember { SnackbarHostState() }
     var miniDialog by remember { mutableStateOf<MiniAppEffect.Dialog?>(null) }
 
-    // Efectos genéricos; SetField/RecordUpdated los aplica la pantalla.
+    // Generic effects; the screen applies SetField/RecordUpdated.
     val applyEffects: (List<MiniAppEffect>) -> Unit = { effects ->
         effects.forEach { effect ->
             when (effect) {
@@ -186,7 +186,7 @@ fun MiniAppScreenHost(
 /**
  * Estado de un formulario de mini-app conservado entre navegaciones.
  *
- * `rememberSaveable` va ligado a la entrada del NavGraph, así que ir a otra
+ * `rememberSaveable` is tied to the NavGraph entry, so going to another
  * pantalla (p. ej. el lienzo de dibujo) y volver no pierde lo escrito.
  */
 @Composable
@@ -222,7 +222,7 @@ private fun rememberFormValues(
 /**
  * Componente embebido de plugin dentro de un formulario/detalle de mini-app.
  *
- * Resuelve `"plugin/componente"` en el registro del anfitrión; si falta
+ * Resolves `"plugin/component"` in the host registry; when missing
  * (no debería pasar: validado en la instalación) muestra un error honesto.
  * `selected` siempre refleja el valor vivo del campo destino.
  */
@@ -340,8 +340,8 @@ private fun MiniAppActionButtons(
  * Botón `requestPermission` de mini-app (F5): diálogo real del sistema con
  * ramas granted (`onSuccess`) y denied (`onError`, snackbar por defecto).
  *
- * El launcher vive en composición (aquí); las ramas se ejecutan con el
- * entorno fresco vía [executor], igual que `runAction`.
+ * The launcher lives in composition (here); branches run with the
+ * fresh environment via [executor], like `runAction`.
  */
 @Composable
 private fun MiniAppPermissionButton(
@@ -489,7 +489,7 @@ private fun isPermissionGranted(context: android.content.Context, manifest: Stri
 
 /**
  * Ejecuta una acción y reparte los efectos: los que la pantalla trata
- * localmente ([onLocal]) no llegan al aplicador genérico.
+ * locally ([onLocal]) do not reach the generic applier.
  */
 private fun runAction(
     scope: CoroutineScope,
@@ -507,11 +507,11 @@ private fun runAction(
 
 /**
  * Colecciona las suscripciones `events:` de una pantalla mientras está en
- * composición y ejecuta `onEvent` con `${event.clave}`.
+ * in composition and runs `onEvent` with `${event.clave}`.
  *
  * El entorno se pide fresco en cada evento ([environment]) para ver los
  * campos actuales; los efectos locales (SetField/RecordUpdated) los aplica
- * la pantalla ([onLocal]) y el resto va al aplicador genérico.
+ * the screen ([onLocal]) and the rest goes to the generic applier.
  */
 @Composable
 private fun MiniAppEventCollector(
@@ -540,7 +540,7 @@ private fun MiniAppEventCollector(
                 val collected = if (throttle > 0) flow.sample(throttle) else flow
                 collected.collect { payload ->
                     // Un evento que falla no puede matar el collect entero
-                    // (las demás suscripciones morirían en silencio).
+                    // (the other subscriptions would die in silence).
                     try {
                         val eventData = payload.mapValues { (_, value) -> value?.toString() ?: "" }
                         // El trabajo del plugin (red incluida) fuera de Main;
@@ -667,7 +667,7 @@ private fun MiniAppListScreen(
                         ) {
                             row.image?.let { source ->
                                 // 48dp como en las listas CRUD; decorativa:
-                                // la fusión de semánticos ya anuncia el título.
+                                // the semantics merge already announces the title.
                                 AsyncImage(
                                     model = source,
                                     contentDescription = null,
@@ -984,9 +984,9 @@ private fun MiniAppWizardScreen(
             applyEffects = applyEffects,
         )
 
-        // T20: paginación real por paso (igual que el wizard nativo): barra de
-        // progreso, anuncio de "paso N de M" en región viva, y SOLO los campos
-        // del paso activo componibles (antes salían todos de golpe).
+        // T20: real per-step pagination (like the native wizard): progress bar
+        // progress, "step N of M" announcement in a live region, and ONLY the fields
+        // of the active step's composables (previously all appeared at once).
         LinearProgressIndicator(
             progress = { (currentStep + 1).toFloat() / totalSteps },
             modifier = Modifier
@@ -1069,7 +1069,7 @@ private fun MiniAppSettingsScreen(
     screen: MiniAppScreen,
     controller: MiniAppScreenController,
 ) {
-    // P8: ajustes de mini-app reales y persistentes (antes texto estático
+    // P8: real, persistent mini-app settings (previously static text
     // sin inputs). Se guardan como un registro por clave bajo la entidad
     // reservada `_settings`; valores de cadena (el modelo runtime de pantalla
     // no declara tipos).
@@ -1148,7 +1148,7 @@ private fun MiniAppDashboardScreen(
 
 /**
  * Puerta de esquemas del WebView (mini-apps y navegación interna): solo
- * http(s). Todo lo demás (`file:`, `javascript:`, `intent:`, `data:`…)
+ * http(s). Everything else (`file:`, `javascript:`, `intent:`, `data:`...)
  * se rechaza, con o sin `://`.
  */
 internal fun isWebUrlAllowed(url: String): Boolean {
@@ -1168,8 +1168,8 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
         )
         return
     }
-    // Solo http(s): un file:///javascript:/intent: de un paquete de terceros
-    // no debe cargarse en el WebView del anfitrión.
+    // http(s) only: a file:///javascript:/intent: from a third-party package
+    // must not load in the host's WebView.
     if (!isWebUrlAllowed(url)) {
         ErrorScreen(
             message = "La pantalla web solo admite http(s): '$url'. " +
@@ -1228,7 +1228,7 @@ private fun MiniAppWebScreen(screen: MiniAppScreen, onNavigate: (String) -> Unit
 }
 
 /**
- * Pantalla `type: plugin`: renderiza la pantalla de un plugin del anfitrión
+ * `type: plugin` screen: renders a host plugin's screen
  * (dibujar, sensores en vivo, chat de IA…). Errores honestos si el plugin
  * no está compilado, la pantalla no existe o no acepta params.
  */

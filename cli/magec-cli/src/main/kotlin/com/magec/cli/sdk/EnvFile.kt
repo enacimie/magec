@@ -11,7 +11,7 @@ import java.io.File
  *
  * El valor nunca se escribe en `app.yaml`; el codegen lo inyecta en una
  * constante generada (`Secrets.kt`). Nota: en una app cliente cualquier key
- * embebida es extraíble del APK — es aceptable para prototipos, no para
+ * embedded is extractable from the APK - acceptable for prototypes, not for
  * secretos de servidor.
  */
 object EnvFile {
@@ -19,7 +19,7 @@ object EnvFile {
     /**
      * Parsea el formato `.env`: `NAME=value` por línea, `#` para comentarios,
      * comillas simples/dobles opcionales alrededor del valor. Una línea sin
-     * `=` (y no vacía/comentario) es un error con su número de línea.
+     * `=` (and not empty/a comment) is an error with its line number.
      */
     fun parse(text: String): Map<String, String> {
         val values = mutableMapOf<String, String>()

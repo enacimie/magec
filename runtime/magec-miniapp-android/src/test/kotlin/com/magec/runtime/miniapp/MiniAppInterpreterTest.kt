@@ -11,10 +11,10 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * Tests del intérprete de pantallas de mini-apps.
+ * Tests of the mini-app screen interpreter.
  *
  * Escribe archivos YAML reales en disco y verifica carga, parseo,
- * descubrimiento de pantallas, caché e invalidación.
+ * screen discovery, caching and invalidation.
  */
 class MiniAppInterpreterTest {
 

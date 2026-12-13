@@ -11,7 +11,7 @@ import com.magec.runtime.plugin.PluginScreen
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: almacén clave→valor persistente (estilo TinyDB).
+ * Factory plugin: persistent key-value store (TinyDB style).
  *
  * Configuración en app.yaml:
  * ```yaml

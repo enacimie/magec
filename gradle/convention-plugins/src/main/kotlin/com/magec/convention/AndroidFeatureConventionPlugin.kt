@@ -16,18 +16,18 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 /**
- * Convención para módulos de feature de Magec: plugins de fábrica
- * (`magec-plugin-*`) y runtime de mini-apps (`magec-miniapp-android`).
+ * Convention for Magec feature modules: factory plugins
+ * (`magec-plugin-*`) and the mini-app runtime (`magec-miniapp-android`).
  *
- * Cada módulo es un artefacto AAR independiente que solo se publica y se
- * consume cuando una app lo declara en `app.yaml`. Esto es lo que permite
- * compilar únicamente los plugins que la app usa.
+ * Each module is an independent AAR artifact that is only published and
+ * consumed when an app declares it in `app.yaml`. This is what makes the
+ * build compile only the plugins the app uses.
  *
- * - minSdk 24 (igual que el runtime core) para que el manifest merge no
- *   falle en apps con minSdk bajo.
- * - Dependencia `api` del runtime core: el plugin expone tipos del SPI
- *   (`MagecPlugin`, `PluginRegistry`) en su API pública.
- * - Publicación `com.magec:<nombre-del-proyecto>:<version>` a mavenLocal.
+ * - minSdk 24 (same as the runtime core) so the manifest merge does not
+ *   fail in apps with a low minSdk.
+ * - `api` dependency on the runtime core: the plugin exposes the SPI types
+ *   (`MagecPlugin`, `PluginRegistry`) in its public API.
+ * - Publishes `com.magec:<project-name>:<version>` to mavenLocal.
  */
 class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -71,7 +71,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             "implementation"(libs.findLibrary("compose-material3").get())
             "implementation"(libs.findLibrary("compose-material-icons-core").get())
             "implementation"(libs.findLibrary("compose-navigation").get())
-            // Los plugins que resuelven Context/estado vía Koin (keyvalue,
+            // Plugins that resolve Context/state via Koin (keyvalue,
             // tts, sensors, theme…) lo necesitan en su classpath.
             "implementation"(libs.findLibrary("koin-android").get())
 

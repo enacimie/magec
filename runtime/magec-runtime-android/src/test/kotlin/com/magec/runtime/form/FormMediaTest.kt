@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Lógica pura de nombres de fichero persistido (T27): sin Android, sobre
+ * Pure logic for persisted file names (T27): no Android, over
  * [FormMedia.destFileName] (el resto de `FormMedia` necesita Context).
  */
 class FormMediaTest {

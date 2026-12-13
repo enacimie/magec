@@ -17,27 +17,27 @@ data class MiniAppRow(
 )
 
 /**
- * Lógica de pantallas de mini-apps (sin Compose).
+ * Mini-app screen logic (no Compose).
  *
  * El host Compose ([MiniAppScreenHost]) es una capa fina sobre este
- * controlador: toda la resolución de datos es testeable aquí.
+ * controller: all data resolution is testable here.
  */
 class MiniAppScreenController(
     private val interpreter: MiniAppInterpreter,
     private val dataStore: MiniAppDataStore,
 ) {
 
-    /** Carga la definición de una pantalla. */
+    /** Loads the definition of a screen. */
     fun loadScreen(miniAppId: String, screenId: String): MiniAppScreen =
         interpreter.load(miniAppId, screenId)
 
     /**
      * Filas de una pantalla de lista, resueltas desde los registros.
      *
-     * Usa `screen.items` para saber qué campos mostrar; los registros
-     * sin los campos configurados quedan con cadena vacía.
+     * Uses `screen.items` to know which fields to show; the records
+     * without configured fields they stay as empty strings.
      *
-     * P8: `search` (contains ignorando mayúsculas sobre los campos
+     * P8: `search` (case-insensitive contains over the fields
      * declarados), `sort` ("campo [asc|desc]", nulls último) e `items.image`
      * se aplican de verdad: si una mini-app los declara, no son decorativos.
      */
@@ -141,8 +141,8 @@ class MiniAppScreenController(
     /**
      * Guarda un formulario.
      *
-     * @param values valores por campo (todos texto: el modelo runtime de
-     *   pantalla no declara tipos aún; los registros guardan strings).
+     * @param values per-field values (all text: the runtime model of
+     *   screen declares no types yet; records store strings).
      * @param recordId si existe, actualiza ese registro; si no, crea uno.
      */
     fun saveRecord(

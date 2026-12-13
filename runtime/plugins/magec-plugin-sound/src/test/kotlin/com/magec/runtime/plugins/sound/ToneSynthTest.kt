@@ -70,7 +70,7 @@ class ToneSynthTest {
         val samples = ToneSynth.synthesize(440.0, durationMs = 500, volume = 1f)
         assertTrue(abs(samples.first().toInt()) < 200, "first sample should start near silence: ${samples.first()}")
         assertTrue(abs(samples.last().toInt()) < 800, "last sample should decay: ${samples.last()}")
-        // En algún punto alcanza amplitud alta (no es silencio).
+        // It reaches high amplitude at some point (it is not silence).
         val peak = samples.maxOf { abs(it.toInt()) }
         assertTrue(peak > Short.MAX_VALUE / 2, "peak too low: $peak")
     }
@@ -108,8 +108,8 @@ class ToneSynthTest {
 
     @Test
     fun `square wave only takes the extreme values`() {
-        // 1 s: la envolvente (10 ms de ataque + 30 ms de caída) queda por
-        // debajo del 10 % de las muestras, que es lo que toleramos a medias.
+        // 1 s: the envelope (10 ms attack + 30 ms decay) stays
+        // below 10% of the samples, which is what we half-tolerate.
         val samples = ToneSynth.synthesize(440.0, 1000, volume = 1f, waveform = ToneSynth.Waveform.SQUARE)
         val amplitude = Short.MAX_VALUE.toInt()
         val mid = samples.filter { abs(it.toInt()) in (amplitude / 4)..(amplitude * 3 / 4) }

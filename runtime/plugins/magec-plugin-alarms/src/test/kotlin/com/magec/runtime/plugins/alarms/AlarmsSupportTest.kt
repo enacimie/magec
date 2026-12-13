@@ -139,7 +139,7 @@ class AlarmsSupportTest {
         assertTrue(lonelyTime.isFailure)
         assertTrue(lonelyTime.exceptionOrNull()!!.message!!.contains("sin 'date'"))
 
-        // Fecha pasada: error de pasado, no programación silenciosa.
+        // Past date: past error, not silent scheduling.
         val past = AlarmSupport.parseSchedule(mapOf("date" to "2020-01-01", "time" to "08:30"), now)
         assertTrue(past.isFailure)
         assertTrue(past.exceptionOrNull()!!.message!!.contains("pasado"))

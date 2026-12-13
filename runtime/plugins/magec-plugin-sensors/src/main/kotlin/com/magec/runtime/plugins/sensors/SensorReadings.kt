@@ -3,7 +3,7 @@ package com.magec.runtime.plugins.sensors
 import java.util.Locale
 
 /**
- * Instantánea de los sensores observados. Listas (no FloatArray) para que el
+ * Snapshot of the observed sensors. Lists (not FloatArray) so the
  * estado sea comparable y testable sin Android.
  */
 data class SensorSnapshot(
@@ -22,9 +22,9 @@ data class SensorSnapshot(
 )
 
 /**
- * Formateo de lecturas para UI y acciones. Puro y testable.
+ * Reading formatting for UI and actions. Pure and testable.
  *
- * Formato numérico fijo (Locale.US): los valores de sensores son técnicos y
+ * Fixed numeric format (Locale.US): sensor values are technical and
  * deben ser estables entre dispositivos/idiomas (la UI los etiqueta aparte).
  */
 object SensorFormat {

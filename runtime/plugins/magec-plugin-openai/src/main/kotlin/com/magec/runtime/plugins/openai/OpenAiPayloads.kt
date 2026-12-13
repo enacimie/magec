@@ -19,7 +19,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * Construcción/parseo de payloads OpenAI. Lógica pura (JVM-testable): el
+ * OpenAI payload construction/parsing. Pure logic (JVM-testable): the
  * plugin solo aporta el transporte HTTP.
  */
 object OpenAiPayloads {
@@ -35,7 +35,7 @@ object OpenAiPayloads {
         val revisedPrompt: String?,
     )
 
-    /** Petición de generación de vídeo (`POST /videos`, OpenRouter). */
+    /** Video-generation request (`POST /videos`, OpenRouter). */
     fun videoJobRequest(
         model: String,
         prompt: String,
@@ -92,7 +92,7 @@ object OpenAiPayloads {
     }
 
     /**
-     * `data:image/png;base64,...` para visión multimodal.
+     * `data:image/png;base64,...` for multimodal vision.
      */
     fun dataUrl(base64: String, mimeType: String = "image/png"): String =
         "data:$mimeType;base64,$base64"
@@ -100,7 +100,7 @@ object OpenAiPayloads {
     /**
      * MIME de audio según magic bytes del base64 (MP3/OGG/FLAC/WAV/MP4);
      * desconocido cae a `audio/mp4` (el viejo hardcode). `openai.speak` y
-     * `file-storage.download` devuelven `mimeType`: pasarlo explícitamente es
+     * `file-storage.download` return `mimeType`: passing it explicitly is
      * lo correcto; esto es la red de seguridad (P6).
      */
     fun sniffAudioMime(base64: String): String = when {
@@ -111,7 +111,7 @@ object OpenAiPayloads {
         else -> "audio/mp4"
     }
 
-    /** Extensión de fichero para el multipart de transcripción. */
+    /** File extension for the transcription multipart. */
     fun audioExtensionFor(mimeType: String): String = when (mimeType.lowercase().substringBefore(';').trim()) {
         "audio/mpeg", "audio/mp3" -> "mp3"
         "audio/ogg" -> "ogg"
@@ -227,7 +227,7 @@ object OpenAiPayloads {
         putJsonArray("messages") { messages.forEach { add(it) } }
     }
 
-    /** Texto de la primera elección; null si la forma no es la esperada. */
+    /** Text of the first choice; null when the shape is not the expected one. */
     fun parseReply(root: JsonElement): ChatReply? {
         val obj = root as? JsonObject ?: return null
         val choice = obj["choices"]?.jsonArray?.firstOrNull()?.jsonObject ?: return null

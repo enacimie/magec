@@ -12,8 +12,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * Instala el ejemplo real `examples/miniapps/dibujo-ia` con el manager de
- * verdad: es el contrato que firma el kit de autoría (packaging, uses,
+ * Installs the real example `examples/miniapps/dibujo-ia` with the
+ * truth: it is the contract the authoring kit signs (packaging, uses,
  * pantallas de plugin y cadenas de acciones).
  */
 class ExampleMiniAppInstallTest {
@@ -30,7 +30,7 @@ class ExampleMiniAppInstallTest {
         return File(root, "examples/miniapps/dibujo-ia")
     }
 
-    /** Empaqueta el directorio tal como lo haría `zip -r` (raíz = manifest + screens). */
+    /** Zips the directory as `zip -r` would (root = manifest + screens). */
     private fun zipOf(dir: File): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->

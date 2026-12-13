@@ -157,7 +157,7 @@ class InitCommand : MagecSubcommand(name = "init") {
         }
 
         File(dir, "assets").mkdirs()
-        // T13: `extensions/` ya no se crea — no existe punto de extensión
+        // T13: `extensions/` is no longer created - there is no extension point
         // documentado que lo consuma (era una promesa vacía).
         val gitignore = File(dir, ".gitignore")
         if (!gitignore.exists()) {
@@ -525,7 +525,7 @@ class DoctorCommand : MagecSubcommand(name = "doctor") {
 
         // Bundle de runtime: el modo copia compila estas fuentes. Si están
         // desincronizadas con el CLI, la app generada compila contra código
-        // viejo (p. ej. sin PluginScreenRoute), así que se informa aquí.
+        // stale (e.g. without PluginScreenRoute), so it is reported here.
         val bundle = com.magec.cli.sdk.BundleInstaller
         check(
             bundle.isUpToDate,
@@ -607,7 +607,7 @@ class DoctorCommand : MagecSubcommand(name = "doctor") {
 /**
  * Vuelca un fallo de build sin ocultar la causa (B6): primero las líneas
  * accionables; si el filtro queda vacío (errores de resolución de AAR,
- * manifest-merger, sdkmanager… sin `e: file:///...`), las últimas líneas del
+ * manifest-merger, sdkmanager... without `e: file:///...`), the last lines of the
  * transcript. `MAGEC_DEBUG=1` vuelca todo.
  */
 private fun echoBuildFailure(output: String) {
@@ -805,7 +805,7 @@ class BuildCommand : MagecSubcommand(name = "build") {
         emit("[1/3] Ensuring runtime bundle + SDK...")
         // El modo copia resuelve las fuentes del runtime; sin el bundle
         // instalado (y sin checkout dev), el primer build fallaba buscando
-        // ~/.magec/runtime. run ya lo hacía; build no.
+        // ~/.magec/runtime. run already did it; build did not.
         com.magec.cli.sdk.BundleInstaller.ensureInstalled()
         val sdkResult = com.magec.cli.sdk.SdkManager.ensureSdk()
         when (sdkResult) {
@@ -973,10 +973,10 @@ class PluginCommand : MagecSubcommand(name = "plugin") {
 class PluginCreateCommand : MagecSubcommand(name = "create") {
     val name by argument(help = "Plugin name")
     override fun runCommand() {
-        // T13: los plugins de fábrica son código de la plataforma compilado en
-        // el runtime y expuesto vía PluginCatalog; `source: git/maven` y el
+        // T13: factory plugins are platform code compiled into
+        // the runtime and exposed via PluginCatalog; `source: git/maven` and the
         // marketplace siguen bloqueados. Generar un plugin.yaml que NADA
-        // consume sería un stub, así que se falla honesto (igual que publish y
+        // consume would be a stub, so it fails honestly (like publish and
         // audit) hasta que exista un cargador de plugins externos real.
         fail(
             "plugin create is not supported yet: factory plugins are platform code " +

@@ -27,13 +27,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Plugin de fábrica: IA compatible con la API OpenAI.
+ * Factory plugin: AI compatible with the OpenAI API.
  *
  * Funciona con OpenAI y con cualquier proveedor compatible (OpenRouter, Groq,
  * Together, Ollama, vLLM, LM Studio…) cambiando `baseUrl`/`model` — el mismo
- * esquema de chat, audio e imágenes.
+ * chat, audio and image schema.
  *
- * Configuración en app.yaml (la key SIEMPRE vía `secret.NAME`, nunca literal):
+ * Configuration in app.yaml (the key is ALWAYS via `secret.NAME`, never literal):
  * ```yaml
  * secrets: [OPENAI_API_KEY]
  * plugins:
@@ -66,7 +66,7 @@ class OpenAiPlugin : MagecPlugin {
     private var pluginConfig: PluginConfig? = null
     private var config = OpenAiConfig()
 
-    /** Historial de conversación (pares user/assistant; el system va aparte). */
+    /** Conversation history (user/assistant pairs; the system prompt goes apart). */
     private val history = mutableListOf<JsonObject>()
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -87,7 +87,7 @@ class OpenAiPlugin : MagecPlugin {
 
     override fun onTeardown() {
         // Sin uso no hay cliente que cerrar (crearlo para cerrarlo
-        // levantaría hilos para nada); tras cerrar, el lazy se rearma
+        // would spin threads for nothing); after closing, the lazy re-arms
         // para que el plugin siga utilizable.
         if (clientHolder.isInitialized()) {
             runCatching { clientHolder.value.close() }
@@ -256,7 +256,7 @@ class OpenAiPlugin : MagecPlugin {
 
     override fun config(): PluginConfig? = pluginConfig
 
-    // ─── Lógica compartida por acciones y pantalla ───────────────────────
+    // --- Logic shared by actions and screen ---
 
     suspend fun converse(
         text: String?,
@@ -311,7 +311,7 @@ class OpenAiPlugin : MagecPlugin {
     ): Result<String> = runCatchingCancellable {
         checkApiKey()
         val bytes = Base64.decode(audioBase64, Base64.DEFAULT)
-        // MIME real (mimeType explícito → sniff de magic bytes → mp4): el
+        // Real MIME (explicit mimeType -> magic-bytes sniff -> mp4): the
         // multipart ya no miente con "audio/m4a" para un MP3 de `speak` (P6).
         val mime = (mimeType?.takeIf { it.isNotBlank() } ?: OpenAiPayloads.sniffAudioMime(audioBase64))
             .substringBefore(';').trim()
@@ -409,9 +409,9 @@ class OpenAiPlugin : MagecPlugin {
      *
      * Devuelve siempre éxito con `status`: `completed` (con `videoUrl` y
      * `jobId`) o el último estado visto (`pending`/`in_progress` si se
-     * agotó `timeoutMs`). `failed` y los HTTP ≥ 400 son Error con el motivo
-     * del proveedor. La `videoUrl` exige el mismo Bearer para descargar
-     * (diseño de OpenRouter, no nuestro): no se descargan megas a base64
+     * exhausted `timeoutMs`). `failed` and HTTP >= 400 are Error with the reason
+     * of the provider. `videoUrl` requires the same Bearer to download
+     * (OpenRouter's design, not ours): megabytes are not pulled into base64
      * en silencio.
      */
     suspend fun generateVideo(
@@ -532,7 +532,7 @@ class OpenAiPlugin : MagecPlugin {
 /**
  * `runCatching` que respeta la cancelación estructurada: una
  * `CancellationException` se relanza en vez de convertirse en
- * `Result.failure` (que rompería la cancelación y dejaría trabajo huérfano,
+ * `Result.failure` (which would break cancellation and leave orphaned work,
  * p. ej. el polling de `generateVideo`).
  */
 private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =

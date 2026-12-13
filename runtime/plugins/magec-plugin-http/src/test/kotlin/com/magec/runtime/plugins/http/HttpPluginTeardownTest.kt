@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 /**
  * Ciclo de vida del cliente (hook M11/B14): el teardown no crea un
  * cliente para cerrarlo, cierra el que existe y rearma el lazy para
- * que el plugin siga utilizable. Sin red: solo construcción/cierre.
+ * the plugin stays usable. No networking: construction/closing only.
  */
 class HttpPluginTeardownTest {
 

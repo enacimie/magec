@@ -64,9 +64,9 @@ class PaletteColorsTest {
 
     @Test
     fun `toColor interprets hex as argb, not raw packed bits`() {
-        // Regresión (T28, dispositivo 2026-12-12): Color(toULong(16)) caía al
+        // Regression (T28, device 2026-12-12): Color(toULong(16)) fell to the
         // constructor de valor EMPAQUETADO de Compose; los bits de color space
-        // salían basura y el primer draw del swatch reventaba con
+        // came out garbage and the swatch's first draw blew up with
         // ArrayIndexOutOfBoundsException en getColorSpace.
         val red = PaletteColors.toColor("#F44336")
         assertEquals(0xF4 / 255f, red.red, 1e-4f)

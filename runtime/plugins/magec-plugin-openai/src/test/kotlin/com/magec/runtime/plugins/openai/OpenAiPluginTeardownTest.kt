@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 /**
  * Ciclo de vida del cliente (hook M11/B14): igual que `http` — el
  * teardown no crea un cliente para cerrarlo, cierra el que existe y
- * rearma el lazy. Sin red: solo construcción/cierre.
+ * re-arms the lazy. No networking: construction/closing only.
  */
 class OpenAiPluginTeardownTest {
 

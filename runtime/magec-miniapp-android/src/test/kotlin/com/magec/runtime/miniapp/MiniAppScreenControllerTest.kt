@@ -15,7 +15,7 @@ import java.nio.file.Path
 /**
  * Tests del controlador de pantallas de mini-apps.
  *
- * Cubre la lógica del host Compose sin UI: listRows, resolución de
+ * Covers the Compose host logic without UI: listRows, resolution of
  * registros, guardado/borrado y errores de pantallas sin entidad.
  */
 class MiniAppScreenControllerTest {

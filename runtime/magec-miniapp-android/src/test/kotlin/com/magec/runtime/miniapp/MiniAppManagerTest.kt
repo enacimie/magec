@@ -348,7 +348,7 @@ class MiniAppManagerTest {
             downloader = { pkg },
             // availablePlugins corre dentro de installVerifiedPackage: si
             // el trabajo pesado escapara al hilo llamante, ambos hilos
-            // coincidirían y el test fallaría.
+            // would match and the test would fail.
             availablePlugins = { workerThread = Thread.currentThread(); emptySet() },
         )
         val caller = newSingleThreadContext("m1-caller")

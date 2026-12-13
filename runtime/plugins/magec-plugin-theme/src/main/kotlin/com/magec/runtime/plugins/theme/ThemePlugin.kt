@@ -42,11 +42,11 @@ import com.magec.runtime.theme.ThemeManager
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: tema claro/oscuro real.
+ * Factory plugin: real light/dark theme.
  *
  * El tema generado lee [ThemeManager]: cambiar la preferencia aquí recompone
  * **toda la app** al instante y persiste entre arranques. El `defaultTheme`
- * de app.yaml se aplica solo si el usuario no ha elegido todavía.
+ * of app.yaml applies only if the user has not chosen yet.
  *
  * Configuración en app.yaml:
  * ```yaml

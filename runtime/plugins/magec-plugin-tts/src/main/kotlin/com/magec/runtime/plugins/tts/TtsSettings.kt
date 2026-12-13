@@ -1,7 +1,7 @@
 package com.magec.runtime.plugins.tts
 
 /**
- * Voz efectiva de una locución: idioma, velocidad y tono ya validados.
+ * Effective voice of an utterance: language, speed and pitch already validated.
  */
 data class TtsVoice(
     val languageTag: String,
@@ -10,7 +10,7 @@ data class TtsVoice(
 )
 
 /**
- * Normalización de la configuración de voz. Lógica pura (testable en JVM);
+ * Voice configuration normalization. Pure logic (JVM-testable);
  * el clamping evita valores fuera de rango que el TTS nativo ignora o
  * interpreta de forma sorprendente.
  */
@@ -28,7 +28,7 @@ object TtsSettings {
     /**
      * Construye la voz a partir de los parámetros (config o acción),
      * aplicando defaults y clamping. El idioma debe ser una etiqueta BCP-47
-     * ("es-ES", "en-US"); vacío = idioma del sistema.
+     * ("es-ES", "en-US"); empty = system language.
      */
     fun voice(
         languageTag: String?,

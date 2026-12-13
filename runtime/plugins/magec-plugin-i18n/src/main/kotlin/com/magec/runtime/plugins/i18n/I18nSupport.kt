@@ -3,7 +3,7 @@ package com.magec.runtime.plugins.i18n
 import java.util.Locale
 
 /**
- * Normalización de idiomas. Pura (JVM-testable).
+ * Language normalization. Pure (JVM-testable).
  */
 object I18nSupport {
 
@@ -16,8 +16,8 @@ object I18nSupport {
             .distinct()
 
     /**
-     * Forma canónica: lengua en minúsculas, escritura en tipo título, región
-     * en mayúsculas (`ES_es` → `es-ES`, `zh-hans-cn` → `zh-Hans-CN`).
+     * Canonical form: language lowercase, script in title case, region
+     * title case, region uppercase (`ES_es` -> `es-ES`, `zh-hans-cn` -> `zh-Hans-CN`).
      * Null si no queda un código utilizable.
      */
     fun normalize(tag: String?): String? {

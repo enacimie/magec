@@ -15,7 +15,7 @@ object BundleInstaller {
         get() = MagecHome.dir
 
     /**
-     * Raíz del árbol de módulos del runtime instalado:
+     * Root of the installed runtime's module tree:
      * `~/.magec/runtime/<modulePath>/src/main/kotlin` — mismo layout que el
      * monorepo (`magec-runtime-android`, `plugins/magec-plugin-*`,
      * `magec-miniapp-android`).
@@ -29,7 +29,7 @@ object BundleInstaller {
     val isInstalled: Boolean
         get() = File(runtimeRoot, "magec-runtime-android/src/main/kotlin").isDirectory && wrapperJar.exists()
 
-    /** Versión del runtime embebido en este CLI (el bundle viaja con él). */
+    /** Version of the runtime embedded in this CLI (the bundle travels with it). */
     val runtimeVersion: String
         get() = com.magec.codegen.core.CodegenUtils.PLATFORM_VERSION
 
@@ -41,8 +41,8 @@ object BundleInstaller {
         get() = versionMarker.takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
 
     /**
-     * Lo que debe contener el marcador: `versión+digestDelBundle`. El digest
-     * es imprescindible para el desarrollo de la propia plataforma: sin él,
+     * What the marker must contain: `version+bundleDigest`. The digest
+     * is essential for developing the platform itself: without it,
      * recompilar el CLI con runtime modificado pero sin subir
      * `PLATFORM_VERSION` dejaba un `~/.magec/runtime` obsoleto considerado
      * «up to date» (el modo copia compilaba apps contra fuentes viejas).
@@ -54,8 +54,8 @@ object BundleInstaller {
     /**
      * La instalación en disco corresponde al runtime empaquetado en este CLI.
      *
-     * Sin esta comprobación un `~/.magec/runtime` antiguo sobrevivía para
-     * siempre (el modo copia prefería el disco al bundle) y las apps generadas
+     * Without this check an old `~/.magec/runtime` survived for
+     * always (copy mode preferred disk over the bundle) and generated apps
      * compilaban contra fuentes desincronizadas — p. ej. sin
      * `PluginScreenRoute` ni los plugins nuevos.
      */
@@ -85,7 +85,7 @@ object BundleInstaller {
      */
     fun extractBundledModule(modulePath: String, targetDir: File): Boolean {
         if (!hasBundledRuntime()) return false
-        // Devuelve false si el módulo no existe en el bundle: así el llamador
+        // Returns false when the module is missing from the bundle: so the caller
         // puede probar otra fuente en vez de copiar cero ficheros en silencio.
         return extractResourceDir("bundle/runtime/$modulePath/src/main/kotlin", targetDir) > 0
     }
@@ -103,8 +103,8 @@ object BundleInstaller {
     }
 
     private fun installRuntime() {
-        // El bundle trae todos los módulos; se instala el árbol completo.
-        // Se purga el directorio gestionado antes de extraer: es una caché del
+        // The bundle ships every module; the whole tree is installed.
+        // The managed directory is purged before extracting: it is a cache of the
         // CLI y dejar restos de versiones o layouts anteriores mezclaba
         // fuentes (p. ej. plugins ya eliminados o core desincronizado).
         if (runtimeRoot.exists()) {
@@ -127,13 +127,13 @@ object BundleInstaller {
     /**
      * Digest de los ficheros de un módulo dentro del bundle, **sin
      * extraerlo**: la caché de codegen lo usa para detectar cambios en las
-     * fuentes del runtime que se copiarán. Devuelve null si el bundle no
-     * contiene el módulo.
+     * runtime sources that will be copied. Returns null when the bundle does not
+     * contains the module.
      */
     fun bundledModuleDigest(modulePath: String): String? =
         collectBundleFiles("bundle/runtime/$modulePath/src/main/kotlin")?.let(::digestOf)
 
-    /** Digest de TODO el árbol `bundle/runtime` (fuente del marcador). */
+    /** Digest of the ENTIRE `bundle/runtime` tree (source of the marker). */
     fun bundledRuntimeDigest(): String? = collectBundleFiles("bundle/runtime")?.let(::digestOf)
 
     private fun digestOf(files: List<Pair<String, ByteArray>>): String {
@@ -146,8 +146,8 @@ object BundleInstaller {
     }
 
     /**
-     * Reúne (ruta relativa, bytes) de un recurso de directorio del bundle:
-     * vía `index.txt` cuando existe (empaquetados formales) o walk del
+     * Collects (relative path, bytes) of a bundle directory resource:
+     * via `index.txt` when present (formal packaging) or a walk of the
      * directorio/jar (tests y CLI en desarrollo). Null/empty si no existe.
      */
     private fun collectBundleFiles(resourcePath: String): List<Pair<String, ByteArray>>? {
@@ -192,7 +192,7 @@ object BundleInstaller {
         return files.ifEmpty { null }
     }
 
-    /** Extrae un directorio de recursos y devuelve cuántos ficheros escribió. */
+    /** Extracts a resources directory and returns how many files it wrote. */
     private fun extractResourceDir(resourcePath: String, targetDir: File): Int {
         val classLoader = javaClass.classLoader
         val indexStream = classLoader.getResourceAsStream("$resourcePath/index.txt")

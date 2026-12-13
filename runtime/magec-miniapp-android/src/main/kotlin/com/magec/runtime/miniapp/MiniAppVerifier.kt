@@ -15,7 +15,7 @@ import java.util.Base64
  * 2. Autenticidad: firma ECDSA P-256 del paquete contra la clave
  *    pública del store.
  *
- * Cualquier fallo de parseo/verificación devuelve `false` (nunca lanza):
+ * Any parse/verification failure returns `false` (never throws):
  * un paquete que no se puede verificar no es instalable.
  */
 class MiniAppVerifier {
@@ -47,7 +47,7 @@ class MiniAppVerifier {
         return constantTimeEquals(actual, normalizedExpected)
     }
 
-    /** Calcula el hash SHA-256 en hex (minúsculas). */
+    /** Computes the SHA-256 hash in hex (lowercase). */
     fun calculateHash(packageBytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256")
         return digest.digest(packageBytes).joinToString("") { "%02x".format(it) }
@@ -55,7 +55,7 @@ class MiniAppVerifier {
 
     /**
      * Verifica la firma ECDSA P-256 (o la curva de la clave pública)
-     * del paquete. La firma es sobre el contenido del paquete tal cual.
+     * of the package. The signature covers the package content as-is.
      */
     fun verifySignature(
         packageBytes: ByteArray,

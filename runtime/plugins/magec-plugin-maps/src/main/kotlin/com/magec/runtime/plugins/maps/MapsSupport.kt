@@ -5,14 +5,14 @@ import java.net.URLEncoder
 /**
  * URIs de mapas. Puras (JVM-testables): el plugin solo lanza los intents.
  *
- * Se usan esquemas estándar (`geo:`, `google.navigation:`) con fallback a
+ * Standard schemes are used (`geo:`, `google.navigation:`) with fallback to
  * OpenStreetMap en el navegador cuando no hay app de mapas instalada.
  */
 object MapsSupport {
 
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
-    /** `geo:0,0?q=<búsqueda>`; error si la consulta está vacía. */
+    /** `geo:0,0?q=<query>`; error when the query is empty. */
     fun searchUrl(query: String): Result<String> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -26,7 +26,7 @@ object MapsSupport {
 
     /**
      * `google.navigation:q=<destino>` (+ `&mode=` si se indica
-     * driving/walking/bicycling/transit); error si el destino está vacío.
+     * driving/walking/bicycling/transit); error when the destination is empty.
      */
     fun directionsUrl(destination: String, mode: String? = null): Result<String> {
         val trimmed = destination.trim()
@@ -58,7 +58,7 @@ object MapsSupport {
     fun coordinatesFallbackUrl(latitude: Double, longitude: Double): String =
         "https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=16/$latitude/$longitude"
 
-    /** "40.4168,-3.7038" → (40.4168, -3.7038); null si no es un par válido. */
+    /** "40.4168,-3.7038" -> (40.4168, -3.7038); null if it is not a valid pair. */
     fun parseCoordinates(value: String?): Pair<Double, Double>? {
         val parts = value?.trim()?.split(',') ?: return null
         if (parts.size != 2) return null

@@ -7,14 +7,14 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Síntesis PCM de tonos. Lógica pura (JVM-testable): el plugin solo aporta
+ * PCM tone synthesis. Pure logic (JVM-testable): the plugin only supplies
  * la salida de audio ([android.media.AudioTrack]).
  */
 object ToneSynth {
 
     const val DEFAULT_SAMPLE_RATE = 44_100
 
-    /** Límites audibles útiles; fuera de ellos el tono no tiene sentido. */
+    /** Useful audible bounds; outside them the tone makes no sense. */
     val AUDIBLE_RANGE = 20.0..20_000.0
 
     enum class Waveform { SINE, SQUARE, TRIANGLE, SAWTOOTH }
@@ -29,7 +29,7 @@ object ToneSynth {
         }
 
     /**
-     * Frecuencia de una nota en notación anglosajona (`A4` = 440 Hz, `C#3`,
+     * Frequency of a note in Anglo-Saxon notation (`A4` = 440 Hz, `C#3`,
      * `Bb5`). Null si la nota no se reconoce.
      */
     fun noteFrequency(note: String?): Double? {
@@ -62,7 +62,7 @@ object ToneSynth {
     /**
      * Genera PCM 16-bit mono.
      *
-     * Aplica un ataque de 10 ms y una caída de 30 ms para que el tono no
+     * Applies a 10 ms attack and a 30 ms decay so the tone does not
      * haga clic al empezar ni al terminar.
      */
     fun synthesize(

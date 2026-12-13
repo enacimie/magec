@@ -728,8 +728,8 @@ class AppGenerator(
                         .add("    single { %T() }\n", ClassName("com.magec.runtime.error", "ErrorMapper"))
                         .apply {
                             if (spec.hasMiniApps) {
-                                add("    // Mini-apps (Fase 2): datos, no código — instalables desde el store.\n")
-                                add("    // Solo presentes si app.yaml declara `plugins: [miniapps]`.\n")
+                                add("    // Mini-apps (Phase 2): data, not code - installable from the store.\n")
+                                add("    // Present only when app.yaml declares `plugins: [miniapps]`.\n")
                                 add("    single { %T() }\n", ClassName("com.magec.runtime.miniapp", "MiniAppVerifier"))
                                 add("    single {\n")
                                 add("        %T(\n", ClassName("com.magec.runtime.miniapp", "MiniAppRegistry"))
@@ -762,9 +762,9 @@ class AppGenerator(
                                 )
                                 add("        )\n")
                                 add("    }\n")
-                                add("    // Sin backend de store en esta app: el downloader falla con un\n")
-                                add("    // mensaje honesto. Las mini-apps empaquetadas en assets/miniapps\n")
-                                add("    // se instalan al arrancar (BundledMiniApps).\n")
+                                add("    // No store backend in this app: the downloader fails with an\n")
+                                add("    // honest message. Mini-apps packaged in assets/miniapps\n")
+                                add("    // install on startup (BundledMiniApps).\n")
                                 add("    single {\n")
                                 add("        %T(\n", ClassName("com.magec.runtime.miniapp", "MiniAppManager"))
                                 add("            get(),\n")

@@ -44,7 +44,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
 /**
- * Pantalla del plugin file-storage: lista real del almacén privado, con
+ * File-storage plugin screen: real list of the private store, with
  * importación desde el selector del sistema, compartir y borrar.
  */
 @Composable

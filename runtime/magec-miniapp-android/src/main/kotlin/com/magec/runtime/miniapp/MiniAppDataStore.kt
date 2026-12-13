@@ -11,10 +11,10 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Almacén de datos de una mini-app.
+ * Data store of a mini-app.
  *
  * Cada entidad vive en `data/<entity>.json` como un array de objetos
- * JSON. Los registros son genéricos (mapas JSON): el modelo de datos
+ * JSON. Records are generic (JSON maps): the data model of the
  * lo define la propia mini-app en su `entities.yaml`, no el runtime.
  *
  * Todas las operaciones son seguras ante ficheros corruptos: un archivo
@@ -68,7 +68,7 @@ class MiniAppDataStore(
         return withId
     }
 
-    /** Elimina un registro por id. Devuelve `true` si existía. */
+    /** Deletes a record by id. Returns `true` if it existed. */
     fun delete(miniAppId: String, entity: String, id: String): Boolean {
         val records = list(miniAppId, entity).toMutableList()
         val removed = records.removeAll { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == id }

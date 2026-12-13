@@ -2258,8 +2258,8 @@ class SemanticValidatorTest {
         )
         val errors = SemanticValidator(spec).validate()
         assertTrue(errors.any { it.message.contains("requires a 'values' array") }, "got: $errors")
-        // T10: min/max en numéricos ya es legal (validación real en UI); se
-        // rechaza solo lo que no puede funcionar: tipo no numérico, bounds no
+        // T10: min/max on numerics is now legal (real validation in UI); it is
+        // rejects only what cannot work: non-numeric type, non-
         // parseables o min > max.
         assertTrue(errors.any { it.message.contains("but is 'text' (not numeric)") }, "got: $errors")
         assertTrue(errors.any { it.message.contains("min 'cinco' is not a number") }, "got: $errors")
@@ -2540,8 +2540,8 @@ class SemanticValidatorTest {
 
     @Test
     fun `visibleIf and enabledIf on form and wizard call or permission actions are allowed`() {
-        // T6: el bloqueo honesto cayó cuando el codegen empezó a emitir los
-        // predicados; el validador solo debe pedir una SEL válida.
+        // T6: the honest block fell when the codegen started emitting the
+        // predicates; the validator should only require a valid SEL.
         val callWithConditions = com.magec.dsl.model.Action(
             type = com.magec.dsl.model.ActionType.CALL,
             plugin = "tts",
@@ -2706,7 +2706,7 @@ class SemanticValidatorTest {
 
     @Test
     fun `confirm is wired on delete but decorative elsewhere is rejected`() {
-        // T15: confirm en un botón de borrar del detail se cablea como diálogo.
+        // T15: confirm on a detail delete button is wired as a dialog.
         val okDelete = baseSpec(
             entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
             screens = mapOf(
@@ -2727,7 +2727,7 @@ class SemanticValidatorTest {
             "confirm on delete must be allowed — got: ${SemanticValidator(okDelete).validate()}",
         )
 
-        // confirm en onSave (guardar) NO está cableado → rechazo explícito.
+        // confirm on onSave (save) is NOT wired -> explicit rejection.
         val badSave = baseSpec(
             entities = mapOf("Task" to Entity(fields = mapOf("title" to Field(type = FieldType.TEXT, required = true)))),
             screens = mapOf(

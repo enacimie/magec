@@ -9,14 +9,14 @@ import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
 
 /**
- * Plugin de fábrica: lienzo de dibujo libre con export PNG/base64.
+ * Factory plugin: free-drawing canvas with PNG/base64 export.
  *
  * Acciones:
  * - `canvas.clear` → `{cleared: true}`
  * - `canvas.undo` → `{undone: bool}`
  * - `canvas.setColor` (`color`: "#RRGGBB") → `{color}`
  * - `canvas.toBase64` → `{base64, width, height}` del dibujo actual
- *   (requiere que la pantalla de dibujo esté abierta al menos una vez para
+ *   (requires the drawing screen to be open at least once to
  *   conocer las dimensiones del lienzo; si no, devuelve error legible)
  *
  * Pantalla: `type: plugin`, `plugin: canvas`, `screen: draw`.
@@ -37,7 +37,7 @@ class CanvasPlugin : MagecPlugin {
         registry.registerAction("canvas.clear") {
             // Mismo contrato honesto que toBase64: sin pantalla abierta no hay
             // lienzo que limpiar (el estado es global del plugin y limpiarlo a
-            // ciegas sorprendería; P5).
+            // blindly would surprise; P5).
             if (state.viewport.value == null) {
                 ActionResult.Error(
                     "El lienzo no está abierto: la pantalla 'draw' del plugin canvas debe estar abierta para limpiarlo",
@@ -79,8 +79,8 @@ class CanvasPlugin : MagecPlugin {
                     "El lienzo todavía no tiene dimensiones: abre la pantalla 'draw' del plugin canvas al menos una vez",
                 )
             } else if (state.isEmpty()) {
-                // Exportar un lienzo vacío es técnicamente válido, pero casi
-                // siempre indica que la cadena se lanzó antes de dibujar.
+                // Exporting an empty canvas is technically valid, but almost
+                // always means the chain launched before drawing.
                 ActionResult.Error("El lienzo está vacío: nada que exportar")
             } else {
                 val base64 = DrawingRenderer.toBase64(state, viewport.first, viewport.second)

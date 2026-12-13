@@ -21,9 +21,10 @@ dependencies {
 }
 
 val bundleRuntime by tasks.registering(Sync::class) {
-    // Todo el árbol runtime/ (core + plugins/ + miniapp) con su estructura
-    // de módulos; el pipeline copia en cada build solo lo declarado en app.yaml.
-    // Sync: elimina restos de layouts anteriores en resources/main/bundle/runtime.
+    // The whole runtime/ tree (core + plugins/ + miniapp) is bundled with its
+    // module structure; the pipeline copies on each build only what app.yaml
+    // declares.
+    // Sync: removes leftovers from previous layouts in resources/main/bundle/runtime.
     from(rootProject.file("runtime")) {
         include("**/src/main/kotlin/**")
         exclude("**/build/**")

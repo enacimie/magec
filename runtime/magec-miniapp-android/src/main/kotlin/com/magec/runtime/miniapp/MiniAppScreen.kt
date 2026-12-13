@@ -20,7 +20,7 @@ data class MiniAppScreen(
     val search: List<String> = emptyList(),
     val items: MiniAppItems? = null,
     /**
-     * Campos del formulario/detalle, en orden. Cada entrada es un nombre de
+     * Form/detail fields, in order. Each entry is a field name of
      * campo (`- title`) o un componente embebido (F4):
      * `- component: {plugin: palette, component: swatches, props: {...}}`.
      */
@@ -32,9 +32,9 @@ data class MiniAppScreen(
     val message: String? = null,
     /** Botones de la pantalla (detail/form/wizard/list). */
     val actions: List<MiniAppAction> = emptyList(),
-    /** Suscripciones a eventos del anfitrión (detail/form/wizard). */
+    /** Subscriptions to host events (detail/form/wizard). */
     val events: List<MiniAppEvent> = emptyList(),
-    /** `type: plugin`: id del plugin del anfitrión. */
+    /** `type: plugin`: id of the host plugin. */
     val plugin: String? = null,
     /** `type: plugin`: id de la pantalla del plugin (`chat`, `draw`, `live`…). */
     val screen: String? = null,
@@ -73,7 +73,7 @@ data class MiniAppItems(
     val image: String? = null,
 )
 
-/** Botón/acción de una pantalla de mini-app. */
+/** Button/action of a mini-app screen. */
 @Serializable
 data class MiniAppAction(
     val type: MiniAppActionType,
@@ -88,7 +88,7 @@ data class MiniAppAction(
     val options: List<String> = emptyList(),
     /** `showChoose`: whether tapping outside / Back dismisses without choosing. */
     val cancelable: Boolean? = null,
-    /** `call`: plugin del anfitrión. */
+    /** `call`: host plugin. */
     val plugin: String? = null,
     /** `call`: acción del plugin. */
     val action: String? = null,
@@ -142,7 +142,7 @@ enum class MiniAppActionType {
     @SerialName("if") IF,
 }
 
-/** Suscripción a un evento del anfitrión (mismo vocabulario que app.yaml). */
+/** Subscription to a host event (same vocabulary as app.yaml). */
 @Serializable
 data class MiniAppEvent(
     val plugin: String? = null,

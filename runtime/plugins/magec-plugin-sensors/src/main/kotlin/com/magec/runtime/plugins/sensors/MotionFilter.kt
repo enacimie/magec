@@ -1,9 +1,9 @@
 package com.magec.runtime.plugins.sensors
 
 /**
- * Filtro de media móvil por eje para estabilizar señales de sensores.
+ * Per-axis moving-average filter to stabilize sensor signals.
  *
- * Lógica pura (JVM-testable): mantiene las últimas [windowSize] muestras y
+ * Pure logic (JVM-testable): keeps the last [windowSize] samples and
  * devuelve la media por eje. Una ventana de 1 equivale a sin filtro.
  */
 class MotionFilter(private val windowSize: Int = 5) {
@@ -15,8 +15,8 @@ class MotionFilter(private val windowSize: Int = 5) {
     private val samples = ArrayDeque<List<Float>>()
 
     /**
-     * Añade [values] (un valor por eje) y devuelve la media móvil por eje,
-     * o null si aún no hay muestras (no ocurre tras añadir).
+     * Adds [values] (one value per axis) and returns the moving average per axis,
+     * or null when there are no samples yet (does not happen after adding).
      */
     fun smooth(values: List<Float>): List<Float> {
         require(values.isNotEmpty()) { "MotionFilter needs at least one axis" }

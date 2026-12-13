@@ -15,8 +15,8 @@ import java.nio.file.Path
 
 /**
  * Entidades con backend REST (T19): serializables con cable ISO y API Ktor
- * real. Antes se emitía una interfaz con `@GET` (Retrofit) que nada procesaba:
- * la sync REST nunca compiló — estos tests fijan el contrato correcto.
+ * real. Previously it emitted an interface with `@GET` (Retrofit) that nothing processed:
+ * the REST sync never compiled - these tests pin the correct contract.
  */
 class EntityGeneratorRestTest {
 
@@ -50,7 +50,7 @@ class EntityGeneratorRestTest {
         assertTrue(entity.contains("with = IsoLocalDateSerializer::class"), "date serializer missing — got:\n$entity")
         assertTrue(entity.contains("with = IsoLocalTimeSerializer::class"), "time serializer missing — got:\n$entity")
         assertTrue(entity.contains("with = IsoInstantSerializer::class"), "datetime serializer missing — got:\n$entity")
-        // Los Instant automáticos también viajan por JSON.
+        // Automatic Instants also travel through JSON.
         assertTrue(entity.contains("createdAt"), "auto createdAt missing — got:\n$entity")
         val createdAtAnnotated = Regex("""createdAt[^\n]*\n(?:[^\n]*\n){0,6}?IsoInstantSerializer""")
             .containsMatchIn(entity) ||

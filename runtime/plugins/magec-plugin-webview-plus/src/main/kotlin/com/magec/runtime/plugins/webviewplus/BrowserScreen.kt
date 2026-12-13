@@ -105,7 +105,7 @@ private class BrowserSessionState(
 
     override fun setBlockedHosts(hosts: List<String>): Boolean {
         // El interceptor lee `blocked` en cada petición: basta con que el
-        // WebView exista (si la pantalla no está, no hay a quién bloquear).
+        // WebView exists (if the screen is absent, there is nothing to block).
         webView ?: return false
         blocked = hosts
         return true
@@ -117,7 +117,7 @@ private class BrowserSessionState(
 
 /**
  * Pantalla del plugin webview-plus: navegador real con JS, vídeo a pantalla
- * completa, subida de ficheros, WebRTC (cámara/micrófono) y bloqueo de hosts.
+ * full, file upload, WebRTC (camera/microphone) and host blocking.
  */
 @Composable
 fun BrowserScreen(
@@ -169,7 +169,7 @@ fun BrowserScreen(
 
     // Salir de pantalla completa avisando a la página: sin
     // callback.onCustomViewHidden() el player web cree que sigue en
-    // fullscreen y no deja salir del vídeo.
+    // fullscreen and does not let you leave the video.
     fun exitFullscreen() {
         fullscreenView?.let { view -> (view.parent as? ViewGroup)?.removeView(view) }
         fullscreenView = null
@@ -183,7 +183,7 @@ fun BrowserScreen(
             plugin.detachSession(session)
             exitFullscreen()
             session.webView?.let { webView ->
-                // destroy() con el WebView aún attachado provoca el crash
+                // destroy() with the WebView still attached causes the crash
                 // conocido de Chromium: desattach + parar antes.
                 (webView.parent as? ViewGroup)?.removeView(webView)
                 webView.stopLoading()

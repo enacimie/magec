@@ -16,10 +16,10 @@ import java.io.InputStream
 import java.net.URL
 
 /**
- * Decodificación y conversión de imágenes en el dispositivo.
+ * Image decoding and conversion on the device.
  *
  * Acepta `content://`, `file://`, rutas absolutas y `http(s)://` (descarga
- * directa). Nada de dependencias nuevas: la orientación se lee de MediaStore
+ * direct). No new dependencies: orientation is read from MediaStore
  * cuando la URI lo permite.
  */
 object ImageOps {
@@ -63,8 +63,8 @@ object ImageOps {
     /**
      * Ejecuta [block] con una fuente local: las remotas se descargan **una
      * sola vez** a un fichero temporal (con timeouts y tope de bytes) que se
-     * borra siempre. Antes una URL se descargaba 2–3 veces (bounds + píxeles
-     * + sizeOf) y sin timeout podía colgar el hilo indefinidamente.
+     * always deletes it. Previously a URL was downloaded 2-3 times (bounds + pixels
+     * + sizeOf) and without a timeout it could hang the thread indefinitely.
      */
     private fun <T> withLocalSource(context: Context, source: String, block: (String) -> T): T {
         if (CameraSupport.sourceKind(source) != CameraSupport.SourceKind.REMOTE) {
@@ -137,7 +137,7 @@ object ImageOps {
                 ?: throw FileNotFoundException("No se pudo abrir la imagen: $source")
         }
 
-    /** Dimensiones y tamaño sin cargar los píxeles (una descarga si es remota). */
+    /** Dimensions and size without loading the pixels (one download when remote). */
     fun info(context: Context, source: String): Info = withLocalSource(context, source) { local ->
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open(context, local).use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -153,9 +153,9 @@ object ImageOps {
     }
 
     /**
-     * Decodifica la imagen ajustada a [maxSize] (lado mayor, en píxeles),
+     * Decodes the image fitted to [maxSize] (largest side, in pixels),
      * con muestreo previo para no cargar el original completo en memoria y
-     * rotación aplicada según MediaStore. Una descarga si es remota.
+     * rotation applied per MediaStore. One download when remote.
      */
     fun decode(context: Context, source: String, maxSize: Int = 1024): Bitmap =
         withLocalSource(context, source) { local ->

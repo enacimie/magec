@@ -12,14 +12,14 @@ import java.nio.file.Path
 /**
  * Cobertura de ambos modos de consumo del runtime (auditoría M4).
  *
- * El modo por defecto se resuelve contra el `~/.m2` de la máquina, así
- * que los tests que no fijan modo cubren un modo u otro según dónde
- * corran. Estos tests fijan el modo explícitamente y son deterministas
- * en cualquier máquina:
+ * The default mode resolves against the machine's `~/.m2`, so
+ * that tests not pinning a mode cover one mode or the other depending on where
+ * run. These tests pin the mode explicitly and are deterministic
+ * on any machine:
  * - artefacto: sin dependencia del filesystem (un AAR ausente entra en
  *   el digest como "missing", no falla);
  * - copia: con un runtime ficticio hermano (precedencia dev, antes que
- *   bundle/caché), sin tocar el checkout real.
+ *   bundle/cache), without touching the real checkout.
  */
 class CodegenPipelineModesTest {
 
@@ -142,7 +142,7 @@ class CodegenPipelineModesTest {
         )
 
         // Mismo contenido en el código de app (los .kt generados; los
-        // ficheros gradle .kts divergen por construcción según el modo).
+        // gradle .kts files diverge by construction per mode).
         val appCode = artifact.generatedFiles
             .map { artifact.outputDir!!.relativize(it).toString() }
             .filter { it.endsWith(".kt") && !it.contains("magec-runtime") }

@@ -15,7 +15,7 @@ data class Stroke(
 /**
  * Estado del lienzo: trazos, color y grosor actuales.
  *
- * Lógica pura (sin Android) para poder testearla en JVM: la pantalla solo
+ * Pure logic (no Android) so it is testable on the JVM: the screen only
  * pinta [strokes] + [currentStroke] y alimenta los eventos de puntero.
  */
 class DrawingState {
@@ -32,7 +32,7 @@ class DrawingState {
     private val _widthPx = MutableStateFlow(6f)
     val widthPx: StateFlow<Float> = _widthPx.asStateFlow()
 
-    /** Tamaño del lienzo en píxeles; lo fija la pantalla al medirse. */
+    /** Canvas size in pixels; the screen fixes it when measured. */
     private val _viewport = MutableStateFlow<Pair<Int, Int>?>(null)
     val viewport: StateFlow<Pair<Int, Int>?> = _viewport.asStateFlow()
 
@@ -83,7 +83,7 @@ class DrawingState {
     /** true si no hay trazo terminado ni en curso (lienzo vacío). */
     fun isEmpty(): Boolean = _strokes.value.isEmpty() && _currentStroke.value == null
 
-    /** true si había algo que deshacer. */
+    /** true when there was something to undo. */
     fun undo(): Boolean {
         val current = _strokes.value
         if (current.isEmpty()) return false

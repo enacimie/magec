@@ -678,7 +678,7 @@ class SemanticValidator(
     /** Rango de `throttleMs` (0 = cada evento). */
     private val throttleRange = 0L..60_000L
 
-    /** `sensors.motion` exige muestreo: sin él la cadena correría a ritmo de sensor. */
+    /** `sensors.motion` requires sampling: without it the chain would run at sensor rate. */
     private val throttledEvents = setOf("sensors.motion", "sound.level")
 
     // ─── Componentes embebidos (F4) ──────────────────────────────────────

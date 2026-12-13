@@ -2,7 +2,7 @@ package com.magec.runtime.plugins.http
 
 /**
  * Resolución de URLs y parsing de configuración del plugin http.
- * Lógica pura (JVM-testable).
+ * Pure logic (JVM-testable).
  */
 object HttpSupport {
 

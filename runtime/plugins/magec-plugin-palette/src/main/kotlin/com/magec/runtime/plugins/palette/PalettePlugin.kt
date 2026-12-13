@@ -7,10 +7,10 @@ import com.magec.runtime.plugin.PluginRegistry
 import com.magec.runtime.plugin.PluginScreen
 
 /**
- * Plugin de fábrica: selector de color embebible (F4).
+ * Factory plugin: embeddable color picker (F4).
  *
  * No aporta acciones ni pantallas: su valor es el componente
- * `palette/swatches`, que las pantallas generadas renderizan dentro de
+ * `palette/swatches`, which the generated screens render inside of
  * `fields:` y que escribe el color elegido en el campo indicado por la prop
  * `field`.
  *

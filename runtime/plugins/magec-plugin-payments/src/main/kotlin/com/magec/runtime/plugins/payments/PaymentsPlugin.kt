@@ -14,7 +14,7 @@ import com.magec.runtime.plugin.PluginScreen
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: pago por pasarela externa.
+ * Factory plugin: payment via external gateway.
  *
  * `checkout` abre en el navegador la URL configurada (`checkoutUrl`,
  * obligatoria — el validador bloquea el build sin ella) sustituyendo
@@ -85,8 +85,8 @@ class PaymentsPlugin : MagecPlugin {
         description: String? = null,
     ): Result<String> {
         // P12: el botón de la pantalla puede ahora rellenar `{amount}` y
-        // `{description}` (antes solo la acción `call` podía, y la pantalla
-        // los dejaba vacíos).
+        // `{description}` (previously only `call` could, and the screen
+        // left them empty).
         val values = mapOf(
             "reference" to (reference ?: System.currentTimeMillis().toString()),
             "currency" to config.currency,

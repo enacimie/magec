@@ -31,7 +31,7 @@ class AnalyticsSupportTest {
         )
         val summary = AnalyticsSupport.summarize(events, top = 2, recent = 2)
         assertEquals(5, summary.total)
-        // Empates (share=1, close=1) se ordenan por nombre; top=2 corta ahí.
+        // Ties (share=1, close=1) sort by name; top=2 cuts there.
         assertEquals(listOf("open" to 3, "close" to 1), summary.byName)
         assertEquals(listOf("close", "open"), summary.recent.map { it.name })
     }

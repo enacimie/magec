@@ -161,7 +161,7 @@ class SoundPlugin : MagecPlugin {
                     }
                 }
                 // Espera real de la inicialización: success solo con el mic
-                // abierto (antes se respondía monitoring:true a ciegas).
+                // open (previously it answered monitoring:true blindly).
                 val outcome = kotlinx.coroutines.withTimeoutOrNull(3_000) { init.await() }
                 when {
                     outcome == null -> {
@@ -245,7 +245,7 @@ class SoundPlugin : MagecPlugin {
         }
     }
 
-    /** Reproduce un fichero local o una URL de audio; devuelve la duración. */
+    /** Plays a local file or an audio URL; returns the duration. */
     suspend fun play(source: String): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             val context = context()
@@ -266,7 +266,7 @@ class SoundPlugin : MagecPlugin {
                     prepare()
                 } catch (t: Throwable) {
                     // prepare()/setDataSource fallido no debe filtrar el player:
-                    // aún no está en `mediaPlayer` y nadie lo liberaría.
+                    // is not yet in `mediaPlayer` and nobody would release it.
                     release()
                     throw t
                 }
@@ -278,7 +278,7 @@ class SoundPlugin : MagecPlugin {
         }
     }
 
-    /** Vibra un pulso o un patrón ("espera,vibra,espera,…"). */
+    /** Vibrates a pulse or a pattern ("wait,vibrate,wait,..."). */
     suspend fun vibrate(durationMs: Int = config.vibrateMs, pattern: String? = null): Result<LongArray> =
         runCatching {
             val context = context()
@@ -304,7 +304,7 @@ class SoundPlugin : MagecPlugin {
             timings
         }
 
-    /** Detiene tono, reproductor y monitor de micrófono. */
+    /** Stops tone, player and microphone monitor. */
     fun stop() {
         stopTone()
         stopPlayer()

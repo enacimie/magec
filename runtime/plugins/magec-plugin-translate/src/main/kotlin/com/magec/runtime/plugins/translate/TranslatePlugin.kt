@@ -24,11 +24,11 @@ data class TranslatedText(
 )
 
 /**
- * Plugin de fábrica: traducción on-device con ML Kit.
+ * Factory plugin: on-device translation with ML Kit.
  *
  * El modelo de cada par de idiomas (~30 MB) se descarga la primera vez
  * (requiere red; `wifiOnly` lo restringe a WiFi) y queda disponible sin
- * conexión. La traducción es real y offline una vez descargado el modelo:
+ * connection. The translation is real and offline once the model is downloaded:
  * no se delega en la nube ni en el plugin `openai`.
  *
  * Configuración en app.yaml:
@@ -64,7 +64,7 @@ class TranslatePlugin : MagecPlugin {
 
     override fun onTeardown() {
         // El Translator retiene el cliente del modelo descargado: se
-        // cierra y se rearma al siguiente uso (mismo patrón que al
+        // closes and re-arms on next use (same pattern as the
         // cambiar de par de idiomas).
         lastTranslator?.close()
         lastTranslator = null
@@ -153,7 +153,7 @@ class TranslatePlugin : MagecPlugin {
 
     // ─── API interna (también testeable desde el plugin) ─────────────────
 
-    /** Traduce [text] del idioma [from] al [to], descargando el modelo si falta. */
+    /** Translates [text] from [from] to [to], downloading the model when missing. */
     suspend fun translate(text: String, from: String, to: String): Result<TranslatedText> = runCatchingCancellable {
         val translator = translatorFor(from, to)
         translator.downloadModelIfNeeded(conditions()).await()
@@ -166,7 +166,7 @@ class TranslatePlugin : MagecPlugin {
         throw describe(error)
     }
 
-    /** Fuerza la descarga del modelo del par (útil antes de ir sin conexión). */
+    /** Forces the download of the pair's model (useful before going offline). */
     suspend fun downloadModel(from: String, to: String): Result<Unit> = runCatchingCancellable {
         translatorFor(from, to).downloadModelIfNeeded(conditions()).await()
         Unit
@@ -190,7 +190,7 @@ class TranslatePlugin : MagecPlugin {
             )
         }
 
-    /** Condiciones de descarga según configuración. */
+    /** Download conditions per configuration. */
     fun conditions(): DownloadConditions =
         DownloadConditions.Builder().apply {
             if (config.wifiOnly) requireWifi()

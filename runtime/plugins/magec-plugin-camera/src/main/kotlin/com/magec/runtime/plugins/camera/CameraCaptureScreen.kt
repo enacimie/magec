@@ -79,8 +79,8 @@ internal fun buildCaptureIntent(context: Context): Pair<Intent, Uri?> {
 }
 
 /**
- * Pantalla de captura: foto, previsualización, metadatos, Base64 (para
- * encadenar con visión de IA), copia de la URI y compartir.
+ * Capture screen: photo, preview, metadata, Base64 (for
+ * chainable with AI vision), URI copy and share.
  */
 @Composable
 fun CameraCaptureScreen(
@@ -102,7 +102,7 @@ fun CameraCaptureScreen(
     var busy by remember { mutableStateOf(false) }
 
     // Al cancelar, la fila creada en MediaStore queda vacía (0 bytes) en la
-    // galería del usuario: se borra explícitamente.
+    // user gallery: it is deleted explicitly.
     fun discardPendingRow() {
         pendingUri?.let { uri ->
             runCatching { context.contentResolver.delete(uri, null, null) }

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * `confirm` (T15): deja de ser decorativo — los botones cableados (delete del
+ * `confirm` (T15): stops being decorative - the wired buttons (delete of the
  * detail, call del form) emiten un AlertDialog real cuyo ACEPTAR ejecuta la
  * acción; el botón abre el diálogo en lugar de actuar directo.
  */
@@ -55,12 +55,12 @@ class ScreenGeneratorConfirmTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskDetailScreen.kt")
 
-        // Estado del diálogo.
+        // Dialog state.
         assertTrue(
             screen.contains("var detailConfirm0 by remember { mutableStateOf(false) }"),
             "confirm state missing — got:\n$screen",
         )
-        // El botón ya no borra directo: abre el diálogo.
+        // The button no longer deletes directly: it opens the dialog.
         assertTrue(
             screen.contains("onClick = { detailConfirm0 = true }"),
             "delete button must open the dialog — got:\n$screen",

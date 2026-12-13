@@ -38,13 +38,13 @@ data class Base64Image(
 )
 
 /**
- * Plugin de fábrica: cámara e imágenes.
+ * Factory plugin: camera and images.
  *
  * La captura usa la cámara del sistema (`MediaStore.ACTION_IMAGE_CAPTURE`),
- * así que no hace falta declarar `android.permission.CAMERA` ni un
+ * so there is no need to declare `android.permission.CAMERA` or a
  * FileProvider. En Android 10+ la foto se guarda en MediaStore a resolución
  * completa; en Android 9 e inferiores se recibe la miniatura que devuelve la
- * app de cámara (limitación real del sistema, informada en la UI).
+ * camera app (a real system limitation, reported in the UI).
  *
  * Configuración en app.yaml:
  * ```yaml
@@ -62,7 +62,7 @@ data class Base64Image(
  * Pantalla: `type: plugin`, `plugin: camera`, `screen: capture`
  * (params opcionales `maxSize`, `quality`).
  *
- * Combinación típica con visión de IA:
+ * Typical combination with AI vision:
  * ```yaml
  * - type: call
  *   plugin: camera

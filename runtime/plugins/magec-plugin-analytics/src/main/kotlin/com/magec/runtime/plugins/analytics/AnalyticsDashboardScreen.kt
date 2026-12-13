@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
 /**
- * Dashboard del plugin analytics: datos reales del almacén local.
+ * Dashboard of the analytics plugin: real data from the local store.
  */
 @Composable
 fun AnalyticsDashboardScreen(navController: NavController, plugin: AnalyticsPlugin) {

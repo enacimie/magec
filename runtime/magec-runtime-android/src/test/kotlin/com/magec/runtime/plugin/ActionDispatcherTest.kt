@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Contrato de [ActionDispatcher]: los resultados de `CallPlugin` llegan al
- * callback (o a snackbar en error), una excepción del handler no escapa ni
+ * [ActionDispatcher] contract: `CallPlugin` results reach the
+ * callback (or to a snackbar on error), a handler exception neither escapes nor
  * mata el scope, y `close()` solo cancela el scope propio.
  */
 class ActionDispatcherTest {

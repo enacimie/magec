@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Compilación por necesidad: el proyecto generado solo declara como
+ * Compile by need: the generated project declares as dependencies only
  * dependencia los módulos de plugin presentes en `app.yaml`. Un plugin no
  * declarado ni se descarga ni se compila.
  */

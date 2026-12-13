@@ -29,16 +29,16 @@ import com.magec.runtime.plugin.PluginComponent
  * Selector de color embebible (`palette/swatches`, F4).
  *
  * Props:
- * - `field` (obligatoria en pantallas: validación bloqueante): campo del
+ * - `field` (mandatory on screens: blocking validation): the field of the
  *   formulario donde se escribe el color elegido.
  * - `colors`: lista `#RRGGBB` separada por comas (defecto: paleta Material).
  * - `columns`: columnas de la cuadrícula 1–6 (defecto 4).
- * - `selected`: color inicial; el anfitrión lo sobrescribe con el valor vivo
- *   del campo para no desincronizarse al editar un registro existente.
+ * - `selected`: initial color; the host overwrites it with the live value
+ *   of the field so it does not go out of sync when editing an existing record.
  *
  * Emite `onEvent("select", "#RRGGBB")` al tocar un color. Si `colors` se
- * declara pero no contiene ningún color válido, muestra el error en vez de
- * una cuadrícula vacía.
+ * declared but contains no valid color, it shows the error instead of
+ * an empty grid.
  */
 class PaletteSwatches : PluginComponent {
     override val id = "palette/swatches"

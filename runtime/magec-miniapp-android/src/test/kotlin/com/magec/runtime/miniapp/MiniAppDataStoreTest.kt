@@ -15,10 +15,10 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * Tests del almacén de datos de mini-apps.
+ * Tests of the mini-app data store.
  *
  * Usa un directorio temporal real; verifica CRUD, IDs generados,
- * aislamiento entre mini-apps y entidades, y recuperación ante
+ * isolation between mini-apps and entities, and recovery from
  * ficheros corruptos.
  */
 class MiniAppDataStoreTest {

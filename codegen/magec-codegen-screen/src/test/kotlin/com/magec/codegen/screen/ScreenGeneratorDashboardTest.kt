@@ -90,12 +90,12 @@ class ScreenGeneratorDashboardTest {
             viewModel.contains("_state.update { it.copy(tareas = items.size.toLong()) }"),
             "stat update missing — got:\n$viewModel",
         )
-        // isLoading se apaga dentro del collect, después del update con datos.
+        // isLoading turns off inside the collect, after the update with data.
         val statUpdateAt = viewModel.indexOf("it.copy(tareas = items.size.toLong())")
         val loadingOffAt = viewModel.indexOf("it.copy(isLoading = false)")
         assertTrue(loadingOffAt > statUpdateAt, "loading must turn off after data arrives — got:\n$viewModel")
         // El apagado inmediato (fuera de collect) ya no existe: la única
-        // aparición es la de dentro del collect.
+        // appearance is the one inside the collect.
         val afterLastCollect = viewModel.substringAfterLast("getAll().collect")
         assertTrue(
             afterLastCollect.contains("isLoading = false"),
@@ -194,7 +194,7 @@ class ScreenGeneratorDashboardTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("ChartsScreen.kt")
 
-        // T16: cada kind dibuja algo distinto (antes: idénticas filas).
+        // T16: each kind draws something different (before: identical rows).
         assertTrue(screen.contains("RoundedCornerShape(7.dp)"), "bar graphics missing — got:\n$screen")
         assertTrue(screen.contains("drawPath(chartPath"), "line graphics missing — got:\n$screen")
         assertTrue(screen.contains("drawArc(color = piePalette"), "pie graphics missing — got:\n$screen")
@@ -252,7 +252,7 @@ class ScreenGeneratorDashboardTest {
 
     @Test
     fun `widget where comparisons guard nullable fields`() {
-        // Regresión (taskflow, 2026-12-12): `dueDate < today` sobre campo
+        // Regression (taskflow, 2026-12-12): `dueDate < today` on a field
         // optional generaba `(it.dueDate < LocalDate.now())` y no compilaba.
         val spec = spec(
             mapOf(

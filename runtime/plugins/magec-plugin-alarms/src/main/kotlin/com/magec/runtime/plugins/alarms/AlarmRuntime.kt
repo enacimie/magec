@@ -69,7 +69,7 @@ class AlarmStore(private val context: Context) {
 /** Programa recordatorios en AlarmManager. */
 class AlarmScheduler(private val context: Context) {
 
-    /** `exact = false` cuando el sistema no permite alarmas exactas y se usó una inexacta. */
+    /** `exact = false` when the system forbids exact alarms and an inexact one was used. */
     data class Outcome(val exact: Boolean)
 
     private val alarmManager: AlarmManager
@@ -127,7 +127,7 @@ class AlarmScheduler(private val context: Context) {
             putExtra(AlarmIntents.EXTRA_BODY, record.body)
         }
         // FLAG_IMMUTABLE es obligatorio desde API 31 (obligatorio, no opcional):
-        // sin él setExactAndAllowWhileIdle lanza IllegalArgumentException.
+        // without it setExactAndAllowWhileIdle throws IllegalArgumentException.
         return PendingIntent.getBroadcast(
             context,
             requestCode(record.id),
@@ -144,7 +144,7 @@ object AlarmNotifier {
 
     const val CHANNEL_ID = "magec_alarms"
 
-    /** False si el usuario bloqueó las notificaciones (o falta el permiso en 33+). */
+    /** False when the user blocked notifications (or the permission is missing on 33+). */
     fun notificationsAllowed(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -164,7 +164,7 @@ object AlarmNotifier {
         manager.createNotificationChannel(channel)
     }
 
-    /** Publica la notificación. Devuelve false (sin lanzar) si no hay permiso. */
+    /** Posts the notification. Returns false (no throw) when permission is missing. */
     fun show(context: Context, id: String, title: String, body: String, channelName: String): Boolean {
         if (!notificationsAllowed(context)) return false
         ensureChannel(context, channelName)

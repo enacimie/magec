@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
 /**
- * Monitor de sensores en vivo con inicio/parada y gestión del permiso del
- * podómetro. Las lecturas se actualizan en tiempo real con suavizado.
+ * Live sensor monitor with start/stop and management of the device's
+ * pedometer. Readings update in real time with smoothing.
  */
 @Composable
 fun SensorsLiveScreen(navController: NavController, hub: SensorHub) {
@@ -56,7 +56,7 @@ fun SensorsLiveScreen(navController: NavController, hub: SensorHub) {
     }
 
     // Al salir de la pantalla los listeners se sueltan: dejarlos registrados
-    // drena batería a tasa `game` de forma indefinida.
+    // drains battery at the `game` rate indefinitely.
     DisposableEffect(Unit) {
         onDispose { hub.stop() }
     }

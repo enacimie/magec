@@ -18,7 +18,7 @@ import org.koin.java.KoinJavaComponent
 import java.io.File
 
 /**
- * Plugin de fábrica: almacén de ficheros de la app.
+ * Factory plugin: app file storage.
  *
  * Guarda los ficheros en el espacio privado (`filesDir/magec_files`) y los
  * expone con un `FileProvider` (declarado desde el catálogo) para
@@ -151,7 +151,7 @@ class FileStoragePlugin : MagecPlugin {
                         context.contentResolver.openInputStream(Uri.parse(source))
                     source.startsWith("http://") || source.startsWith("https://") -> {
                         // Conexión con timeouts reales ANTES de conectar: un
-                        // servidor caído no debe colgar la coroutine para
+                        // a dead server must not hang the coroutine for
                         // siempre (P7).
                         val conn = java.net.URL(source).openConnection() as? java.net.HttpURLConnection
                             ?: throw java.io.IOException("Esquema http(s) no soportado por este transporte")

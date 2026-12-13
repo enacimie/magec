@@ -4,11 +4,11 @@ import java.util.Locale
 
 /**
  * Utilidades del reproductor. Puras (JVM-testables): el plugin aporta el
- * `MediaPlayer` y la superficie de vídeo.
+ * `MediaPlayer` and the video surface.
  */
 object MediaSupport {
 
-    /** De dónde sale el medio. */
+    /** Where the media comes from. */
     enum class SourceKind { LOCAL, CONTENT, REMOTE, UNKNOWN }
 
     private val VIDEO_EXTENSIONS = setOf("mp4", "m4v", "webm", "mkv", "3gp", "mov", "avi", "ts")
@@ -16,7 +16,7 @@ object MediaSupport {
     fun sourceKind(source: String): SourceKind = when {
         source.startsWith("content://") -> SourceKind.CONTENT
         // Un file:// es una ruta local con esquema: setDataSource(Context, Uri)
-        // no lo resuelve por ContentResolver (fallaría en prepare()); se pasa
+        // does not resolve it through ContentResolver (it would fail in prepare()); it is passed
         // como ruta sin esquema.
         source.startsWith("file://") -> SourceKind.LOCAL
         source.startsWith("http://") || source.startsWith("https://") -> SourceKind.REMOTE
@@ -30,14 +30,14 @@ object MediaSupport {
         return withoutQuery.trimEnd('/').substringAfterLast('/').ifEmpty { source }
     }
 
-    /** True si la extensión (o el data source) sugiere vídeo. */
+    /** True when the extension (or the data source) suggests video. */
     fun looksLikeVideo(source: String): Boolean {
         val extension = displayName(source).substringAfterLast('.', "").lowercase(Locale.US)
         return extension in VIDEO_EXTENSIONS
     }
 
     /**
-     * `0:42`, `1:03:20`; `"—"` cuando la posición aún no es válida
+     * `0:42`, `1:03:20`; `"--"` when the position is not yet valid
      * (MediaPlayer devuelve -1 antes de preparar).
      */
     fun formatTime(positionMs: Int): String {

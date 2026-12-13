@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Pantalla del plugin i18n: idioma real de la app (Android 13+) o aviso
- * honesto de la limitación en versiones anteriores.
+ * honest about the limitation on older versions.
  */
 @Composable
 fun I18nSettingsScreen(navController: NavController, plugin: I18nPlugin) {

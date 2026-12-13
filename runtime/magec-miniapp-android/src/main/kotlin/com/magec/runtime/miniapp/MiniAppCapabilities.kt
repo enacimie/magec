@@ -1,20 +1,20 @@
 package com.magec.runtime.miniapp
 
 /**
- * Verificación de capacidades de una mini-app contra el anfitrión.
+ * Capability verification of a mini-app against the host.
  *
  * Pura (JVM-testable): recibe el conjunto de plugins que la app tiene
  * compilados (`PluginRegistry.registeredIds()`), no los consulta.
  *
  * Dos reglas:
- * 1. Toda capacidad declarada en `uses:` debe existir en el anfitrión.
- * 2. Toda pantalla `type: plugin`, toda acción `call` y toda suscripción
+ * 1. Every capability declared in `uses:` must exist in the host.
+ * 2. Every `type: plugin` screen, every `call` action and every subscription
  *    `events:` debe referenciar un plugin **declarado también en `uses:`**
- *    (nada de capacidades implícitas).
+ *    (no implicit capabilities).
  */
 object MiniAppCapabilities {
 
-    /** Tipos de pantalla con runtime de acciones (las únicas con eventos). */
+    /** Screen types with the action runtime (the only ones with events). */
     val eventCapableTypes = setOf(
         MiniAppScreenType.DETAIL,
         MiniAppScreenType.FORM,
@@ -47,7 +47,7 @@ object MiniAppCapabilities {
     /** Rango de `throttleMs` (0 = cada evento). */
     val throttleRange = 0L..60_000L
 
-    /** `sensors.motion` exige muestreo: sin él la cadena correría a ritmo de sensor. */
+    /** `sensors.motion` requires sampling: without it the chain would run at sensor rate. */
     val throttledEvents = setOf("sensors.motion")
 
     /** Plugins referenciados por las pantallas de una mini-app. */
@@ -71,8 +71,8 @@ object MiniAppCapabilities {
     }
 
     /**
-     * Verifica `uses` + referencias de pantallas contra los plugins del
-     * anfitrión. Devuelve el conjunto efectivo de capacidades o un error
+     * Verifies `uses` + screen references against the host's plugins
+     * host. Returns the effective set of capabilities or an error
      * con **todas** las carencias (no solo la primera).
      */
     fun verify(
@@ -112,8 +112,8 @@ object MiniAppCapabilities {
      * pasan por el validador de build: el manager es su única puerta).
      *
      * Comprueba pantalla capaz, referencia válida contra los eventos reales
-     * del anfitrión (`PluginRegistry.registeredEvents()`), `throttleMs` en
-     * rango, muestreo obligatorio en streams continuos y `onEvent` no vacío.
+     * of the host (`PluginRegistry.registeredEvents()`), `throttleMs` in
+     * range, mandatory sampling on continuous streams and non-empty `onEvent`.
      * Devuelve un error con **todos** los problemas (no solo el primero).
      */
     fun verifyEvents(
@@ -163,14 +163,14 @@ object MiniAppCapabilities {
      * Valida los botones `requestPermission` en la instalación.
      *
      * Comprueba pantalla capaz, permiso resoluble y solicitable, cobertura
-     * en el manifiesto del anfitrión (sin declaración el diálogo nunca
-     * aparecería) y que no haya peticiones anidadas dentro de cadenas (el
+     * in the host manifest (without a declaration the dialog would never
+     * would appear) and that there are no nested requests inside chains (the
      * diálogo solo existe como botón: el ejecutor no tiene launcher).
      * Devuelve un error con **todos** los problemas.
      *
-     * @param availablePermissions manifiestos que el anfitrión declara
-     *   (leídos de su propio PackageManager: exactamente lo que el sistema
-     *   aceptará dialogar).
+     * @param availablePermissions manifests the host declares
+     *   (read from its own PackageManager: exactly what the system
+     *   will accept conversation).
      */
     fun verifyPermissions(
         screens: Map<String, MiniAppScreen>,
@@ -225,7 +225,7 @@ object MiniAppCapabilities {
      *
      * Comprueba pantalla capaz, `message` presente, exactamente dos opciones
      * no vacías y que no haya elecciones anidadas dentro de cadenas (un
-     * diálogo necesita composición: solo existe como botón). Devuelve un
+     * dialog needs composition: it only exists as a button). Returns a
      * error con **todos** los problemas.
      */
     fun verifyChoose(screens: Map<String, MiniAppScreen>): Result<Unit> {
@@ -272,7 +272,7 @@ object MiniAppCapabilities {
      * Valida los componentes embebidos `fields:` en la instalación.
      *
      * Comprueba pantalla capaz, referencia válida contra los componentes
-     * reales del anfitrión (id → props), prop `field` obligatoria y props
+     * the host's real ones (id -> props), mandatory `field` prop and props
      * conocidas. Devuelve un error con **todos** los problemas.
      */
     fun verifyComponents(

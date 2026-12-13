@@ -13,7 +13,7 @@ import java.nio.file.Path
 /**
  * `location` sin default no tiene "valor neutro" honesto: `Location(0,0)` es
  * una coordenada inventada (isla Null). Igual que los temporales, el campo
- * obligatorio sin default debe poder expresar "aún sin responder" (null).
+ * required without default must be able to express "not answered yet" (null).
  */
 class EntityGeneratorLocationTest {
 

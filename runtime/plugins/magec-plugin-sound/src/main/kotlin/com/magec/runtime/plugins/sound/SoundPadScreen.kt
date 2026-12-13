@@ -44,7 +44,7 @@ private val PAD_NOTES = listOf("C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5")
 
 /**
  * Pantalla del plugin sound: un pad de notas con forma de onda, duración y
- * volumen ajustables, más vibración y parada.
+ * adjustable volume, plus vibration and stop.
  */
 @Composable
 fun SoundPadScreen(navController: NavController, plugin: SoundPlugin) {

@@ -31,7 +31,7 @@ import java.io.File
 /**
  * UI tests del host Compose de mini-apps (Robolectric, JVM).
  *
- * Cubren lo que los tests de lógica no pueden: que las pantallas se
+ * Cover what logic tests cannot: that the screens are
  * rendericen de verdad, que el formulario guarde lo escrito, que la lista
  * navegue al detalle y que un componente embebido escriba en su campo.
  */
@@ -122,7 +122,7 @@ class MiniAppScreenHostTest {
             url: "file:///etc/passwd"
             """.trimIndent()
         )
-        // El intérprete sanea el id igual que el manager: carpeta con puntos.
+        // The interpreter sanitizes the id like the manager: dotted folder.
         interpreter = MiniAppInterpreter(installRoot)
         dataStore = MiniAppDataStore(installRoot)
         controller = MiniAppScreenController(interpreter, dataStore)
@@ -214,7 +214,7 @@ class MiniAppScreenHostTest {
         composeRule.waitForIdle()
 
         // T7/T20: el wizard pagina. El componente vive en el paso "Color"
-        // (2º), así que hay que avanzary ahí aparece; su selección se guarda.
+        // (2nd), so you must advance and it appears there; its selection is saved.
         composeRule.onNodeWithText("Next").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Rojo").performClick()
@@ -391,7 +391,7 @@ class MiniAppScreenHostTest {
         }
         composeRule.waitForIdle()
 
-        // P8: antes era texto estático sin inputs ni persistencia.
+        // P8: previously static text without inputs or persistence.
         composeRule.onNodeWithText("Nombre").performTextInput("Ana")
         composeRule.onNodeWithText("Idioma").performTextInput("es")
         composeRule.onNodeWithText("Save").performClick()

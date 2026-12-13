@@ -13,11 +13,11 @@ import com.magec.runtime.plugin.PluginScreen
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: mapas por intents.
+ * Factory plugin: maps via intents.
  *
- * No embebe un mapa (eso requeriría SDK de mapas con clave): abre la app de
- * mapas del dispositivo con los esquemas estándar y, si no hay ninguna,
- * cae al navegador con OpenStreetMap. El resultado dice qué se usó.
+ * It does not embed a map (that would need a keyed maps SDK): it opens the
+ * device maps with the standard schemes and, if none exists,
+ * falls back to the browser with OpenStreetMap. The result says what was used.
  *
  * Acciones:
  * - `maps.search` (`query`) → `{url, target}` — abre la búsqueda en mapas

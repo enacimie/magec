@@ -18,8 +18,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Suscripciones `events:` (F3): colección del flujo del plugin con
- * `${event.x}`, muestreo y cadenas con ámbito propio.
+ * `events:` subscriptions (F3): collection of the plugin flow with
+ * `${event.x}`, sampling and chains with their own scope.
  */
 class ScreenGeneratorEventTest {
 
@@ -159,7 +159,7 @@ class ScreenGeneratorEventTest {
             "form setStatement must exist for event chains — got:\n$screen"
         )
         // El ViewModel debe declarar el setter aunque no haya botones call:
-        // los eventos escriben por él (B4).
+        // events write through it (B4).
         val viewModel = screenFile("TaskFormViewModel.kt")
         assertTrue(
             viewModel.contains("fun setFromResult(`field`: String, `value`: Any?)"),

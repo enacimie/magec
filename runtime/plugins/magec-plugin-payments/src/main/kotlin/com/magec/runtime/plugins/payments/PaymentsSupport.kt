@@ -3,12 +3,12 @@ package com.magec.runtime.plugins.payments
 import java.net.URLEncoder
 
 /**
- * Construcción de la URL de pago. Pura (JVM-testable).
+ * Payment URL construction. Pure (JVM-testable).
  *
  * El plugin no procesa tarjetas ni cobra: abre la pasarela externa que el
  * autor configure (`checkoutUrl`), con placeholders `{amount}`, `{currency}`,
  * `{description}`, `{reference}` sustituidos y URL-encoded. La confirmación
- * del pago llega por el proveedor (webhook/panel), no por esta app.
+ * of the payment arrives via the provider (webhook/panel), not through this app.
  */
 object PaymentsSupport {
 
@@ -46,14 +46,14 @@ object PaymentsSupport {
         }
     }
 
-    /** Host de la URL para mostrarlo en la UI; la URL entera si no se puede. */
+    /** URL host for display in the UI; the whole URL when that is not possible. */
     fun hostOf(url: String): String {
         val withoutScheme = url.substringAfter("://", missingDelimiterValue = url)
         val authority = withoutScheme.substringBefore('/').substringBefore('?')
         return authority.ifEmpty { url }
     }
 
-    /** True si el autor configuró una URL con pinta de http(s). */
+    /** True when the author configured an http(s)-looking URL. */
     fun isUsableCheckoutUrl(url: String): Boolean =
         url.startsWith("http://") || url.startsWith("https://")
 }

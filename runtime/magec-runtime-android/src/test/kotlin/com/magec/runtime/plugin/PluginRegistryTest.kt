@@ -16,7 +16,7 @@ import kotlinx.coroutines.runBlocking
  * Verifica que:
  * - Los plugins se registran correctamente
  * - Las pantallas de plugins se obtienen dinámicamente
- * - La activación/desactivación funciona
+ * - Enable/disable works
  * - Las acciones se registran y ejecutan
  */
 class PluginRegistryTest {

@@ -18,7 +18,7 @@ data class MiniAppManifest(
     val tags: List<String> = emptyList(),
     val permissions: List<String> = emptyList(),
     val screens: List<String> = emptyList(),
-    /** Capacidades del anfitrión que la mini-app necesita (`openai`, `canvas`…). */
+    /** Host capabilities the mini-app needs (`openai`, `canvas`...). */
     val uses: List<String> = emptyList(),
     val minAppVersion: String = "1.0.0",
     val targetAppVersion: String = "1.0.0",
@@ -26,7 +26,7 @@ data class MiniAppManifest(
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** Parsea un manifest.json; lanza [MiniAppException] si es inválido. */
+        /** Parses a manifest.json; throws [MiniAppException] when invalid. */
         fun parse(text: String): MiniAppManifest {
             return try {
                 json.decodeFromString(serializer(), text)
@@ -42,42 +42,42 @@ class MiniAppException(message: String, cause: Throwable? = null) : Exception(me
 
 /**
  * Gestor del ciclo de vida de mini-apps: descarga, verificación,
- * instalación y desinstalación.
+ * installation and uninstallation.
  *
- * El paquete es un ZIP con `manifest.json` en la raíz y las pantallas
+ * The package is a ZIP with `manifest.json` at the root and the screens
  * en `screens/`. La verificación es doble (hash + firma ECDSA) antes
- * de tocar el disco. Las entradas del ZIP se sanean contra Zip Slip.
+ * of touching disk. ZIP entries are sanitized against Zip Slip.
  */
 class MiniAppManager(
     private val registry: MiniAppRegistry,
     private val verifier: MiniAppVerifier,
-    /** Directorio raíz de instalación (p. ej. filesDir/miniapps/installed). */
+    /** Installation root directory (e.g. filesDir/miniapps/installed). */
     private val installRoot: java.io.File,
     /** Descargador inyectable: URL -> bytes del paquete. */
     private val downloader: suspend (url: String) -> ByteArray,
     /**
-     * Capacidades (plugins) que el anfitrión tiene compiladas, p. ej.
+     * Capabilities (plugins) compiled into the host, e.g.
      * `{ pluginRegistry.registeredIds() }`. Una mini-app que pida más no se
      * instala: error honesto, nunca una pantalla rota en runtime.
      */
     private val availablePlugins: () -> Set<String>,
     /**
-     * Eventos en streaming del anfitrión, p. ej.
+     * Host streaming events, e.g.
      * `{ pluginRegistry.registeredEvents() }`. Las suscripciones `events:`
-     * se validan contra este conjunto en la instalación.
+     * are validated against this set at installation.
      */
     private val availableEvents: () -> Set<String> = { emptySet() },
     /**
-     * Componentes embebibles del anfitrión (id → props), p. ej.
+     * Embeddable host components (id -> props), e.g.
      * `{ pluginRegistry.registeredComponentProps() }`. Los `fields:` con
-     * `component:` se validan contra este mapa en la instalación.
+     * `component:` are validated against this map at installation.
      */
     private val availableComponents: () -> Map<String, List<String>> = { emptyMap() },
     /**
-     * Permisos peligrosos que el anfitrión declara en su manifiesto, p. ej.
+     * Dangerous permissions the host declares in its manifest, e.g.
      * leyendo su propio PackageManager. Los botones `requestPermission` se
-     * validan contra este conjunto en la instalación (sin declaración el
-     * diálogo del sistema nunca aparecería).
+     * are validated against this set at installation (without a declaration the
+     * system dialog would never appear).
      */
     private val availablePermissions: () -> Set<String> = { emptySet() },
     /**
@@ -122,7 +122,7 @@ class MiniAppManager(
     }
 
     /**
-     * Instala un paquete ya verificado (útil para tests o instalación
+     * Installs an already-verified package (useful for tests or installation
      * desde caché local). Valida el manifest y las rutas del ZIP.
      *
      * Hace IO de disco de forma bloqueante: no llamar desde Main
@@ -155,9 +155,9 @@ class MiniAppManager(
             }
 
             // Capacidades: `uses:` + plugins referenciados por las pantallas
-            // contra los plugins reales del anfitrión. Todo se valida contra
+            // against the host's real plugins. Everything is validated against
             // `staging`: si algo falla, la versión previamente instalada (si
-            // la había) queda intacta — nunca se pierde lo bueno por un
+            // (if any) stays intact - the good version is never lost to a
             // paquete malo.
             val parsedScreens = parseScreens(screensDir, screens)
             val referenced = MiniAppCapabilities.referencedPlugins(parsedScreens)
@@ -182,7 +182,7 @@ class MiniAppManager(
                 throw MiniAppException(chooseVerdict.exceptionOrNull()?.message ?: "Diálogos de elección no válidos")
             }
 
-            // Todo válido: reemplazo del destino (rename atómico en el mismo
+            // All valid: destination replacement (atomic rename on the same
             // volumen; copia como fallback cross-device).
             val target = installedDir(manifest.id)
             if (target.exists()) {
@@ -228,7 +228,7 @@ class MiniAppManager(
 
     /**
      * Instala paquetes empaquetados en el APK (confianza: van firmados dentro
-     * del propio APK, no necesitan hash externo). Si ya está instalada la
+     * of the APK itself, they need no external hash). If the same
      * misma versión, se salta. Los fallos se devuelven en el informe.
      *
      * Hace IO de disco de forma bloqueante: no llamar desde Main (el
@@ -289,7 +289,7 @@ class MiniAppManager(
 
     /**
      * Desinstala una mini-app: elimina el directorio y la desregistra.
-     * Devuelve `true` si había algo que desinstalar.
+     * Returns `true` if there was something to uninstall.
      *
      * Hace IO de disco de forma bloqueante: no llamar desde Main.
      */

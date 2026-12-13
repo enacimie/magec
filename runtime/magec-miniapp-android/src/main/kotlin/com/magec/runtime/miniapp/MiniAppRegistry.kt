@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 /**
  * Persistencia del registro de mini-apps.
  *
- * Abstracción mínima y testable: la implementación de producción usa
+ * Minimal and testable abstraction: the production implementation uses
  * [FileMiniAppStorage]; los tests pueden usar [InMemoryMiniAppStorage].
  */
 interface MiniAppStorage {
@@ -21,7 +21,7 @@ interface MiniAppStorage {
  * Persistencia JSON sobre un fichero.
  *
  * No depende de `android.content.Context`: recibe el fichero ya resuelto
- * (en producción, `File(context.filesDir, "miniapps/registry.json")`).
+ * (in production, `File(context.filesDir, "miniapps/registry.json")`).
  */
 class FileMiniAppStorage(private val file: java.io.File) : MiniAppStorage {
     private val json = Json {
@@ -37,7 +37,7 @@ class FileMiniAppStorage(private val file: java.io.File) : MiniAppStorage {
             json.decodeFromString(listSerializer, file.readText())
         } catch (_: Exception) {
             // Registro corrupto o parcial: se conserva una copia para
-            // diagnóstico y se trata como vacío. Antes se sobrescribía en el
+            // diagnosis and it is treated as empty. Previously it was overwritten in the
             // siguiente save sin dejar rastro (pérdida silenciosa total).
             runCatching {
                 file.copyTo(
@@ -51,13 +51,13 @@ class FileMiniAppStorage(private val file: java.io.File) : MiniAppStorage {
 
     override fun save(miniApps: List<MiniApp>) {
         file.parentFile?.mkdirs()
-        // Escritura atómica: un crash a mitad no deja un JSON truncado que
-        // la próxima carga descartaría (tmp + rename).
+        // Atomic write: a mid-way crash leaves no truncated JSON that
+        // the next load would discard (tmp + rename).
         val tmp = java.io.File(file.parentFile, "${file.name}.tmp")
         tmp.writeText(json.encodeToString(listSerializer, miniApps))
         if (!tmp.renameTo(file)) {
             // Fallback si el rename falla (volumen distinto no aplica aquí,
-            // pero nunca dejar el tmp huérfano).
+            // but never leave an orphaned tmp).
             file.writeText(tmp.readText())
             tmp.delete()
         }
@@ -82,7 +82,7 @@ class InMemoryMiniAppStorage : MiniAppStorage {
  *
  * Mantiene estado reactivo ([miniApps]) y persiste cada cambio.
  * Las rutas de las mini-apps activas se exponen como [MiniAppRoute]
- * para que el NavGraph las registre dinámicamente.
+ * so the NavGraph registers them dynamically.
  */
 class MiniAppRegistry(
     private val storage: MiniAppStorage,
@@ -122,7 +122,7 @@ class MiniAppRegistry(
     /** Verifica instalación (independientemente de si está activa). */
     fun isInstalled(miniAppId: String): Boolean = get(miniAppId) != null
 
-    /** Verifica instalación y activación. */
+    /** Verifies installation and activation. */
     fun isActive(miniAppId: String): Boolean = get(miniAppId)?.isEnabled == true
 
     /**

@@ -3,8 +3,8 @@ package com.magec.runtime.plugins.camera
 import java.util.Locale
 
 /**
- * Geometría y metadatos de imagen. Puro (JVM-testable): el plugin aporta la
- * decodificación Android ([ImageOps]).
+ * Image geometry and metadata. Pure (JVM-testable): the plugin supplies the
+ * Android decoding ([ImageOps]).
  */
 object CameraSupport {
 
@@ -13,7 +13,7 @@ object CameraSupport {
 
     /**
      * `inSampleSize` de BitmapFactory: la mayor potencia de dos que deja la
-     * imagen por encima (o igual) de [target] en ambos lados.
+     * image above (or equal to) [target] on both sides.
      */
     fun sampleSize(width: Int, height: Int, target: Int): Int {
         require(width > 0 && height > 0) { "image dimensions must be > 0, got ${width}x$height" }
@@ -25,7 +25,7 @@ object CameraSupport {
         return sample
     }
 
-    /** Tamaño final ajustado a [maxSize] conservando la proporción. */
+    /** Final size fitted to [maxSize] preserving the aspect ratio. */
     fun scaledSize(width: Int, height: Int, maxSize: Int): Pair<Int, Int> {
         require(width > 0 && height > 0) { "image dimensions must be > 0, got ${width}x$height" }
         require(maxSize > 0) { "maxSize must be > 0, got $maxSize" }
@@ -35,7 +35,7 @@ object CameraSupport {
         return (width * scale).toInt().coerceAtLeast(1) to (height * scale).toInt().coerceAtLeast(1)
     }
 
-    /** MIME por extensión; JPEG cuando no se puede saber. */
+    /** MIME by extension; JPEG when it cannot be known. */
     fun mimeFor(name: String?): String = when (name?.substringAfterLast('.', "")?.lowercase(Locale.US)) {
         "png" -> "image/png"
         "webp" -> "image/webp"
@@ -46,7 +46,7 @@ object CameraSupport {
         else -> "image/jpeg"
     }
 
-    /** Extensión de fichero coherente con [mimeType]. */
+    /** File extension consistent with [mimeType]. */
     fun extensionFor(mimeType: String): String = when (mimeType) {
         "image/png" -> "png"
         "image/webp" -> "webp"
@@ -54,10 +54,10 @@ object CameraSupport {
         else -> "jpg"
     }
 
-    /** Longitud aproximada de la codificación Base64 de [bytes] octetos. */
+    /** Approximate length of the Base64 encoding of [bytes] bytes. */
     fun base64Length(bytes: Int): Int = ((bytes + 2) / 3) * 4
 
-    /** Tamaño legible en unidades binarias, en inglés neutro para logs/UI. */
+    /** Human-readable size in binary units, in neutral English for logs/UI. */
     fun humanBytes(bytes: Long): String = when {
         bytes < 1024 -> "$bytes B"
         bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)

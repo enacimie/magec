@@ -14,7 +14,7 @@ import java.nio.file.Path
  * Defaults temporales honestos (auditado en dispositivo 2026-12-12): un
  * `date`/`time`/`datetime` obligatorio SIN default era no-nullable y se
  * rellenaba con now(), dejando `required` decorativo. Ahora el "sin
- * responder" es expresable (nullable) y un default explícito se respeta:
+ * to answer" is expressible (nullable) and an explicit default is honored:
  * `now` → now(), literal ISO → parse normalizado.
  */
 class EntityGeneratorTemporalDefaultsTest {

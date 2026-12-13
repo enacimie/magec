@@ -23,7 +23,7 @@ sealed class TtsStatus {
 /**
  * Envoltorio del TextToSpeech nativo con estado observable.
  *
- * `speak` devuelve un mensaje de error legible (o null si arrancó), para que
+ * `speak` returns a readable error message (or null when it started), so the
  * las acciones del plugin puedan informar sin excepciones.
  */
 class TtsEngine(context: Context) {
@@ -32,7 +32,7 @@ class TtsEngine(context: Context) {
     val status: StateFlow<TtsStatus> = _status.asStateFlow()
 
     /**
-     * Textos cuya locución terminó de verdad (`onDone` nativo). `stop()`
+     * Texts whose utterance truly finished (native `onDone`). `stop()`
      * manual no emite: interrumpir no es terminar.
      */
     private val _completed = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -91,7 +91,7 @@ class TtsEngine(context: Context) {
     val isReady: Boolean get() = engine != null && _status.value !is TtsStatus.Error
 
     /**
-     * Pronuncia [text]. Devuelve null si arrancó, o un mensaje de error.
+     * Speaks [text]. Returns null when it started, or an error message.
      */
     fun speak(text: String, voice: TtsVoice): String? {
         if (text.isBlank()) return "El texto a pronunciar está vacío"

@@ -15,7 +15,7 @@ import com.magec.runtime.plugin.PluginScreen
 import org.koin.java.KoinJavaComponent
 import java.util.Locale
 
-/** Puente al API 33+ de idioma por app (`android.app.LocaleManager`). */
+/** Bridge to the API 33+ per-app language (`android.app.LocaleManager`). */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal object LocaleManagerBridge {
 
@@ -34,12 +34,12 @@ internal object LocaleManagerBridge {
 }
 
 /**
- * Plugin de fábrica: idioma por app.
+ * Factory plugin: per-app language.
  *
  * En Android 13+ cambia el idioma de la aplicación de verdad
  * (`LocaleManager`, persistente y visible en los ajustes del sistema) y la
  * plataforma recrea la actividad. En versiones anteriores Android no ofrece
- * esa API sin AppCompat, así que `setLanguage` devuelve un **error honesto**
+ * that API without AppCompat, so `setLanguage` returns an **honest error**
  * en lugar de fingir el cambio.
  *
  * Configuración en app.yaml (obligatoria — sin ella el build falla):

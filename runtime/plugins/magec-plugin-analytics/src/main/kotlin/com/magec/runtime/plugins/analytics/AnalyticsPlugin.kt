@@ -11,17 +11,17 @@ import com.magec.runtime.plugin.PluginScreen
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: analítica local.
+ * Factory plugin: local analytics.
  *
  * Registra eventos y vistas de pantalla **en el dispositivo**
  * (SharedPreferences, hasta [AnalyticsSupport.MAX_EVENTS] eventos) y los
- * muestra en un dashboard real. No envía nada a ningún servidor: si quieres
+ * shows in a real dashboard. It sends nothing to any server: if you want
  * analítica remota, exporta con las acciones o usa `http`/`openai`.
  *
  * Acciones:
  * - `analytics.track` (`name` o `event`, `label?`) → `{tracked: true, total}`
  * - `analytics.screenView` (`screen`) → `{tracked: true, total}`
- * - `analytics.clear` → `{cleared}` (cuántos se borraron)
+ * - `analytics.clear` -> `{cleared}` (how many were deleted)
  *
  * Pantalla: `type: plugin`, `plugin: analytics`, `screen: dashboard`.
  */

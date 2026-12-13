@@ -6,7 +6,7 @@ package com.magec.runtime.plugins.canvas
  */
 object CanvasColors {
 
-    /** "#RRGGBB" o "#AARRGGBB" → ARGB; null si el formato es inválido. */
+    /** "#RRGGBB" or "#AARRGGBB" -> ARGB; null when the format is invalid. */
     fun parseArgb(hex: String?): Int? {
         val cleaned = hex?.trim()?.removePrefix("#") ?: return null
         if (cleaned.length != 6 && cleaned.length != 8) return null
@@ -29,6 +29,6 @@ object CanvasColors {
         0xFFF57C00.toInt(), // naranja
         0xFF7B1FA2.toInt(), // morado
         0xFFFBC02D.toInt(), // amarillo
-        0xFF5D4037.toInt(), // marrón
+        0xFF5D4037.toInt(), // brown
     )
 }

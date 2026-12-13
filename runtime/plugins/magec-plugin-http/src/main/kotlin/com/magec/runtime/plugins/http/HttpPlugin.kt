@@ -18,7 +18,7 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.delay
 
 /**
- * Plugin de fábrica: red HTTP genérica (GET/POST) con extracción JSONPath.
+ * Factory plugin: generic HTTP networking (GET/POST) with JSONPath extraction.
  *
  * Configuración en app.yaml:
  * ```yaml
@@ -36,7 +36,7 @@ import kotlinx.coroutines.delay
  * - `http.post` → `{url, body?, jsonpath?}`
  *
  * Resultado (`ActionResult.Success`): `{status, body, value}` donde `value` es
- * el nodo extraído por `jsonpath` ("" si no existe o no se pidió).
+ * the node extracted via `jsonpath` ("" when missing or not requested).
  * Respuestas >= 400 y fallos de red devuelven `ActionResult.Error` legible.
  */
 class HttpPlugin : MagecPlugin {
@@ -63,7 +63,7 @@ class HttpPlugin : MagecPlugin {
 
     override fun onTeardown() {
         // Sin uso no hay cliente que cerrar (crearlo para cerrarlo
-        // levantaría hilos para nada); tras cerrar, el lazy se rearma
+        // would spin threads for nothing); after closing, the lazy re-arms
         // para que el plugin siga utilizable.
         if (clientHolder.isInitialized()) {
             runCatching { clientHolder.value.close() }

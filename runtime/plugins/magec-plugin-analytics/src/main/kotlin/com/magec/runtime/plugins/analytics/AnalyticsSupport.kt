@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** Evento registrado en el almacén local. */
+/** Event recorded in the local store. */
 @Serializable
 data class AnalyticsEvent(
     val at: Long,
@@ -21,7 +21,7 @@ data class AnalyticsSummary(
     val recent: List<AnalyticsEvent>,
 )
 
-/** Códec del almacén local (JSON en SharedPreferences). */
+/** Codec of the local store (JSON in SharedPreferences). */
 object AnalyticsCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -31,10 +31,10 @@ object AnalyticsCodec {
         if (raw.isNullOrBlank()) emptyList() else json.decodeFromString(raw)
 }
 
-/** Agregación y límites del almacén. Puro (JVM-testable). */
+/** Store aggregation and limits. Pure (JVM-testable). */
 object AnalyticsSupport {
 
-    /** Tope del almacén local: se conservan los eventos más recientes. */
+    /** Local store cap: the most recent events are kept. */
     const val MAX_EVENTS = 500
 
     fun append(events: List<AnalyticsEvent>, event: AnalyticsEvent): List<AnalyticsEvent> =
@@ -54,7 +54,7 @@ object AnalyticsSupport {
         )
     }
 
-    /** "hace 12 s", "hace 5 min", "hace 3 h", "hace 2 días". */
+    /** "12 s ago", "5 min ago", "3 h ago", "2 days ago". */
     fun formatAge(at: Long, now: Long): String {
         val delta = (now - at).coerceAtLeast(0)
         return when {

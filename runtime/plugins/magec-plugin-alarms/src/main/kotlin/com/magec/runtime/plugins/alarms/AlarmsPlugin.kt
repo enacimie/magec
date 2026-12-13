@@ -11,7 +11,7 @@ import com.magec.runtime.plugin.PluginScreen
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: recordatorios y notificaciones.
+ * Factory plugin: reminders and notifications.
  *
  * Programa alarmas reales en `AlarmManager` con notificación y las
  * reprograma tras reiniciar el dispositivo (`BootReceiver`). En Android 12+
@@ -20,7 +20,7 @@ import org.koin.java.KoinJavaComponent
  *
  * Los receivers (`AlarmReceiver`, `BootReceiver`) se declaran en el
  * manifiesto generado desde `PluginCatalog.manifestXml`: en modo copia los
- * manifiestos de los módulos no se copian, así que el catálogo es la única
+ * module manifests are not copied, so the catalog is the only
  * fuente que funciona en ambos modos.
  *
  * Configuración en app.yaml:
@@ -63,7 +63,7 @@ class AlarmsPlugin : MagecPlugin {
             if (title.isNullOrEmpty()) {
                 ActionResult.Error("alarms.schedule requires 'title'")
             } else {
-                // El receiver (instanciado desde el manifiesto) lee el canal de
+                // The receiver (instantiated from the manifest) reads the channel of
                 // prefs: se persiste aquí para que respete config.channelName.
                 store().channelName = config.channelName
                 val ps = input.params.toMutableMap()
@@ -83,7 +83,7 @@ class AlarmsPlugin : MagecPlugin {
                         )
                         // setExactAndAllowWhileIdle puede lanzar (permiso
                         // exacto revocado, OEM agresivo): la acción debe
-                        // devolver Error, no dejar escapar la excepción.
+                        // return Error instead of letting the exception escape.
                         runCatching { scheduler().schedule(record) }.fold(
                             onSuccess = { outcome ->
                                 store().add(record)

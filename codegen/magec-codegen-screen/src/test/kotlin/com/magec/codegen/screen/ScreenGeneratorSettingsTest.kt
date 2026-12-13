@@ -134,7 +134,7 @@ class ScreenGeneratorSettingsTest {
             screen.contains("viewModel.setAlarma(\"%02d:%02d\".format(alarmaTimeState.hour, alarmaTimeState.minute))"),
             "time confirm must persist HH:mm — got:\n$screen",
         )
-        // El default llega al DataStore (String canónico).
+        // The default reaches the DataStore (canonical String).
         assertTrue(
             viewModel.contains("getString(\"cumple\", \"2000-01-01\")") && viewModel.contains("getString(\"alarma\", \"08:30\")"),
             "defaults must round-trip as strings — got:\n$viewModel",

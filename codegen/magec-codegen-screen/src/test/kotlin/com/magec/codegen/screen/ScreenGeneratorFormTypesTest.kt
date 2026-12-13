@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Form con tipos que antes caían en la rama genérica y generaban Kotlin que
+ * Form with types that previously fell into the generic branch and generated Kotlin that
  * no compila (B3): `time`, `location`, `relationList`, `decimal`/`boolean`
  * opcionales.
  */
@@ -48,8 +48,8 @@ class ScreenGeneratorFormTypesTest {
 
     @Test
     fun `relation dropdowns load options with own launch per collect and init call`() {
-        // Regresión (toolcheck en dispositivo, 2026-12-12): los dos collects
-        // secuenciados en un solo launch hacían que el segundo dropdown nunca
+        // Regression (toolcheck on device, 2026-12-12): the two collects
+        // sequenced in a single launch made the second dropdown never
         // cargara, y el screen no llamaba a init() → ambos se quedaban en
         // "Content is loading" para siempre.
         val spec = AppSpec(
@@ -141,7 +141,7 @@ class ScreenGeneratorFormTypesTest {
         ScreenGenerator().generate(spec, tempDir)
         val screen = screenFile("TaskFormScreen.kt")
 
-        // T5: location ya no es solo-lectura; el único readOnly es el ancla
+        // T5: location is no longer read-only; the only readOnly is the anchor
         // del multiselector.
         assertTrue(
             screen.split("readOnly = true").size - 1 == 1,
@@ -153,7 +153,7 @@ class ScreenGeneratorFormTypesTest {
         )
 
         // T3: relationList con opciones del VM, checkbox por opción y toggle
-        // de pertenencia sobre la lista actual.
+        // of membership over the current list.
         assertTrue(
             screen.contains("val tagsOptions = state.relationOptions_tags"),
             "relationList must consume the loaded relation options — got:\n$screen",
@@ -345,7 +345,7 @@ class ScreenGeneratorFormTypesTest {
         // Auditoría toolcheck en dispositivo (2026-12-12): un `doc` required
         // pasaba con el path vacío, un enum required con "", y un
         // relationList required con emptyList() — el guardado se bloqueaba
-        // solo por otros campos. Todos deben validarse como "sin responder".
+        // only by other fields. All must validate as "unanswered".
         val spec = AppSpec(
             app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
             entities = mapOf(
@@ -591,9 +591,9 @@ class ScreenGeneratorFormTypesTest {
             form.contains("val snackbarHostState = remember { SnackbarHostState() }"),
             "media fields must bring the action runtime — got:\n$form",
         )
-        // El campo file se muestra como texto (no como OutlinedTextField de
+        // The file field is shown as text (not as an OutlinedTextField of
         // solo lectura): un campo readOnly se anuncia editable y reporta un
-        // nodo de semántica de 35px (barrida toolcheck, 2026-12-12).
+        // 35px semantics node (toolcheck sweep, 2026-12-12).
         for (name in listOf("AdjuntoFormScreen.kt", "AdjuntoWizardScreen.kt")) {
             val file = screenFile(name)
             assertTrue(
@@ -667,7 +667,7 @@ class ScreenGeneratorFormTypesTest {
         ScreenGenerator().generate(spec, tempDir)
         val form = screenFile("NotaFormScreen.kt")
 
-        // T6: la condición se evalúa contra el estado vivo del formulario.
+        // T6: the condition is evaluated against the live form state.
         assertTrue(
             Regex("if \\(+(state\\.form[^\\n]*count[^\\n]*)\\)? \\{").containsMatchIn(form),
             "visibleIf must wrap the buttons against the live form state — got:\n$form",

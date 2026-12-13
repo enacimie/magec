@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent
 
 /**
- * Plugin de fábrica: síntesis de voz nativa (TextToSpeech).
+ * Factory plugin: native speech synthesis (TextToSpeech).
  *
  * Configuración en app.yaml:
  * ```yaml
@@ -37,7 +37,7 @@ import org.koin.java.KoinJavaComponent
  * Acciones: `tts.speak` (`text`, `language?`, `rate?`, `pitch?`), `tts.stop`.
  * Resultado de `speak`: `{spoken: true}` o error legible.
  *
- * Eventos: `tts.done` → `{text}` cuando termina una locución (permite
+ * Events: `tts.done` -> `{text}` when an utterance finishes (allows
  * encadenar voz → acción → voz, p. ej. STT → chat → TTS).
  */
 class TtsPlugin : MagecPlugin {
@@ -58,7 +58,7 @@ class TtsPlugin : MagecPlugin {
     private val engine: TtsEngine get() = engineHolder.value
 
     override fun onTeardown() {
-        // Sin uso no hay motor que apagar (crearlo para apagarlo ataría
+        // Without use there is no engine to shut down (creating one just to shut it
         // un servicio para nada); tras apagar, el lazy se rearma para
         // que el plugin siga utilizable.
         if (engineHolder.isInitialized()) {

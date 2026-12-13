@@ -5,9 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Backend de persistencia del almacén clave→valor.
+ * Persistence backend of the key-value store.
  *
- * Se abstrae para poder testear toda la lógica del store en JVM sin Android.
+ * It is abstracted so the whole store logic can be tested on the JVM without Android.
  */
 interface KeyValueBackend {
     fun readAll(): Map<String, String>
@@ -24,7 +24,7 @@ class InMemoryKeyValueBackend(initial: Map<String, String> = emptyMap()) : KeyVa
 }
 
 /**
- * Almacén persistente clave→valor con estado observable (estilo TinyDB).
+ * Persistent key-value store with observable state (TinyDB style).
  *
  * Los valores se guardan como texto (JSON opcional); la app decide el
  * formato. Todas las mutaciones actualizan el [entries] StateFlow y
@@ -42,7 +42,7 @@ class KeyValueStore(private val backend: KeyValueBackend) {
         mutate { it + (key to value) }
     }
 
-    /** true si la clave existía y se eliminó. */
+    /** true when the key existed and was removed. */
     fun remove(key: String): Boolean {
         if (!_entries.value.containsKey(key)) return false
         mutate { it - key }

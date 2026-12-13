@@ -316,8 +316,8 @@ class CodegenPipelineIntegrationTest {
         val envFile = File(projectDir, ".env.local")
         envFile.writeText("TEST_KEY=one")
 
-        // Modo artefacto explícito: determinista (no copia fuentes) y no
-        // depende de qué AARs tenga la máquina (un artefacto ausente también
+        // Explicit artifact mode: deterministic (copies no sources) and does not
+        // depends on which AARs the machine has (a missing artifact also
         // entra en el digest).
         val first = CodegenPipeline(projectDir, useRuntimeArtifact = true).execute()
         assertTrue(first.success, "Pipeline failed: ${first.errors}")
@@ -379,8 +379,8 @@ class CodegenPipelineIntegrationTest {
         val second = CodegenPipeline(project, useRuntimeArtifact = false).execute()
         assertTrue(second.codegenSkipped, "unchanged sources must skip codegen")
 
-        // Tocar el runtime copiado: antes la caché no lo veía (causa raíz de
-        // las fuentes/AARs obsoletos que reaparecían pese a reconstruir).
+        // Touching the copied runtime: previously the cache did not see it (root cause of
+        // stale sources/AARs that kept reappearing despite rebuilds).
         coreFile.writeText("package com.magec.runtime\n\nobject Core { const val V = 2 }\n")
         val third = CodegenPipeline(project, useRuntimeArtifact = false).execute()
         assertFalse(third.codegenSkipped, "changed runtime sources must invalidate the cache")

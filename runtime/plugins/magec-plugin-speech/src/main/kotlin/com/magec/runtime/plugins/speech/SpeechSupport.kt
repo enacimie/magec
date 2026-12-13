@@ -3,8 +3,8 @@ package com.magec.runtime.plugins.speech
 import java.util.Locale
 
 /**
- * Lógica pura del reconocimiento de voz: normalización de idioma, elección
- * del mejor resultado y traducción de códigos de error a mensajes legibles.
+ * Pure speech-recognition logic: language normalization, choice
+ * of the best result and translation of error codes into readable messages.
  *
  * Sin dependencias de Android para poder probarla en JVM.
  */
@@ -12,7 +12,7 @@ object SpeechSupport {
 
     /**
      * Códigos de error de `android.speech.SpeechRecognizer`. Se replican aquí
-     * (son constantes públicas estables desde API 3/31) para mantener este
+     * (they are stable public constants since API 3/31) to keep this
      * fichero testeable en JVM.
      */
     const val ERROR_NETWORK_TIMEOUT = 1
@@ -29,7 +29,7 @@ object SpeechSupport {
     const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
     const val ERROR_CANNOT_LISTEN_TO_DOWNLOAD_EVENTS = 13
 
-    /** Idiomas con región por defecto cuando app.yaml solo indica la lengua. */
+    /** Default language regions for when app.yaml only gives the language. */
     private val LANGUAGE_DEFAULTS = mapOf(
         "es" to "es-ES",
         "en" to "en-US",
@@ -50,9 +50,9 @@ object SpeechSupport {
     )
 
     /**
-     * `es` → `es-ES`; los tags ya completos se canonicalizan
+     * `es` -> `es-ES`; already-complete tags are canonicalized
      * (`EN-gb` → `en-GB`, `zh-hans-cn` → `zh-Hans-CN`) para que la forma
-     * escrita en app.yaml no dependa de mayúsculas.
+     * written in app.yaml does not depend on capitalization.
      */
     fun normalizeLanguage(tag: String?, fallback: String): String {
         val trimmed = tag?.trim().orEmpty()
@@ -62,8 +62,8 @@ object SpeechSupport {
     }
 
     /**
-     * BCP 47 en su forma canónica: lengua en minúsculas, escritura en
-     * tipo título, región y variantes en mayúsculas.
+     * BCP 47 in canonical form: language lowercase, script in
+     * title case, region and variants uppercase.
      */
     private fun canonicalizeTag(tag: String): String =
         tag.split("-").mapIndexed { index, part ->
@@ -101,10 +101,10 @@ object SpeechSupport {
     )
 
     /**
-     * Elige la transcripción con mayor confianza. Si el servicio no devuelve
+     * Picks the transcription with the highest confidence. If the service returns
      * confianzas (algunos lo dejan vacío), se queda con la primera.
      *
-     * Devuelve null cuando no hay ninguna transcripción aprovechable.
+     * Returns null when no usable transcription exists.
      */
     fun bestResult(texts: List<String>?, confidences: List<Float>?): RecognitionOutcome? {
         val candidates = texts?.mapIndexed { index, text -> index to text.trim() }
@@ -126,7 +126,7 @@ object SpeechSupport {
         )
     }
 
-    /** Formatea la confianza para mostrarla (0–100 %) o cadena vacía. */
+    /** Formats the confidence for display (0-100%) or an empty string. */
     fun formatConfidence(confidence: Float?): String =
         confidence?.let { "${(it * 100).toInt()} %" } ?: ""
 }

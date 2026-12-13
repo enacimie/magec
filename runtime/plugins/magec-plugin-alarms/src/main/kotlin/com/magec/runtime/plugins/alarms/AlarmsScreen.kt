@@ -54,8 +54,8 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
 /**
- * Pantalla del plugin alarms: permisos, formulario de programación y lista de
- * recordatorios pendientes con cancelación.
+ * Alarms plugin screen: permissions, scheduling form and list of
+ * pending reminders with cancellation.
  */
 @Composable
 fun AlarmsScreen(navController: NavController, plugin: AlarmsPlugin) {

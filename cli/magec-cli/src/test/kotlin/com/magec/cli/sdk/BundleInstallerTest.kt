@@ -69,7 +69,7 @@ class BundleInstallerTest {
     fun `same version but different bundle content is stale`() {
         // El escenario del desarrollo de la plataforma: recompilar el CLI sin
         // subir PLATFORM_VERSION. Con marcador de solo versión, un runtime
-        // obsoleto pasaría por bueno; el digest del bundle lo impide.
+        // stale would pass as good; the bundle digest prevents that.
         fakeInstall(marker = "${BundleInstaller.runtimeVersion}+0000000000000000")
         assertFalse(BundleInstaller.isUpToDate, "a foreign digest must not be trusted")
     }

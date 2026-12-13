@@ -3,7 +3,7 @@ package com.magec.runtime.plugins.webviewplus
 import java.util.Locale
 
 /**
- * Lógica del navegador embebido. Pura (JVM-testable): el plugin aporta el
+ * Embedded browser logic. Pure (JVM-testable): the plugin supplies the
  * WebView real.
  */
 object BrowserSupport {

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Puerta de esquemas del WebView (L1): solo http(s) entra, con o sin
- * `://`, en cualquier capitalización y con espacios alrededor. La misma
+ * `://`, in any capitalization and with surrounding whitespace. The same
  * puerta decide la carga inicial y `shouldOverrideUrlLoading` (la
  * navegación interna no escapa a otros esquemas).
  */

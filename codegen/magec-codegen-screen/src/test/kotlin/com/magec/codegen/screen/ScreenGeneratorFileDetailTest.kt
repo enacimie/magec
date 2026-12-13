@@ -15,9 +15,9 @@ import java.nio.file.Path
 
 /**
  * Detail de campos `file` (T27): nombre legible en vez de ruta cruda, botón
- * «Abrir» con intent vía [com.magec.runtime.form.FormMedia.open] y snackbar
+ * "Open" with an intent via [com.magec.runtime.form.FormMedia.open] and a snackbar
  * para el fallo; la pantalla activa su runtime de feedback solo cuando hay
- * algún `file` visible.
+ * any visible `file`.
  */
 class ScreenGeneratorFileDetailTest {
 
@@ -108,7 +108,7 @@ class ScreenGeneratorFileDetailTest {
         ScreenGenerator().generate(formSpec, tempDir)
         val form = tempDir.resolve("com/example/app/generated/screen/DocFormScreen.kt").toFile().readText()
 
-        // Ningún botón generado puede depender del mínimo del componente:
+        // No generated button may depend on the component's minimum:
         // todos llevan el suyo (Material 3 no aplica 48dp a TextButton).
         Regex("""\b(TextButton|OutlinedButton|Button)\(onClick""").findAll(form).forEach { m ->
             throw AssertionError("button without explicit heightIn(min = 48.dp): ${m.value}")

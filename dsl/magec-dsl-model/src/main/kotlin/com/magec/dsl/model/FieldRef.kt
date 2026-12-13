@@ -49,7 +49,7 @@ data class ComponentRef(
     val component: String? = null,
     val props: Map<String, String> = emptyMap(),
 ) {
-    /** Id completo `"plugin/componente"` para registro y catálogo. */
+    /** Full id `"plugin/component"` for registration and catalog. */
     fun fullId(): String = "${plugin?.trim().orEmpty()}/${component?.trim().orEmpty()}"
 }
 

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Wiring del plugin `text`: cada acción registrada devuelve `{value}` con el
- * tipo correcto, y los params inválidos dan un error legible (nunca un
+ * correct type, and invalid params give a readable error (never a
  * resultado silenciosamente incorrecto).
  */
 class TextPluginTest {
