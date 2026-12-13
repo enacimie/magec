@@ -366,11 +366,18 @@ class AppGenerator(
         val parameterizedScreens = nav?.routes?.filter { it.value.params.isNotEmpty() }?.map { it.value.screen }?.toSet() ?: emptySet()
 
         for ((screenName, screen) in spec.screens) {
-            // A form with a parameterized route still needs its record-less
-            // target: it is the creation destination (list FAB). Without it, editing
-            // and creating could not coexist (device toolcheck, 2026-12-12:
-            // "Edit" opened a blank form). Detail does require its parameter.
-            if (screenName in parameterizedScreens && screen.type != ScreenType.FORM) continue
+            // A form or wizard with a parameterized route still needs its
+            // record-less target: it is the creation destination (list FAB). Without
+            // it, editing and creating could not coexist (device toolcheck,
+            // 2026-12-12: "Edit" opened a blank form), and the bare navigation
+            // crashes with "Navigation destination that matches route X cannot be
+            // found" (wizard-settings device sweep, 2026-12-13: the reading-log
+            // trial spec died on the FAB because only "BookForm/{id}" was
+            // registered while the list navigates to "BookForm"). Detail does
+            // require its parameter.
+            if (screenName in parameterizedScreens && screen.type != ScreenType.FORM &&
+                screen.type != ScreenType.WIZARD
+            ) continue
             if (screen.type == ScreenType.PLUGIN && screen.params.isNotEmpty()) {
                 funBuilder.emitParameterizedPluginScreen(screenName, screen)
                 continue
@@ -414,7 +421,9 @@ class AppGenerator(
                     val recordParam = route.params.keys.first()
                     if (screenDef?.type == ScreenType.DETAIL) {
                         funBuilder.addStatement("            LaunchedEffect($recordParam) { viewModel.loadItem($recordParam) }")
-                    } else if (screenDef?.type == ScreenType.FORM) {
+                    } else if (screenDef?.type == ScreenType.FORM || screenDef?.type == ScreenType.WIZARD) {
+                        // Wizards emit the same form ViewModel (loadForEdit exists),
+                        // so an id-bearing wizard route must load the record too.
                         funBuilder.addStatement("            LaunchedEffect($recordParam) { viewModel.loadForEdit($recordParam) }")
                     }
                     funBuilder.addStatement("            $screenPkg.$composableName(")

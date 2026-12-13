@@ -279,4 +279,58 @@ class AppGeneratorDashboardAndRoutesTest {
             "navDeepLink missing — got:\n$navGraph",
         )
     }
+
+    @Test
+    fun `wizard with a parameterized route registers the creation target too`() {
+        // Device sweep of the reading-log trial specification (2026-12-13) found a
+        // crash: the list FAB navigates to "BookForm" while only "BookForm/{id}"
+        // was registered, because the record-less target was emitted for FORM but
+        // not for WIZARD. Both patterns must exist, and the parameterized wizard
+        // must load the record it was given (wizards emit the same loadForEdit).
+        val spec = spec(
+            mapOf(
+                "BookList" to Screen(
+                    type = ScreenType.LIST,
+                    entity = "Task",
+                    actions = listOf(
+                        com.magec.dsl.model.Action(
+                            type = com.magec.dsl.model.ActionType.NAVIGATE,
+                            route = "BookForm",
+                            icon = "add",
+                        )
+                    ),
+                ),
+                "BookForm" to Screen(type = ScreenType.WIZARD, entity = "Task"),
+                "BookDetail" to Screen(type = ScreenType.DETAIL, entity = "Task"),
+            ),
+            Navigation(
+                start = "BookList",
+                type = NavigationType.STACK,
+                routes = mapOf(
+                    "BookForm" to RouteConfig(screen = "BookForm", params = mapOf("id" to "string")),
+                    "BookDetail" to RouteConfig(screen = "BookDetail", params = mapOf("id" to "string")),
+                ),
+            ),
+        )
+        AppGenerator().generate(spec, tempDir)
+        val navGraph = file("com/example/app/generated/nav/NavGraph.kt")
+
+        assertTrue(
+            Regex("""composable\("BookForm"\)""").containsMatchIn(navGraph),
+            "wizard creation route missing — the FAB navigation would crash — got:\n$navGraph",
+        )
+        assertTrue(
+            navGraph.contains("composable(route = \"BookForm/{id}\""),
+            "wizard edit route missing — got:\n$navGraph",
+        )
+        assertTrue(
+            navGraph.contains("viewModel.loadForEdit(id)"),
+            "parameterized wizard does not load the record for editing — got:\n$navGraph",
+        )
+        // Detail legitimately requires its id: no bare destination for it.
+        assertFalse(
+            Regex("""composable\("BookDetail"\)""").containsMatchIn(navGraph),
+            "detail must not be registered without its id — got:\n$navGraph",
+        )
+    }
 }
