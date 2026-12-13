@@ -35,6 +35,15 @@ entities:
         type: boolean
         default: "false"
         label: "Revisado"
+      due:
+        type: date
+        optional: true
+        label: "Vence"
+      intervalo:
+        type: int
+        default: "7"
+        min: "1"
+        label: "Intervalo dias"
       nota:
         type: longText
         optional: true
@@ -102,6 +111,10 @@ screens:
     type: dashboard
     label: "Panel"
     widgets:
+      - type: stat
+        entity: Registro
+        label: "Proximos a vencer"
+        expression: "count(registros where due < today + intervalo)"
       - type: chart
         kind: pie
         entity: Registro
