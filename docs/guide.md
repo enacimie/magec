@@ -30,7 +30,6 @@ Useful `build` flags:
 
 The codegen is incremental: if `app.yaml` did not change, the existing
 generated code is reused and Gradle decides what to recompile.
-```
 
 The only file you edit is `app.yaml`. Everything else is generated in `.android-generated/`.
 
