@@ -1,0 +1,138 @@
+schema: "1.0"
+
+app:
+  name: "Recipe Box"
+  id: com.magec.recipebox
+  version: "1.0.0"
+  versionCode: 1
+  description: "A recipe box for home cooks: record recipes, search and filter them, and see your stats."
+  category: lifestyle
+
+theme:
+  primary: "#B5541F"
+  secondary: "#2F6D4F"
+  surface: "#FFF8F0"
+  darkMode: system
+  rounding: medium
+
+use: []
+
+entities:
+  Recipe:
+    label: Recipe
+    pluralLabel: Recipes
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Recipe name"
+      ingredients:
+        type: longText
+        required: true
+        label: "Ingredients"
+      steps:
+        type: longText
+        required: true
+        label: "Cooking steps"
+      prepTime:
+        type: int
+        required: true
+        label: "Prep time (minutes)"
+        min: "0"
+        max: "1440"
+      servings:
+        type: int
+        required: true
+        label: "Servings"
+        min: "1"
+        max: "100"
+      difficulty:
+        type: enum
+        required: true
+        label: Difficulty
+        values: [Easy, Medium, Hard]
+        default: Medium
+      photo:
+        type: image
+        optional: true
+        label: Photo
+      favorite:
+        type: boolean
+        label: Favorite
+        default: "false"
+      addedAt:
+        type: datetime
+        label: "Added at"
+        default: now
+
+screens:
+  RecipeList:
+    type: list
+    entity: Recipe
+    label: "My Recipes"
+    sort: "name asc"
+    search: [name, ingredients]
+    filter:
+      - {field: difficulty, type: chips}
+      - {field: favorite, type: toggle}
+    summary:
+      total:
+        label: "Total recipes"
+        expression: "count(recipes)"
+      avgPrep:
+        label: "Avg prep time (min)"
+        expression: "avg(recipes, prepTime)"
+    items:
+      title: name
+      subtitle: difficulty
+      trailing: prepTime
+      image: photo
+    empty:
+      icon: inbox
+      title: "No recipes yet"
+      message: "Add your first recipe with the + button."
+    actions:
+      - {type: navigate, label: "New recipe", icon: add, route: RecipeForm}
+
+  RecipeDetail:
+    type: detail
+    entity: Recipe
+    label: name
+    fields: [name, photo, difficulty, prepTime, servings, ingredients, steps, favorite]
+    actions:
+      - {type: navigate, label: "Edit", icon: edit, route: RecipeForm}
+      - {type: set, label: "Mark favorite", icon: star, field: favorite, value: "true", visibleIf: "favorite == false"}
+      - {type: set, label: "Unmark favorite", icon: favorite, field: favorite, value: "false", visibleIf: "favorite == true"}
+      - {type: delete, label: "Delete", icon: delete, confirm: "Delete this recipe?"}
+
+  RecipeForm:
+    type: form
+    entity: Recipe
+    label: "Recipe"
+    layout: vertical
+    fields: [name, photo, difficulty, prepTime, servings, ingredients, steps, favorite]
+    onSave:
+      - {type: save, validate: true}
+      - {type: back}
+
+  Stats:
+    type: dashboard
+    label: Stats
+    widgets:
+      - {type: stat, entity: Recipe, label: "Number of recipes", expression: "count(recipes)"}
+      - {type: chart, kind: pie, entity: Recipe, groupBy: difficulty, value: prepTime, label: "Recipes by difficulty"}
+      - {type: list, entity: Recipe, label: "Recently added", limit: 5, sort: "addedAt desc"}
+
+navigation:
+  start: RecipeList
+  type: bottomTabs
+  tabs:
+    - {label: "Recipes", icon: list, route: RecipeList}
+    - {label: "Stats", icon: chart, route: Stats}
+  routes:
+    RecipeDetail:
+      screen: RecipeDetail
+      params: {id: string}
+    RecipeForm:
+      screen: RecipeForm
+      params: {id: string}

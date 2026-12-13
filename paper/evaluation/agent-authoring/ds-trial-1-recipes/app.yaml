@@ -1,0 +1,168 @@
+schema: "1.0"
+
+app:
+  name: "Recipe Box"
+  id: "com.example.recipebox"
+  version: "1.0.0"
+  versionCode: 1
+  minSdk: 26
+  targetSdk: 35
+  description: "Your personal recipe collection: add, search, filter and cook."
+  category: lifestyle
+
+theme:
+  primary: "#2E7D32"
+  secondary: "#F9A825"
+  surface: "#FFFBF5"
+
+entities:
+  Recipe:
+    label: Recipe
+    pluralLabel: Recipes
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Name"
+      ingredients:
+        type: longText
+        required: true
+        label: "Ingredients"
+      steps:
+        type: longText
+        required: true
+        label: "Cooking steps"
+      prepTime:
+        type: int
+        required: true
+        min: "1"
+        max: "1440"
+        label: "Prep time (minutes)"
+      servings:
+        type: int
+        required: true
+        min: "1"
+        max: "100"
+        label: "Servings"
+      difficulty:
+        type: enum
+        required: true
+        values: [Easy, Medium, Hard]
+        default: "Easy"
+        label: "Difficulty"
+      favorite:
+        type: boolean
+        default: "false"
+        label: "Favorite"
+      photo:
+        type: image
+        optional: true
+        label: "Photo"
+      addedOn:
+        type: datetime
+        default: "now"
+        label: "Added on"
+      dishCount:
+        type: int
+        computed: "1"
+        label: "Dishes"
+
+screens:
+  RecipeList:
+    type: list
+    entity: Recipe
+    label: Recipes
+    sort: "name asc"
+    search: [name, ingredients]
+    filter:
+      - field: difficulty
+        type: chips
+      - field: favorite
+        type: toggle
+    summary:
+      total:
+        label: "Total recipes"
+        expression: "count(recipes)"
+      averagePrepTime:
+        label: "Average prep time (min)"
+        expression: "avg(recipes, prepTime)"
+    items:
+      title: name
+      subtitle: ingredients
+      trailing: difficulty
+      image: photo
+    empty:
+      icon: library
+      title: "No recipes yet"
+      message: "Add your first recipe with the button below."
+    actions:
+      - type: navigate
+        label: "Add recipe"
+        icon: add
+        route: RecipeForm
+
+  RecipeDetail:
+    type: detail
+    entity: Recipe
+    label: name
+    fields: [photo, ingredients, steps, prepTime, servings, difficulty, favorite]
+    actions:
+      - type: navigate
+        label: "Edit"
+        icon: edit
+        route: RecipeForm
+      - type: delete
+        label: "Delete"
+        icon: delete
+        confirm: "Delete this recipe?"
+
+  RecipeForm:
+    type: form
+    entity: Recipe
+    label: "Recipe"
+    fields: [name, ingredients, steps, prepTime, servings, difficulty, favorite, photo, addedOn]
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+
+  Stats:
+    type: dashboard
+    label: "Stats"
+    widgets:
+      - type: stat
+        entity: Recipe
+        label: "Total recipes"
+        expression: "count(recipes)"
+      - type: chart
+        kind: pie
+        entity: Recipe
+        groupBy: difficulty
+        value: dishCount
+        label: "Recipes by difficulty"
+      - type: list
+        entity: Recipe
+        label: "Recently added"
+        limit: 5
+        sort: "addedOn desc"
+
+navigation:
+  start: RecipeList
+  type: bottomTabs
+  tabs:
+    - label: "Recipes"
+      icon: list
+      route: RecipeList
+    - label: "Stats"
+      icon: pie
+      route: Stats
+  routes:
+    RecipeDetail:
+      screen: RecipeDetail
+      params: {id: string}
+    RecipeForm:
+      screen: RecipeForm
+      params: {id: string}

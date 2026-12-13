@@ -1,0 +1,23 @@
+{
+  "summary": {
+    "screens_analyzed": 1,
+    "total_errors": 0,
+    "total_warnings": 0,
+    "avg_label_coverage": 100.0,
+    "wcag_conformant": true,
+    "package_filter": "com.magec.plantcare"
+  },
+  "screens": [
+    {
+      "file": "tree-00-start.xml",
+      "total_nodes": 21,
+      "clickable_elements": 3,
+      "labeled_elements": 3,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+schema: "1.0"
+
+app:
+  name: "Gym Log"
+  id: "com.magec.gymlog"
+  version: "1.0.0"
+  versionCode: 1
+  minSdk: 26
+  targetSdk: 35
+  description: "Training log: workouts, exercise catalog and stats."
+  category: "Health & Fitness"
+
+theme:
+  primary: "#1565C0"
+  secondary: "#00796B"
+  surface: "#FAFAFA"
+  darkMode: system
+  rounding: medium
+
+entities:
+  Exercise:
+    label: "Exercise"
+    pluralLabel: "Exercises"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Name"
+      muscleGroup:
+        type: enum
+        required: true
+        label: "Target muscle group"
+        values: [Chest, Back, Legs, Shoulders, Arms, Core, Cardio]
+        default: "Chest"
+      notes:
+        type: longText
+        optional: true
+        label: "Notes"
+  Workout:
+    label: "Workout"
+    pluralLabel: "Workouts"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Name"
+      performedAt:
+        type: datetime
+        required: true
+        default: "now"
+        label: "Performed at"
+      durationMin:
+        type: int
+        required: true
+        label: "Duration (minutes)"
+        min: "1"
+        max: "600"
+      fee:
+        type: currency
+        optional: true
+        label: "Session fee"
+      exercises:
+        type: relationList
+        relationTo: Exercise
+        optional: true
+        label: "Exercises performed"
+
+screens:
+  Workouts:
+    type: list
+    entity: Workout
+    label: "Workouts"
+    sort: "performedAt desc"
+    search: [name]
+    summary:
+      totalWorkouts:
+        label: "Workouts"
+        expression: "count(workouts)"
+      totalMinutes:
+        label: "Total minutes"
+        expression: "sum(workouts, durationMin)"
+      totalSpent:
+        label: "Total spent"
+        expression: "sum(workouts, fee)"
+    items:
+      title: name
+      subtitle: performedAt
+      trailing: durationMin
+    empty:
+      icon: work
+      title: "No workouts yet"
+      message: "Add your first training session."
+    actions:
+      - {type: navigate, icon: add, route: WorkoutForm}
+
+  WorkoutDetail:
+    type: detail
+    entity: Workout
+    label: name
+    fields: [name, performedAt, durationMin, fee, exercises]
+    actions:
+      - {type: navigate, label: "Edit", icon: edit, route: WorkoutForm}
+      - {type: delete, label: "Delete", icon: delete, confirm: "Delete this workout?"}
+
+  WorkoutForm:
+    type: form
+    entity: Workout
+    label: name
+    fields: [name, performedAt, durationMin, fee, exercises]
+    layout: vertical
+    onSave: [{type: save, validate: true}, {type: back}]
+
+  Exercises:
+    type: list
+    entity: Exercise
+    label: "Exercises"
+    sort: "name asc"
+    search: [name]
+    filter:
+      - {field: muscleGroup, type: chips}
+    items:
+      title: name
+      subtitle: muscleGroup
+    empty:
+      icon: checklist
+      title: "No exercises yet"
+      message: "Build your exercise catalog."
+    actions:
+      - {type: navigate, icon: add, route: ExerciseForm}
+
+  ExerciseDetail:
+    type: detail
+    entity: Exercise
+    label: name
+    fields: [name, muscleGroup, notes]
+    actions:
+      - {type: navigate, label: "Edit", icon: edit, route: ExerciseForm}
+      - {type: delete, label: "Delete", icon: delete, confirm: "Delete this exercise?"}
+
+  ExerciseForm:
+    type: form
+    entity: Exercise
+    label: name
+    fields: [name, muscleGroup, notes]
+    layout: vertical
+    onSave: [{type: save, validate: true}, {type: back}]
+
+  Stats:
+    type: dashboard
+    label: "Stats"
+    widgets:
+      - {type: stat, entity: Workout, label: "Workouts", expression: "count(workouts)"}
+      - {type: stat, entity: Workout, label: "Average duration (min)", expression: "avg(workouts)", value: durationMin}
+      - {type: chart, kind: bar, entity: Workout, groupBy: name, value: durationMin, label: "Minutes per workout"}
+
+navigation:
+  start: Workouts
+  type: bottomTabs
+  tabs:
+    - {label: "Workouts", icon: work, route: Workouts}
+    - {label: "Exercises", icon: checklist, route: Exercises}
+    - {label: "Stats", icon: dashboard, route: Stats}
+  routes:
+    WorkoutDetail: {screen: WorkoutDetail, params: {id: string}}
+    WorkoutForm: {screen: WorkoutForm, params: {id: string}}
+    ExerciseDetail: {screen: ExerciseDetail, params: {id: string}}
+    ExerciseForm: {screen: ExerciseForm, params: {id: string}}

@@ -1,0 +1,181 @@
+schema: "1.0"
+
+app:
+  name: "Recipe Box"
+  id: "com.magec.recipebox"
+  version: "1.0.0"
+  versionCode: 1
+  minSdk: 26
+  targetSdk: 35
+  description: "Keep your recipes, ingredients and cooking steps in one place."
+  category: "Food & Drink"
+
+theme:
+  primary: "#7A4A2B"
+  secondary: "#3F6B3A"
+  surface: "#FFF8F2"
+
+entities:
+  Recipe:
+    label: "Recipe"
+    pluralLabel: "Recipes"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Recipe name"
+      ingredients:
+        type: longText
+        required: true
+        label: "Ingredients (one per line)"
+      steps:
+        type: longText
+        required: true
+        label: "Cooking steps"
+      prepTime:
+        type: int
+        required: true
+        min: "0"
+        max: "1440"
+        label: "Prep time (minutes)"
+      servings:
+        type: int
+        required: true
+        min: "1"
+        max: "100"
+        label: "Servings"
+      difficulty:
+        type: enum
+        required: true
+        values: [Easy, Medium, Hard]
+        default: "Easy"
+        label: "Difficulty"
+      photo:
+        type: image
+        optional: true
+        label: "Photo"
+      favorite:
+        type: boolean
+        default: "false"
+        label: "Favorite"
+      addedAt:
+        type: datetime
+        default: "now"
+        label: "Added on"
+
+screens:
+  RecipeList:
+    type: list
+    entity: Recipe
+    label: "My recipes"
+    sort: "name asc"
+    search: [name, ingredients]
+    filter:
+      - field: difficulty
+        type: chips
+      - field: favorite
+        type: toggle
+    summary:
+      total:
+        label: "Recipes"
+        expression: "count(recipes)"
+      averagePrep:
+        label: "Average prep time (min)"
+        expression: "avg(recipes, prepTime)"
+    items:
+      title: name
+      subtitle: ingredients
+      trailing: prepTime
+      image: photo
+    empty:
+      icon: receipt
+      title: "No recipes yet"
+      message: "Add your first recipe with the plus button."
+    actions:
+      - type: navigate
+        icon: add
+        route: RecipeForm
+
+  RecipeDetail:
+    type: detail
+    entity: Recipe
+    label: name
+    fields: [photo, ingredients, steps, prepTime, servings, difficulty, favorite]
+    actions:
+      - type: navigate
+        label: "Edit"
+        icon: edit
+        route: RecipeForm
+      - type: set
+        label: "Mark favorite"
+        icon: star
+        field: favorite
+        value: "true"
+        visibleIf: "favorite == false"
+      - type: set
+        label: "Remove favorite"
+        icon: close
+        field: favorite
+        value: "false"
+        visibleIf: "favorite == true"
+      - type: delete
+        label: "Delete"
+        icon: delete
+        confirm: "Delete this recipe?"
+
+  RecipeForm:
+    type: form
+    entity: Recipe
+    label: "Recipe"
+    fields: [name, ingredients, steps, prepTime, servings, difficulty, photo, favorite]
+    layout: vertical
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+    onDelete:
+      - type: delete
+      - type: back
+
+  Stats:
+    type: dashboard
+    label: "Stats"
+    widgets:
+      - type: stat
+        entity: Recipe
+        label: "Recipes"
+        expression: "count(recipes)"
+      - type: stat
+        entity: Recipe
+        label: "Average prep time (min)"
+        expression: "avg(recipes, prepTime)"
+        value: prepTime
+      - type: chart
+        kind: pie
+        entity: Recipe
+        groupBy: difficulty
+        value: prepTime
+        label: "Recipes by difficulty"
+      - type: list
+        entity: Recipe
+        label: "Recently added"
+        limit: 5
+        sort: "addedAt desc"
+
+navigation:
+  start: RecipeList
+  type: bottomTabs
+  tabs:
+    - label: "Recipes"
+      icon: receipt
+      route: RecipeList
+    - label: "Stats"
+      icon: chart
+      route: Stats
+  routes:
+    RecipeDetail:
+      screen: RecipeDetail
+      params: {id: string}
+    RecipeForm:
+      screen: RecipeForm
+      params: {id: string}

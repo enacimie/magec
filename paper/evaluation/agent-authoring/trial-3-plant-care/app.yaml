@@ -1,0 +1,186 @@
+schema: "1.0"
+
+app:
+  name: "Plant Care"
+  id: "com.magec.plantcare"
+  version: "1.0.0"
+  versionCode: 1
+  description: "Track your plants, water them on time, and get reminders for the next watering."
+  category: "lifestyle"
+
+use: [notifications, alarms, internet]
+
+plugins:
+  - id: alarms
+    version: "1.0.0"
+    config: {channelName: "Plant watering"}
+  - id: http
+    version: "1.0.0"
+  - id: text
+    version: "1.0.0"
+
+entities:
+  Plant:
+    label: "Plant"
+    pluralLabel: "Plants"
+    fields:
+      name:
+        type: text
+        required: true
+        label: "Plant name"
+      species:
+        type: text
+        optional: true
+        label: "Species"
+      location:
+        type: enum
+        values: [Indoor, Outdoor]
+        required: true
+        label: "Location"
+      wateringIntervalDays:
+        type: int
+        required: true
+        min: "1"
+        default: "7"
+        label: "Watering interval (days)"
+      lastWatered:
+        type: date
+        required: true
+        default: "now"
+        label: "Last watered"
+      notes:
+        type: longText
+        optional: true
+        label: "Notes"
+
+screens:
+  PlantList:
+    type: list
+    entity: Plant
+    label: "My Plants"
+    sort: "lastWatered asc"
+    search: [name]
+    summary:
+      total:
+        label: "Total plants"
+        expression: "count(plants)"
+    items:
+      title: name
+      subtitle: species
+      trailing: lastWatered
+    empty:
+      icon: localFlorist
+      title: "No plants yet"
+      message: "Add your first plant to start tracking watering."
+    actions:
+      - type: navigate
+        icon: add
+        route: PlantForm
+
+  PlantDetail:
+    type: detail
+    entity: Plant
+    label: name
+    fields: [name, species, location, wateringIntervalDays, lastWatered, notes]
+    actions:
+      - type: call
+        label: "Watered today"
+        icon: check
+        plugin: http
+        action: get
+        params:
+          url: "https://worldtimeapi.org/api/ip"
+          jsonpath: ".datetime"
+        onSuccess:
+          - type: call
+            plugin: text
+            action: extract
+            params:
+              text: "${result.value}"
+              pattern: "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            onSuccess:
+              - type: set
+                field: lastWatered
+                value: "${result.value}"
+              - type: call
+                plugin: alarms
+                action: schedule
+                params:
+                  title: "Time to water your plant"
+                  body: "=name"
+                  inMinutes: "=wateringIntervalDays * 1440"
+                onSuccess:
+                  - type: if
+                    left: "${result.notificationsBlocked}"
+                    op: eq
+                    right: "true"
+                    then:
+                      - type: showSnackbar
+                        message: "Watered today, but notifications are off so the reminder will not show. Tap Enable notifications."
+                    else:
+                      - type: showSnackbar
+                        message: "Watered today. Reminder set for the next watering day."
+            onError:
+              - type: showSnackbar
+                message: "Could not read today's date from the time service."
+        onError:
+          - type: call
+            plugin: alarms
+            action: schedule
+            params:
+              title: "Time to water your plant"
+              body: "=name"
+              inMinutes: "=wateringIntervalDays * 1440"
+            onSuccess:
+              - type: showSnackbar
+                message: "Reminder set (${result.when}). Update the 'Last watered' date in Edit."
+      - type: requestPermission
+        label: "Enable notifications"
+        icon: notifications
+        permission: notifications
+        onSuccess:
+          - type: showSnackbar
+            message: "Notifications enabled. Watering reminders will arrive."
+        onError:
+          - type: showSnackbar
+            message: "Notifications are off, reminders will not appear."
+      - type: navigate
+        label: "Edit"
+        icon: edit
+        route: PlantForm
+      - type: navigate
+        label: "Reminders"
+        icon: notifications
+        route: Reminders
+      - type: delete
+        label: "Delete"
+        icon: delete
+        confirm: "Delete this plant?"
+
+  PlantForm:
+    type: form
+    entity: Plant
+    label: "Plant"
+    fields: [name, species, location, wateringIntervalDays, lastWatered, notes]
+    onSave:
+      - type: save
+        validate: true
+      - type: back
+
+  Reminders:
+    type: plugin
+    plugin: alarms
+    screen: reminders
+
+navigation:
+  start: PlantList
+  type: stack
+  routes:
+    PlantDetail:
+      screen: PlantDetail
+      params: {id: string}
+    PlantForm:
+      screen: PlantForm
+      params: {id: string}
+    Reminders:
+      screen: Reminders
