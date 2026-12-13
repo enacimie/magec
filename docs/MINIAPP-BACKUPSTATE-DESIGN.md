@@ -1,43 +1,43 @@
-# Diseño: MiniAppBackupState
+# Design: MiniAppBackupState
 
-## Visión general
+## Overview
 
-El MiniAppBackupState es el componente que gestiona los estados de backup de las mini-apps. Proporciona indicadores de backup con progreso y acciones.
+The MiniAppBackupState manages the states backup for mini-apps. It provides indicators backup with progress and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de backup definidos en YAML
-2. **Mostrar** progreso de backup
-3. **Gestionar** creación de backup
-4. **Notificar** cambios de backup
+1. **Render** states backup defined in YAML
+2. **Show** progress backup
+3. **Manage** creation backup
+4. **Notify** changes backup
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppBackupState
-├── BackupStateRenderer (renderador de estados)
-├── BackupState (estado de backup)
-├── BackupManager (gestor de backup)
-└── BackupStateNotifier (notificador de estados)
+├── BackupStateRenderer (state renderer)
+├── BackupState (state backup)
+├── BackupManager (manager backup)
+└── BackupStateNotifier (state notifier)
 ```
 
-## Flujo de estado de backup
+## Flow state backup
 
 ```
 1. MiniAppBackupState.render(config)
    └── BackupStateRenderer.render(config)
-       └── Mostrar indicador de backup
-       └── Mostrar progreso
-       └── Mostrar acción
-       └── Retornar BackupStateView
+       └── Show indicator backup
+       └── Show progress
+       └── Show action
+       └── Return BackupStateView
    
 2. MiniAppBackupState.backup()
    └── BackupManager.backup()
-       └── Crear backup
-       └── Retornar Boolean
+       └── Create backup
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppBackupState
 
@@ -49,7 +49,7 @@ class MiniAppBackupState(
     private val notifier: BackupStateNotifier
 ) {
     /**
-     * Renderiza un estado de backup.
+     * Renders a state backup.
      */
     @Composable
     fun Render(config: BackupStateConfig? = null) {
@@ -57,21 +57,21 @@ class MiniAppBackupState(
     }
     
     /**
-     * Crea un backup.
+     * Creates a backup.
      */
     suspend fun backup(): Boolean {
         return manager.backup()
     }
     
     /**
-     * Obtiene el progreso de backup.
+     * Returns the progress backup.
      */
     fun getProgress(): Float {
         return state.getProgress()
     }
     
     /**
-     * Establece el progreso de backup.
+     * Sets the progress backup.
      */
     fun setProgress(progress: Float) {
         state.setProgress(progress)
@@ -79,7 +79,7 @@ class MiniAppBackupState(
     }
     
     /**
-     * Verifica si el backup está completo.
+     * Checks if the backup is complete.
      */
     fun isComplete(): Boolean {
         return state.isComplete()
@@ -109,7 +109,7 @@ class BackupStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Backup,
                 contentDescription = null,
@@ -119,14 +119,14 @@ class BackupStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
                 text = "Creando backup...",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Progreso
+            // Progress
             if (showProgress) {
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(
@@ -141,13 +141,13 @@ class BackupStateRenderer {
                 )
             }
             
-            // Acción de cancelar
+            // cancel Action
             if (showCancelButton) {
                 Spacer(modifier = Modifier.height(16.dp))
                 TextButton(
-                    onClick = { /* Cancelar */ }
+                    onClick = { /* Cancel */ }
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
             }
         }
@@ -182,7 +182,7 @@ class BackupManager(
     private val context: Context
 ) {
     suspend fun backup(): Boolean {
-        // Crear backup
+        // Create backup
         return true
     }
 }
@@ -194,12 +194,12 @@ class BackupManager(
 class BackupStateNotifier {
     
     fun notifyChanged(progress: Float) {
-        // Notificar cambio de progreso
+        // Notify progress change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -213,7 +213,7 @@ fun BackupStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class BackupStateException(message: String) : Exception(message) {
@@ -222,30 +222,30 @@ sealed class BackupStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Backup:** Depende del tamaño
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Backup:** size Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Backup eficiente** — backup optimizado
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient backup** - backup optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de progreso** — progreso entre 0 y 1
-2. **Notificación segura** — notificación sin datos sensibles
+1. **progress validation** - progress between 0 and 1
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppBackupState`
-2. Implementar `BackupStateRenderer`
-3. Implementar `BackupState`
-4. Implementar `BackupManager`
-5. Implementar `BackupStateNotifier`
+1. Implement `MiniAppBackupState`
+2. Implement `BackupStateRenderer`
+3. Implement `BackupState`
+4. Implement `BackupManager`
+5. Implement `BackupStateNotifier`
 6. Tests unitarios

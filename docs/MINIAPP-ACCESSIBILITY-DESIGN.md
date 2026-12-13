@@ -1,49 +1,49 @@
-# Diseño: MiniAppAccessibility
+# Design: MiniAppAccessibility
 
-## Visión general
+## Overview
 
-El MiniAppAccessibility es el componente que gestiona la accesibilidad de las mini-apps. Verifica que las mini-apps cumplan con los estándares de accesibilidad WCAG y proporciona herramientas para mejorar la accesibilidad.
+The MiniAppAccessibility component manages mini-app accessibility. It verifies that mini-apps meet WCAG accessibility standards and provides tools to improve accessibility.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Verificar** accesibilidad de mini-apps
-2. **Validar** contraste de colores
-3. **Comprobar** tamaños de toque
-4. **Gestionar** etiquetas de accesibilidad
+1. **Check** accessibility of mini-apps
+2. **Validate** colors contrast
+3. **Check** touch sizes
+4. **Manage** labels accessibility
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAccessibility
-├── AccessibilityChecker (verificador de accesibilidad)
-├── ContrastChecker (verificador de contraste)
-├── TouchTargetChecker (verificador de tamaños de toque)
-└── AccessibilityManager (gestor de accesibilidad)
+├── AccessibilityChecker (checker accessibility)
+├── ContrastChecker (checker contrast)
+├── TouchTargetChecker (sizes touch checker)
+└── AccessibilityManager (manager accessibility)
 ```
 
-## Flujo de accesibilidad
+## Flow accessibility
 
 ```
 1. MiniAppAccessibility.check(miniApp)
    └── AccessibilityChecker.check(miniApp)
-       └── Verificar contraste de colores
-       └── Verificar tamaños de toque
-       └── Verificar etiquetas
-       └── Retornar AccessibilityResult
+       └── Check colors contrast
+       └── Check touch sizes
+       └── Check labels
+       └── Return AccessibilityResult
    
 2. MiniAppAccessibility.validateContrast(color1, color2)
    └── ContrastChecker.validate(color1, color2)
-       └── Calcular ratio de contraste
-       └── Verificar WCAG AA/AAA
-       └── Retornar Boolean
+       └── Compute ratio contrast
+       └── Check WCAG AA/AAA
+       └── Return Boolean
    
 3. MiniAppAccessibility.validateTouchTarget(size)
    └── TouchTargetChecker.validate(size)
-       └── Verificar tamaño mínimo (48dp)
-       └── Retornar Boolean
+       └── Check size minimum (48dp)
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAccessibility
 
@@ -55,28 +55,28 @@ class MiniAppAccessibility(
     private val manager: AccessibilityManager
 ) {
     /**
-     * Verifica la accesibilidad de una mini-app.
+     * Checks accessibility of the mini-app.
      */
     fun check(miniApp: MiniApp): AccessibilityResult {
         return checker.check(miniApp)
     }
     
     /**
-     * Valida el contraste entre dos colores.
+     * Validates the contrast between dos colors.
      */
     fun validateContrast(color1: String, color2: String): Boolean {
         return contrastChecker.validate(color1, color2)
     }
     
     /**
-     * Valida el tamaño de toque.
+     * Validates the touch size.
      */
     fun validateTouchTarget(size: Dp): Boolean {
         return touchTargetChecker.validate(size)
     }
     
     /**
-     * Obtiene el estado de accesibilidad de una mini-app.
+     * Returns the accessibility state of the mini-app.
      */
     fun getAccessibilityStatus(miniAppId: String): AccessibilityStatus {
         return manager.getStatus(miniAppId)
@@ -92,15 +92,15 @@ class AccessibilityChecker {
     fun check(miniApp: MiniApp): AccessibilityResult {
         val issues = mutableListOf<AccessibilityIssue>()
         
-        // Verificar contraste de colores
+        // Check colors contrast
         val colorIssues = checkColorContrast(miniApp)
         issues.addAll(colorIssues)
         
-        // Verificar tamaños de toque
+        // Check touch sizes
         val touchTargetIssues = checkTouchTargets(miniApp)
         issues.addAll(touchTargetIssues)
         
-        // Verificar etiquetas
+        // Check labels
         val labelIssues = checkLabels(miniApp)
         issues.addAll(labelIssues)
         
@@ -111,17 +111,17 @@ class AccessibilityChecker {
     }
     
     private fun checkColorContrast(miniApp: MiniApp): List<AccessibilityIssue> {
-        // Verificar contraste de colores
+        // Check colors contrast
         return emptyList()
     }
     
     private fun checkTouchTargets(miniApp: MiniApp): List<AccessibilityIssue> {
-        // Verificar tamaños de toque
+        // Check touch sizes
         return emptyList()
     }
     
     private fun checkLabels(miniApp: MiniApp): List<AccessibilityIssue> {
-        // Verificar etiquetas
+        // Check labels
         return emptyList()
     }
 }
@@ -210,7 +210,7 @@ enum class AccessibilityStatusValue {
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class AccessibilityResult(
@@ -230,7 +230,7 @@ enum class AccessibilitySeverity {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -250,7 +250,7 @@ fun AccessibilityScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class AccessibilityException(message: String) : Exception(message) {
@@ -260,31 +260,31 @@ sealed class AccessibilityException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Verificación:** < 50ms
-- **Validación de contraste:** < 5ms
-- **Validación de tamaño de toque:** < 1ms
+- **Verification:** < 50ms
+- **Contrast validation:** < 5ms
+- **Touch target size validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de resultados** — resultados en memoria
-2. **Validación incremental** — validar solo cambios
-3. **Cálculo eficiente** — contraste precalculado
+1. **results cache** - results in memory
+2. **incremental validation** - validate only changes
+3. **efficient computation** - contrast precalculado
 
-## Seguridad
+## Security
 
-1. **Validación de valores** — solo valores válidos
-2. **WCAG AA** — mínimo 4.5:1 de contraste
-3. **Tamaño de toque** — mínimo 48dp
+1. **values validation** - only values valid
+2. **WCAG AA** - minimum 4.5:1 contrast
+3. **touch size** - minimum 48dp
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAccessibility`
-2. Implementar `AccessibilityChecker`
-3. Implementar `ContrastChecker`
-4. Implementar `TouchTargetChecker`
-5. Implementar `AccessibilityManager`
+1. Implement `MiniAppAccessibility`
+2. Implement `AccessibilityChecker`
+3. Implement `ContrastChecker`
+4. Implement `TouchTargetChecker`
+5. Implement `AccessibilityManager`
 6. Tests unitarios

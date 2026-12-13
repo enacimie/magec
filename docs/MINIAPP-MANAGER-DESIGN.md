@@ -1,54 +1,54 @@
-# Diseño: MiniAppManager
+# Design: MiniAppManager
 
-## Visión general
+## Overview
 
-El MiniAppManager es el componente responsable de descargar, verificar e instalar mini-apps desde el store interno. Gestiona el ciclo de vida completo de las mini-apps: descarga, verificación, instalación, actualización y desinstalación.
+The MiniAppManager component is responsible for downloading, verifying and installing mini-apps from the internal store. It manages the full mini-app life cycle: download, verification, installation, update and uninstallation.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Descargar** paquetes de mini-apps desde el store
-2. **Verificar** integridad (hash) y autenticidad (firma)
-3. **Instalar** mini-apps en el directorio local
-4. **Actualizar** mini-apps instaladas
-5. **Desinstalar** mini-apps
-6. **Gestionar** el caché de paquetes
+1. **Download** packages of mini-apps from store
+2. **Check** integridad (hash) and autenticidad (firma)
+3. **Install** mini-apps in the directorio local
+4. **Update** mini-apps installed
+5. **Uninstall** mini-apps
+6. **Manage** the packages cache
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppManager
-├── DownloadManager (descarga HTTP)
-├── VerificationManager (verificación hash/firma)
-├── InstallationManager (instalación/desinstalación)
-├── UpdateManager (actualización)
-└── CacheManager (caché de paquetes)
+├── DownloadManager (downloads HTTP)
+├── VerificationManager (verification hash/firma)
+├── InstallationManager (install/uninstall)
+├── UpdateManager (update)
+└── CacheManager (packages cache)
 ```
 
-## Flujo de instalación
+## Installation flow
 
 ```
 1. MiniAppManager.install(miniAppId)
    └── DownloadManager.download(miniAppId)
        └── GET /store/miniapps/{id}/download
-       └── Guardar en /data/miniapps/cache/{id}.zip
+       └── Save in /data/miniapps/cache/{id}.zip
    
 2. VerificationManager.verify(packagePath, expectedHash, signature)
-   └── Calcular hash SHA-256 del paquete
-   └── Comparar con expectedHash
-   └── Verificar firma ECDSA con clave pública
-   └── Retornar Boolean
+   └── Compute hash SHA-package 256
+   └── Compare with expectedHash
+   └── Verify the ECDSA signature with the public key
+   └── Return Boolean
    
 3. InstallationManager.install(packagePath, miniAppId)
-   └── Descomprimir ZIP en /data/miniapps/installed/{id}/
-   └── Leer manifest.json
-   └── Validar estructura
-   └── Registrar en MiniAppRegistry
+   └── Descomprimir ZIP in /data/miniapps/installed/{id}/
+   └── Read manifest.json
+   └── Validate structure
+   └── Record in MiniAppRegistry
    
 4. CacheManager.cleanup(miniAppId)
-   └── Eliminar paquete de caché
+   └── Delete cache package
 ```
 
-## Componentes
+## Components
 
 ### MiniAppManager
 
@@ -61,22 +61,22 @@ class MiniAppManager(
     private val cacheManager: CacheManager
 ) {
     /**
-     * Instala una mini-app desde el store.
+     * Installs a mini-app from store.
      */
     suspend fun install(miniAppId: String): MiniApp {
-        // 1. Descargar paquete
+        // 1. Download package
         val packagePath = download(miniAppId)
         
-        // 2. Verificar integridad
+        // 2. Check integridad
         val manifest = getManifest(miniAppId)
         if (!verifier.verify(packagePath, manifest.hash, manifest.signature)) {
             throw MiniAppException("Verification failed for $miniAppId")
         }
         
-        // 3. Instalar
+        // 3. Install
         installPackage(packagePath, miniAppId)
         
-        // 4. Registrar
+        // 4. Record
         val miniApp = MiniApp(
             id = manifest.id,
             name = manifest.name,
@@ -87,38 +87,38 @@ class MiniAppManager(
         )
         registry.register(miniApp)
         
-        // 5. Limpiar caché
+        // 5. Clear cache
         cacheManager.remove(miniAppId)
         
         return miniApp
     }
     
     /**
-     * Actualiza una mini-app instalada.
+     * Updates a mini-app installed.
      */
     suspend fun update(miniAppId: String): MiniApp {
-        // Desinstalar versión actual
+        // Uninstall version current
         uninstall(miniAppId)
-        // Instalar nueva versión
+        // Install new version
         return install(miniAppId)
     }
     
     /**
-     * Desinstalar una mini-app.
+     * Uninstall a mini-app.
      */
     suspend fun uninstall(miniAppId: String) {
-        // Eliminar directorio
+        // Delete directorio
         val dir = File(context.filesDir, "miniapps/installed/$miniAppId")
         if (dir.exists()) {
             dir.deleteRecursively()
         }
         
-        // Desregistrar
+        // Unregister
         registry.unregister(miniAppId)
     }
     
     /**
-     * Verifica si una mini-app está instalada.
+     * Checks if a mini-app is installed.
      */
     fun isInstalled(miniAppId: String): Boolean {
         val dir = File(context.filesDir, "miniapps/installed/$miniAppId")
@@ -126,14 +126,14 @@ class MiniAppManager(
     }
     
     /**
-     * Obtiene las mini-apps instaladas.
+     * Returns the mini-apps installed.
      */
     fun getInstalled(): List<MiniApp> {
         return registry.getAll()
     }
     
     /**
-     * Descarga un paquete desde el store.
+     * Downloads a package from store.
      */
     private suspend fun download(miniAppId: String): String {
         val cacheDir = File(context.filesDir, "miniapps/cache")
@@ -150,7 +150,7 @@ class MiniAppManager(
     }
     
     /**
-     * Obtiene el manifiesto de una mini-app.
+     * Returns the manifest of the mini-app.
      */
     private suspend fun getManifest(miniAppId: String): MiniAppManifest {
         return httpClient.getJson(
@@ -160,7 +160,7 @@ class MiniAppManager(
     }
     
     /**
-     * Instala un paquete en el directorio local.
+     * Installs a package in the directorio local.
      */
     private fun installPackage(packagePath: String, miniAppId: String) {
         val installDir = File(context.filesDir, "miniapps/installed/$miniAppId")
@@ -192,21 +192,21 @@ class MiniAppManager(
 class MiniAppVerifier {
     
     /**
-     * Verifica la integridad y autenticidad de un paquete.
+     * Checks the integridad and a package autenticidad.
      */
     fun verify(packagePath: String, expectedHash: String, signature: String): Boolean {
-        // 1. Verificar hash SHA-256
+        // 1. Check hash SHA-256
         val actualHash = calculateHash(packagePath)
         if (actualHash != expectedHash) {
             return false
         }
         
-        // 2. Verificar firma ECDSA
+        // 2. Check firma ECDSA
         return verifySignature(packagePath, signature, PUBLIC_KEY)
     }
     
     /**
-     * Calcula el hash SHA-256 de un archivo.
+     * Computes the hash SHA-a file 256.
      */
     private fun calculateHash(filePath: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -222,10 +222,10 @@ class MiniAppVerifier {
     }
     
     /**
-     * Verifica la firma ECDSA de un archivo.
+     * Checks the firma a file ECDSA.
      */
     private fun verifySignature(filePath: String, signature: String, publicKey: String): Boolean {
-        // Implementación de verificación ECDSA
+        // ECDSA verification implementation
         // ...
         return true
     }
@@ -250,7 +250,7 @@ class CacheManager(
     }
     
     /**
-     * Añade un paquete al caché.
+     * Adds a package on the cache.
      */
     fun put(miniAppId: String, packagePath: String) {
         val dest = File(cacheDir, "$miniAppId.zip")
@@ -259,7 +259,7 @@ class CacheManager(
     }
     
     /**
-     * Obtiene un paquete del caché.
+     * Returns a cache package.
      */
     fun get(miniAppId: String): String? {
         val file = File(cacheDir, "$miniAppId.zip")
@@ -267,21 +267,21 @@ class CacheManager(
     }
     
     /**
-     * Elimina un paquete del caché.
+     * Deletes a cache package.
      */
     fun remove(miniAppId: String) {
         File(cacheDir, "$miniAppId.zip").delete()
     }
     
     /**
-     * Limpia el caché si excede el tamaño máximo.
+     * Clears the cache if excede the size maximum.
      */
     private fun cleanup() {
         val files = cacheDir.listFiles() ?: return
         val totalSize = files.sumOf { it.length() }
         
         if (totalSize > maxCacheSize) {
-            // Eliminar archivos más antiguos
+            // Delete files more old
             files.sortedBy { it.lastModified() }
                 .takeWhile { totalSize - it.length() > maxCacheSize }
                 .forEach { it.delete() }
@@ -290,13 +290,13 @@ class CacheManager(
 }
 ```
 
-## Estructura de directorios
+## directorios Structure
 
 ```
 /data/miniapps/
-├── cache/                    # Paquetes descargados
+├── cache/ # Packages descargados
 │   └── {miniapp-id}.zip
-├── installed/                # Mini-apps instaladas
+├── installed/                # Mini-apps installed
 │   └── {miniapp-id}/
 │       ├── manifest.json
 │       ├── screens/
@@ -308,10 +308,10 @@ class CacheManager(
 │       └── assets/
 │           ├── icon.png
 │           └── logo.png
-└── registry.json             # Registro de mini-apps instaladas
+└── registry.json # Record of mini-apps installed
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class MiniAppException(message: String) : Exception(message) {
@@ -323,33 +323,33 @@ sealed class MiniAppException(message: String) : Exception(message) {
 }
 ```
 
-## Seguridad
+## Security
 
-1. **Verificación de hash** — SHA-256 del paquete
-2. **Verificación de firma** — ECDSA con clave pública del store
-3. **Validación de estructura** — manifest.json válido
-4. **Límite de tamaño** — paquetes < 10MB
-5. **Sandbox** — las mini-apps no pueden acceder a código nativo
+1. **hash verification** - SHA-package 256
+2. **signature verification** - ECDSA with the public key of the store
+3. **Validation structure** - manifest.json valid
+4. **size limit** - packages < 10MB
+5. **Sandbox** - mini-apps cannot access native code
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Descarga:** < 5s para 1MB
-- **Verificación:** < 100ms
-- **Instalación:** < 500ms
+- **Downloads:** < 5s for 1MB
+- **Verification:** < 100ms
+- **Installation:** < 500ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de paquetes** — evitar descargas repetidas
-2. **Descarga en segundo plano** — no bloquear UI
-3. **Compresión** — paquetes ZIP comprimidos
-4. **Incremental** — solo descargar cambios
+1. **packages cache** - avoid descargas repetidas
+2. **Downloads in background** - do not block the UI
+3. **Compression** - packages ZIP comprimidos
+4. **Incremental** - only download changes
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppManager`
-2. Implementar `MiniAppVerifier`
-3. Implementar `CacheManager`
+1. Implement `MiniAppManager`
+2. Implement `MiniAppVerifier`
+3. Implement `CacheManager`
 4. Tests unitarios
-5. Tests de integración
+5. Integration tests

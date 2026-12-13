@@ -1,43 +1,43 @@
-# Diseño: MiniAppSearch
+# Design: MiniAppSearch
 
-## Visión general
+## Overview
 
-El MiniAppSearch es el componente que gestiona la búsqueda de las mini-apps. Proporciona búsqueda en tiempo real con debounce y resultados instantáneos.
+The MiniAppSearch component manages mini-app search. It provides real-time search with debounce and instant results.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Buscar** en listas de mini-apps
-2. **Filtrar** resultados según query
-3. **Ordenar** resultados por relevancia
-4. **Gestionar** estado de búsqueda
+1. **Search** in lists of mini-apps
+2. **Filter** results per query
+3. **Sort** results for relevancia
+4. **Manage** state search
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSearch
-├── SearchEngine (motor de búsqueda)
-├── SearchState (estado de búsqueda)
-├── SearchResultProvider (proveedor de resultados)
-└── SearchDebouncer (debouncer de búsqueda)
+├── SearchEngine (motor search)
+├── SearchState (state search)
+├── SearchResultProvider (results proveedor)
+└── SearchDebouncer (debouncer search)
 ```
 
-## Flujo de búsqueda
+## Search flow
 
 ```
 1. MiniAppSearch.search(query)
    └── SearchDebouncer.debounce(query)
        └── SearchEngine.search(query)
-           └── Filtrar resultados
-           └── Ordenar por relevancia
-           └── Retornar SearchResult
+           └── Filter results
+           └── Sort for relevancia
+           └── Return SearchResult
    
 2. MiniAppSearch.clear()
    └── SearchState.clear()
-       └── Limpiar query
-       └── Limpiar resultados
+       └── Clear query
+       └── Clear results
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSearch
 
@@ -49,7 +49,7 @@ class MiniAppSearch(
     private val debouncer: SearchDebouncer
 ) {
     /**
-     * Busca según un query.
+     * Searches per a query.
      */
     fun search(query: String) {
         debouncer.debounce(query) { debouncedQuery ->
@@ -58,7 +58,7 @@ class MiniAppSearch(
     }
     
     /**
-     * Limpia la búsqueda.
+     * Clears search.
      */
     fun clear() {
         state.clear()
@@ -66,14 +66,14 @@ class MiniAppSearch(
     }
     
     /**
-     * Obtiene los resultados de búsqueda.
+     * Returns the results search.
      */
     fun getResults(): List<Any> {
         return resultProvider.getResults()
     }
     
     /**
-     * Obtiene el query actual.
+     * Returns the query current.
      */
     fun getQuery(): String {
         return state.getQuery()
@@ -87,7 +87,7 @@ class MiniAppSearch(
 class SearchEngine {
     
     fun search(query: String): List<Any> {
-        // Buscar en la lista
+        // Search in the list
         return emptyList()
     }
 }
@@ -165,7 +165,7 @@ class SearchDebouncer(
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -190,7 +190,7 @@ fun SearchScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SearchException(message: String) : Exception(message) {
@@ -200,31 +200,31 @@ sealed class SearchException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Búsqueda:** < 10ms
+- **Search:** < 10ms
 - **Debounce:** 300ms
-- **Resultados:** < 50ms
+- **Results:** < 50ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Debounce** — evitar búsquedas excesivas
-2. **Caché de resultados** — resultados en memoria
-3. **Búsqueda incremental** — buscar solo cambios
+1. **Debounce** - avoid excessive searches
+2. **results cache** - results in memory
+3. **incremental search** - search only changes
 
-## Seguridad
+## Security
 
-1. **Validación de query** — query válido
-2. **Límite de tamaño** — query < 100 caracteres
-3. **Escape de HTML** — evitar XSS
+1. **query validation** - query valid
+2. **size limit** - query < 100 characters
+3. **HTML escape** - avoid XSS
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSearch`
-2. Implementar `SearchEngine`
-3. Implementar `SearchState`
-4. Implementar `SearchResultProvider`
-5. Implementar `SearchDebouncer`
+1. Implement `MiniAppSearch`
+2. Implement `SearchEngine`
+3. Implement `SearchState`
+4. Implement `SearchResultProvider`
+5. Implement `SearchDebouncer`
 6. Tests unitarios

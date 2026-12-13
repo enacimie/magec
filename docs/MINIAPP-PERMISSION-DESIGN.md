@@ -1,45 +1,45 @@
-# Diseño: MiniAppPermission
+# Design: MiniAppPermission
 
-## Visión general
+## Overview
 
-El MiniAppPermission es el componente que gestiona los permisos de las mini-apps. Verifica que las mini-apps tengan los permisos necesarios para funcionar y gestiona las solicitudes de permisos.
+The MiniAppPermission component manages mini-app permissions. It verifies that mini-apps have the permissions they need to run and manages permission requests.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Verificar** permisos de mini-apps
-2. **Solicitar** permisos al usuario
-3. **Gestionar** el estado de permisos
-4. **Notificar** cambios de permisos
+1. **Check** permissions of mini-apps
+2. **Request** permissions from the user
+3. **Manage** the state permissions
+4. **Notify** changes permissions
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppPermission
-├── PermissionChecker (verificador de permisos)
-├── PermissionRequester (solicitador de permisos)
-├── PermissionState (estado de permisos)
-└── PermissionNotifier (notificador de permisos)
+├── PermissionChecker (checker permissions)
+├── PermissionRequester (solicitador permissions)
+├── PermissionState (state permissions)
+└── PermissionNotifier (notifier permissions)
 ```
 
-## Flujo de permisos
+## Flow permissions
 
 ```
 1. MiniAppPermission.check(miniAppId, permission)
    └── PermissionChecker.check(miniAppId, permission)
-       └── Verificar si el permiso está concedido
-       └── Retornar Boolean
+       └── Check if the permission is concedido
+       └── Return Boolean
    
 2. MiniAppPermission.request(miniAppId, permission)
    └── PermissionRequester.request(miniAppId, permission)
-       └── Mostrar diálogo al usuario
-       └── Retornar PermissionResult
+       └── Show dialog from the user
+       └── Return PermissionResult
    
 3. MiniAppPermission.grant(miniAppId, permission)
-   └── Guardar permiso concedido
-   └── Notificar a observadores
+   └── Save permission concedido
+   └── Notify to observadores
 ```
 
-## Componentes
+## Components
 
 ### MiniAppPermission
 
@@ -52,21 +52,21 @@ class MiniAppPermission(
     private val notifier: PermissionNotifier
 ) {
     /**
-     * Verifica si una mini-app tiene un permiso.
+     * Checks if a mini-app has a permission.
      */
     fun check(miniAppId: String, permission: String): Boolean {
         return checker.check(miniAppId, permission)
     }
     
     /**
-     * Solicita un permiso al usuario.
+     * Requests a permission from the user.
      */
     suspend fun request(miniAppId: String, permission: String): PermissionResult {
         return requester.request(miniAppId, permission)
     }
     
     /**
-     * Concede un permiso.
+     * Concede a permission.
      */
     fun grant(miniAppId: String, permission: String) {
         state.grant(miniAppId, permission)
@@ -74,7 +74,7 @@ class MiniAppPermission(
     }
     
     /**
-     * Revoca un permiso.
+     * Revoca a permission.
      */
     fun revoke(miniAppId: String, permission: String) {
         state.revoke(miniAppId, permission)
@@ -82,14 +82,14 @@ class MiniAppPermission(
     }
     
     /**
-     * Obtiene los permisos de una mini-app.
+     * Returns the permissions of the mini-app.
      */
     fun getPermissions(miniAppId: String): Set<String> {
         return state.get(miniAppId)
     }
     
     /**
-     * Verifica si una mini-app tiene todos los permisos necesarios.
+     * Checks if a mini-app has all the permissions needed.
      */
     fun hasAllPermissions(miniAppId: String, permissions: Set<String>): Boolean {
         return permissions.all { check(miniAppId, it) }
@@ -141,17 +141,17 @@ class PermissionRequester(
     }
     
     private suspend fun requestLocationPermission(): PermissionResult {
-        // Solicitar permiso de ubicación
+        // Request location permission
         return PermissionResult.Granted
     }
     
     private suspend fun requestCameraPermission(): PermissionResult {
-        // Solicitar permiso de cámara
+        // Request permission camera
         return PermissionResult.Granted
     }
     
     private suspend fun requestStoragePermission(): PermissionResult {
-        // Solicitar permiso de almacenamiento
+        // Request storage permission
         return PermissionResult.Granted
     }
 }
@@ -205,20 +205,20 @@ class PermissionState(
 class PermissionNotifier {
     
     fun notifyGranted(miniAppId: String, permission: String) {
-        // Notificar permiso concedido
+        // Notify permission concedido
     }
     
     fun notifyRevoked(miniAppId: String, permission: String) {
-        // Notificar permiso revocado
+        // Notify permission revocado
     }
     
     fun notifyDenied(miniAppId: String, permission: String) {
-        // Notificar permiso denegado
+        // Notify permission denegado
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -240,7 +240,7 @@ fun PermissionScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class PermissionException(message: String) : Exception(message) {
@@ -250,32 +250,32 @@ sealed class PermissionException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Verificación:** < 5ms
+- **Verification:** < 5ms
 - **Solicitud:** < 100ms
-- **Notificación:** < 10ms
+- **Notification:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de permisos** — permisos en memoria
-2. **Verificación incremental** — verificar solo cambios
-3. **Solicitud asíncrona** — no bloquear UI
+1. **Cache permissions** - permissions in memory
+2. **incremental verification** - check only changes
+3. **asynchronous solicitud** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Principio de mínimo privilegio** — solo permisos necesarios
-2. **Validación de permisos** — permisos válidos
-3. **Auditoría** — registro de cambios de permisos
-4. **Revocación** — permitir revocar permisos
+1. **minimum principio privilegio** - only permissions needed
+2. **Validation permissions** - permissions valid
+3. **Audit** - changes record permissions
+4. **Revocation** - allow revoking permissions
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppPermission`
-2. Implementar `PermissionChecker`
-3. Implementar `PermissionRequester`
-4. Implementar `PermissionState`
-5. Implementar `PermissionNotifier`
+1. Implement `MiniAppPermission`
+2. Implement `PermissionChecker`
+3. Implement `PermissionRequester`
+4. Implement `PermissionState`
+5. Implement `PermissionNotifier`
 6. Tests unitarios

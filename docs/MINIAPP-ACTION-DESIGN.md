@@ -1,50 +1,50 @@
-# Diseño: MiniAppAction
+# Design: MiniAppAction
 
-## Visión general
+## Overview
 
-El MiniAppAction es el componente que gestiona las acciones de las mini-apps. Permite que las mini-apps definan acciones en YAML (navegar, guardar, eliminar, etc.) y las ejecuten en runtime.
+The MiniAppAction component manages mini-app actions. It lets mini-apps define actions in YAML (navigate, save, delete, etc.) and execute them at runtime.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** acciones definidas en YAML
-2. **Ejecutar** acciones en runtime
-3. **Gestionar** el flujo de navegación
-4. **Validar** la estructura de las acciones
+1. **Load** actions defined in YAML
+2. **Run** actions at runtime
+3. **Manage** the navigation flow
+4. **Validate** the actions structure
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAction
 ├── ActionParser (YAML → Action)
-├── ActionExecutor (ejecutor de acciones)
-└── ActionValidator (validador de acciones)
+├── ActionExecutor (ejecutor actions)
+└── ActionValidator (validator actions)
 ```
 
-## Flujo de acción
+## Flow action
 
 ```
 1. MiniAppAction.load(screen)
-   └── Parsear acciones de la pantalla
-   └── Retornar List<Action>
+   └── Parse the screen actions
+   └── Return List<Action>
    
 2. MiniAppAction.execute(action, context)
-   └── cuando action.type:
+   └── when action.type:
        └── NAVIGATE → navController.navigate(action.route)
        └── BACK → navController.popBackStack()
-       └── SAVE → guardar datos
-       └── DELETE → eliminar datos
-       └── SET → establecer valor
-       └── CALL_PLUGIN → ejecutar acción de plugin
-       └── OPEN_URL → abrir URL
-       └── SHARE → compartir
-       └── LOGOUT → cerrar sesión
-       └── SHOW_SNACKBAR → mostrar snackbar
-       └── SHOW_DIALOG → mostrar diálogo
-       └── REFRESH → actualizar
-       └── SUBMIT_FORM → enviar formulario
+       └── SAVE → save data
+       └── DELETE → delete data
+       └── SET → set value
+       └── CALL_PLUGIN → run plugin action
+       └── OPEN_URL → open URL
+       └── SHARE → sharing
+       └── LOGOUT → log out
+       └── SHOW_SNACKBAR → show snackbar
+       └── SHOW_DIALOG → show dialog
+       └── REFRESH → update
+       └── SUBMIT_FORM → send form
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAction
 
@@ -54,28 +54,28 @@ class MiniAppAction(
     private val actionExecutor: ActionExecutor
 ) {
     /**
-     * Carga las acciones de una pantalla.
+     * Loads to screen actions.
      */
     fun load(screen: Screen): List<Action> {
         return screen.actions
     }
     
     /**
-     * Ejecuta una acción.
+     * Runs an action.
      */
     suspend fun execute(action: Action, context: ActionContext) {
         actionExecutor.execute(action, context)
     }
     
     /**
-     * Ejecuta una lista de acciones.
+     * Runs to list actions.
      */
     suspend fun executeAll(actions: List<Action>, context: ActionContext) {
         actions.forEach { execute(it, context) }
     }
     
     /**
-     * Valida una acción.
+     * Validates an action.
      */
     fun validate(action: Action): Boolean {
         return action.type != null
@@ -164,44 +164,44 @@ class ActionExecutor(
                 navController.popBackStack()
             }
             ActionType.SAVE -> {
-                // Guardar datos
+                // Save data
             }
             ActionType.DELETE -> {
-                // Eliminar datos
+                // Delete data
             }
             ActionType.SET -> {
-                // Establecer valor
+                // Set value
             }
             ActionType.CALL_PLUGIN -> {
                 val result = pluginRegistry.dispatchAction(
                     "${action.field}.${action.route}",
                     ActionInput(context.formValues)
                 )
-                // Manejar resultado
+                // Handle result
             }
             ActionType.OPEN_URL -> {
-                // Abrir URL
+                // Open URL
             }
             ActionType.SHARE -> {
-                // Compartir
+                // Sharing
             }
             ActionType.LOGOUT -> {
-                // Cerrar sesión
+                // log out
             }
             ActionType.SHOW_SNACKBAR -> {
-                // Mostrar snackbar
+                // Show snackbar
             }
             ActionType.SHOW_DIALOG -> {
-                // Mostrar diálogo
+                // Show dialog
             }
             ActionType.REFRESH -> {
-                // Actualizar
+                // Update
             }
             ActionType.SUBMIT_FORM -> {
-                // Enviar formulario
+                // Send form
             }
             ActionType.UNKNOWN -> {
-                // Acción desconocida
+                // Action desconocida
             }
         }
     }
@@ -250,7 +250,7 @@ data class ActionContext(
 )
 ```
 
-## Integración con MiniAppScreen
+## Integration with MiniAppScreen
 
 ```kotlin
 @Composable
@@ -268,14 +268,14 @@ fun MiniAppScreen(
         screen = interpreter.load(miniAppId, screenId)
     }
     
-    // Renderizar pantalla con acciones
+    // Render screen with actions
     screen?.let { screen ->
         interpreter.Render(screen, actionManager)
     }
 }
 ```
 
-## Ejemplo de acciones en YAML
+## Example actions in YAML
 
 ```yaml
 actions:
@@ -298,7 +298,7 @@ actions:
       currency: USD
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ActionException(message: String) : Exception(message) {
@@ -308,29 +308,29 @@ sealed class ActionException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga de acciones:** < 5ms
-- **Ejecución de acciones:** < 10ms
+- **Actions load:** < 5ms
+- **Actions execution:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de acciones** — acciones en memoria
-2. **Lazy loading** — cargar solo cuando se necesita
-3. **Validación incremental** — validar solo acciones modificadas
+1. **Cache actions** - actions in memory
+2. **lazy loading** - load only when to needs
+3. **incremental validation** - validate only actions modificadas
 
-## Seguridad
+## Security
 
-1. **Validación de estructura** — acciones válidas
-2. **Límite de tamaño** — archivos YAML < 100KB
-3. **Sandbox** — las mini-apps no pueden acceder a código nativo
+1. **Validation structure** - actions valid
+2. **size limit** - files YAML < 100KB
+3. **Sandbox** - mini-apps cannot access native code
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAction`
-2. Implementar `ActionParser`
-3. Implementar `ActionExecutor`
-4. Integrar con `MiniAppScreen`
+1. Implement `MiniAppAction`
+2. Implement `ActionParser`
+3. Implement `ActionExecutor`
+4. Integrate with `MiniAppScreen`
 5. Tests unitarios

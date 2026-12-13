@@ -1,43 +1,43 @@
-# Diseño: MiniAppEntity
+# Design: MiniAppEntity
 
-## Visión general
+## Overview
 
-El MiniAppEntity es el componente que gestiona las entidades de las mini-apps. Permite que las mini-apps definan sus propias entidades en YAML y las usen en sus pantallas.
+The MiniAppEntity component manages mini-app entities. It lets mini-apps define their own entities in YAML and use them in their screens.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** entidades definidas en YAML
-2. **Proporcionar** acceso a las entidades desde las pantallas
-3. **Gestionar** relaciones entre entidades
-4. **Validar** la estructura de las entidades
+1. **Load** entities defined in YAML
+2. **Provide** access to the entities from the screens
+3. **Manage** relaciones between entities
+4. **Validate** the entities structure
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppEntity
 ├── EntityParser (YAML → Entity)
-├── EntityProvider (proveedor de entidades)
-└── EntityValidator (validador de entidades)
+├── EntityProvider (entities proveedor)
+└── EntityValidator (entitie validator)
 ```
 
-## Flujo de entidad
+## entity Flow
 
 ```
 1. MiniAppEntity.load(miniAppId)
-   └── Leer /data/miniapps/{miniAppId}/entities.yaml
+   └── Read /data/miniapps/{miniAppId}/entities.yaml
    └── EntityParser.parse(yaml)
-   └── Retornar Map<String, Entity>
+   └── Return Map<String, Entity>
    
 2. MiniAppEntity.getEntity(miniAppId, entityName)
-   └── Obtener entidad del mapa
-   └── Retornar Entity
+   └── Get map entity
+   └── Return Entity
    
 3. MiniAppEntity.validate(entity)
-   └── Validar estructura
-   └── Retornar Boolean
+   └── Validate structure
+   └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppEntity
 
@@ -50,7 +50,7 @@ class MiniAppEntity(
     val entities: StateFlow<Map<String, Entity>> = _entities.asStateFlow()
     
     /**
-     * Carga las entidades de una mini-app.
+     * Loads the entities of the mini-app.
      */
     suspend fun load(miniAppId: String): Map<String, Entity> {
         val entitiesFile = File(context.filesDir, "miniapps/$miniAppId/entities.yaml")
@@ -67,29 +67,29 @@ class MiniAppEntity(
     }
     
     /**
-     * Obtiene una entidad por nombre.
+     * Returns an entity for nombre.
      */
     fun getEntity(entityName: String): Entity? {
         return _entities.value[entityName]
     }
     
     /**
-     * Obtiene todas las entidades.
+     * Returns all the entities.
      */
     fun getAll(): Map<String, Entity> {
         return _entities.value
     }
     
     /**
-     * Valida una entidad.
+     * Validates an entity.
      */
     fun validate(entity: Entity): Boolean {
-        // Validar estructura de la entidad
+        // Validate the entity structure
         return entity.fields.isNotEmpty()
     }
     
     /**
-     * Limpia las entidades cargadas.
+     * Clears the entities cargadas.
      */
     fun clear() {
         _entities.value = emptyMap()
@@ -204,7 +204,7 @@ enum class FieldType {
 }
 ```
 
-## Integración con MiniAppScreen
+## Integration with MiniAppScreen
 
 ```kotlin
 @Composable
@@ -224,14 +224,14 @@ fun MiniAppScreen(
         entities = entityManager.load(miniAppId)
     }
     
-    // Renderizar pantalla con entidades
+    // Render screen with entities
     screen?.let { screen ->
         interpreter.Render(screen, entities)
     }
 }
 ```
 
-## Ejemplo de entities.yaml
+## entities Example.yaml
 
 ```yaml
 Task:
@@ -276,7 +276,7 @@ Category:
       label: "Color"
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class EntityException(message: String) : Exception(message) {
@@ -286,28 +286,28 @@ sealed class EntityException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga de entidades:** < 10ms
-- **Validación:** < 5ms
+- **entities loads:** < 10ms
+- **Validation:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de entidades** — entidades en memoria
-2. **Lazy loading** — cargar solo cuando se necesita
-3. **Validación incremental** — validar solo campos modificados
+1. **entities cache** - entities in memory
+2. **lazy loading** - load only when to needs
+3. **incremental validation** - validate only fields modificados
 
-## Seguridad
+## Security
 
-1. **Validación de estructura** — entidades válidas
-2. **Límite de tamaño** — archivos YAML < 100KB
-3. **Sandbox** — las mini-apps no pueden acceder a código nativo
+1. **Validation structure** - entities valid
+2. **size limit** - files YAML < 100KB
+3. **Sandbox** - mini-apps cannot access native code
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppEntity`
-2. Implementar `EntityParser`
-3. Integrar con `MiniAppScreen`
+1. Implement `MiniAppEntity`
+2. Implement `EntityParser`
+3. Integrate with `MiniAppScreen`
 4. Tests unitarios

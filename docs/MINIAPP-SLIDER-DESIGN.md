@@ -1,42 +1,42 @@
-# Diseño: MiniAppSlider
+# Design: MiniAppSlider
 
-## Visión general
+## Overview
 
-El MiniAppSlider es el componente que gestiona los sliders de las mini-apps. Proporciona selección de valores en un rango con etiquetas personalizadas.
+The MiniAppSlider manages the sliders for mini-apps. It provides values selection in a range with labels custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** sliders definidos en YAML
-2. **Gestionar** valor de slider
-3. **Validar** valores de slider
-4. **Notificar** cambios de valor
+1. **Render** sliders defined in YAML
+2. **Manage** value slider
+3. **Validate** values slider
+4. **Notify** value changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSlider
-├── SliderRenderer (renderizador de sliders)
-├── SliderState (estado de slider)
-├── SliderValidator (validador de sliders)
-└── SliderNotifier (notificador de sliders)
+├── SliderRenderer (slider renderer)
+├── SliderState (state slider)
+├── SliderValidator (slider validator)
+└── SliderNotifier (slider notifier)
 ```
 
-## Flujo de slider
+## Flow slider
 
 ```
 1. MiniAppSlider.render(field)
    └── SliderRenderer.render(field)
-       └── Mostrar slider
-       └── Aplicar rango
-       └── Retornar SliderView
+       └── Show slider
+       └── Apply range
+       └── Return SliderView
    
 2. MiniAppSlider.setValue(value)
    └── SliderState.setValue(value)
-       └── Establecer valor
-       └── Notificar cambio
+       └── Set value
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSlider
 
@@ -48,7 +48,7 @@ class MiniAppSlider(
     private val notifier: SliderNotifier
 ) {
     /**
-     * Renderiza un slider.
+     * Renders a slider.
      */
     @Composable
     fun Render(field: Field) {
@@ -56,7 +56,7 @@ class MiniAppSlider(
     }
     
     /**
-     * Establece el valor del slider.
+     * Sets the slider value.
      */
     fun setValue(value: Float) {
         state.setValue(value)
@@ -64,14 +64,14 @@ class MiniAppSlider(
     }
     
     /**
-     * Obtiene el valor del slider.
+     * Returns the slider value.
      */
     fun getValue(): Float {
         return state.getValue()
     }
     
     /**
-     * Valida el valor del slider.
+     * Validates the slider value.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -172,12 +172,12 @@ data class ValidationError(
 class SliderNotifier {
     
     fun notifyChanged(value: Float) {
-        // Notificar cambio de valor
+        // Notify value change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -194,7 +194,7 @@ fun SliderScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SliderException(message: String) : Exception(message) {
@@ -203,30 +203,30 @@ sealed class SliderException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Cambio de valor:** < 1ms
-- **Validación:** < 1ms
+- **Rendered:** < 16ms
+- **value change:** < 1ms
+- **Validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Validación mínima** — validación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **minimal validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de valor** — valor válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **value validation** - value valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSlider`
-2. Implementar `SliderRenderer`
-3. Implementar `SliderState`
-4. Implementar `SliderValidator`
-5. Implementar `SliderNotifier`
+1. Implement `MiniAppSlider`
+2. Implement `SliderRenderer`
+3. Implement `SliderState`
+4. Implement `SliderValidator`
+5. Implement `SliderNotifier`
 6. Tests unitarios

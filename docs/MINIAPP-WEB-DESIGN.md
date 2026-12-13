@@ -1,47 +1,47 @@
-# Diseño: MiniAppWeb
+# Design: MiniAppWeb
 
-## Visión general
+## Overview
 
-El MiniAppWeb es el componente que gestiona las pantallas web de las mini-apps. Proporciona un WebView integrado para mostrar contenido web dentro de las mini-apps.
+The MiniAppWeb manages web screens for mini-apps. It provides an embedded WebView for showing web content inside mini-apps.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** pantallas web definidas en YAML
-2. **Cargar** contenido web
-3. **Gestionar** navegación web
-4. **Manejar** errores de carga
+1. **Render** screens web defined in YAML
+2. **Load** content web
+3. **Manage** navigation web
+4. **Handle** loads errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppWeb
-├── WebRenderer (renderizador de pantallas web)
-├── WebViewManager (gestor de WebView)
-├── NavigationManager (gestor de navegación)
-└── ErrorHandler (manejador de errores)
+├── WebRenderer (renderer screens web)
+├── WebViewManager (WebView manager)
+├── NavigationManager (navigation manager)
+└── ErrorHandler (error handler)
 ```
 
-## Flujo de pantalla web
+## screen Flow web
 
 ```
 1. MiniAppWeb.render(screen)
    └── WebRenderer.render(screen)
-       └── Cargar URL
-       └── Mostrar WebView
-       └── Retornar WebView
+       └── Load URL
+       └── Show WebView
+       └── Return WebView
    
 2. MiniAppWeb.navigate(url)
    └── NavigationManager.navigate(url)
-       └── Cargar nueva URL
-       └── Actualizar historial
+       └── Load new URL
+       └── Update history
    
 3. MiniAppWeb.goBack()
    └── NavigationManager.goBack()
-       └── Retroceder en historial
-       └── Retornar Boolean
+       └── Go back in history
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppWeb
 
@@ -53,7 +53,7 @@ class MiniAppWeb(
     private val errorHandler: ErrorHandler
 ) {
     /**
-     * Renderiza una pantalla web.
+     * Renders a screen web.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -61,28 +61,28 @@ class MiniAppWeb(
     }
     
     /**
-     * Navega a una URL.
+     * Navega to an URL.
      */
     fun navigate(url: String) {
         navigation.navigate(url)
     }
     
     /**
-     * Retrocede en el historial.
+     * Goes back in the history.
      */
     fun goBack(): Boolean {
         return navigation.goBack()
     }
     
     /**
-     * Verifica si puede retroceder.
+     * Checks if it can go back.
      */
     fun canGoBack(): Boolean {
         return navigation.canGoBack()
     }
     
     /**
-     * Recarga la página.
+     * Recarga the page.
      */
     fun reload() {
         manager.reload()
@@ -201,7 +201,7 @@ class ErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -223,7 +223,7 @@ fun WebScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class WebException(message: String) : Exception(message) {
@@ -233,32 +233,32 @@ sealed class WebException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 3s
-- **Navegación:** < 100ms
+- **Loads:** < 3s
+- **Navigation:** < 100ms
 - **Retroceso:** < 50ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de páginas** — caché del WebView
-2. **Carga progresiva** — mostrar contenido mientras carga
-3. **Manejo de errores** — reintentos automáticos
+1. **pages cache** - WebView cache
+2. **Loads progresiva** - show content while loads
+3. **Error handling** - automatic retries
 
-## Seguridad
+## Security
 
-1. **HTTPS** — solo conexiones seguras
-2. **Validación de URL** — solo URLs permitidas
-3. **Sandbox** — restringir acceso a recursos del sistema
+1. **HTTPS** - only conexiones safe
+2. **URL validation** - only URLs permitidas
+3. **Sandbox** - restringir acceso to sistema recursos
 4. **CSP** — Content Security Policy
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppWeb`
-2. Implementar `WebRenderer`
-3. Implementar `WebViewManager`
-4. Implementar `NavigationManager`
-5. Implementar `ErrorHandler`
+1. Implement `MiniAppWeb`
+2. Implement `WebRenderer`
+3. Implement `WebViewManager`
+4. Implement `NavigationManager`
+5. Implement `ErrorHandler`
 6. Tests unitarios

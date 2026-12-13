@@ -1,34 +1,34 @@
-# Plugins de Fábrica — Magec Platform
+# Factory Plugins - Magec Platform
 
-## Visión general
+## Overview
 
-Los **plugins de fábrica** son módulos compilados en el APK que aportan funcionalidad completa y lista para usar. El desarrollador solo declara `plugins: [payments]` en `app.yaml` y obtiene toda la funcionalidad sin escribir código.
+**Factory plugins** are modules compiled into the APK that bring complete, ready-to-use functionality. The developer only declares `plugins: [payments]` in `app.yaml` and gets all the functionality without writing code.
 
-## Principios
+## Principles
 
-1. **Cero código** — el desarrollador solo declara plugins en `app.yaml`
-2. **UI consistente** — todos los plugins usan Material 3 y el tema de la app
-3. **Integración completa** — cada plugin aporta UI + lógica + servicios
-4. **Configuración declarativa** — todo se configura en `app.yaml`
-5. **Compilado estático** — sin restricciones de Google Play
-6. **Extensible** — cualquiera puede crear un plugin de fábrica
+1. **Zero code** - the developer only declares plugins in `app.yaml`
+2. **Consistent UI** - all plugins use Material 3 and the app theme
+3. **Full integration** - each plugin brings UI + logic + services
+4. **Declarative configuration** - everything is configured in `app.yaml`
+5. **Static compilation** - no Google Play restrictions
+6. **Extensible** - anyone can create a factory plugin
 
-## Catálogo de plugins
+## Plugin catalog
 
-| Plugin | Funcionalidad | UI incluida | Servicios |
+| Plugin | Functionality | Included UI | Services |
 |--------|---------------|-------------|-----------|
-| **payments** | Pagos con tarjeta, suscripciones | Pantalla de checkout, historial | Stripe, PayPal |
-| **analytics** | Analítica de eventos | Dashboard de métricas | Firebase, Mixpanel |
-| **push** | Notificaciones push | Pantalla de configuración | FCM, OneSignal |
-| **maps** | Mapas y geolocalización | Mapa interactivo, lista de lugares | Google Maps, Mapbox |
-| **chat** | Chat en tiempo real | Lista de chats, pantalla de chat | WebSocket, Firebase |
-| **social-auth** | Login social | Botones de login social | Google, Facebook, Apple |
-| **file-storage** | Subida/descarga de archivos | Selector de archivos, galería | S3, Firebase Storage |
-| **sync** | Sincronización offline | Estado de sync, resolución de conflictos | Room + backend |
-| **i18n** | Internacionalización | Selector de idioma | flutter_localizations |
-| **theme** | Temas personalizables | Selector de tema | Material 3 dynamic color |
+| **payments** | Card payments, subscriptions | Checkout screen, history | Stripe, PayPal |
+| **analytics** | Event analytics | Metrics dashboard | Firebase, Mixpanel |
+| **push** | Push notifications | Settings screen | FCM, OneSignal |
+| **maps** | Maps and geolocation | Interactive map, places list | Google Maps, Mapbox |
+| **chat** | Real-time chat | Chat list, chat screen | WebSocket, Firebase |
+| **social-auth** | Social login | Social login buttons | Google, Facebook, Apple |
+| **file-storage** | File upload/download | File picker, gallery | S3, Firebase Storage |
+| **sync** | Offline sync | Sync status, conflict resolution | Room + backend |
+| **i18n** | Internationalization | Language picker | flutter_localizations |
+| **theme** | Customizable themes | Theme picker | Material 3 dynamic color |
 
-## Uso en app.yaml
+## Usage in app.yaml
 
 ```yaml
 schema: "1.0"
@@ -94,68 +94,68 @@ plugins:
       dynamicColor: true
 ```
 
-## Estructura de un plugin
+## Plugin structure
 
 ```
 magec-runtime-android/src/main/kotlin/com/magec/runtime/plugins/
 ├── payments/
-│   ├── PaymentsPlugin.kt          # Implementación del plugin
-│   ├── PaymentsScreen.kt          # UI: checkout, historial
-│   ├── PaymentsRepository.kt      # Lógica de negocio
-│   └── PaymentsService.kt         # Integración con Stripe/PayPal
+│   ├── PaymentsPlugin.kt          # Plugin implementation
+│   ├── PaymentsScreen.kt          # UI: checkout, history
+│   ├── PaymentsRepository.kt      # Business logic
+│   └── PaymentsService.kt         # Stripe/PayPal integration
 ├── analytics/
 │   ├── AnalyticsPlugin.kt
-│   ├── AnalyticsDashboard.kt      # UI: métricas
-│   └── AnalyticsService.kt        # Integración con Firebase/Mixpanel
+│   ├── AnalyticsDashboard.kt      # UI: metrics
+│   └── AnalyticsService.kt        # Firebase/Mixpanel integration
 ├── push/
 │   ├── PushPlugin.kt
-│   ├── PushSettingsScreen.kt      # UI: configuración
-│   └── PushService.kt             # Integración con FCM/OneSignal
+│   ├── PushSettingsScreen.kt      # UI: settings
+│   └── PushService.kt             # FCM/OneSignal integration
 ├── maps/
 │   ├── MapsPlugin.kt
-│   ├── MapScreen.kt               # UI: mapa interactivo
-│   └── MapsService.kt             # Integración con Google Maps/Mapbox
+│   ├── MapScreen.kt               # UI: interactive map
+│   └── MapsService.kt             # Google Maps/Mapbox integration
 ├── chat/
 │   ├── ChatPlugin.kt
-│   ├── ChatListScreen.kt          # UI: lista de chats
-│   ├── ChatScreen.kt              # UI: pantalla de chat
+│   ├── ChatListScreen.kt          # UI: chat list
+│   ├── ChatScreen.kt              # UI: chat screen
 │   └── ChatService.kt             # WebSocket/Firebase
 ├── social_auth/
 │   ├── SocialAuthPlugin.kt
 │   └── SocialAuthService.kt       # Google/Facebook/Apple
 ├── file_storage/
 │   ├── FileStoragePlugin.kt
-│   ├── FilePickerScreen.kt        # UI: selector de archivos
+│   ├── FilePickerScreen.kt        # UI: file picker
 │   └── FileStorageService.kt      # S3/Firebase Storage
 ├── sync/
 │   ├── SyncPlugin.kt
-│   ├── SyncStatusScreen.kt        # UI: estado de sync
+│   ├── SyncStatusScreen.kt        # UI: sync status
 │   └── SyncService.kt             # Room + backend
 ├── i18n/
 │   ├── I18nPlugin.kt
-│   └── LanguageSelectorScreen.kt  # UI: selector de idioma
+│   └── LanguageSelectorScreen.kt  # UI: language picker
 └── theme/
     ├── ThemePlugin.kt
-    └── ThemeSelectorScreen.kt     # UI: selector de tema
+    └── ThemeSelectorScreen.kt     # UI: theme picker
 ```
 
-## Interfaz de plugin
+## Plugin interface
 
 ```kotlin
 interface MagecPlugin {
     val id: String
     val version: String
     
-    /** Registra el plugin en el PluginRegistry */
+    /** Registers the plugin in the PluginRegistry */
     fun register(registry: PluginRegistry)
     
-    /** Pantallas que aporta el plugin */
+    /** Screens provided by the plugin */
     fun screens(): List<PluginScreen>
     
-    /** Configuración del plugin */
+    /** Plugin configuration */
     fun config(): PluginConfig?
     
-    /** Si el plugin está activo por defecto */
+    /** Whether the plugin is active by default */
     val enabledByDefault: Boolean get() = true
 }
 
@@ -170,11 +170,11 @@ interface PluginConfig {
 }
 ```
 
-## Generación de código
+## Code generation
 
-El `AppGenerator` genera:
+The `AppGenerator` generates:
 
-1. **MagecApp.kt** — registra plugins al arrancar:
+1. **MagecApp.kt** - registers plugins at startup:
 ```kotlin
 class MagecApp : Application() {
     override fun onCreate() {
@@ -192,7 +192,7 @@ class MagecApp : Application() {
 }
 ```
 
-2. **NavGraph.kt** — registra pantallas de plugins:
+2. **NavGraph.kt** - registers plugin screens:
 ```kotlin
 @Composable
 fun MagecNavGraph() {
@@ -215,28 +215,28 @@ fun MagecNavGraph() {
 }
 ```
 
-## Activación/desactivación en runtime
+## Runtime enable/disable
 
 ```kotlin
-// Obtener el registry
+// Get the registry
 val registry = KoinJavaComponent.getKoin().get<PluginRegistry>()
 
-// Desactivar un plugin
+// Disable a plugin
 registry.disablePlugin("payments")
 
-// Activar un plugin
+// Enable a plugin
 registry.enablePlugin("analytics")
 
-// Verificar si un plugin está activo
+// Check whether a plugin is active
 if (registry.isActive("payments")) {
     // ...
 }
 ```
 
-## Crear un plugin de fábrica
+## Creating a factory plugin
 
-1. Crear el directorio `plugins/<plugin-id>/`
-2. Implementar `MagecPlugin`:
+1. Create the `plugins/<plugin-id>/` directory
+2. Implement `MagecPlugin`:
 ```kotlin
 class MyPlugin : MagecPlugin {
     override val id = "myplugin"
@@ -244,7 +244,7 @@ class MyPlugin : MagecPlugin {
     
     override fun register(registry: PluginRegistry) {
         registry.registerAction("myplugin.action") { input ->
-            // Lógica
+            // Logic
             ActionResult.Success(mapOf("result" to "ok"))
         }
     }
@@ -259,19 +259,19 @@ class MyPlugin : MagecPlugin {
 }
 ```
 
-3. Registrar en `AppGenerator` (generación de código)
-4. Añadir al catálogo en `FACTORY-PLUGINS.md`
+3. Register it in `AppGenerator` (code generation)
+4. Add it to the catalog in `FACTORY-PLUGINS.md`
 
-## Limitaciones
+## Limitations
 
-1. **Requiere recompilar** — añadir un plugin nuevo requiere recompilar el APK
-2. **Tamaño del APK** — cada plugin añade tamaño al APK
-3. **No dinámico** — no se pueden añadir plugins en runtime (eso es Fase 2 con mini-apps)
+1. **Requires recompiling** - adding a new plugin requires recompiling the APK
+2. **APK size** - each plugin adds size to the APK
+3. **Not dynamic** - plugins cannot be added at runtime (that is Phase 2 with mini-apps)
 
-## Próximos pasos
+## Next steps
 
-1. **Fase 1:** Infraestructura base (completada)
-2. **Fase 2:** Implementar plugins específicos (payments, analytics, etc.)
-3. **Fase 3:** Integración con `NavGraph` para registro dinámico de pantallas
-4. **Fase 4:** Tests de integración
-5. **Fase 5:** Documentación de usuario
+1. **Phase 1:** Base infrastructure (completed)
+2. **Phase 2:** Implement specific plugins (payments, analytics, etc.)
+3. **Phase 3:** Integration with `NavGraph` for dynamic screen registration
+4. **Phase 4:** Integration tests
+5. **Phase 5:** User documentation

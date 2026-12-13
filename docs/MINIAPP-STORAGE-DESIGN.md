@@ -1,50 +1,50 @@
-# Diseño: MiniAppStorage
+# Design: MiniAppStorage
 
-## Visión general
+## Overview
 
-El MiniAppStorage es el componente que gestiona el almacenamiento de las mini-apps. Proporciona una interfaz unificada para leer y escribir datos de mini-apps, tanto en local como en remoto.
+The MiniAppStorage manages storage for mini-apps. It provides an interface unified for read and write data of mini-apps, both locally and remotely.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Almacenar** datos de mini-apps
-2. **Leer** datos de mini-apps
-3. **Gestionar** el espacio de almacenamiento
-4. **Sincronizar** datos con el servidor
+1. **Store** mini-app data
+2. **Read** data of mini-apps
+3. **Manage** the storage espacio
+4. **Sync** data with the server
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppStorage
-├── LocalStorage (almacenamiento local)
-├── RemoteStorage (almacenamiento remoto)
-├── StorageCache (caché de almacenamiento)
-└── StorageManager (gestor de almacenamiento)
+├── LocalStorage (storage local)
+├── RemoteStorage (storage remote)
+├── StorageCache (storage cache)
+└── StorageManager (storage manager)
 ```
 
-## Flujo de almacenamiento
+## storage Flow
 
 ```
 1. MiniAppStorage.write(key, value)
    └── LocalStorage.write(key, value)
-       └── Guardar en SharedPreferences
-       └── Actualizar caché
+       └── Save in SharedPreferences
+       └── Update cache
    
 2. MiniAppStorage.read(key)
    └── StorageCache.get(key)
-       └── Si no está en caché:
+       └── If no is in cache:
            └── LocalStorage.read(key)
-           └── Guardar en caché
-       └── Retornar valor
+           └── Save in cache
+       └── Return value
    
 3. MiniAppStorage.sync()
    └── RemoteStorage.sync()
-       └── Obtener datos remotos
-       └── Comparar con datos locales
-       └── Resolver conflictos
-       └── Aplicar cambios
+       └── Get data remotos
+       └── Compare with data locales
+       └── Resolver conflicts
+       └── Apply changes
 ```
 
-## Componentes
+## Components
 
 ### MiniAppStorage
 
@@ -57,7 +57,7 @@ class MiniAppStorage(
     private val manager: StorageManager
 ) {
     /**
-     * Escribe un valor en el almacenamiento.
+     * Writes a value in storage.
      */
     fun write(key: String, value: Any) {
         local.write(key, value)
@@ -65,14 +65,14 @@ class MiniAppStorage(
     }
     
     /**
-     * Lee un valor del almacenamiento.
+     * Reads a storage value.
      */
     inline fun <reified T> read(key: String, defaultValue: T): T {
         return cache.get(key) as? T ?: local.read(key, defaultValue)
     }
     
     /**
-     * Elimina un valor del almacenamiento.
+     * Deletes a storage value.
      */
     fun delete(key: String) {
         local.delete(key)
@@ -80,21 +80,21 @@ class MiniAppStorage(
     }
     
     /**
-     * Sincroniza con el servidor.
+     * Syncs with the server.
      */
     suspend fun sync(miniAppId: String) {
         manager.sync(miniAppId)
     }
     
     /**
-     * Obtiene el espacio usado.
+     * Returns the espacio used.
      */
     fun getStorageUsed(): Long {
         return manager.getStorageUsed()
     }
     
     /**
-     * Limpia el almacenamiento.
+     * Clears storage.
      */
     fun clear() {
         local.clear()
@@ -210,7 +210,7 @@ class StorageManager(
     }
     
     suspend fun sync(miniAppId: String) {
-        // Sincronizar datos con el servidor
+        // Sync data with the server
     }
     
     fun getStorageUsed(): Long {
@@ -226,7 +226,7 @@ class StorageManager(
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -237,20 +237,20 @@ fun StorageScreen(
     
     Column {
         Text(
-            text = "Almacenamiento usado: ${formatSize(storageUsed)}",
+            text = "Storage used: ${formatSize(storageUsed)}",
             style = MaterialTheme.typography.bodyMedium
         )
         
         Button(
             onClick = { viewModel.clear() }
         ) {
-            Text("Limpiar almacenamiento")
+            Text("Clear storage")
         }
     }
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class StorageException(message: String) : Exception(message) {
@@ -261,32 +261,32 @@ sealed class StorageException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
 - **Escritura:** < 5ms
-- **Lectura:** < 1ms (con caché)
-- **Sincronización:** < 2s
+- **Lectura:** < 1ms (with cache)
+- **Sync:** < 2s
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché LRU** — datos frecuentes en memoria
-2. **Escritura asíncrona** — no bloquear UI
-3. **Límite de tamaño** — máximo 10MB por mini-app
+1. **Cache LRU** - data frecuentes in memory
+2. **asynchronous escritura** - do not block the UI
+3. **size limit** - maximum 10MB per mini-app
 
-## Seguridad
+## Security
 
-1. **Cifrado** — cifrar datos sensibles
-2. **Validación** — validar datos antes de escribir
-3. **Límite de tamaño** — evitar almacenamiento excesivo
-4. **Limpieza** — eliminar datos al desinstalar
+1. **Encryption** - encrypt sensitive data
+2. **Validation** - validate data write before
+3. **size limit** - avoid storage excessive
+4. **Limpieza** - delete data on the uninstall
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppStorage`
-2. Implementar `LocalStorage`
-3. Implementar `RemoteStorage`
-4. Implementar `StorageCache`
-5. Implementar `StorageManager`
+1. Implement `MiniAppStorage`
+2. Implement `LocalStorage`
+3. Implement `RemoteStorage`
+4. Implement `StorageCache`
+5. Implement `StorageManager`
 6. Tests unitarios

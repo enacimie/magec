@@ -1,10 +1,10 @@
-# Diseño: Pantalla de Detalle de Mini-app
+# Design: Mini-app Detail Screen
 
-## Visión general
+## Overview
 
-La pantalla de detalle muestra información completa sobre una mini-app: descripción, screenshots, información del autor, versión, tamaño, y permite instalar/actualizar/desinstalar.
+The detail screen shows complete information about a mini-app: description, screenshots, author information, version and size, and allows install/update/uninstall.
 
-## Estructura de la pantalla
+## the screen Structure
 
 ```
 MiniAppDetailScreen
@@ -12,28 +12,28 @@ MiniAppDetailScreen
 │   ├── Back
 │   └── Title: {name}
 ├── Header
-│   ├── Icono (96x96)
+│   ├── Icon (96x96)
 │   ├── Nombre
-│   ├── Autor
-│   ├── Rating (estrellas + número)
-│   └── Button: [Instalar/Actualizar/Desinstalar]
+│   ├── Author
+│   ├── Rating (stars + count)
+│   └── Button: [Install/Update/Uninstall]
 ├── Screenshots (horizontal scroll)
 │   ├── Screenshot 1
 │   ├── Screenshot 2
 │   └── ...
-├── Descripción
+├── Description
 │   └── Text: {longDescription}
-├── Información
-│   ├── Versión: {version}
-│   ├── Tamaño: {size}
-│   ├── Categoría: {category}
+├── Information
+│   ├── Version: {version}
+│   ├── Size: {size}
+│   ├── Category: {category}
 │   ├── Licencia: {license}
 │   └── Actualizado: {updatedAt}
-└── Reviews (opcional)
+└── Reviews (optional)
     └── ...
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDetailScreen
 
@@ -80,8 +80,8 @@ fun MiniAppDetailScreen(
         } else if (miniApp == null) {
             EmptyState(
                 icon = Icons.Default.Error,
-                title = "Mini-app no encontrada",
-                message = "No se pudo cargar la información"
+                title = "Mini-app not found",
+                message = "Could not load the information"
             )
         } else {
             LazyColumn(
@@ -109,12 +109,12 @@ fun MiniAppDetailScreen(
                     }
                 }
                 
-                // Descripción
+                // Description
                 item {
                     Description(description = miniApp!!.longDescription ?: miniApp!!.description)
                 }
                 
-                // Información
+                // Information
                 item {
                     InfoSection(miniApp = miniApp!!)
                 }
@@ -146,7 +146,7 @@ private fun MiniAppHeader(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Icono
+                // Icon
                 AsyncImage(
                     model = miniApp.icon,
                     contentDescription = miniApp.name,
@@ -224,7 +224,7 @@ private fun Screenshots(screenshots: List<String>) {
 private fun Description(description: String) {
     Column {
         Text(
-            text = "Descripción",
+            text = "Description",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -243,7 +243,7 @@ private fun Description(description: String) {
 private fun InfoSection(miniApp: MiniAppInfo) {
     Column {
         Text(
-            text = "Información",
+            text = "Information",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -254,9 +254,9 @@ private fun InfoSection(miniApp: MiniAppInfo) {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
-                InfoRow(label = "Versión", value = miniApp.version)
-                InfoRow(label = "Tamaño", value = formatSize(miniApp.size))
-                InfoRow(label = "Categoría", value = miniApp.category)
+                InfoRow(label = "Version", value = miniApp.version)
+                InfoRow(label = "Size", value = formatSize(miniApp.size))
+                InfoRow(label = "Category", value = miniApp.category)
                 InfoRow(label = "Licencia", value = miniApp.license ?: "—")
                 InfoRow(label = "Actualizado", value = formatDate(miniApp.updatedAt))
             }
@@ -301,7 +301,7 @@ private fun InstallButton(
                 onClick = onInstall,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Instalar")
+                Text("Install")
             }
         }
         InstallState.INSTALLED -> {
@@ -313,13 +313,13 @@ private fun InstallButton(
                     onClick = onUninstall,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Desinstalar")
+                    Text("Uninstall")
                 }
                 Button(
                     onClick = onUpdate,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Actualizar")
+                    Text("Update")
                 }
             }
         }
@@ -333,7 +333,7 @@ private fun InstallButton(
                     modifier = Modifier.weight(1f),
                     enabled = false
                 ) {
-                    Text("Desinstalar")
+                    Text("Uninstall")
                 }
                 Button(
                     onClick = { },
@@ -387,7 +387,7 @@ class MiniAppDetailViewModel(
                     InstallState.NOT_INSTALLED
                 }
             } catch (e: Exception) {
-                // Manejar error
+                // Handle error
             } finally {
                 _isLoading.value = false
             }
@@ -402,7 +402,7 @@ class MiniAppDetailViewModel(
                 _installState.value = InstallState.INSTALLED
             } catch (e: Exception) {
                 _installState.value = InstallState.NOT_INSTALLED
-                // Manejar error
+                // Handle error
             }
         }
     }
@@ -415,7 +415,7 @@ class MiniAppDetailViewModel(
                 _installState.value = InstallState.INSTALLED
             } catch (e: Exception) {
                 _installState.value = InstallState.INSTALLED
-                // Manejar error
+                // Handle error
             }
         }
     }
@@ -426,14 +426,14 @@ class MiniAppDetailViewModel(
                 miniAppManager.uninstall(_miniApp.value!!.id)
                 _installState.value = InstallState.NOT_INSTALLED
             } catch (e: Exception) {
-                // Manejar error
+                // Handle error
             }
         }
     }
 }
 ```
 
-## Navegación
+## Navigation
 
 ```kotlin
 NavHost(...) {
@@ -451,15 +451,15 @@ NavHost(...) {
 
 ## Accesibilidad
 
-- Todos los botones tienen `contentDescription`
-- Los iconos tienen `contentDescription`
-- El estado de carga se anuncia con `liveRegion`
-- Los touch targets son ≥ 48dp
-- El contraste cumple WCAG AAA
+- All buttons have `contentDescription`
+- icons have `contentDescription`
+- The loading state to anuncia with `liveRegion`
+- The touch targets are ≥ 48dp
+- The contrast cumple WCAG AAA
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDetailScreen`
-2. Implementar `MiniAppDetailViewModel`
-3. Integrar con `NavGraph`
-4. Tests de UI
+1. Implement `MiniAppDetailScreen`
+2. Implement `MiniAppDetailViewModel`
+3. Integrate with `NavGraph`
+4. UI tests

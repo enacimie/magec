@@ -1,47 +1,47 @@
-# Diseño: MiniAppShimmer
+# Design: MiniAppShimmer
 
-## Visión general
+## Overview
 
-El MiniAppShimmer es el componente que gestiona los efectos shimmer de las mini-apps. Proporciona animaciones de brillo para indicar carga.
+The MiniAppShimmer manages the efectos shimmer for mini-apps. It provides brillo animations for indicar loads.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** efectos shimmer definidos en YAML
-2. **Gestionar** animación de shimmer
-3. **Mostrar** shimmer con diferentes colores
-4. **Notificar** cambios de shimmer
+1. **Render** efectos shimmer defined in YAML
+2. **Manage** animation shimmer
+3. **Show** shimmer with different colors
+4. **Notify** changes shimmer
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppShimmer
-├── ShimmerRenderer (renderizador de shimmer)
-├── ShimmerState (estado de shimmer)
-├── ShimmerAnimationManager (gestor de animación)
-└── ShimmerNotifier (notificador de shimmer)
+├── ShimmerRenderer (renderer shimmer)
+├── ShimmerState (state shimmer)
+├── ShimmerAnimationManager (animation manager)
+└── ShimmerNotifier (notifier shimmer)
 ```
 
-## Flujo de shimmer
+## Flow shimmer
 
 ```
 1. MiniAppShimmer.render(config)
    └── ShimmerRenderer.render(config)
-       └── Mostrar shimmer
-       └── Aplicar animación
-       └── Retornar ShimmerView
+       └── Show shimmer
+       └── Apply animation
+       └── Return ShimmerView
    
 2. MiniAppShimmer.show()
    └── ShimmerState.show()
-       └── Mostrar shimmer
-       └── Iniciar animación
+       └── Show shimmer
+       └── Start animation
    
 3. MiniAppShimmer.hide()
    └── ShimmerState.hide()
        └── Ocultar shimmer
-       └── Detener animación
+       └── Stop animation
 ```
 
-## Componentes
+## Components
 
 ### MiniAppShimmer
 
@@ -53,7 +53,7 @@ class MiniAppShimmer(
     private val notifier: ShimmerNotifier
 ) {
     /**
-     * Renderiza un efecto shimmer.
+     * Renders an efecto shimmer.
      */
     @Composable
     fun Render(config: ShimmerConfig? = null) {
@@ -61,7 +61,7 @@ class MiniAppShimmer(
     }
     
     /**
-     * Muestra el shimmer.
+     * Reveals the shimmer.
      */
     fun show() {
         state.show()
@@ -70,7 +70,7 @@ class MiniAppShimmer(
     }
     
     /**
-     * Oculta el shimmer.
+     * Oculta the shimmer.
      */
     fun hide() {
         state.hide()
@@ -79,7 +79,7 @@ class MiniAppShimmer(
     }
     
     /**
-     * Verifica si el shimmer está visible.
+     * Checks if the shimmer is visible.
      */
     fun isVisible(): Boolean {
         return state.isVisible()
@@ -168,11 +168,11 @@ class ShimmerState {
 class ShimmerAnimationManager {
     
     fun start() {
-        // Iniciar animación de shimmer
+        // Start animation shimmer
     }
     
     fun stop() {
-        // Detener animación de shimmer
+        // Stop animation shimmer
     }
 }
 ```
@@ -183,16 +183,16 @@ class ShimmerAnimationManager {
 class ShimmerNotifier {
     
     fun notifyShown() {
-        // Notificar que el shimmer se mostró
+        // Notify that the shimmer appeared
     }
     
     fun notifyHidden() {
-        // Notificar que el shimmer se ocultó
+        // Notify that the shimmer disappeared
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -208,7 +208,7 @@ fun ShimmerScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ShimmerException(message: String) : Exception(message) {
@@ -217,30 +217,30 @@ sealed class ShimmerException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Animación:** 60fps
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Animation:** 60fps
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Animación eficiente** — animación optimizada
-3. **Renderizado condicional** — solo renderizar si está visible
+1. **state cache** - state in memory
+2. **efficient animation** - animation optimized
+3. **conditional rendering** - only render if is visible
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — configuración válida
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation of configuration** - configuration valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppShimmer`
-2. Implementar `ShimmerRenderer`
-3. Implementar `ShimmerState`
-4. Implementar `ShimmerAnimationManager`
-5. Implementar `ShimmerNotifier`
+1. Implement `MiniAppShimmer`
+2. Implement `ShimmerRenderer`
+3. Implement `ShimmerState`
+4. Implement `ShimmerAnimationManager`
+5. Implement `ShimmerNotifier`
 6. Tests unitarios

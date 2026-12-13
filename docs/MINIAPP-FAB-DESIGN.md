@@ -1,43 +1,43 @@
-# Diseño: MiniAppFab
+# Design: MiniAppFab
 
-## Visión general
+## Overview
 
-El MiniAppFab es el componente que gestiona los FABs de las mini-apps. Proporciona botones de acción flotantes con diferentes estilos y posiciones.
+The MiniAppFab manages the FABs for mini-apps. It provides buttons action flotantes with different styles and posiciones.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** FABs definidos en YAML
-2. **Gestionar** visibilidad de FAB
-3. **Mostrar** FABs con diferentes estilos
-4. **Notificar** cambios de FAB
+1. **Render** FABs defined in YAML
+2. **Manage** FAB visibility
+3. **Show** FABs with different styles
+4. **Notify** FAB changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppFab
-├── FabRenderer (renderizador de FABs)
-├── FabState (estado de FAB)
-├── FabActionManager (gestor de acciones)
-└── FabNotifier (notificador de FABs)
+├── FabRenderer (FAB renderer)
+├── FabState (FAB state)
+├── FabActionManager (manager actions)
+└── FabNotifier (FAB notifier)
 ```
 
-## Flujo de FAB
+## FAB Flow
 
 ```
 1. MiniAppFab.render(config)
    └── FabRenderer.render(config)
-       └── Mostrar FAB
-       └── Aplicar estilo
-       └── Retornar FabView
+       └── Show FAB
+       └── Apply style
+       └── Return FabView
    
 2. MiniAppFab.execute(action)
    └── FabActionManager.execute(action)
-       └── Navegar
-       └── Crear
-       └── Personalizado
+       └── Navigate
+       └── Create
+       └── Custom
 ```
 
-## Componentes
+## Components
 
 ### MiniAppFab
 
@@ -49,7 +49,7 @@ class MiniAppFab(
     private val notifier: FabNotifier
 ) {
     /**
-     * Renderiza un FAB.
+     * Renders a FAB.
      */
     @Composable
     fun Render(config: FabConfig? = null) {
@@ -57,14 +57,14 @@ class MiniAppFab(
     }
     
     /**
-     * Ejecuta la acción del FAB.
+     * Runs the FAB action.
      */
     fun execute(action: FabAction) {
         actionManager.execute(action)
     }
     
     /**
-     * Muestra el FAB.
+     * Reveals the FAB.
      */
     fun show() {
         state.show()
@@ -72,7 +72,7 @@ class MiniAppFab(
     }
     
     /**
-     * Oculta el FAB.
+     * Oculta the FAB.
      */
     fun hide() {
         state.hide()
@@ -80,7 +80,7 @@ class MiniAppFab(
     }
     
     /**
-     * Verifica si el FAB está visible.
+     * Checks if the FAB is visible.
      */
     fun isVisible(): Boolean {
         return state.isVisible()
@@ -140,7 +140,7 @@ class FabRenderer {
         ) {
             when (size) {
                 FabSize.SMALL -> SmallFloatingActionButton(
-                    onClick = { /* Ejecutar acción */ }
+                    onClick = { /* Run action */ }
                 ) {
                     Icon(
                         imageVector = getIcon(icon),
@@ -148,7 +148,7 @@ class FabRenderer {
                     )
                 }
                 FabSize.NORMAL -> FloatingActionButton(
-                    onClick = { /* Ejecutar acción */ }
+                    onClick = { /* Run action */ }
                 ) {
                     Icon(
                         imageVector = getIcon(icon),
@@ -156,7 +156,7 @@ class FabRenderer {
                     )
                 }
                 FabSize.LARGE -> LargeFloatingActionButton(
-                    onClick = { /* Ejecutar acción */ }
+                    onClick = { /* Run action */ }
                 ) {
                     Icon(
                         imageVector = getIcon(icon),
@@ -211,8 +211,8 @@ class FabActionManager(
     fun execute(action: FabAction) {
         when (action.type) {
             FabActionType.NAVIGATE -> navController.navigate(action.route ?: "")
-            FabActionType.CREATE -> { /* Crear */ }
-            FabActionType.CUSTOM -> { /* Personalizado */ }
+            FabActionType.CREATE -> { /* Create */ }
+            FabActionType.CUSTOM -> { /* Custom */ }
         }
     }
 }
@@ -224,16 +224,16 @@ class FabActionManager(
 class FabNotifier {
     
     fun notifyShown() {
-        // Notificar que el FAB se mostró
+        // Notify that the FAB appeared
     }
     
     fun notifyHidden() {
-        // Notificar que el FAB se ocultó
+        // Notify that the FAB disappeared
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -249,7 +249,7 @@ fun FabScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FabException(message: String) : Exception(message) {
@@ -258,31 +258,31 @@ sealed class FabException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Acción:** < 10ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Action:** < 10ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado condicional** — solo renderizar si está visible
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **conditional rendering** - only render if is visible
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — configuración válida
-2. **Validación de acción** — acción válida
-3. **Notificación segura** — notificación sin datos sensibles
+1. **Validation of configuration** - configuration valid
+2. **Validation action** - action valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppFab`
-2. Implementar `FabRenderer`
-3. Implementar `FabState`
-4. Implementar `FabActionManager`
-5. Implementar `FabNotifier`
+1. Implement `MiniAppFab`
+2. Implement `FabRenderer`
+3. Implement `FabState`
+4. Implement `FabActionManager`
+5. Implement `FabNotifier`
 6. Tests unitarios

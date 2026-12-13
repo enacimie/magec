@@ -1,42 +1,42 @@
-# Diseño: MiniAppDashboard
+# Design: MiniAppDashboard
 
-## Visión general
+## Overview
 
-El MiniAppDashboard es el componente que gestiona los dashboards de las mini-apps. Proporciona renderizado de widgets como estadísticas, gráficos y listas.
+The MiniAppDashboard manages the dashboards for mini-apps. It provides widgets rendered as stats, charts and lists.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** dashboards definidos en YAML
-2. **Mostrar** widgets (stats, charts, lists)
-3. **Gestionar** datos de widgets
-4. **Actualizar** datos en tiempo real
+1. **Render** dashboards defined in YAML
+2. **Show** widgets (stats, charts, lists)
+3. **Manage** widgets data
+4. **Update** data in real time
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDashboard
-├── DashboardRenderer (renderizador de dashboards)
-├── WidgetRenderer (renderizador de widgets)
-├── DataProvider (proveedor de datos)
-└── RefreshManager (gestor de actualización)
+├── DashboardRenderer (dashboard renderer)
+├── WidgetRenderer (widget renderer)
+├── DataProvider (proveedor data)
+└── RefreshManager (update manager)
 ```
 
-## Flujo de dashboard
+## dashboard Flow
 
 ```
 1. MiniAppDashboard.render(screen)
    └── DashboardRenderer.render(screen)
-       └── Obtener widgets
-       └── Renderizar cada widget
-       └── Retornar DashboardView
+       └── Get widgets
+       └── Render each widget
+       └── Return DashboardView
    
 2. MiniAppDashboard.refresh()
    └── RefreshManager.refresh()
-       └── Actualizar datos de widgets
+       └── Update widgets data
        └── Re-renderizar dashboard
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDashboard
 
@@ -48,7 +48,7 @@ class MiniAppDashboard(
     private val refreshManager: RefreshManager
 ) {
     /**
-     * Renderiza un dashboard.
+     * Renders a dashboard.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -56,14 +56,14 @@ class MiniAppDashboard(
     }
     
     /**
-     * Actualiza el dashboard.
+     * Updates the dashboard.
      */
     fun refresh() {
         refreshManager.refresh()
     }
     
     /**
-     * Obtiene los datos de un widget.
+     * Returns a widget data.
      */
     fun getWidgetData(widget: Widget): Any? {
         return dataProvider.getData(widget)
@@ -104,7 +104,7 @@ class DashboardRenderer {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "0", // Valor del widget
+                    text = "0",  // widget Value
                     style = MaterialTheme.typography.headlineLarge
                 )
             }
@@ -125,7 +125,7 @@ class DashboardRenderer {
                     text = widget.label ?: "",
                     style = MaterialTheme.typography.titleMedium
                 )
-                // Renderizar gráfico
+                // Render chart
             }
         }
     }
@@ -144,7 +144,7 @@ class DashboardRenderer {
                     text = widget.label ?: "",
                     style = MaterialTheme.typography.titleMedium
                 )
-                // Renderizar lista
+                // Render list
             }
         }
     }
@@ -182,17 +182,17 @@ class DataProvider(
     }
     
     private fun getStatData(widget: Widget): Any? {
-        // Obtener datos de estadística
+        // Get stat data
         return null
     }
     
     private fun getChartData(widget: Widget): Any? {
-        // Obtener datos de gráfico
+        // Get chart data
         return null
     }
     
     private fun getListData(widget: Widget): Any? {
-        // Obtener datos de lista
+        // Get list data
         return null
     }
 }
@@ -205,12 +205,12 @@ class RefreshManager(
     private val dataProvider: DataProvider
 ) {
     fun refresh() {
-        // Actualizar datos de todos los widgets
+        // Update all data the widgets
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -232,7 +232,7 @@ fun DashboardScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DashboardException(message: String) : Exception(message) {
@@ -242,31 +242,31 @@ sealed class DashboardException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Carga de datos:** < 200ms
-- **Actualización:** < 100ms
+- **Rendered:** < 50ms
+- **Data load:** < 200ms
+- **Update:** < 100ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de datos** — datos en memoria
-2. **Lazy loading** — cargar solo widgets visibles
-3. **Actualización incremental** — actualizar solo cambios
+1. **Cache data** - data in memory
+2. **lazy loading** - load only visible widgets
+3. **incremental update** - update only changes
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Autorización** — verificar permisos de lectura
-3. **Límite de tamaño** — datos < 1MB
+1. **Validation data** - data valid
+2. **Authorization** - check read permissions
+3. **size limit** - data < 1MB
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDashboard`
-2. Implementar `DashboardRenderer`
-3. Implementar `WidgetRenderer`
-4. Implementar `DataProvider`
-5. Implementar `RefreshManager`
+1. Implement `MiniAppDashboard`
+2. Implement `DashboardRenderer`
+3. Implement `WidgetRenderer`
+4. Implement `DataProvider`
+5. Implement `RefreshManager`
 6. Tests unitarios

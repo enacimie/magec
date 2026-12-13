@@ -1,16 +1,16 @@
 # Roadmap Fase 2: Mini-apps Instalables
 
-## Visión general
+## Overview
 
-La Fase 2 añade soporte para mini-apps instalables desde un store interno. Las mini-apps son paquetes de pantallas definidas en YAML que se descargan, verifican e instalan en runtime.
+Phase 2 adds support for mini-apps installable from an internal store. Mini-apps are packages of screens defined in YAML that are downloaded, verified and installed at runtime.
 
 ## Objetivos
 
-1. **MiniAppManager** — descarga, verificación e instalación de mini-apps
-2. **MiniAppInterpreter** — interpretación de YAML a Compose
-3. **MiniAppRegistry** — gestión de mini-apps instaladas
-4. **Store interno** — API REST para catálogo y descarga
-5. **Interfaz de usuario** — pantalla de store y gestión
+1. **MiniAppManager** - mini-app download, verification and installation
+2. **MiniAppInterpreter** - YAML to Compose interpretation
+3. **MiniAppRegistry** - installed mini-app management
+4. **Internal store** - REST API for catalog and download
+5. **User interface** - store screen and management
 
 ## Fases
 
@@ -19,48 +19,48 @@ La Fase 2 añade soporte para mini-apps instalables desde un store interno. Las 
 **Objetivo:** Descargar, verificar e instalar mini-apps.
 
 **Tareas:**
-- [ ] Crear `MiniAppManager` con descarga HTTP
-- [ ] Implementar verificación de hash SHA-256
-- [ ] Implementar verificación de firma ECDSA
-- [ ] Crear sistema de caché de paquetes
-- [ ] Implementar instalación en `/data/miniapps/{id}/`
-- [ ] Implementar desinstalación
-- [ ] Implementar actualización
+- [ ] Create `MiniAppManager` with HTTP download
+- [ ] Implement SHA-256 hash verification
+- [ ] Implement ECDSA signature verification
+- [ ] Create a package cache system
+- [ ] Implement installation into `/data/miniapps/{id}/`
+- [ ] Implement uninstallation
+- [ ] Implement updates
 
 **Entregables:**
 - `MiniAppManager.kt`
 - `MiniAppVerifier.kt`
 - Tests unitarios
 
-**Criterios de aceptación:**
-- Descargar una mini-app desde una URL
-- Verificar la integridad del paquete
-- Instalar la mini-app en el directorio correcto
-- Desinstalar una mini-app correctamente
+**Acceptance criteria:**
+- Download a mini-app from a URL
+- Verify package integrity
+- Install the mini-app in the correct directory
+- Uninstall a mini-app cleanly
 
 ### Fase 2.2: MiniAppInterpreter (semana 3-4)
 
-**Objetivo:** Interpretar YAML de pantallas y renderizar con Compose.
+**Goal:** Interpret screen YAML and render it with Compose.
 
 **Tareas:**
 - [ ] Crear `MiniAppInterpreter`
-- [ ] Implementar parser de YAML a `Screen`
-- [ ] Implementar `ScreenRenderer` para Compose
-- [ ] Soportar todos los tipos de pantalla (list, detail, form, dashboard, etc.)
-- [ ] Soportar entidades definidas en YAML
-- [ ] Soportar temas específicos de mini-app
-- [ ] Implementar caché de pantallas interpretadas
+- [ ] Implement the YAML to `Screen` parser
+- [ ] Implement `ScreenRenderer` for Compose
+- [ ] Support all screen types (list, detail, form, dashboard, etc.)
+- [ ] Support entities defined in YAML
+- [ ] Support per-mini-app themes
+- [ ] Implement a cache of interpreted screens
 
 **Entregables:**
 - `MiniAppInterpreter.kt`
 - `ScreenRenderer.kt`
 - Tests unitarios
 
-**Criterios de aceptación:**
-- Interpretar un archivo YAML de pantalla
-- Renderizar una pantalla de lista con Compose
-- Renderizar una pantalla de detalle con Compose
-- Renderizar una pantalla de formulario con Compose
+**Acceptance criteria:**
+- Interpret a screen YAML file
+- Render a list screen with Compose
+- Render a detail screen with Compose
+- Render a form screen with Compose
 
 ### Fase 2.3: MiniAppRegistry (semana 5)
 
@@ -68,68 +68,68 @@ La Fase 2 añade soporte para mini-apps instalables desde un store interno. Las 
 
 **Tareas:**
 - [ ] Crear `MiniAppRegistry`
-- [ ] Implementar registro de mini-apps
-- [ ] Implementar obtención de rutas de mini-apps
-- [ ] Implementar activación/desactivación
-- [ ] Implementar persistencia del registro
-- [ ] Integrar con `NavGraph`
+- [ ] Implement the mini-app registry
+- [ ] Implement mini-app route retrieval
+- [ ] Implement enable/disable
+- [ ] Implement registry persistence
+- [ ] Integrate with `NavGraph`
 
 **Entregables:**
 - `MiniAppRegistry.kt`
 - Tests unitarios
 
-**Criterios de aceptación:**
-- Registrar una mini-app instalada
-- Obtener las rutas de una mini-app
-- Activar/desactivar una mini-app
-- Persistir el registro entre sesiones
+**Acceptance criteria:**
+- Register an installed mini-app
+- Get the routes of a mini-app
+- Enable/disable a mini-app
+- Persist the registry across sessions
 
 ### Fase 2.4: Store interno (semana 6-7)
 
-**Objetivo:** API REST para catálogo y descarga de mini-apps.
+**Goal:** REST API for the mini-app catalog and downloads.
 
 **Tareas:**
-- [ ] Crear endpoints del store
-- [ ] Implementar catálogo de mini-apps
-- [ ] Implementar descarga de paquetes
-- [ ] Implementar verificación de firma
-- [ ] Crear interfaz de store en la app
-- [ ] Implementar búsqueda y filtrado
+- [ ] Create store endpoints
+- [ ] Implement the mini-app catalog
+- [ ] Implement package downloads
+- [ ] Implement signature verification
+- [ ] Create the in-app store interface
+- [ ] Implement search and filtering
 
 **Entregables:**
-- `GET /store/miniapps` — listar mini-apps
-- `GET /store/miniapps/{id}` — obtener metadatos
-- `GET /store/miniapps/{id}/download` — descargar paquete
-- `StoreScreen.kt` — interfaz de store
+- `GET /store/miniapps` # list available mini-apps
+- `GET /store/miniapps/{id}` # get metadata
+- `GET /store/miniapps/{id}/download` # download package
+- `StoreScreen.kt` - store interface
 
-**Criterios de aceptación:**
-- Listar mini-apps disponibles
-- Obtener metadatos de una mini-app
-- Descargar una mini-app
-- Verificar la firma del paquete
+**Acceptance criteria:**
+- List available mini-apps
+- Get mini-app metadata
+- Download a mini-app
+- Verify the package signature
 
-### Fase 2.5: Interfaz de usuario (semana 8)
+### Phase 2.5: User interface (week 8)
 
-**Objetivo:** Pantalla de store y gestión de mini-apps.
+**Goal:** Store screen and mini-app management.
 
 **Tareas:**
-- [ ] Crear `StoreScreen` con catálogo
+- [ ] Create `StoreScreen` with a catalog
 - [ ] Crear `MiniAppDetailScreen`
-- [ ] Implementar búsqueda y filtrado
-- [ ] Implementar instalación desde la interfaz
-- [ ] Implementar notificaciones de actualización
-- [ ] Tests de UI
+- [ ] Implement search and filtering
+- [ ] Implement installation from the interface
+- [ ] Implement update notifications
+- [ ] UI tests
 
 **Entregables:**
 - `StoreScreen.kt`
 - `MiniAppDetailScreen.kt`
-- Tests de UI
+- UI tests
 
-**Criterios de aceptación:**
-- Mostrar catálogo de mini-apps
-- Buscar y filtrar mini-apps
-- Instalar una mini-app desde la interfaz
-- Ver detalles de una mini-app
+**Acceptance criteria:**
+- Show the mini-app catalog
+- Search and filter mini-apps
+- Install a mini-app from the interface
+- View mini-app details
 
 ## Arquitectura final
 
@@ -140,14 +140,14 @@ La Fase 2 añade soporte para mini-apps instalables desde un store interno. Las 
 │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────────┐    │
 │  │ Plugin      │  │ MiniApp      │  │ MiniApp                 │    │
 │  │ Registry    │  │ Manager      │  │ Interpreter             │    │
-│  │ (fábrica)   │  │ (descarga)   │  │ (YAML → Compose)        │    │
+│  │ (factory)   │  │ (download)   │  │ (YAML -> Compose)       │    │
 │  └─────────────┘  └──────────────┘  └─────────────────────────┘    │
 │         │                  │                      │                  │
 │         ▼                  ▼                      ▼                  │
 │  ┌─────────────────────────────────────────────────────────────┐   │
 │  │                    NavGraph                                  │   │
-│  │  - Pantallas de plugins de fábrica                          │   │
-│  │  - Pantallas de mini-apps instaladas                        │   │
+│  │  - Factory plugin screens                                     │   │
+│  │  - Installed mini-app screens                                │   │
 │  └─────────────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────────┘
                               │
@@ -156,7 +156,7 @@ La Fase 2 añade soporte para mini-apps instalables desde un store interno. Las 
 │                        Store Interno                                │
 │                                                                     │
 │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────────┐    │
-│  │ Catálogo    │  │ Paquetes     │  │ Verificación            │    │
+│  │ Catalog     │  │ Packages     │  │ Verification            │    │
 │  │ (JSON)      │  │ (ZIP)        │  │ (hash/firma)            │    │
 │  └─────────────┘  └──────────────┘  └─────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────────┘
@@ -170,30 +170,30 @@ La Fase 2 añade soporte para mini-apps instalables desde un store interno. Las 
 | MiniAppInterpreter | YAML parser, ScreenRenderer |
 | MiniAppRegistry | MiniAppManager, SharedPreferences |
 | Store interno | MiniAppManager, API REST |
-| Interfaz de usuario | Store interno, MiniAppRegistry |
+| User interface | Internal store, MiniAppRegistry |
 
-## Riesgos y mitigaciones
+## Risks and mitigations
 
-| Riesgo | Mitigación |
+| Risk | Mitigation |
 |--------|------------|
-| Paquetes maliciosos | Verificación de hash y firma |
-| Paquetes corruptos | Verificación de integridad |
-| Mini-apps incompatibles | Verificación de versión mínima |
-| Almacenamiento insuficiente | Límite de tamaño y caché |
-| Red lenta | Descarga en segundo plano con progreso |
+| Malicious packages | Hash and signature verification |
+| Corrupted packages | Integrity verification |
+| Incompatible mini-apps | Minimum version verification |
+| Insufficient storage | Size and cache limits |
+| Slow network | Background download with progress |
 
-## Métricas de éxito
+## Success metrics
 
-- **Descarga:** 95% de descargas exitosas
-- **Verificación:** 100% de paquetes verificados
-- **Instalación:** 90% de instalaciones exitosas
+- **Downloads:** 95% successful downloads
+- **Verification:** 100% of packages verified
+- **Installs:** 90% successful installs
 - **Rendimiento:** Pantallas interpretadas < 100ms
-- **Tamaño:** Mini-apps < 1MB de media
+- **Size:** mini-apps < 1MB on average
 
-## Próximos pasos
+## Next steps
 
 1. **Fase 2.1:** MiniAppManager
 2. **Fase 2.2:** MiniAppInterpreter
 3. **Fase 2.3:** MiniAppRegistry
 4. **Fase 2.4:** Store interno
-5. **Fase 2.5:** Interfaz de usuario
+5. **Phase 2.5:** User interface

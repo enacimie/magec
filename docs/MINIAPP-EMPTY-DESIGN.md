@@ -1,45 +1,45 @@
-# Diseño: MiniAppEmpty
+# Design: MiniAppEmpty
 
-## Visión general
+## Overview
 
-El MiniAppEmpty es el componente que gestiona los estados vacíos de las mini-apps. Proporciona pantallas de estado vacío con iconos, mensajes y acciones.
+The MiniAppEmpty component manages mini-app empty states. It provides empty-state screens with icons, messages and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados vacíos definidos en YAML
-2. **Mostrar** iconos y mensajes
-3. **Gestionar** acciones de estado vacío
-4. **Personalizar** según el contexto
+1. **Render** empty states defined in YAML
+2. **Show** icons and messages
+3. **Manage** empty action state
+4. **Customize** per context
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppEmpty
-├── EmptyRenderer (renderizador de estados vacíos)
-├── EmptyState (estado vacío)
-├── EmptyActionManager (gestor de acciones)
-└── EmptyIconProvider (proveedor de iconos)
+├── EmptyRenderer (empty state renderer)
+├── EmptyState (empty state)
+├── EmptyActionManager (manager actions)
+└── EmptyIconProvider (icons proveedor)
 ```
 
-## Flujo de estado vacío
+## empty Flow state
 
 ```
 1. MiniAppEmpty.render(screen)
    └── EmptyRenderer.render(screen)
-       └── Obtener configuración de estado vacío
-       └── Mostrar icono
-       └── Mostrar mensaje
-       └── Mostrar acción
-       └── Retornar EmptyView
+       └── Get empty configuration state
+       └── Show icon
+       └── Show message
+       └── Show action
+       └── Return EmptyView
    
 2. MiniAppEmpty.executeAction(action)
    └── EmptyActionManager.execute(action)
-       └── Navegar
+       └── Navigate
        └── Recargar
-       └── Crear nuevo
+       └── Create new
 ```
 
-## Componentes
+## Components
 
 ### MiniAppEmpty
 
@@ -51,7 +51,7 @@ class MiniAppEmpty(
     private val iconProvider: EmptyIconProvider
 ) {
     /**
-     * Renderiza un estado vacío.
+     * Renders an empty state.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -59,21 +59,21 @@ class MiniAppEmpty(
     }
     
     /**
-     * Ejecuta una acción de estado vacío.
+     * Runs an empty action state.
      */
     fun executeAction(action: Action) {
         actionManager.execute(action)
     }
     
     /**
-     * Obtiene el icono de estado vacío.
+     * Returns the empty icon state.
      */
     fun getIcon(screen: Screen): ImageVector {
         return iconProvider.getIcon(screen.empty?.icon)
     }
     
     /**
-     * Obtiene el mensaje de estado vacío.
+     * Returns the empty message state.
      */
     fun getMessage(screen: Screen): String {
         return screen.empty?.title ?: "No items found"
@@ -95,7 +95,7 @@ class EmptyRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = getIcon(screen),
                 contentDescription = null,
@@ -105,14 +105,14 @@ class EmptyRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
                 text = screen.empty?.title ?: "No items found",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Mensaje
+            // Message
             screen.empty?.message?.let { message ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -123,11 +123,11 @@ class EmptyRenderer {
                 )
             }
             
-            // Acción
+            // Action
             screen.empty?.actionLabel?.let { actionLabel ->
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { /* Ejecutar acción */ }
+                    onClick = { /* Run action */ }
                 ) {
                     Text(actionLabel)
                 }
@@ -211,7 +211,7 @@ class EmptyActionManager(
         when (action.type) {
             ActionType.NAVIGATE -> navController.navigate(action.route ?: "")
             ActionType.REFRESH -> { /* Recargar */ }
-            ActionType.CREATE -> { /* Crear nuevo */ }
+            ActionType.CREATE -> { /* Create new */ }
             else -> { /* No-op */ }
         }
     }
@@ -236,7 +236,7 @@ class EmptyIconProvider {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -280,7 +280,7 @@ fun EmptyScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class EmptyException(message: String) : Exception(message) {
@@ -290,30 +290,30 @@ sealed class EmptyException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Ejecución de acción:** < 10ms
+- **Rendered:** < 50ms
+- **Action execution:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado condicional** — solo renderizar si está vacío
-3. **Iconos predefinidos** — iconos en memoria
+1. **state cache** - state in memory
+2. **conditional rendering** - only render if is empty
+3. **Icons predefinidos** - icons in memory
 
-## Seguridad
+## Security
 
-1. **Validación de icono** — icono válido
-2. **Validación de acción** — acción válida
-3. **Escape de HTML** — evitar XSS en mensajes
+1. **icon validation** - icon valid
+2. **Validation action** - action valid
+3. **HTML escape** - avoid XSS in messages
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppEmpty`
-2. Implementar `EmptyRenderer`
-3. Implementar `EmptyState`
-4. Implementar `EmptyActionManager`
-5. Implementar `EmptyIconProvider`
+1. Implement `MiniAppEmpty`
+2. Implement `EmptyRenderer`
+3. Implement `EmptyState`
+4. Implement `EmptyActionManager`
+5. Implement `EmptyIconProvider`
 6. Tests unitarios

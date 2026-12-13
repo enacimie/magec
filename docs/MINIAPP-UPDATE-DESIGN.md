@@ -1,50 +1,50 @@
-# Diseño: MiniAppUpdate
+# Design: MiniAppUpdate
 
-## Visión general
+## Overview
 
-El MiniAppUpdate es el componente que gestiona las actualizaciones de las mini-apps. Verifica si hay nuevas versiones disponibles, descarga las actualizaciones y las instala.
+The MiniAppUpdate component manages mini-app updates. It checks whether new versions are available, downloads the updates and installs them.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Verificar** si hay actualizaciones disponibles
-2. **Descargar** actualizaciones
-3. **Instalar** actualizaciones
-4. **Gestionar** el historial de actualizaciones
+1. **Check** if there is update available
+2. **Download** update
+3. **Install** update
+4. **Manage** the update history
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppUpdate
-├── UpdateChecker (verificador de actualizaciones)
-├── UpdateDownloader (descargador de actualizaciones)
-├── UpdateInstaller (instalador de actualizaciones)
-└── UpdateHistory (historial de actualizaciones)
+├── UpdateChecker (update checker)
+├── UpdateDownloader (update descargador)
+├── UpdateInstaller (update instalador)
+└── UpdateHistory (update history)
 ```
 
-## Flujo de actualización
+## Update flow
 
 ```
 1. MiniAppUpdate.checkForUpdates(miniAppId)
    └── UpdateChecker.check(miniAppId)
        └── GET /store/miniapps/{id}
-       └── Comparar versiones
-       └── Retornar UpdateInfo
+       └── Compare versions
+       └── Return UpdateInfo
    
 2. MiniAppUpdate.downloadUpdate(miniAppId)
    └── UpdateDownloader.download(miniAppId)
        └── GET /store/miniapps/{id}/download
-       └── Guardar en caché
-       └── Retornar ruta del paquete
+       └── Save in cache
+       └── Return package ruta
    
 3. MiniAppUpdate.installUpdate(miniAppId)
    └── UpdateInstaller.install(miniAppId)
-       └── Verificar paquete
-       └── Instalar nueva versión
-       └── Actualizar registro
-       └── Retornar Boolean
+       └── Check package
+       └── Install new version
+       └── Update record
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppUpdate
 
@@ -56,35 +56,35 @@ class MiniAppUpdate(
     private val history: UpdateHistory
 ) {
     /**
-     * Verifica si hay actualizaciones disponibles.
+     * Checks if there is update available.
      */
     suspend fun checkForUpdates(miniAppId: String): UpdateInfo {
         return checker.check(miniAppId)
     }
     
     /**
-     * Descarga una actualización.
+     * Downloads an update.
      */
     suspend fun downloadUpdate(miniAppId: String): String {
         return downloader.download(miniAppId)
     }
     
     /**
-     * Instala una actualización.
+     * Installs an update.
      */
     suspend fun installUpdate(miniAppId: String): Boolean {
         return installer.install(miniAppId)
     }
     
     /**
-     * Obtiene el historial de actualizaciones.
+     * Returns the update history.
      */
     fun getUpdateHistory(miniAppId: String): List<UpdateRecord> {
         return history.get(miniAppId)
     }
     
     /**
-     * Verifica si una mini-app está actualizada.
+     * Checks if a mini-app is actualizada.
      */
     fun isUpToDate(miniAppId: String): Boolean {
         val info = checker.check(miniAppId)
@@ -171,13 +171,13 @@ class UpdateInstaller(
     suspend fun install(miniAppId: String): Boolean {
         val packagePath = cacheManager.get(miniAppId) ?: return false
         
-        // Verificar paquete
+        // Check package
         val manifest = getManifest(miniAppId)
         if (!verifier.verify(packagePath, manifest.hash, manifest.signature)) {
             return false
         }
         
-        // Instalar
+        // Install
         manager.install(miniAppId)
         
         return true
@@ -220,7 +220,7 @@ class UpdateHistory(
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class UpdateInfo(
@@ -241,7 +241,7 @@ data class UpdateRecord(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -261,7 +261,7 @@ fun UpdateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class UpdateException(message: String) : Exception(message) {
@@ -272,32 +272,32 @@ sealed class UpdateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Verificación:** < 200ms
-- **Descarga:** < 5s para 1MB
-- **Instalación:** < 500ms
+- **Verification:** < 200ms
+- **Downloads:** < 5s for 1MB
+- **Installation:** < 500ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de paquetes** — evitar descargas repetidas
-2. **Descarga en segundo plano** — no bloquear UI
-3. **Verificación incremental** — solo verificar cambios
+1. **packages cache** - avoid descargas repetidas
+2. **Downloads in background** - do not block the UI
+3. **incremental verification** - only check changes
 
-## Seguridad
+## Security
 
-1. **Verificación de hash** — SHA-256
-2. **Verificación de firma** — ECDSA
-3. **Validación de versión** — no instalar versiones antiguas
-4. **Rollback** — revertir en caso de error
+1. **hash verification** - SHA-256
+2. **signature verification** - ECDSA
+3. **version validation** - do not install older versions
+4. **Rollback** - revertir in error case
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppUpdate`
-2. Implementar `UpdateChecker`
-3. Implementar `UpdateDownloader`
-4. Implementar `UpdateInstaller`
-5. Implementar `UpdateHistory`
+1. Implement `MiniAppUpdate`
+2. Implement `UpdateChecker`
+3. Implement `UpdateDownloader`
+4. Implement `UpdateInstaller`
+5. Implement `UpdateHistory`
 6. Tests unitarios

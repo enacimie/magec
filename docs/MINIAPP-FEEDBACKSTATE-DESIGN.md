@@ -1,42 +1,42 @@
-# Diseño: MiniAppFeedbackState
+# Design: MiniAppFeedbackState
 
-## Visión general
+## Overview
 
-El MiniAppFeedbackState es el componente que gestiona los estados de feedback de las mini-apps. Proporciona formularios de feedback con calificación y comentarios.
+The MiniAppFeedbackState manages the feedback states for mini-apps. It provides feedback forms with rating and comments.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de feedback definidos en YAML
-2. **Mostrar** formulario de feedback
-3. **Gestionar** envío de feedback
-4. **Notificar** cambios de feedback
+1. **Render** feedback states defined in YAML
+2. **Show** feedback form
+3. **Manage** feedback send
+4. **Notify** feedback changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppFeedbackState
-├── FeedbackStateRenderer (renderador de estados)
-├── FeedbackState (estado de feedback)
-├── FeedbackManager (gestor de feedback)
-└── FeedbackStateNotifier (notificador de estados)
+├── FeedbackStateRenderer (state renderer)
+├── FeedbackState (feedback state)
+├── FeedbackManager (feedback manager)
+└── FeedbackStateNotifier (state notifier)
 ```
 
-## Flujo de estado de feedback
+## Flow feedback state
 
 ```
 1. MiniAppFeedbackState.render(config)
    └── FeedbackStateRenderer.render(config)
-       └── Mostrar formulario
-       └── Configurar campos
-       └── Retornar FeedbackStateView
+       └── Show form
+       └── Configure fields
+       └── Return FeedbackStateView
    
 2. MiniAppFeedbackState.submit(feedback)
    └── FeedbackManager.submit(feedback)
-       └── Enviar feedback
-       └── Retornar Boolean
+       └── Send feedback
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppFeedbackState
 
@@ -48,7 +48,7 @@ class MiniAppFeedbackState(
     private val notifier: FeedbackStateNotifier
 ) {
     /**
-     * Renderiza un estado de feedback.
+     * Renders a feedback state.
      */
     @Composable
     fun Render(config: FeedbackStateConfig? = null) {
@@ -56,21 +56,21 @@ class MiniAppFeedbackState(
     }
     
     /**
-     * Envía el feedback.
+     * Sends the feedback.
      */
     suspend fun submit(feedback: FeedbackData): Boolean {
         return manager.submit(feedback)
     }
     
     /**
-     * Obtiene la calificación actual.
+     * Returns the rating current.
      */
     fun getRating(): Int {
         return state.getRating()
     }
     
     /**
-     * Establece la calificación.
+     * Sets the rating.
      */
     fun setRating(rating: Int) {
         state.setRating(rating)
@@ -78,14 +78,14 @@ class MiniAppFeedbackState(
     }
     
     /**
-     * Obtiene el comentario actual.
+     * Returns the comment current.
      */
     fun getComment(): String {
         return state.getComment()
     }
     
     /**
-     * Establece el comentario.
+     * Sets the comment.
      */
     fun setComment(comment: String) {
         state.setComment(comment)
@@ -121,19 +121,19 @@ class FeedbackStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Título
+            // Title
             Text(
-                text = "Tu opinión es importante",
+                text = "Your opinion matters",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Calificación
+            // Rating
             if (showRating) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Text(
-                    text = "¿Cómo calificarías tu experiencia?",
+                    text = "How would you rate your experience?",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 
@@ -142,7 +142,7 @@ class FeedbackStateRenderer {
                 Row {
                     repeat(5) { index ->
                         IconButton(
-                            onClick = { /* Establecer calificación */ }
+                            onClick = { /* Set rating */ }
                         ) {
                             Icon(
                                 imageVector = if (index < 3) Icons.Default.Star else Icons.Default.StarBorder,
@@ -153,27 +153,27 @@ class FeedbackStateRenderer {
                 }
             }
             
-            // Comentario
+            // Comment
             if (showComment) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 OutlinedTextField(
                     value = "",
                     onValueChange = { },
-                    label = { Text("Comentarios") },
+                    label = { Text("Comments") },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 4
                 )
             }
             
-            // Botón de envío
+            // send Button
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Enviar feedback */ },
+                onClick = { /* Send feedback */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Enviar feedback")
+                Text("Send feedback")
             }
         }
     }
@@ -212,7 +212,7 @@ class FeedbackManager(
     private val httpClient: HttpClient
 ) {
     suspend fun submit(feedback: FeedbackData): Boolean {
-        // Enviar feedback
+        // Send feedback
         return true
     }
 }
@@ -224,12 +224,12 @@ class FeedbackManager(
 class FeedbackStateNotifier {
     
     fun notifyChanged(value: Any) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -242,7 +242,7 @@ fun FeedbackStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FeedbackStateException(message: String) : Exception(message) {
@@ -251,31 +251,31 @@ sealed class FeedbackStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Envío:** < 2s
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Send:** < 2s
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Envío eficiente** — envío optimizado
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient send** - send optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de calificación** — calificación entre 1 y 5
-2. **Validación de comentario** — comentario < 1000 caracteres
-3. **Notificación segura** — notificación sin datos sensibles
+1. **rating validation** - rating between 1 and 5
+2. **comment validation** - comment < 1000 characters
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppFeedbackState`
-2. Implementar `FeedbackStateRenderer`
-3. Implementar `FeedbackState`
-4. Implementar `FeedbackManager`
-5. Implementar `FeedbackStateNotifier`
+1. Implement `MiniAppFeedbackState`
+2. Implement `FeedbackStateRenderer`
+3. Implement `FeedbackState`
+4. Implement `FeedbackManager`
+5. Implement `FeedbackStateNotifier`
 6. Tests unitarios

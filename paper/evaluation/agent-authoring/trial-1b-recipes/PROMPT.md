@@ -1,0 +1,16 @@
+You are running an autonomous Magec authoring trial. No human will answer you: never ask questions; where the brief is ambiguous, make a reasonable decision and record it.
+
+Protocol rules:
+1. Workspace: /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/trial-1b-recipes. Create app.yaml and your logs only inside it. Do not run git commands and do not modify any other file in the repository. The only exception is the shared build lock file /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/.build-lock, which exists and is used only through the flock command below. The only other permitted file is the arm log (rule 8).
+2. Read first, completely: /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/reference/AGENTS-frozen.md. It is the full DSL reference. Do not read, open, or copy any existing app.yaml or example elsewhere in the repository: this trial measures authoring from the reference alone.
+3. Write app.yaml (schema "1.0") in your workspace implementing the brief below.
+4. Build with exactly this command, from your workspace: cd /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/trial-1b-recipes && flock /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/.build-lock -c "/home/x/Escritorio/Code/Simploid/dist/magec build"   (give the shell call a 900000 ms timeout). The flock serializes builds machine-wide because several trial agents share this computer: waiting in the queue is normal. If the shell call times out while waiting, rerun the exact same command. The build runs codegen, validation, and APK compilation.
+5. On a blocking error: read the message, fix only app.yaml, build again. Maximum 12 build attempts. Never edit anything under .android-generated, never fake success, and if you cannot produce an APK, report the failure honestly.
+6. Keep running logs in the workspace: attempt-log.md (per attempt: attempt number, the blocking error verbatim, what you changed) and decisions.md (every ambiguity and your choice).
+7. If a build fails twice with the same environment, gradle daemon, or out-of-memory message, log it as environmental in attempt-log.md and retry once later.
+8. If this task was dispatched through opencode run, the wrapper stores your full output transcript at agent-log.txt in your workspace; that is expected. Do not write any other file outside your workspace, and do not delete agent-log.txt.
+
+Product brief:
+A "Recipe Box" app for home cooks. Cooks record recipes: name, ingredient list, cooking steps, prep time in minutes, servings, difficulty (Easy, Medium, Hard), and an optional photo. Recipes can be marked favorite. The main list searches by name and ingredients, filters by difficulty, sorts by name, and shows a summary with the total number of recipes and the average prep time. Each recipe has a detail view and an edit form, and new recipes are added from the list. A separate Stats tab shows a dashboard: number of recipes, a pie chart by difficulty, and the 5 most recently added recipes. Bottom tab navigation.
+
+Return in your final report: final status (APK produced yes/no and its path), total number of build attempts, the error category of each iteration (for example: route mismatch, unknown field type, undeclared plugin, SEL syntax), and any point where the reference document proved insufficient.

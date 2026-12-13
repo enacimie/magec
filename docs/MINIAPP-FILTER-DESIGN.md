@@ -1,47 +1,47 @@
-# Diseño: MiniAppFilter
+# Design: MiniAppFilter
 
-## Visión general
+## Overview
 
-El MiniAppFilter es el componente que gestiona los filtros de las mini-apps. Proporciona renderizado de filtros de chips, selección, rango de fechas y toggles.
+The MiniAppFilter manages the filters for mini-apps. It provides filters chips rendered, selection, dates range and toggles.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** filtros definidos en YAML
-2. **Gestionar** estado de filtros
-3. **Aplicar** filtros a listas
-4. **Validar** valores de filtros
+1. **Render** filters defined in YAML
+2. **Manage** filter state
+3. **Apply** filters to lists
+4. **Validate** filters values
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppFilter
-├── FilterRenderer (renderizador de filtros)
-├── FilterState (estado de filtros)
-├── FilterApplier (aplicador de filtros)
-└── FilterValidator (validador de filtros)
+├── FilterRenderer (filter renderer)
+├── FilterState (filter state)
+├── FilterApplier (filters aplicador)
+└── FilterValidator (filter validator)
 ```
 
-## Flujo de filtro
+## filter Flow
 
 ```
 1. MiniAppFilter.render(screen)
    └── FilterRenderer.render(screen)
-       └── Obtener filtros
-       └── Renderizar cada filtro
-       └── Retornar FilterView
+       └── Get filters
+       └── Render each filter
+       └── Return FilterView
    
 2. MiniAppFilter.apply(filter)
    └── FilterApplier.apply(filter)
-       └── Aplicar filtro a lista
-       └── Retornar lista filtrada
+       └── Apply filter to list
+       └── Return list filtrada
    
 3. MiniAppFilter.clear()
    └── FilterState.clear()
-       └── Limpiar todos los filtros
-       └── Retornar lista sin filtrar
+       └── Clear all the filters
+       └── Return list without filter
 ```
 
-## Componentes
+## Components
 
 ### MiniAppFilter
 
@@ -53,7 +53,7 @@ class MiniAppFilter(
     private val validator: FilterValidator
 ) {
     /**
-     * Renderiza los filtros de una pantalla.
+     * Renders a screen filters.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -61,7 +61,7 @@ class MiniAppFilter(
     }
     
     /**
-     * Aplica un filtro.
+     * Applies a filter.
      */
     fun apply(filter: FilterConfig, value: Any?) {
         state.setValue(filter.field, value)
@@ -69,7 +69,7 @@ class MiniAppFilter(
     }
     
     /**
-     * Limpia todos los filtros.
+     * Clears all the filters.
      */
     fun clear() {
         state.clear()
@@ -77,14 +77,14 @@ class MiniAppFilter(
     }
     
     /**
-     * Obtiene los valores de los filtros.
+     * Returns the filters values.
      */
     fun getFilterValues(): Map<String, Any?> {
         return state.getValues()
     }
     
     /**
-     * Valida los valores de los filtros.
+     * Validates the filters values.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -141,7 +141,7 @@ class FilterRenderer {
                 style = MaterialTheme.typography.titleSmall
             )
             
-            // Dropdown para selección
+            // Dropdown for selection
         }
     }
     
@@ -153,7 +153,7 @@ class FilterRenderer {
                 style = MaterialTheme.typography.titleSmall
             )
             
-            // DatePicker para rango
+            // DatePicker for range
         }
     }
     
@@ -207,11 +207,11 @@ class FilterState {
 class FilterApplier {
     
     fun apply(filter: FilterConfig, value: Any?) {
-        // Aplicar filtro a la lista
+        // Apply filter to the list
     }
     
     fun clear() {
-        // Limpiar todos los filtros
+        // Clear all the filters
     }
 }
 ```
@@ -225,7 +225,7 @@ class FilterValidator {
         val errors = mutableListOf<ValidationError>()
         
         state.getValues().forEach { (field, value) ->
-            // Validar cada filtro
+            // Validate each filter
         }
         
         return ValidationResult(
@@ -246,7 +246,7 @@ data class ValidationError(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -268,13 +268,13 @@ fun FilterScreen(
         Button(
             onClick = { viewModel.clear() }
         ) {
-            Text("Limpiar filtros")
+            Text("Clear filters")
         }
     }
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FilterException(message: String) : Exception(message) {
@@ -284,31 +284,31 @@ sealed class FilterException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Aplicación:** < 10ms
-- **Validación:** < 5ms
+- **Rendered:** < 50ms
+- **App:** < 10ms
+- **Validation:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Aplicación incremental** — aplicar solo cambios
-3. **Validación eficiente** — validación optimizada
+1. **state cache** - state in memory
+2. **incremental app** - apply only changes
+3. **efficient validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de valores** — valores válidos
-2. **Límite de tamaño** — valores < 1KB
-3. **Escape de HTML** — evitar XSS
+1. **values validation** - values valid
+2. **size limit** - values < 1KB
+3. **HTML escape** - avoid XSS
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppFilter`
-2. Implementar `FilterRenderer`
-3. Implementar `FilterState`
-4. Implementar `FilterApplier`
-5. Implementar `FilterValidator`
+1. Implement `MiniAppFilter`
+2. Implement `FilterRenderer`
+3. Implement `FilterState`
+4. Implement `FilterApplier`
+5. Implement `FilterValidator`
 6. Tests unitarios

@@ -1,47 +1,47 @@
-# Diseño: MiniAppSearchBar
+# Design: MiniAppSearchBar
 
-## Visión general
+## Overview
 
-El MiniAppSearchBar es el componente que gestiona las barras de búsqueda de las mini-apps. Proporciona búsqueda con autocompletado, historial y filtros.
+The MiniAppSearchBar manages the search bars for mini-apps. It provides search with autocomplete, history and filters.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** barras de búsqueda definidas en YAML
-2. **Gestionar** texto de búsqueda
-3. **Mostrar** sugerencias de búsqueda
-4. **Notificar** cambios de búsqueda
+1. **Render** search bars defined in YAML
+2. **Manage** text search
+3. **Show** sugerencias search
+4. **Notify** changes search
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSearchBar
-├── SearchBarRenderer (renderizador de barras)
-├── SearchBarState (estado de barra)
-├── SearchSuggestionManager (gestor de sugerencias)
-└── SearchBarNotifier (notificador de barras)
+├── SearchBarRenderer (bar renderer)
+├── SearchBarState (bar state)
+├── SearchSuggestionManager (sugerencia manager)
+└── SearchBarNotifier (bar notifier)
 ```
 
-## Flujo de barra de búsqueda
+## bar Flow search
 
 ```
 1. MiniAppSearchBar.render(config)
    └── SearchBarRenderer.render(config)
-       └── Mostrar barra
-       └── Configurar sugerencias
-       └── Retornar SearchBarView
+       └── Show bar
+       └── Configure sugerencias
+       └── Return SearchBarView
    
 2. MiniAppSearchBar.search(query)
    └── SearchBarState.search(query)
-       └── Establecer query
-       └── Notificar cambio
+       └── Set query
+       └── Notify change
    
 3. MiniAppSearchBar.clear()
    └── SearchBarState.clear()
-       └── Limpiar query
-       └── Notificar cambio
+       └── Clear query
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSearchBar
 
@@ -53,7 +53,7 @@ class MiniAppSearchBar(
     private val notifier: SearchBarNotifier
 ) {
     /**
-     * Renderiza una barra de búsqueda.
+     * Renders a bar search.
      */
     @Composable
     fun Render(config: SearchBarConfig? = null) {
@@ -61,7 +61,7 @@ class MiniAppSearchBar(
     }
     
     /**
-     * Establece el texto de búsqueda.
+     * Sets the text search.
      */
     fun search(query: String) {
         state.search(query)
@@ -69,7 +69,7 @@ class MiniAppSearchBar(
     }
     
     /**
-     * Limpia la búsqueda.
+     * Clears search.
      */
     fun clear() {
         state.clear()
@@ -77,14 +77,14 @@ class MiniAppSearchBar(
     }
     
     /**
-     * Obtiene el texto de búsqueda.
+     * Returns the text search.
      */
     fun getQuery(): String {
         return state.getQuery()
     }
     
     /**
-     * Obtiene las sugerencias de búsqueda.
+     * Returns the sugerencias search.
      */
     fun getSuggestions(): List<String> {
         return suggestionManager.getSuggestions()
@@ -113,7 +113,7 @@ class SearchBarRenderer {
         var isSearching by remember { mutableStateOf(false) }
         
         Column {
-            // Barra de búsqueda
+            // Bar search
             OutlinedTextField(
                 value = query,
                 onValueChange = { newQuery ->
@@ -138,7 +138,7 @@ class SearchBarRenderer {
             
             // Sugerencias
             if (showSuggestions && query.isNotEmpty()) {
-                // Mostrar sugerencias
+                // Show sugerencias
             }
         }
     }
@@ -191,12 +191,12 @@ class SearchSuggestionManager {
 class SearchBarNotifier {
     
     fun notifyChanged(query: String) {
-        // Notificar cambio de búsqueda
+        // Notify change search
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -210,7 +210,7 @@ fun SearchBarScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SearchBarException(message: String) : Exception(message) {
@@ -219,31 +219,31 @@ sealed class SearchBarException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Búsqueda:** < 10ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Search:** < 10ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Debounce** — evitar búsquedas excesivas
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **Debounce** - avoid excessive searches
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de query** — query válido
-2. **Límite de tamaño** — query < 100 caracteres
-3. **Escape de HTML** — evitar XSS en sugerencias
+1. **query validation** - query valid
+2. **size limit** - query < 100 characters
+3. **HTML escape** - avoid XSS in sugerencias
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSearchBar`
-2. Implementar `SearchBarRenderer`
-3. Implementar `SearchBarState`
-4. Implementar `SearchSuggestionManager`
-5. Implementar `SearchBarNotifier`
+1. Implement `MiniAppSearchBar`
+2. Implement `SearchBarRenderer`
+3. Implement `SearchBarState`
+4. Implement `SearchSuggestionManager`
+5. Implement `SearchBarNotifier`
 6. Tests unitarios

@@ -1,50 +1,50 @@
-# Diseño: MiniAppSecurity
+# Design: MiniAppSecurity
 
-## Visión general
+## Overview
 
-El MiniAppSecurity es el componente que gestiona la seguridad de las mini-apps. Verifica que las mini-apps sean seguras antes de instalarlas y las monitorea durante su ejecución.
+The MiniAppSecurity component manages mini-app security. It verifies that mini-apps are safe before installing them and monitors them during execution.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Verificar** seguridad de mini-apps
-2. **Validar** permisos de mini-apps
-3. **Monitorear** ejecución de mini-apps
-4. **Gestionar** incidentes de seguridad
+1. **Check** seguridad of mini-apps
+2. **Validate** permissions of mini-apps
+3. **Monitor** mini-app execution
+4. **Manage** incidents security
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSecurity
-├── SecurityVerifier (verificador de seguridad)
-├── PermissionValidator (validador de permisos)
-├── ExecutionMonitor (monitor de ejecución)
-└── IncidentManager (gestor de incidentes)
+├── SecurityVerifier (checker security)
+├── PermissionValidator (validator permissions)
+├── ExecutionMonitor (execution monitor)
+└── IncidentManager (incident manager)
 ```
 
-## Flujo de seguridad
+## Flow security
 
 ```
 1. MiniAppSecurity.verify(miniApp)
    └── SecurityVerifier.verify(miniApp)
-       └── Verificar hash
-       └── Verificar firma
-       └── Verificar permisos
-       └── Retornar SecurityResult
+       └── Check hash
+       └── Check firma
+       └── Check permissions
+       └── Return SecurityResult
    
 2. MiniAppSecurity.validatePermissions(miniApp)
    └── PermissionValidator.validate(miniApp)
-       └── Verificar permisos declarados
-       └── Verificar permisos requeridos
-       └── Retornar PermissionResult
+       └── Check permissions declarados
+       └── Check permissions requeridos
+       └── Return PermissionResult
    
 3. MiniAppSecurity.monitor(miniApp)
    └── ExecutionMonitor.monitor(miniApp)
-       └── Monitorear ejecución
-       └── Detectar anomalías
-       └── Reportar incidentes
+       └── Monitor execution
+       └── Detectar anomalies
+       └── Report incidents
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSecurity
 
@@ -56,35 +56,35 @@ class MiniAppSecurity(
     private val incidentManager: IncidentManager
 ) {
     /**
-     * Verifica la seguridad de una mini-app.
+     * Checks security of the mini-app.
      */
     fun verify(miniApp: MiniApp): SecurityResult {
         return verifier.verify(miniApp)
     }
     
     /**
-     * Valida los permisos de una mini-app.
+     * Validates the permissions of the mini-app.
      */
     fun validatePermissions(miniApp: MiniApp): PermissionResult {
         return permissionValidator.validate(miniApp)
     }
     
     /**
-     * Monitorea la ejecución de una mini-app.
+     * Monitors the execution of the mini-app.
      */
     fun monitor(miniApp: MiniApp) {
         monitor.monitor(miniApp)
     }
     
     /**
-     * Gestiona un incidente de seguridad.
+     * Manages an incidente security.
      */
     fun handleIncident(incident: SecurityIncident) {
         incidentManager.handle(incident)
     }
     
     /**
-     * Obtiene el estado de seguridad de una mini-app.
+     * Returns the state security of the mini-app.
      */
     fun getSecurityStatus(miniAppId: String): SecurityStatus {
         return monitor.getStatus(miniAppId)
@@ -100,7 +100,7 @@ class SecurityVerifier {
     fun verify(miniApp: MiniApp): SecurityResult {
         val issues = mutableListOf<SecurityIssue>()
         
-        // Verificar hash
+        // Check hash
         if (!verifyHash(miniApp)) {
             issues.add(SecurityIssue(
                 code = "INVALID_HASH",
@@ -109,7 +109,7 @@ class SecurityVerifier {
             ))
         }
         
-        // Verificar firma
+        // Check firma
         if (!verifySignature(miniApp)) {
             issues.add(SecurityIssue(
                 code = "INVALID_SIGNATURE",
@@ -118,7 +118,7 @@ class SecurityVerifier {
             ))
         }
         
-        // Verificar estructura
+        // Check structure
         if (!verifyStructure(miniApp)) {
             issues.add(SecurityIssue(
                 code = "INVALID_STRUCTURE",
@@ -134,17 +134,17 @@ class SecurityVerifier {
     }
     
     private fun verifyHash(miniApp: MiniApp): Boolean {
-        // Verificar hash SHA-256
+        // Check hash SHA-256
         return true
     }
     
     private fun verifySignature(miniApp: MiniApp): Boolean {
-        // Verificar firma ECDSA
+        // Check firma ECDSA
         return true
     }
     
     private fun verifyStructure(miniApp: MiniApp): Boolean {
-        // Verificar estructura
+        // Check structure
         return true
     }
 }
@@ -158,13 +158,13 @@ class PermissionValidator {
     fun validate(miniApp: MiniApp): PermissionResult {
         val issues = mutableListOf<PermissionIssue>()
         
-        // Verificar permisos declarados
+        // Check permissions declarados
         val declaredPermissions = miniApp.permissions
         
-        // Verificar permisos requeridos
+        // Check permissions requeridos
         val requiredPermissions = getRequiredPermissions(miniApp)
         
-        // Verificar que los permisos declarados cubren los requeridos
+        // Check that the permissions declarados cubren the requeridos
         val missingPermissions = requiredPermissions - declaredPermissions
         
         if (missingPermissions.isNotEmpty()) {
@@ -175,7 +175,7 @@ class PermissionValidator {
             ))
         }
         
-        // Verificar que no hay permisos excesivos
+        // Check that there are no excessive permissions
         val excessivePermissions = declaredPermissions - REQUIRED_PERMISSIONS
         
         if (excessivePermissions.isNotEmpty()) {
@@ -193,7 +193,7 @@ class PermissionValidator {
     }
     
     private fun getRequiredPermissions(miniApp: MiniApp): Set<String> {
-        // Obtener permisos requeridos según la funcionalidad de la mini-app
+        // Get permissions requeridos per the functionality of the mini-app
         return emptySet()
     }
     
@@ -210,7 +210,7 @@ class ExecutionMonitor {
     private val statuses = mutableMapOf<String, SecurityStatus>()
     
     fun monitor(miniApp: MiniApp) {
-        // Monitorear ejecución de la mini-app
+        // Monitor execution of the mini-app
     }
     
     fun getStatus(miniAppId: String): SecurityStatus {
@@ -218,7 +218,7 @@ class ExecutionMonitor {
     }
     
     fun reportIncident(miniAppId: String, incident: SecurityIncident) {
-        // Reportar incidente
+        // Report incidente
     }
 }
 
@@ -251,24 +251,24 @@ class IncidentManager {
     }
     
     private fun logIncident(incident: SecurityIncident) {
-        // Registrar incidente
+        // Record incidente
     }
     
     private fun notifyUser(incident: SecurityIncident) {
-        // Notificar al usuario
+        // Notify from the user
     }
     
     private fun disableMiniApp(incident: SecurityIncident) {
-        // Desactivar mini-app
+        // Deactivete mini-app
     }
     
     private fun uninstallMiniApp(incident: SecurityIncident) {
-        // Desinstalar mini-app
+        // Uninstall mini-app
     }
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class SecurityResult(
@@ -315,7 +315,7 @@ data class SecurityIncident(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -335,7 +335,7 @@ fun SecurityScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SecurityException(message: String) : Exception(message) {
@@ -346,33 +346,33 @@ sealed class SecurityException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Verificación:** < 50ms
-- **Validación de permisos:** < 5ms
+- **Verification:** < 50ms
+- **Permissions validation:** < 5ms
 - **Monitoreo:** < 10ms
-- **Manejo de incidentes:** < 20ms
+- **incidents handling:** < 20ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de verificación** — cachear resultados
-2. **Validación incremental** — validar solo cambios
-3. **Monitoreo asíncrono** — no bloquear UI
+1. **verification cache** - cache results
+2. **incremental validation** - validate only changes
+3. **asynchronous monitoreo** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Verificación estricta** — esquema fijo
-2. **Principio de mínimo privilegio** — solo permisos necesarios
-3. **Defensa en profundidad** — múltiples capas de seguridad
-4. **Auditoría** — registro de todos los incidentes
+1. **strict verification** - schema fixed
+2. **minimum principio privilegio** - only permissions needed
+3. **Defensa in profundidad** - multiple layers security
+4. **Audit** - all record the incidents
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSecurity`
-2. Implementar `SecurityVerifier`
-3. Implementar `PermissionValidator`
-4. Implementar `ExecutionMonitor`
-5. Implementar `IncidentManager`
+1. Implement `MiniAppSecurity`
+2. Implement `SecurityVerifier`
+3. Implement `PermissionValidator`
+4. Implement `ExecutionMonitor`
+5. Implement `IncidentManager`
 6. Tests unitarios

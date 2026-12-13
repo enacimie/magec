@@ -1,18 +1,18 @@
-# Diseño: MiniAppInterpreter
+# Design: MiniAppInterpreter
 
-## Visión general
+## Overview
 
-El MiniAppInterpreter es el componente que lee archivos YAML de pantallas y los convierte en composables de Compose. Es el núcleo de las mini-apps: permite que pantallas definidas como datos se rendericen como UI nativa.
+The MiniAppInterpreter component reads screen YAML files and turns them into Compose composables. It is the core of mini-apps: it lets screens defined as data render as native UI.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Leer** archivos YAML de pantallas desde el sistema de archivos
-2. **Parsear** YAML a objetos `Screen`
-3. **Renderizar** objetos `Screen` como composables de Compose
-4. **Cachear** pantallas interpretadas para mejorar rendimiento
-5. **Gestionar** entidades definidas en YAML
+1. **Read** files YAML screens from the files sistema
+2. **Parse** YAML to objetos `Screen`
+3. **Render** objetos `Screen` as Compose composables
+4. **Cache** interpreted screens for better performance
+5. **Manage** entities defined in YAML
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppInterpreter
@@ -20,20 +20,20 @@ MiniAppInterpreter
 ├── ScreenRenderer (Screen → @Composable)
 ├── EntityParser (YAML → Entity)
 ├── ThemeParser (YAML → Theme)
-└── ScreenCache (caché de pantallas)
+└── ScreenCache (cache screens)
 ```
 
-## Flujo de interpretación
+## interpretation Flow
 
 ```
 1. MiniAppInterpreter.load(miniAppId, screenId)
-   └── Leer /data/miniapps/{miniAppId}/screens/{screenId}.yaml
+   └── Read /data/miniapps/{miniAppId}/screens/{screenId}.yaml
    └── ScreenParser.parse(yaml)
-   └── Retornar Screen
+   └── Return Screen
    
 2. MiniAppInterpreter.render(screen)
    └── ScreenRenderer.render(screen)
-       └── Compose: cuando screen.type:
+       └── Compose: when screen.type:
            └── LIST → ListScreen(screen)
            └── DETAIL → DetailScreen(screen)
            └── FORM → FormScreen(screen)
@@ -45,7 +45,7 @@ MiniAppInterpreter
            └── WIZARD → WizardScreen(screen)
 ```
 
-## Componentes
+## Components
 
 ### MiniAppInterpreter
 
@@ -57,32 +57,32 @@ class MiniAppInterpreter(
     private val screenCache: ScreenCache
 ) {
     /**
-     * Carga una pantalla desde una mini-app.
+     * Loads a screen from a mini-app.
      */
     suspend fun load(miniAppId: String, screenId: String): Screen {
         val cacheKey = "$miniAppId/$screenId"
         
-        // Verificar caché
+        // Check cache
         screenCache.get(cacheKey)?.let { return it }
         
-        // Leer archivo YAML
+        // Read file YAML
         val yamlFile = File(context.filesDir, "miniapps/$miniAppId/screens/$screenId.yaml")
         if (!yamlFile.exists()) {
             throw MiniAppException("Screen not found: $cacheKey")
         }
         
-        // Parsear YAML
+        // Parse YAML
         val yaml = yamlFile.readText()
         val screen = screenParser.parse(yaml)
         
-        // Guardar en caché
+        // Save in cache
         screenCache.put(cacheKey, screen)
         
         return screen
     }
     
     /**
-     * Renderiza una pantalla como composable.
+     * Renders a screen as composable.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -90,7 +90,7 @@ class MiniAppInterpreter(
     }
     
     /**
-     * Obtiene las rutas de una mini-app.
+     * Returns the routes of the mini-app.
      */
     fun getRoutes(miniAppId: String): List<String> {
         val screensDir = File(context.filesDir, "miniapps/$miniAppId/screens")
@@ -104,7 +104,7 @@ class MiniAppInterpreter(
     }
     
     /**
-     * Limpia la caché de una mini-app.
+     * Clears the cache of the mini-app.
      */
     fun clearCache(miniAppId: String) {
         screenCache.clear(miniAppId)
@@ -157,7 +157,7 @@ class ScreenParser {
         }
     }
     
-    // ... más métodos de parseo
+    // ... more parseo methods
 }
 ```
 
@@ -183,21 +183,21 @@ class ScreenRenderer {
     
     @Composable
     private fun ListScreen(screen: Screen) {
-        // Implementación de pantalla de lista
+        // List screen implementation
         // Usa screen.items, screen.filter, screen.search, etc.
     }
     
     @Composable
     private fun DetailScreen(screen: Screen) {
-        // Implementación de pantalla de detalle
+        // Detail screen implementation
     }
     
     @Composable
     private fun FormScreen(screen: Screen) {
-        // Implementación de pantalla de formulario
+        // Form screen implementation
     }
     
-    // ... más implementaciones
+    // ... more implementaciones
 }
 ```
 
@@ -216,7 +216,7 @@ class ScreenCache(
     }
     
     fun clear(miniAppId: String) {
-        // Eliminar todas las entradas que empiezan con miniAppId
+        // Delete all the entradas that empiezan with miniAppId
         val keysToRemove = cache.snapshot().keys.filter { it.startsWith("$miniAppId/") }
         keysToRemove.forEach { cache.remove(it) }
     }
@@ -227,18 +227,18 @@ class ScreenCache(
 }
 ```
 
-## Integración con NavGraph
+## NavGraph integration
 
 ```kotlin
 @Composable
 fun MagecNavGraph() {
     val navController = rememberNavController()
     
-    // Plugin screens (fábrica)
+    // Plugin screens (factory)
     val pluginRegistry = KoinJavaComponent.getKoin().get<PluginRegistry>()
     val pluginScreens = pluginRegistry.activeScreens()
     
-    // Mini-app screens (instaladas)
+    // Mini-app screens (installed)
     val miniAppRegistry = KoinJavaComponent.getKoin().get<MiniAppRegistry>()
     val miniAppScreens = miniAppRegistry.getRoutes()
     
@@ -264,7 +264,7 @@ fun MagecNavGraph() {
 fun MiniAppScreen(route: String, navController: NavController) {
     val interpreter = remember { getMiniAppInterpreter() }
     val screen = remember(route) {
-        // Cargar pantalla de forma asíncrona
+        // Load screen asynchronously
         // ...
     }
     
@@ -274,7 +274,7 @@ fun MiniAppScreen(route: String, navController: NavController) {
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class MiniAppException(message: String) : Exception(message) {
@@ -285,47 +285,47 @@ sealed class MiniAppException(message: String) : Exception(message) {
 }
 ```
 
-## Caché
+## Cache
 
-### Estrategia
+### Strategy
 
-1. **Pantallas interpretadas:** caché en memoria (LRU, 50 pantallas)
-2. **Entidades:** caché en memoria (LRU, 20 entidades)
-3. **Temas:** caché en memoria (LRU, 10 temas)
-4. **Archivos YAML:** caché en disco (hasta desinstalar)
+1. **Interpreted screens:** in-memory cache (LRU, 50 screens)
+2. **Entities:** in-memory cache (LRU, 20 entities)
+3. **Themes:** in-memory cache (LRU, 10 themes)
+4. **YAML files:** disk cache (until uninstall)
 
-### Invalidación
+### Invalidation
 
-- Al instalar: no invalidar (mini-app nueva)
-- Al actualizar: invalidar caché de la mini-app
-- Al desinstalar: invalidar caché de la mini-app
+- On install: do not invalidate (new mini-app)
+- On update: invalidate the mini-app cache
+- On uninstall: invalidate the mini-app cache
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga de pantalla:** < 100ms (con caché)
-- **Renderizado:** < 16ms (60fps)
-- **Memoria:** < 10MB por mini-app
+- **screen loads:** < 100ms (with cache)
+- **Rendered:** < 16ms (60fps)
+- **Memory:** < 10MB per mini-app
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché LRU** de pantallas interpretadas
-2. **Lazy loading** de screenshots
-3. **Debounce** en búsqueda
-4. **Coroutines** para carga asíncrona
+1. **Cache LRU** of screens interpretadas
+2. **lazy loading** of screenshots
+3. **Debounce** on search
+4. **Coroutines** for loads asynchronous
 
-## Seguridad
+## Security
 
-1. **Validación de YAML** — esquema estricto
-2. **Límite de tamaño** — archivos YAML < 1MB
-3. **Sandbox** — las mini-apps no pueden acceder a código nativo
-4. **Permisos** — declarados en manifest.json
+1. **YAML validation** - schema strict
+2. **size limit** - files YAML < 1MB
+3. **Sandbox** - mini-apps cannot access native code
+4. **Permissions** - declarados in manifest.json
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppInterpreter`
-2. Implementar `ScreenParser`
-3. Implementar `ScreenRenderer`
-4. Implementar `ScreenCache`
+1. Implement `MiniAppInterpreter`
+2. Implement `ScreenParser`
+3. Implement `ScreenRenderer`
+4. Implement `ScreenCache`
 5. Tests unitarios

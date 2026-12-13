@@ -1,48 +1,48 @@
-# Diseño: MiniAppNotification
+# Design: MiniAppNotification
 
-## Visión general
+## Overview
 
-El MiniAppNotification es el componente que gestiona las notificaciones de las mini-apps. Proporciona notificaciones push con acciones y deep links.
+The MiniAppNotification manages the notifications for mini-apps. It provides notifications push with actions and deep links.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Mostrar** notificaciones definidas en YAML
-2. **Gestionar** acciones de notificación
-3. **Manejar** deep links
-4. **Notificar** cambios de notificación
+1. **Show** notifications defined in YAML
+2. **Manage** notification actions
+3. **Handle** deep links
+4. **Notify** notification changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppNotification
-├── NotificationRenderer (renderizador de notificaciones)
-├── NotificationActionManager (gestor de acciones)
-├── DeepLinkManager (gestor de deep links)
-└── NotificationErrorHandler (manejador de errores)
+├── NotificationRenderer (notification renderer)
+├── NotificationActionManager (manager actions)
+├── DeepLinkManager (deep manager links)
+└── NotificationErrorHandler (error handler)
 ```
 
-## Flujo de notificación
+## notification Flow
 
 ```
 1. MiniAppNotification.show(notification)
    └── NotificationRenderer.show(notification)
-       └── Mostrar notificación
-       └── Configurar acciones
-       └── Retornar NotificationView
+       └── Show notification
+       └── Configure actions
+       └── Return NotificationView
    
 2. MiniAppNotification.executeAction(action)
    └── NotificationActionManager.execute(action)
-       └── Navegar
-       └── Abrir URL
-       └── Personalizado
+       └── Navigate
+       └── Open URL
+       └── Custom
    
 3. MiniAppNotification.handleDeepLink(url)
    └── DeepLinkManager.handle(url)
-       └── Parsear URL
-       └── Navegar a destino
+       └── Parse URL
+       └── Navigate to destino
 ```
 
-## Componentes
+## Components
 
 ### MiniAppNotification
 
@@ -54,7 +54,7 @@ class MiniAppNotification(
     private val errorHandler: NotificationErrorHandler
 ) {
     /**
-     * Muestra una notificación.
+     * Reveals a notification.
      */
     @Composable
     fun Show(notification: MiniAppNotificationData) {
@@ -62,28 +62,28 @@ class MiniAppNotification(
     }
     
     /**
-     * Ejecuta una acción de notificación.
+     * Runs a notification action.
      */
     fun executeAction(action: NotificationAction) {
         actionManager.execute(action)
     }
     
     /**
-     * Maneja un deep link.
+     * Handles a deep link.
      */
     fun handleDeepLink(url: String) {
         deepLinkManager.handle(url)
     }
     
     /**
-     * Verifica si hay una notificación visible.
+     * Checks if there is a notification visible.
      */
     fun isVisible(): Boolean {
         return renderer.isVisible()
     }
     
     /**
-     * Maneja un error de notificación.
+     * Handles a notification error.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -130,26 +130,26 @@ class NotificationRenderer {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
-                // Título
+                // Title
                 Text(
                     text = notification.title,
                     style = MaterialTheme.typography.titleMedium
                 )
                 
-                // Mensaje
+                // Message
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = notification.message,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 
-                // Acciones
+                // Actions
                 if (notification.actions.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row {
                         notification.actions.forEach { action ->
                             TextButton(
-                                onClick = { /* Ejecutar acción */ }
+                                onClick = { /* Run action */ }
                             ) {
                                 Text(action.label)
                             }
@@ -175,9 +175,9 @@ class NotificationActionManager(
     fun execute(action: NotificationAction) {
         when (action.type) {
             NotificationActionType.NAVIGATE -> navController.navigate(action.value ?: "")
-            NotificationActionType.OPEN_URL -> { /* Abrir URL */ }
-            NotificationActionType.DISMISS -> { /* Descartar */ }
-            NotificationActionType.CUSTOM -> { /* Acción personalizada */ }
+            NotificationActionType.OPEN_URL -> { /* Open URL */ }
+            NotificationActionType.DISMISS -> { /* Discard */ }
+            NotificationActionType.CUSTOM -> { /* Action custom */ }
         }
     }
 }
@@ -226,7 +226,7 @@ class NotificationErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -241,7 +241,7 @@ fun NotificationScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class NotificationException(message: String) : Exception(message) {
@@ -251,31 +251,31 @@ sealed class NotificationException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Mostrado:** < 16ms
-- **Acción:** < 10ms
+- **Shown:** < 16ms
+- **Action:** < 10ms
 - **Deep link:** < 100ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de notificación** — notificación en memoria
-2. **Renderizado condicional** — solo renderizar si está visible
-3. **Deep link eficiente** — deep link optimizado
+1. **notification cache** - notification in memory
+2. **conditional rendering** - only render if is visible
+3. **Deep link efficient** - deep link optimized
 
-## Seguridad
+## Security
 
-1. **Validación de notificación** — notificación válida
-2. **Validación de deep link** — deep link válido
-3. **Escape de HTML** — evitar XSS en mensajes
+1. **notification validation** - notification valid
+2. **deep validation link** - deep link valid
+3. **HTML escape** - avoid XSS in messages
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppNotification`
-2. Implementar `NotificationRenderer`
-3. Implementar `NotificationActionManager`
-4. Implementar `DeepLinkManager`
-5. Implementar `NotificationErrorHandler`
+1. Implement `MiniAppNotification`
+2. Implement `NotificationRenderer`
+3. Implement `NotificationActionManager`
+4. Implement `DeepLinkManager`
+5. Implement `NotificationErrorHandler`
 6. Tests unitarios

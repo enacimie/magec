@@ -1,12 +1,12 @@
-# Arquitectura de Plugins de Fábrica
+# Factory Plugin Architecture
 
-## Visión general
+## Overview
 
-Los plugins de fábrica son módulos compilados en el APK que aportan funcionalidad completa y lista para usar. Cada plugin vive en su propio módulo Gradle publicable (`runtime/plugins/magec-plugin-*`) y **solo se compila si la app lo declara en `app.yaml`** — ver "Compilación por necesidad (gating)". Este documento describe la arquitectura técnica del sistema.
+Factory plugins are modules compiled into the APK that bring complete, ready-to-use functionality. Each plugin lives in its own publishable Gradle module (`runtime/plugins/magec-plugin-*`) and **is compiled only if the app declares it in `app.yaml`** - see "Compile-by-need (gating)". This document describes the technical architecture of the system.
 
-## Componentes principales
+## Main components
 
-### 1. MagecPlugin (interfaz)
+### 1. MagecPlugin (interface)
 
 ```kotlin
 interface MagecPlugin {
@@ -19,17 +19,17 @@ interface MagecPlugin {
 }
 ```
 
-**Responsabilidades:**
-- Identificar el plugin (`id`, `version`)
-- Registrar extensiones en `PluginRegistry`
-- Aportar pantallas a `NavGraph`
-- Proporcionar configuración
+**Responsibilities:**
+- Identify the plugin (`id`, `version`)
+- Register extensions in `PluginRegistry`
+- Provide screens to `NavGraph`
+- Provide configuration
 
 ### 2. PluginRegistry
 
 ```kotlin
 class PluginRegistry {
-    // Gestión de plugins
+    // Plugin management
     fun registerPlugin(plugin: MagecPlugin)
     fun enablePlugin(pluginId: String)
     fun disablePlugin(pluginId: String)
@@ -48,11 +48,11 @@ class PluginRegistry {
 }
 ```
 
-**Responsabilidades:**
-- Registrar plugins de fábrica
-- Gestionar activación/desactivación
-- Proveer acceso a extensiones
-- Estado reactivo (`StateFlow`)
+**Responsibilities:**
+- Register factory plugins
+- Manage enable/disable
+- Provide access to extensions
+- Reactive state (`StateFlow`)
 
 ### 3. PluginScreen
 
@@ -64,10 +64,10 @@ data class PluginScreen(
 )
 ```
 
-**Responsabilidades:**
-- Definir una pantalla del plugin
-- Ruta de navegación
-- Composable de Compose
+**Responsibilities:**
+- Define a plugin screen
+- Navigation route
+- Compose composable
 
 ### 4. PluginConfig
 
@@ -77,11 +77,11 @@ interface PluginConfig {
 }
 ```
 
-**Responsabilidades:**
-- Configuración declarativa del plugin
-- Valores clave-valor
+**Responsibilities:**
+- Declarative plugin configuration
+- Key-value pairs
 
-## Flujo de arranque
+## Boot flow
 
 ```
 1. MagecApp.onCreate()
@@ -100,7 +100,7 @@ interface PluginConfig {
                    └── _activePlugins.value += plugin.id
 ```
 
-## Flujo de navegación
+## Navigation flow
 
 ```
 1. MagecNavGraph()
@@ -118,7 +118,7 @@ interface PluginConfig {
    └── }
 ```
 
-**Código generado en NavGraph.kt:**
+**Generated code in NavGraph.kt:**
 ```kotlin
 @Composable
 fun MagecNavGraph() {
@@ -154,7 +154,7 @@ fun MagecNavGraph() {
 }
 ```
 
-## Flujo de acciones
+## Action flow
 
 ```
 1. AppAction.CallPlugin(plugin, action, params)
@@ -168,74 +168,74 @@ fun MagecNavGraph() {
        └── }
 ```
 
-## Compilación por necesidad (gating)
+## Compile-by-need (gating)
 
-Todo módulo de plataforma (plugins de fábrica y runtime de mini-apps) es un
-AAR independiente que **solo se compila si la app lo declara** en `app.yaml`.
+Every platform module (factory plugins and the mini-app runtime) is an
+independent AAR that is **compiled only if the app declares it** in `app.yaml`.
 
 ```
 runtime/
 ├── magec-runtime-android/          # core: SPI, registry, theme, data, ui
 ├── magec-miniapp-android/          # capacidad `miniapps`
 └── plugins/
-    ├── magec-plugin-payments/      # id: payments
+            ├── magec-plugin-payments/      # id: payments
     ├── magec-plugin-analytics/     # id: analytics
-    └── ... (10 plugins)
+            └── ... (10 plugins)
 ```
 
-`PluginCatalog` (`dsl/magec-dsl-model`) es la única fuente de verdad:
-id → artefacto Maven + módulo + paquete + clase. El pipeline resuelve:
+`PluginCatalog` (`dsl/magec-dsl-model`) is the single source of truth:
+id -> Maven artifact + module + package + class. The pipeline resolves:
 
-1. **Validación** (`SemanticValidator`): un id fuera del catálogo, duplicado o
-   con `source` no soportado es error bloqueante (no warning).
-2. **Modo artefacto** (mavenLocal con los AAR publicados): el proyecto generado
-   declara `implementation("com.magec:<artifactId>:0.3.0")` solo por cada
-   plugin declarado.
-3. **Modo fuentes** (sin AARs): se copian al proyecto generado únicamente las
-   fuentes del core y de los módulos declarados. Nada más se compila. Las
-   fuentes se buscan por orden de confianza: checkout de desarrollo
-   (`MAGEC_RUNTIME_DIR` o un `runtime/` hermano) → **bundle embebido en el
-   CLI** (versionado con él) → caché instalada en `~/.magec/runtime`. La caché
-   lleva un marcador `.runtime-version`; `magec doctor` la delata cuando está
-   desincronizada y `--fix` la purga y reinstala.
-4. **AppGenerator**: registra en `initializePlugins()` solo las clases del
-   catálogo declaradas; `miniapps` no tiene clase — activa la DI de mini-apps
-   y las rutas dinámicas del NavGraph.
-5. **Componentes de manifiesto**: el catálogo puede declarar `manifestXml`
-   (receivers, providers…) y el pipeline lo emite dentro de `<application>`.
-   Es necesario porque el modo copia solo copia fuentes Kotlin: los
-   manifiestos de los módulos no viajan, así que el catálogo es la única
-   fuente que funciona en ambos modos (así se declaran `AlarmReceiver` y
-   `BootReceiver` de `alarms`).
+1. **Validation** (`SemanticValidator`): an id outside the catalog, a duplicate, or
+      an unsupported `source` is a blocking error (not a warning).
+2. **Artifact mode** (mavenLocal with the published AARs): the generated project
+   declares `implementation("com.magec:<artifactId>:0.3.0")` only per declared
+   plugin.
+3. **Sources mode** (no AARs): only the sources of the core and the declared
+   modules are copied into the generated project. Nothing else is compiled. The
+   sources are searched by trust order: development checkout
+   (`MAGEC_RUNTIME_DIR` or a sibling `runtime/`) -> **bundle embedded in the
+   CLI** (versioned with it) -> installed cache in `~/.magec/runtime`. The cache
+   carries a `.runtime-version` marker; `magec doctor` flags it when it is
+   out of sync and `--fix` purges and reinstalls it.
+4. **AppGenerator**: registers in `initializePlugins()` only the classes declared
+   in the catalog; `miniapps` has no class - it activates the mini-app DI
+   and the NavGraph dynamic routes.
+5. **Manifest components**: the catalog can declare `manifestXml`
+   (receivers, providers...) and the pipeline emits it inside `<application>`.
+   This is necessary because copy mode only copies Kotlin sources: the module
+   manifests do not travel, so the catalog is the only
+   source that works in both modes (this is how `AlarmReceiver` and
+   `BootReceiver` of `alarms` are declared).
 
-Mini-apps (capacidad `miniapps`): paquetes de datos (ZIP con `manifest.json`
-+ `screens/*.yaml`) instalados en runtime. Sus pantallas usan el mismo
-vocabulario que `app.yaml` (`actions:`, `type: plugin`, params con `=campo` y
-`${result.clave}`) y despachan contra el `PluginRegistry` real del anfitrión.
-La instalación verifica `uses:` + los plugins referenciados por las pantallas
-contra `PluginRegistry.registeredIds()` (hash SHA-256 + firma ECDSA desde
-red; los paquetes en `assets/miniapps` van firmados por el propio APK); un
-intento fallido se deshace por completo. Ejemplo: `examples/miniapps/dibujo-ia`.
+Mini-apps (the `miniapps` capability): data packages (ZIP with `manifest.json`
++ `screens/*.yaml`) installed at runtime. Their screens use the same
+vocabulary as `app.yaml` (`actions:`, `type: plugin`, params with `=campo` and
+`${result.clave}`) and dispatch against the host's real `PluginRegistry`.
+The installation verifies `uses:` + the plugins referenced by the screens
+against `PluginRegistry.registeredIds()` (SHA-256 hash + ECDSA signature from
+the network; the packages in `assets/miniapps` are signed by the APK itself); a
+failed attempt is fully rolled back. Example: `examples/miniapps/dibujo-ia`.
 
-Consecuencia verificada: una app sin `plugins:` no contiene ninguna clase de
-plugin ni del runtime de mini-apps en su APK.
+Verified consequence: an app without `plugins:` contains no plugin class
+and no mini-app runtime class in its APK.
 
-### Declarar un plugin en app.yaml
+### Declaring a plugin in app.yaml
 
 ```yaml
 plugins:
-  - id: payments            # id del catálogo
+  - id: payments            # id from the catalog
     version: "1.0.0"
     config:
       currency: "EUR"
-  - id: miniapps            # capacidad: runtime de mini-apps (datos, no código)
+  - id: miniapps            # capability: mini-app runtime (data, not code)
     version: "1.0.0"
 ```
 
-### Pantallas de plugin (`type: plugin`)
+### Plugin screens (`type: plugin`)
 
-Un plugin puede aportar pantallas completas. La app las declara y el NavGraph
-las renderiza vía `PluginScreenRoute` (sin ViewModel generado):
+A plugin can provide full screens. The app declares them and the NavGraph
+renders them via `PluginScreenRoute` (no generated ViewModel):
 
 ```yaml
 plugins:
@@ -248,7 +248,7 @@ screens:
     type: plugin
     plugin: sensors
     screen: live
-    # params: {modo: "completo"}   # opcional; la pantalla debe soportarlos
+        # params: {modo: "completo"}   # optional; the screen must support them
 
 navigation:
   type: bottomTabs
@@ -256,28 +256,28 @@ navigation:
     - {label: Sensores, icon: place, route: Sensores}
 ```
 
-Los plugins pueden exigir `config:` obligatoria (`requiredConfig` del
-catálogo: `payments.checkoutUrl`, `i18n.languages`) — declararlos sin ella es
-error de build. Los anunciados sin implementación real (`push`, `social-auth`,
-`chat`, `sync`) están en `PluginCatalog.unavailable` y declararlos es error
-bloqueante con el motivo, nunca un éxito falso.
+Plugins can require mandatory `config:` (the catalog's `requiredConfig`:
+`payments.checkoutUrl`, `i18n.languages`) - declaring them without it is
+a build error. The announced-but-unimplemented ones (`push`, `social-auth`,
+`chat`, `sync`) are in `PluginCatalog.unavailable` and declaring them is a
+blocking error with the reason, never a false success.
 
-Validación bloqueante: el plugin debe estar declarado, la pantalla debe existir
-en su catálogo, y los `params` de ruta no se admiten en pantallas de plugin
-(se usa `params:` de la pantalla). Los permisos Android que necesita un plugin
-(p. ej. `ACTIVITY_RECOGNITION` de `sensors`) se añaden al manifest solo si el
-plugin está declarado.
+Blocking validation: the plugin must be declared, the screen must exist
+in its catalog, and route `params` are not accepted on plugin screens
+(the screen's own `params:` is used). The Android permissions a plugin needs
+(e.g. `ACTIVITY_RECOGNITION` of `sensors`) are added to the manifest only if the
+plugin is declared.
 
-### Plugins con pantallas y acciones
+### Plugins with screens and actions
 
-| id | Pantallas | Acciones | Eventos (F3) / Componentes (F4) |
+| id | Screens | Actions | Events (F3) / Components (F4) |
 |----|-----------|----------|-------------------------------|
 | `keyvalue` | `store` | `get`, `set`, `remove`, `clearAll` | — |
 | `tts` | `speak` | `speak`, `stop` | `done` |
 | `sensors` | `live` | `start`, `stop`, `read` | `motion` |
 | `canvas` | `draw` | `clear`, `undo`, `setColor`, `toBase64` | — |
-| `http` | — | `get`, `post` (con `jsonpath`) | — |
-| `openai` | `chat` | `converse` (texto+imagen+vídeo), `reset`, `transcribe`, `speak`, `generateImage`, `generateVideo` | — |
+| `http` | — | `get`, `post` (with `jsonpath`) | — |
+| `openai` | `chat` | `converse` (text+image+video), `reset`, `transcribe`, `speak`, `generateImage`, `generateVideo` | — |
 | `speech` | `listen` | `listen`, `isAvailable` | — |
 | `sound` | `pad` | `tone`, `play`, `stop`, `vibrate` | — |
 | `camera` | `capture` | `toBase64`, `info` | — |
@@ -288,12 +288,12 @@ plugin está declarado.
 | `payments` | `checkout` | `checkout` | — |
 | `analytics` | `dashboard` | `track`, `screenView`, `clear` | — |
 | `palette` | — | — | `swatches` (props: `field`, `colors`, `columns`, `selected`) |
-| … | … | … (ver `PluginCatalog` para la lista completa) |
+| … | … | … (see `PluginCatalog` for the full list) |
 
-### Invocar acciones desde app.yaml (`type: call`)
+### Invoking actions from app.yaml (`type: call`)
 
-Los botones de detail/form/wizard pueden llamar acciones de plugins, con
-resultados enlazables:
+Detail/form/wizard buttons can call plugin actions, with
+linkable results:
 
 ```yaml
 actions:
@@ -301,25 +301,25 @@ actions:
     label: "Leer en voz alta"
     plugin: tts
     action: speak
-    params: {text: "=title"}          # SEL sobre el estado de la pantalla
+        params: {text: "=title"}          # SEL over the screen state
     onSuccess:
       - {type: set, field: spoken, value: "${result.text}"}
     onError:
       - {type: back}
 ```
 
-- **Params**: literal, `=expresión SEL`, o `${result.<clave>}` (solo cadenas).
-- **Cadenas**: `call` (anidado), `set` (tipado; detail `setField`, form
+- **Params**: literal, `=SEL expression`, or `${result.<key>}` (chains only).
+- **Chains**: `call` (nested), `set` (typed; detail `setField`, form
   `setFromResult`), `navigate`, `back`, `openUrl`, `share`, `showSnackbar`.
-- **Sin `onError`**: el error del plugin se muestra en un snackbar.
-- **Validación bloqueante**: plugin declarado, acción existente en el catálogo,
-  campo destino existente, plantillas solo dentro de cadenas, `call` solo en
-  detail/form/wizard (list/dashboard/settings llegarán después).
+- **Without `onError`**: the plugin error is shown in a snackbar.
+- **Blocking validation**: declared plugin, existing action in the catalog,
+  destination field exists, templates only inside chains, `call` only on
+  detail/form/wizard (list/dashboard/settings come later).
 
-### Suscribirse a eventos (`events:`, F3)
+### Subscribing to events (`events:`, F3)
 
-Las pantallas detail/form pueden coleccionar flujos de plugins mientras están
-en composición y ejecutar `onEvent` con `${event.<clave>}`:
+Detail/form screens can collect plugin flows while they are
+in composition and run `onEvent` with `${event.<clave>}`:
 
 ```yaml
 screens:
@@ -329,32 +329,32 @@ screens:
     events:
       - plugin: sensors
         event: motion
-        throttleMs: "2000"     # muestreo: intervalo mínimo entre ejecuciones
+                throttleMs: "2000"     # sampling: minimum interval between runs
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}
 ```
 
-- **Registro**: `PluginRegistry.registerEvent("plugin.evento", flow)` /
-  `getEvent()` / `registeredEvents()`. Los flujos emiten el mapa plano
-  (mismas claves que las acciones).
-- **Codegen**: un `LaunchedEffect` por suscripción; `throttleMs > 0` aplica
-  `sample()`; evento ausente → snackbar honesto. Las cadenas de `onEvent`
-  usan variables propias (`event0`, `event0Result0`) para no chocar con las
-  de botones (`pluginResult0`).
-- **Eventos reales**: `tts.done` (`{text}` al terminar una locución; `stop()`
-  manual no emite), `sensors.motion` (mismas claves que `sensors.read`; no
-  emite el snapshot vacío inicial), `media.completed` (`{source}` al terminar
-  sin `loop`).
-- **Validación bloqueante**: evento existente en el catálogo, plugin
-  declarado, `throttleMs` 0..60000 (`sensors.motion` exige ≥ 100),
-  `onEvent` no vacío, `${event.x}` solo en `onEvent`, `${result.x}` solo con
-  resultado en ámbito.
-- **Mini-apps**: mismo vocabulario (`events:` en pantallas detail/form/
-  wizard); la instalación valida contra `registeredEvents()` del anfitrión.
+- **Registration**: `PluginRegistry.registerEvent("plugin.event", flow)` /
+  `getEvent()` / `registeredEvents()`. The flows emit the flat map
+  (same keys as the actions).
+- **Codegen**: one `LaunchedEffect` per subscription; `throttleMs > 0` applies
+  `sample()`; missing event -> honest snackbar. The `onEvent` chains
+  use their own variables (`event0`, `event0Result0`) to avoid clashing with
+  the button ones (`pluginResult0`).
+- **Real events**: `tts.done` (`{text}` when an utterance finishes; manual `stop()`
+  emits nothing), `sensors.motion` (same keys as `sensors.read`; does not
+  emit the initial empty snapshot), `media.completed` (`{source}` when it finishes
+  without `loop`).
+- **Blocking validation**: event exists in the catalog, plugin
+  declared, `throttleMs` 0..60000 (`sensors.motion` requires >= 100),
+  non-empty `onEvent`, `${event.x}` only in `onEvent`, `${result.x}` only with
+  a result in scope.
+- **Mini-apps**: same vocabulary (`events:` on detail/form/
+  wizard screens); the installation validates against the host's `registeredEvents()`.
 
-### Permisos runtime (`requestPermission`, F5)
+### Runtime permissions (`requestPermission`, F5)
 
-Botones de detail/form que muestran el diálogo real del sistema:
+Detail/form buttons that show the real system dialog:
 
 ```yaml
 - type: requestPermission
@@ -364,29 +364,29 @@ Botones de detail/form que muestran el diálogo real del sistema:
   onError: [{type: showSnackbar, message: "Sin cámara no hay foto"}]
 ```
 
-- **Fuente única**: `KnownPermissions` (nombres cortos + manifiestos
-  solicitables; espejo `MiniAppPermissions` en el runtime de mini-apps).
-- **Codegen**: `checkSelfPermission` inicial (no se repide lo concedido),
-  `rememberLauncherForActivityResult(RequestPermission())`, ramas en
-  `actionScope.launch` con el mismo vocabulario de cadenas que `call`
-  (pero sin `${result.x}`: el permiso no produce mapa); `POST_NOTIFICATIONS`
-  en API < 33 = concedido; denegación sin `onError` = snackbar honesto.
-  Los ViewModel generan `setFromResult`/`setField` cuando hay permisos
-  aunque no haya botones `call`.
-- **Validación bloqueante**: permiso resoluble y solicitable (los de
-  instalación se conceden solos: pedirlos sería un no-op silencioso),
-  declarado en `use:` o aportado por un plugin declarado (si no, el diálogo
-  nunca aparecería), solo detail/form, `onSuccess`/`onError` también
-  válidos en `requestPermission` (además de `call`).
-- **Mini-apps**: mismo vocabulario; el host renderiza el botón con launcher
-  y ejecuta las ramas con entorno fresco; la instalación valida contra los
-  permisos reales del manifiesto del anfitrión (leídos de su PackageManager)
-  con rollback; peticiones anidadas rechazadas (el ejecutor no tiene
-  launcher: responde con snackbar honesto si llegara una).
+- **Single source**: `KnownPermissions` (short names + requestable
+  manifests; mirror `MiniAppPermissions` in the mini-app runtime).
+- **Codegen**: initial `checkSelfPermission` (granted is not re-requested),
+  `rememberLauncherForActivityResult(RequestPermission())`, branches in
+  `actionScope.launch` with the same chain vocabulary as `call`
+  ( but without `${result.x}`: the permission produces no map); `POST_NOTIFICATIONS`
+  on API < 33 = granted; denial without `onError` = honest snackbar.
+  The ViewModels generate `setFromResult`/`setField` when there are permissions
+  even without `call` buttons.
+- **Blocking validation**: permission resolvable and requestable (install-time
+  ones grant themselves: asking would be a silent no-op),
+  declared in `use:` or provided by a declared plugin (otherwise the dialog
+  would never appear), detail/form only, `onSuccess`/`onError` also
+  valid on `requestPermission` (besides `call`).
+- **Mini-apps**: same vocabulary; the host renders the button with a launcher
+  and runs the branches with a fresh environment; the installation validates against
+  the real permissions of the host's manifest (read from its PackageManager)
+  with rollback; nested requests rejected (the executor has no
+  launcher: it answers with an honest snackbar if one ever arrives).
 
-### Componentes embebidos (`fields:` con `component:`, F4)
+### Embedded components (`fields:` with `component:`, F4)
 
-`fields:` de form/detail mezcla nombres de campo y componentes, en orden:
+form/detail `fields:` mixes field names and components, in order:
 
 ```yaml
 fields:
@@ -396,26 +396,26 @@ fields:
 
 - **Contrato**: `PluginComponent` (`id`, `propKeys`, `@Composable render(props,
   onEvent)`); registro `registerComponent/getComponent/registeredComponents`.
-- **Codegen**: resuelve `"plugin/componente"` en el registro (ausente →
-  texto de error honesto, nunca crash); props estáticas del YAML + `selected`
-  con el valor vivo del campo; `select` escribe vía `setFromResult` (form) o
-  `setField` (detail). Los ViewModel generan esos setters cuando hay
-  componentes aunque no haya botones `call`.
-- **Validación bloqueante**: componente existente, plugin declarado, prop
-  `field` con campo real no computed, props conocidas, solo form/detail.
-  Los nombres planos desconocidos también fallan (antes se silenciaban).
-- **Mini-apps**: mismo vocabulario; la instalación valida contra
-  `registeredComponentProps()` del anfitrión.
+- **Codegen**: resolves `"plugin/component"` in the registry (absent ->
+  honest error text, never a crash); static props from the YAML + `selected`
+  with the field's live value; `select` writes via `setFromResult` (form) or
+  `setField` (detail). The ViewModels generate those setters when there are
+  components even without `call` buttons.
+- **Blocking validation**: existing component, declared plugin, `field` prop
+  with a real non-computed field, known props, form/detail only.
+  Unknown plain names also fail (previously they were silenced).
+- **Mini-apps**: same vocabulary; the installation validates against
+  the host's `registeredComponentProps()`.
 
-### Añadir un plugin de fábrica nuevo
+### Adding a new factory plugin
 
-1. Crear `runtime/plugins/magec-plugin-<id>` con `id("magec.android-feature")`
-   y su namespace.
-2. Implementar `<Id>Plugin : MagecPlugin` en `com.magec.runtime.plugins.<pkg>`.
-3. Añadir la entrada en `PluginCatalog`.
-4. Declararlo en el `app.yaml` que lo use — nada más se compila.
+1. Create `runtime/plugins/magec-plugin-<id>` with `id("magec.android-feature")`
+   and its namespace.
+2. Implement `<Id>Plugin : MagecPlugin` in `com.magec.runtime.plugins.<pkg>`.
+3. Add the entry in `PluginCatalog`.
+4. Declare it in the `app.yaml` that uses it - nothing else is compiled.
 
-## Generación de código
+## Code generation
 
 ### MagecApp.kt
 
@@ -439,7 +439,7 @@ class MagecApp : Application() {
     private fun initializePlugins() {
         val registry = KoinJavaComponent.getKoin().get<PluginRegistry>()
         
-        // Solo plugins declarados en app.yaml (gating de compilación)
+        // Only plugins declared in app.yaml (compile gating)
         val payments = PaymentsPlugin()
         payments.configure(mapOf("currency" to "USD", "environment" to "test"))
         registry.registerPlugin(payments)
@@ -478,21 +478,21 @@ fun MagecNavGraph() {
 
 ## Extensibilidad
 
-### Añadir una acción
+### Adding an action
 
 ```kotlin
 class MyPlugin : MagecPlugin {
     override fun register(registry: PluginRegistry) {
         registry.registerAction("myplugin.doSomething") { input ->
             val param = input.params["param"] as? String
-            // Lógica
+            // Logic
             ActionResult.Success(mapOf("result" to "ok"))
         }
     }
 }
 ```
 
-### Añadir un componente UI
+### Adding a UI component
 
 ```kotlin
 class MyPlugin : MagecPlugin {
@@ -507,26 +507,26 @@ class MyPlugin : MagecPlugin {
 }
 ```
 
-### Añadir un data source
+### Adding a data source
 
 ```kotlin
 class MyPlugin : MagecPlugin {
     override fun register(registry: PluginRegistry) {
         registry.registerDataSource("myplugin.api", object : DataSource {
             override suspend fun fetch(endpoint: String): Any? {
-                // Lógica de fetch
+                                // Fetch logic
             }
         })
     }
 }
 ```
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — los plugins validan su configuración al registrarse
-2. **Aislamiento** — cada plugin tiene su propio namespace de acciones
-3. **Permisos** — los plugins declaran permisos en `manifest.json`
-4. **Firma** — los plugins de fábrica están firmados con el APK
+1. **Configuration validation** - plugins validate their configuration at registration
+2. **Isolation** - each plugin has its own action namespace
+3. **Permissions** - plugins declare permissions in `manifest.json`
+4. **Signature** - factory plugins are signed with the APK
 
 ## Testing
 
@@ -574,19 +574,19 @@ class PluginIntegrationTest {
 }
 ```
 
-## Limitaciones y mitigaciones
+## Limitations and mitigations
 
-| Limitación | Mitigación |
+| Limitation | Mitigation |
 |------------|------------|
-| Requiere recompilar | Documentar proceso de build |
-| Tamaño del APK | Lazy loading de recursos |
-| No dinámico | Fase 2 con mini-apps |
-| Configuración estática | Configuración en runtime vía DataStore |
+| Requires recompiling | Document the build process |
+| APK size | Lazy loading of resources |
+| Not dynamic | Phase 2 with mini-apps |
+| Static configuration | Runtime configuration via DataStore |
 
-## Próximos pasos
+## Next steps
 
-1. **Fase 1:** Infraestructura base (completada)
-2. **Fase 2:** Implementar plugins específicos
-3. **Fase 3:** Integración con NavGraph
-4. **Fase 4:** Tests de integración
-5. **Fase 5:** Documentación de usuario
+1. **Phase 1:** Base infrastructure (completed)
+2. **Phase 2:** Implement specific plugins
+3. **Phase 3:** Integration with NavGraph
+4. **Phase 4:** Integration tests
+5. **Phase 5:** User documentation

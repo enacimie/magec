@@ -1,47 +1,47 @@
-# Diseño: MiniAppBadge
+# Design: MiniAppBadge
 
-## Visión general
+## Overview
 
-El MiniAppBadge es el componente que gestiona los badges de las mini-apps. Proporciona indicadores numéricos o de punto sobre iconos.
+The MiniAppBadge component manages mini-app badges. It provides numeric or dot indicators on top of icons.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** badges definidos en YAML
-2. **Gestionar** valores de badge
-3. **Mostrar** badges sobre iconos
-4. **Notificar** cambios de badge
+1. **Render** badges defined in YAML
+2. **Manage** values badge
+3. **Show** badges sobre icons
+4. **Notify** changes badge
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppBadge
-├── BadgeRenderer (renderizador de badges)
-├── BadgeState (estado de badge)
-├── BadgeCounter (contador de badges)
-└── BadgeNotifier (notificador de badges)
+├── BadgeRenderer (badge renderer)
+├── BadgeState (state badge)
+├── BadgeCounter (badges contador)
+└── BadgeNotifier (badge notifier)
 ```
 
-## Flujo de badge
+## Flow badge
 
 ```
 1. MiniAppBadge.render(count, config)
    └── BadgeRenderer.render(count, config)
-       └── Mostrar badge
-       └── Aplicar estilo
-       └── Retornar BadgeView
+       └── Show badge
+       └── Apply style
+       └── Return BadgeView
    
 2. MiniAppBadge.setCount(count)
    └── BadgeState.setCount(count)
-       └── Establecer contador
-       └── Notificar cambio
+       └── Set contador
+       └── Notify change
    
 3. MiniAppBadge.increment()
    └── BadgeCounter.increment()
        └── Incrementar contador
-       └── Notificar cambio
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppBadge
 
@@ -53,7 +53,7 @@ class MiniAppBadge(
     private val notifier: BadgeNotifier
 ) {
     /**
-     * Renderiza un badge.
+     * Renders a badge.
      */
     @Composable
     fun Render(count: Int, config: BadgeConfig? = null) {
@@ -61,7 +61,7 @@ class MiniAppBadge(
     }
     
     /**
-     * Establece el contador del badge.
+     * Sets the badge contador.
      */
     fun setCount(count: Int) {
         state.setCount(count)
@@ -69,7 +69,7 @@ class MiniAppBadge(
     }
     
     /**
-     * Incrementa el contador del badge.
+     * Incrementa the badge contador.
      */
     fun increment() {
         counter.increment()
@@ -77,7 +77,7 @@ class MiniAppBadge(
     }
     
     /**
-     * Decrementa el contador del badge.
+     * Decrementa the badge contador.
      */
     fun decrement() {
         counter.decrement()
@@ -85,14 +85,14 @@ class MiniAppBadge(
     }
     
     /**
-     * Obtiene el contador actual.
+     * Returns the contador current.
      */
     fun getCount(): Int {
         return state.getCount()
     }
     
     /**
-     * Limpia el contador.
+     * Clears the contador.
      */
     fun clear() {
         state.clear()
@@ -199,12 +199,12 @@ class BadgeCounter(
 class BadgeNotifier {
     
     fun notifyChanged(count: Int) {
-        // Notificar cambio de contador
+        // Notify contador change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -224,7 +224,7 @@ fun BadgeScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class BadgeException(message: String) : Exception(message) {
@@ -233,31 +233,31 @@ sealed class BadgeException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Actualización:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Update:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de contador** — contador válido
-2. **Límite de contador** — contador >= 0
-3. **Notificación segura** — notificación sin datos sensibles
+1. **contador validation** - contador valid
+2. **contador limit** - contador >= 0
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppBadge`
-2. Implementar `BadgeRenderer`
-3. Implementar `BadgeState`
-4. Implementar `BadgeCounter`
-5. Implementar `BadgeNotifier`
+1. Implement `MiniAppBadge`
+2. Implement `BadgeRenderer`
+3. Implement `BadgeState`
+4. Implement `BadgeCounter`
+5. Implement `BadgeNotifier`
 6. Tests unitarios

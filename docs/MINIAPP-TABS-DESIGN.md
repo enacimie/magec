@@ -1,42 +1,42 @@
-# Diseño: MiniAppTabs
+# Design: MiniAppTabs
 
-## Visión general
+## Overview
 
-El MiniAppTabs es el componente que gestiona las pestañas de las mini-apps. Proporciona pestañas con iconos, indicadores y gestos.
+The MiniAppTabs manages the tabs for mini-apps. It provides tabs with icons, indicators and gestures.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** pestañas definidas en YAML
-2. **Gestionar** selección de pestañas
-3. **Mostrar** indicadores de pestaña
-4. **Notificar** cambios de pestaña
+1. **Render** tabs defined in YAML
+2. **Manage** tabs selection
+3. **Show** tab indicators
+4. **Notify** tab changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppTabs
-├── TabsRenderer (renderizador de pestañas)
-├── TabsState (estado de pestañas)
-├── TabIndicatorManager (gestor de indicadores)
-└── TabsNotifier (notificador de pestañas)
+├── TabsRenderer (tab renderer)
+├── TabsState (tab state)
+├── TabIndicatorManager (indicator manager)
+└── TabsNotifier (tab notifier)
 ```
 
-## Flujo de pestañas
+## tabs Flow
 
 ```
 1. MiniAppTabs.render(tabs, config)
    └── TabsRenderer.render(tabs, config)
-       └── Mostrar pestañas
-       └── Configurar indicadores
-       └── Retornar TabsView
+       └── Show tabs
+       └── Configure indicators
+       └── Return TabsView
    
 2. MiniAppTabs.select(index)
    └── TabsState.select(index)
-       └── Establecer selección
-       └── Notificar cambio
+       └── Set selection
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppTabs
 
@@ -48,7 +48,7 @@ class MiniAppTabs(
     private val notifier: TabsNotifier
 ) {
     /**
-     * Renderiza un grupo de pestañas.
+     * Renders a tabs grupo.
      */
     @Composable
     fun Render(tabs: List<TabItem>, config: TabsConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppTabs(
     }
     
     /**
-     * Selecciona una pestaña.
+     * Selects a tab.
      */
     fun select(index: Int) {
         state.select(index)
@@ -65,14 +65,14 @@ class MiniAppTabs(
     }
     
     /**
-     * Obtiene la pestaña seleccionada.
+     * Returns the tab selected.
      */
     fun getSelectedIndex(): Int {
         return state.getSelectedIndex()
     }
     
     /**
-     * Verifica si una pestaña está seleccionada.
+     * Checks if a tab is selected.
      */
     fun isSelected(index: Int): Boolean {
         return state.isSelected(index)
@@ -146,14 +146,14 @@ class TabsRenderer {
                 }
             }
             
-            // Contenido de la pestaña
+            // the tab Content
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
             ) {
                 Text(
-                    text = "Contenido de la pestaña ${selectedIndex.value + 1}",
+                    text = "Tab ${selectedIndex.value + 1} content",
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -198,7 +198,7 @@ class TabsState {
 class TabIndicatorManager {
     
     fun update(index: Int) {
-        // Actualizar indicador de pestaña
+        // Update tab indicator
     }
 }
 ```
@@ -209,12 +209,12 @@ class TabIndicatorManager {
 class TabsNotifier {
     
     fun notifyChanged(index: Int) {
-        // Notificar cambio de pestaña
+        // Notify tab change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -228,7 +228,7 @@ fun TabsScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class TabsException(message: String) : Exception(message) {
@@ -237,31 +237,31 @@ sealed class TabsException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Selección:** < 16ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Selection:** < 16ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de índice** — índice válido
-2. **Validación de pestañas** — pestañas no vacías
-3. **Notificación segura** — notificación sin datos sensibles
+1. **index validation** - index valid
+2. **tabs validation** - tabs not empty
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppTabs`
-2. Implementar `TabsRenderer`
-3. Implementar `TabsState`
-4. Implementar `TabIndicatorManager`
-5. Implementar `TabsNotifier`
+1. Implement `MiniAppTabs`
+2. Implement `TabsRenderer`
+3. Implement `TabsState`
+4. Implement `TabIndicatorManager`
+5. Implement `TabsNotifier`
 6. Tests unitarios

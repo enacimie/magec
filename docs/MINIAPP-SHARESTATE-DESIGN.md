@@ -1,42 +1,42 @@
-# Diseño: MiniAppShareState
+# Design: MiniAppShareState
 
-## Visión general
+## Overview
 
-El MiniAppShareState es el componente que gestiona los estados de compartir de las mini-apps. Proporciona diálogos de compartir con opciones y acciones.
+The MiniAppShareState manages the sharing states for mini-apps. It provides sharing dialogs with options and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de compartir definidos en YAML
-2. **Mostrar** opciones de compartir
-3. **Gestionar** acción de compartir
-4. **Notificar** cambios de compartir
+1. **Render** sharing states defined in YAML
+2. **Show** sharing options
+3. **Manage** sharing action
+4. **Notify** sharing changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppShareState
-├── ShareStateRenderer (renderador de estados)
-├── ShareState (estado de compartir)
-├── ShareActionManager (gestor de acciones)
-└── ShareStateNotifier (notificador de estados)
+├── ShareStateRenderer (state renderer)
+├── ShareState (sharing state)
+├── ShareActionManager (manager actions)
+└── ShareStateNotifier (state notifier)
 ```
 
-## Flujo de estado de compartir
+## Flow sharing state
 
 ```
 1. MiniAppShareState.render(config)
    └── ShareStateRenderer.render(config)
-       └── Mostrar opciones de compartir
-       └── Mostrar acción
-       └── Retornar ShareStateView
+       └── Show sharing options
+       └── Show action
+       └── Return ShareStateView
    
 2. MiniAppShareState.share(data)
    └── ShareActionManager.share(data)
-       └── Compartir contenido
-       └── Retornar Boolean
+       └── Sharing content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppShareState
 
@@ -48,7 +48,7 @@ class MiniAppShareState(
     private val notifier: ShareStateNotifier
 ) {
     /**
-     * Renderiza un estado de compartir.
+     * Renders a sharing state.
      */
     @Composable
     fun Render(config: ShareStateConfig? = null) {
@@ -56,21 +56,21 @@ class MiniAppShareState(
     }
     
     /**
-     * Comparte contenido.
+     * Shares content.
      */
     suspend fun share(data: ShareData): Boolean {
         return actionManager.share(data)
     }
     
     /**
-     * Obtiene el contenido a compartir.
+     * Returns the content to sharing.
      */
     fun getShareContent(): ShareData? {
         return state.getShareContent()
     }
     
     /**
-     * Establece el contenido a compartir.
+     * Sets the content to sharing.
      */
     fun setShareContent(data: ShareData) {
         state.setShareContent(data)
@@ -105,48 +105,48 @@ class ShareStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Título
+            // Title
             Text(
-                text = "Compartir",
+                text = "Share",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Opciones de compartir
+            // sharing Options
             Spacer(modifier = Modifier.height(16.dp))
             
             Row(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Compartir en redes sociales
+                // Sharing in redes sociales
                 IconButton(
-                    onClick = { /* Compartir en Facebook */ }
+                    onClick = { /* Sharing in Facebook */ }
                 ) {
                     Icon(Icons.Default.Facebook, "Facebook")
                 }
                 
                 IconButton(
-                    onClick = { /* Compartir en Twitter */ }
+                    onClick = { /* Sharing in Twitter */ }
                 ) {
                     Icon(Icons.Default.Share, "Twitter")
                 }
                 
                 IconButton(
-                    onClick = { /* Compartir en WhatsApp */ }
+                    onClick = { /* Sharing in WhatsApp */ }
                 ) {
                     Icon(Icons.Default.Chat, "WhatsApp")
                 }
             }
             
-            // Copiar enlace
+            // Copy enlace
             if (showCopyLink) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 OutlinedButton(
-                    onClick = { /* Copiar enlace */ },
+                    onClick = { /* Copy enlace */ },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Copiar enlace")
+                    Text("Copy link")
                 }
             }
         }
@@ -177,7 +177,7 @@ class ShareActionManager(
     private val context: Context
 ) {
     suspend fun share(data: ShareData): Boolean {
-        // Compartir contenido
+        // Sharing content
         return true
     }
 }
@@ -189,12 +189,12 @@ class ShareActionManager(
 class ShareStateNotifier {
     
     fun notifyChanged(data: ShareData) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -207,7 +207,7 @@ fun ShareStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ShareStateException(message: String) : Exception(message) {
@@ -216,30 +216,30 @@ sealed class ShareStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Compartir:** Depende del contenido
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Sharing:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Compartir eficiente** — compartir optimizado
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient sharing** - sharing optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation data** - data valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppShareState`
-2. Implementar `ShareStateRenderer`
-3. Implementar `ShareState`
-4. Implementar `ShareActionManager`
-5. Implementar `ShareStateNotifier`
+1. Implement `MiniAppShareState`
+2. Implement `ShareStateRenderer`
+3. Implement `ShareState`
+4. Implement `ShareActionManager`
+5. Implement `ShareStateNotifier`
 6. Tests unitarios

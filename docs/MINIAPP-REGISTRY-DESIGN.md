@@ -1,49 +1,49 @@
-# Diseño: MiniAppRegistry
+# Design: MiniAppRegistry
 
-## Visión general
+## Overview
 
-El MiniAppRegistry es el componente que gestiona las mini-apps instaladas. Mantiene un registro de todas las mini-apps, su estado (activada/desactivada) y proporciona acceso a sus pantallas para el NavGraph.
+The MiniAppRegistry component manages installed mini-apps. It keeps a registry of all mini-apps, their state (enabled/disabled) and provides access to their screens for the NavGraph.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Registrar** mini-apps instaladas
-2. **Desregistrar** mini-apps desinstaladas
-3. **Activar/desactivar** mini-apps
-4. **Proporcionar rutas** de pantallas al NavGraph
-5. **Persistir** el registro entre sesiones
+1. **Record** mini-apps installed
+2. **Unregister** mini-apps desinstalled
+3. **Enable/disable** mini-apps
+4. **Provide routes** of screens to the NavGraph
+5. **Persist** the registry across sessions
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRegistry
 ├── RegistryStorage (persistencia JSON)
-├── MiniAppDiscovery (descubrimiento de mini-apps)
-└── RouteProvider (proveedor de rutas)
+├── MiniAppDiscovery (descubrimiento of mini-apps)
+└── RouteProvider (proveedor routes)
 ```
 
-## Flujo de registro
+## record Flow
 
 ```
 1. MiniAppRegistry.register(miniApp)
-   └── Guardar en registry.json
-   └── Notificar a observadores
+   └── Save in registry.json
+   └── Notify to observadores
    
 2. MiniAppRegistry.unregister(miniAppId)
-   └── Eliminar de registry.json
-   └── Notificar a observadores
+   └── registry Delete.json
+   └── Notify to observadores
    
 3. MiniAppRegistry.toggle(miniAppId)
-   └── Cambiar isEnabled en registry.json
-   └── Notificar a observadores
+   └── Change isEnabled in registry.json
+   └── Notify to observadores
    
 4. MiniAppRegistry.getRoutes()
-   └── Leer registry.json
-   └── Filtrar mini-apps activas
-   └── Obtener rutas de cada mini-app
-   └── Retornar List<PluginScreen>
+   └── Read registry.json
+   └── Filter mini-apps active
+   └── Get each routes mini-app
+   └── Return List<PluginScreen>
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRegistry
 
@@ -56,29 +56,29 @@ class MiniAppRegistry(
     val miniApps: StateFlow<List<MiniApp>> = _miniApps.asStateFlow()
     
     init {
-        // Cargar registro al inicializar
+        // Load record on the inicializar
         _miniApps.value = storage.load()
     }
     
     /**
-     * Registra una mini-app instalada.
+     * Records a mini-app installed.
      */
     fun register(miniApp: MiniApp) {
         val current = _miniApps.value.toMutableList()
         
-        // Eliminar si ya existe
+        // Delete if ya exists
         current.removeAll { it.id == miniApp.id }
         
-        // Añadir nueva
+        // Add new
         current.add(miniApp)
         
-        // Guardar y notificar
+        // Save and notify
         _miniApps.value = current
         storage.save(current)
     }
     
     /**
-     * Desregistra una mini-app.
+     * Unregisters a mini-app.
      */
     fun unregister(miniAppId: String) {
         val current = _miniApps.value.toMutableList()
@@ -89,7 +89,7 @@ class MiniAppRegistry(
     }
     
     /**
-     * Activa/desactiva una mini-app.
+     * Activa/desactive a mini-app.
      */
     fun toggle(miniAppId: String) {
         val current = _miniApps.value.toMutableList()
@@ -103,28 +103,28 @@ class MiniAppRegistry(
     }
     
     /**
-     * Obtiene una mini-app por ID.
+     * Returns a mini-app for ID.
      */
     fun get(miniAppId: String): MiniApp? {
         return _miniApps.value.find { it.id == miniAppId }
     }
     
     /**
-     * Obtiene todas las mini-apps.
+     * Returns all the mini-apps.
      */
     fun getAll(): List<MiniApp> {
         return _miniApps.value
     }
     
     /**
-     * Obtiene las mini-apps activas.
+     * Returns the mini-apps active.
      */
     fun getActive(): List<MiniApp> {
         return _miniApps.value.filter { it.isEnabled }
     }
     
     /**
-     * Obtiene las rutas de las mini-apps activas.
+     * Returns the routes in mini-apps active.
      */
     fun getRoutes(): List<PluginScreen> {
         return getActive().flatMap { miniApp ->
@@ -140,8 +140,8 @@ class MiniAppRegistry(
                         route = route,
                         label = screenId.replaceFirstChar { it.uppercase() }
                     ) { navController ->
-                        // La pantalla se renderiza dinámicamente
-                        // por el MiniAppInterpreter
+                        // The screen to renders dynamically
+                        // for the MiniAppInterpreter
                         MiniAppScreen(route = route, navController = navController)
                     }
                 }
@@ -150,14 +150,14 @@ class MiniAppRegistry(
     }
     
     /**
-     * Verifica si una mini-app está instalada.
+     * Checks if a mini-app is installed.
      */
     fun isInstalled(miniAppId: String): Boolean {
         return _miniApps.value.any { it.id == miniAppId }
     }
     
     /**
-     * Verifica si una mini-app está activa.
+     * Checks if a mini-app is enables.
      */
     fun isActive(miniAppId: String): Boolean {
         return _miniApps.value.any { it.id == miniAppId && it.isEnabled }
@@ -174,7 +174,7 @@ class RegistryStorage(
     private val registryFile = File(context.filesDir, "miniapps/registry.json")
     
     /**
-     * Carga el registro desde disco.
+     * Loads the record from disk.
      */
     fun load(): List<MiniApp> {
         if (!registryFile.exists()) return emptyList()
@@ -189,7 +189,7 @@ class RegistryStorage(
     }
     
     /**
-     * Guarda el registro en disco.
+     * Saves the record on disk.
      */
     fun save(miniApps: List<MiniApp>) {
         registryFile.parentFile?.mkdirs()
@@ -198,7 +198,7 @@ class RegistryStorage(
     }
     
     /**
-     * Limpia el registro.
+     * Clears the record.
      */
     fun clear() {
         registryFile.delete()
@@ -206,18 +206,18 @@ class RegistryStorage(
 }
 ```
 
-## Integración con NavGraph
+## NavGraph integration
 
 ```kotlin
 @Composable
 fun MagecNavGraph() {
     val navController = rememberNavController()
     
-    // Plugin screens (fábrica)
+    // Plugin screens (factory)
     val pluginRegistry = KoinJavaComponent.getKoin().get<PluginRegistry>()
     val pluginScreens = pluginRegistry.activeScreens()
     
-    // Mini-app screens (instaladas)
+    // Mini-app screens (installed)
     val miniAppRegistry = KoinJavaComponent.getKoin().get<MiniAppRegistry>()
     val miniAppScreens = miniAppRegistry.getRoutes()
     
@@ -266,13 +266,13 @@ fun MagecNavGraph() {
 ]
 ```
 
-### Ubicación
+### Location
 
 ```
 /data/miniapps/registry.json
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class MiniAppException(message: String) : Exception(message) {
@@ -282,30 +282,30 @@ sealed class MiniAppException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga de registro:** < 10ms
-- **Obtención de rutas:** < 50ms
+- **record loads:** < 10ms
+- **Routes retrieval:** < 50ms
 - **Persistencia:** < 20ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché en memoria** — StateFlow con las mini-apps
-2. **Lazy loading** — rutas solo cuando se necesitan
-3. **Persistencia asíncrona** — no bloquear UI
+1. **Cache in memory** - StateFlow with the mini-apps
+2. **lazy loading** - routes only when to need
+3. **asynchronous persistencia** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — mini-apps válidas
-2. **Límite de tamaño** — registro < 1MB
-3. **Límite de mini-apps** — máximo 50 mini-apps
+1. **Validation data** - mini-apps valid
+2. **size limit** - record < 1MB
+3. **Limit of mini-apps** - maximum 50 mini-apps
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppRegistry`
-2. Implementar `RegistryStorage`
-3. Integrar con `NavGraph`
+1. Implement `MiniAppRegistry`
+2. Implement `RegistryStorage`
+3. Integrate with `NavGraph`
 4. Tests unitarios
-5. Tests de integración
+5. Integration tests

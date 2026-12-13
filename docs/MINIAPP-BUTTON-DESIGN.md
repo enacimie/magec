@@ -1,45 +1,45 @@
-# Diseño: MiniAppButton
+# Design: MiniAppButton
 
-## Visión general
+## Overview
 
-El MiniAppButton es el componente que gestiona los botones de las mini-apps. Proporciona botones con diferentes estilos, estados y acciones.
+The MiniAppButton manages buttons for mini-apps. It provides buttons with different styles, states and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** botones definidos en YAML
-2. **Gestionar** estados de botón
-3. **Manejar** acciones de botón
-4. **Validar** visibilidad y habilitación
+1. **Render** buttons defined in YAML
+2. **Manage** button states
+3. **Handle** button actions
+4. **Validate** visibility and enablement
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppButton
-├── ButtonRenderer (renderizador de botones)
-├── ButtonState (estado de botón)
-├── ButtonActionManager (gestor de acciones)
-└── ButtonValidator (validador de botones)
+├── ButtonRenderer (button renderer)
+├── ButtonState (button state)
+├── ButtonActionManager (manager actions)
+└── ButtonValidator (button validator)
 ```
 
-## Flujo de botón
+## button Flow
 
 ```
 1. MiniAppButton.render(action)
    └── ButtonRenderer.render(action)
-       └── Verificar visibilidad
-       └── Verificar habilitación
-       └── Renderizar botón
-       └── Retornar ButtonView
+       └── Check visibility
+       └── Check enablement
+       └── Render button
+       └── Return ButtonView
    
 2. MiniAppButton.execute(action)
    └── ButtonActionManager.execute(action)
-       └── Navegar
-       └── Guardar
-       └── Eliminar
-       └── Personalizado
+       └── Navigate
+       └── Save
+       └── Delete
+       └── Custom
 ```
 
-## Componentes
+## Components
 
 ### MiniAppButton
 
@@ -51,7 +51,7 @@ class MiniAppButton(
     private val validator: ButtonValidator
 ) {
     /**
-     * Renderiza un botón.
+     * Renders a button.
      */
     @Composable
     fun Render(action: Action) {
@@ -59,21 +59,21 @@ class MiniAppButton(
     }
     
     /**
-     * Ejecuta la acción de un botón.
+     * Runs a button action.
      */
     suspend fun execute(action: Action) {
         actionManager.execute(action)
     }
     
     /**
-     * Verifica si un botón es visible.
+     * Checks if a button is visible.
      */
     fun isVisible(action: Action): Boolean {
         return validator.isVisible(action)
     }
     
     /**
-     * Verifica si un botón está habilitado.
+     * Checks if a button is enabled.
      */
     fun isEnabled(action: Action): Boolean {
         return validator.isEnabled(action)
@@ -100,7 +100,7 @@ class ButtonRenderer {
     @Composable
     private fun PrimaryButton(action: Action) {
         Button(
-            onClick = { /* Ejecutar acción */ },
+            onClick = { /* Run action */ },
             enabled = action.enabled
         ) {
             Text(action.label ?: "")
@@ -110,7 +110,7 @@ class ButtonRenderer {
     @Composable
     private fun SecondaryButton(action: Action) {
         Button(
-            onClick = { /* Ejecutar acción */ },
+            onClick = { /* Run action */ },
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.secondary
             ),
@@ -123,7 +123,7 @@ class ButtonRenderer {
     @Composable
     private fun OutlinedButton(action: Action) {
         OutlinedButton(
-            onClick = { /* Ejecutar acción */ },
+            onClick = { /* Run action */ },
             enabled = action.enabled
         ) {
             Text(action.label ?: "")
@@ -133,7 +133,7 @@ class ButtonRenderer {
     @Composable
     private fun TextButton(action: Action) {
         TextButton(
-            onClick = { /* Ejecutar acción */ },
+            onClick = { /* Run action */ },
             enabled = action.enabled
         ) {
             Text(action.label ?: "")
@@ -143,7 +143,7 @@ class ButtonRenderer {
     @Composable
     private fun FloatingActionButton(action: Action) {
         FloatingActionButton(
-            onClick = { /* Ejecutar acción */ }
+            onClick = { /* Run action */ }
         ) {
             Icon(
                 imageVector = getIcon(action.icon),
@@ -208,22 +208,22 @@ class ButtonActionManager(
         when (action.type) {
             ActionType.NAVIGATE -> navController.navigate(action.route ?: "")
             ActionType.BACK -> navController.popBackStack()
-            ActionType.SAVE -> { /* Guardar */ }
-            ActionType.DELETE -> { /* Eliminar */ }
-            ActionType.SET -> { /* Establecer valor */ }
+            ActionType.SAVE -> { /* Save */ }
+            ActionType.DELETE -> { /* Delete */ }
+            ActionType.SET -> { /* Set value */ }
             ActionType.CALL_PLUGIN -> {
                 pluginRegistry.dispatchAction(
                     "${action.field}.${action.route}",
                     ActionInput()
                 )
             }
-            ActionType.OPEN_URL -> { /* Abrir URL */ }
-            ActionType.SHARE -> { /* Compartir */ }
-            ActionType.LOGOUT -> { /* Cerrar sesión */ }
-            ActionType.SHOW_SNACKBAR -> { /* Mostrar snackbar */ }
-            ActionType.SHOW_DIALOG -> { /* Mostrar diálogo */ }
-            ActionType.REFRESH -> { /* Actualizar */ }
-            ActionType.SUBMIT_FORM -> { /* Enviar formulario */ }
+            ActionType.OPEN_URL -> { /* Open URL */ }
+            ActionType.SHARE -> { /* Sharing */ }
+            ActionType.LOGOUT -> { /* log out */ }
+            ActionType.SHOW_SNACKBAR -> { /* Show snackbar */ }
+            ActionType.SHOW_DIALOG -> { /* Show dialog */ }
+            ActionType.REFRESH -> { /* Update */ }
+            ActionType.SUBMIT_FORM -> { /* Send form */ }
         }
     }
 }
@@ -235,18 +235,18 @@ class ButtonActionManager(
 class ButtonValidator {
     
     fun isVisible(action: Action): Boolean {
-        // Verificar visibilidad según visibleIf
+        // Check visibility per visibleIf
         return true
     }
     
     fun isEnabled(action: Action): Boolean {
-        // Verificar habilitación según enabledIf
+        // Check enablement per enabledIf
         return action.enabled
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -263,7 +263,7 @@ fun ButtonScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ButtonException(message: String) : Exception(message) {
@@ -273,31 +273,31 @@ sealed class ButtonException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Acción:** < 10ms
-- **Validación:** < 1ms
+- **Rendered:** < 16ms
+- **Action:** < 10ms
+- **Validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado condicional** — solo renderizar si es visible
-3. **Validación eficiente** — validación optimizada
+1. **state cache** - state in memory
+2. **conditional rendering** - only render if it is visible
+3. **efficient validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de acción** — acción válida
-2. **Validación de visibilidad** — visibleIf válido
-3. **Validación de habilitación** — enabledIf válido
+1. **Validation action** - action valid
+2. **visibility validation** - visibleIf valid
+3. **enablement validation** - enabledIf valid
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppButton`
-2. Implementar `ButtonRenderer`
-3. Implementar `ButtonState`
-4. Implementar `ButtonActionManager`
-5. Implementar `ButtonValidator`
+1. Implement `MiniAppButton`
+2. Implement `ButtonRenderer`
+3. Implement `ButtonState`
+4. Implement `ButtonActionManager`
+5. Implement `ButtonValidator`
 6. Tests unitarios

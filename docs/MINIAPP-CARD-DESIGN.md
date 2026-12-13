@@ -1,45 +1,45 @@
-# Diseño: MiniAppCard
+# Design: MiniAppCard
 
-## Visión general
+## Overview
 
-El MiniAppCard es el componente que gestiona las tarjetas de las mini-apps. Proporciona tarjetas con imagen, título, descripción y acciones.
+The MiniAppCard manages the cards for mini-apps. It provides cards with image, title, description and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** tarjetas definidas en YAML
-2. **Mostrar** imagen, título y descripción
-3. **Gestionar** acciones de tarjeta
-4. **Manejar** clics en tarjeta
+1. **Render** cards defined in YAML
+2. **Show** image, title and description
+3. **Manage** card actions
+4. **Handle** clicks in card
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppCard
-├── CardRenderer (renderizador de tarjetas)
-├── CardImageLoader (cargador de imágenes)
-├── CardActionManager (gestor de acciones)
-└── CardLayoutManager (gestor de layout)
+├── CardRenderer (card renderer)
+├── CardImageLoader (loader of images)
+├── CardActionManager (manager actions)
+└── CardLayoutManager (layout manager)
 ```
 
-## Flujo de tarjeta
+## card Flow
 
 ```
 1. MiniAppCard.render(item, screen)
    └── CardRenderer.render(item, screen)
-       └── Cargar imagen
-       └── Mostrar título
-       └── Mostrar descripción
-       └── Mostrar acciones
-       └── Retornar CardView
+       └── Load image
+       └── Show title
+       └── Show description
+       └── Show actions
+       └── Return CardView
    
 2. MiniAppCard.executeAction(action)
    └── CardActionManager.execute(action)
-       └── Navegar
-       └── Editar
-       └── Eliminar
+       └── Navigate
+       └── Edit
+       └── Delete
 ```
 
-## Componentes
+## Components
 
 ### MiniAppCard
 
@@ -51,7 +51,7 @@ class MiniAppCard(
     private val layoutManager: CardLayoutManager
 ) {
     /**
-     * Renderiza una tarjeta.
+     * Renders a card.
      */
     @Composable
     fun Render(item: Any, screen: Screen) {
@@ -59,14 +59,14 @@ class MiniAppCard(
     }
     
     /**
-     * Ejecuta una acción de tarjeta.
+     * Runs a card action.
      */
     fun executeAction(action: CardAction) {
         actionManager.execute(action)
     }
     
     /**
-     * Carga la imagen de una tarjeta.
+     * Loads a card image.
      */
     suspend fun loadImage(url: String): ImageBitmap? {
         return imageLoader.load(url)
@@ -85,10 +85,10 @@ class CardRenderer {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(8.dp)
-                .clickable { /* Navegar a detalle */ }
+                .clickable { /* Navigate to detail */ }
         ) {
             Column {
-                // Imagen
+                // Image
                 screen.items?.image?.let { imageUrl ->
                     AsyncImage(
                         model = imageUrl,
@@ -99,17 +99,17 @@ class CardRenderer {
                     )
                 }
                 
-                // Contenido
+                // Content
                 Column(
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    // Título
+                    // Title
                     Text(
                         text = getFieldValue(item, screen.items?.title ?: ""),
                         style = MaterialTheme.typography.titleMedium
                     )
                     
-                    // Descripción
+                    // Description
                     screen.items?.subtitle?.let { subtitle ->
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -118,13 +118,13 @@ class CardRenderer {
                         )
                     }
                     
-                    // Acciones
+                    // Actions
                     screen.actions?.let { actions ->
                         Spacer(modifier = Modifier.height(8.dp))
                         Row {
                             actions.forEach { action ->
                                 TextButton(
-                                    onClick = { /* Ejecutar acción */ }
+                                    onClick = { /* Run action */ }
                                 ) {
                                     Text(action.label ?: "")
                                 }
@@ -149,7 +149,7 @@ class CardImageLoader(
     private val context: Context
 ) {
     suspend fun load(url: String): ImageBitmap? {
-        // Cargar imagen desde URL
+        // Load image from URL
         return null
     }
 }
@@ -165,8 +165,8 @@ class CardActionManager(
         when (action.type) {
             CardActionType.NAVIGATE -> navController.navigate(action.route ?: "")
             CardActionType.EDIT -> navController.navigate("edit/${action.value}")
-            CardActionType.DELETE -> { /* Eliminar */ }
-            CardActionType.SHARE -> { /* Compartir */ }
+            CardActionType.DELETE -> { /* Delete */ }
+            CardActionType.SHARE -> { /* Sharing */ }
         }
     }
 }
@@ -203,7 +203,7 @@ enum class CardLayoutType {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -220,7 +220,7 @@ fun CardScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class CardException(message: String) : Exception(message) {
@@ -230,31 +230,31 @@ sealed class CardException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Carga de imagen:** < 100ms
-- **Acción:** < 10ms
+- **Rendered:** < 50ms
+- **image loads:** < 100ms
+- **Action:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de imágenes** — imágenes en memoria
-2. **Lazy loading** — cargar solo tarjetas visibles
-3. **Renderizado eficiente** — renderizar solo cambios
+1. **Cache of images** - images in memory
+2. **lazy loading** - load only cards visibles
+3. **efficient rendering** - render only changes
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Validación de URL** — URL válida
-3. **Escape de HTML** — evitar XSS en contenido
+1. **Validation data** - data valid
+2. **URL validation** - URL valid
+3. **HTML escape** - avoid XSS in content
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppCard`
-2. Implementar `CardRenderer`
-3. Implementar `CardImageLoader`
-4. Implementar `CardActionManager`
-5. Implementar `CardLayoutManager`
+1. Implement `MiniAppCard`
+2. Implement `CardRenderer`
+3. Implement `CardImageLoader`
+4. Implement `CardActionManager`
+5. Implement `CardLayoutManager`
 6. Tests unitarios

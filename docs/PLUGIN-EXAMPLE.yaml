@@ -1,5 +1,5 @@
-# Ejemplo de app.yaml con plugins de fábrica
-# Este archivo muestra cómo declarar plugins en el DSL
+# Example app.yaml with factory plugins
+# This file shows how to declare plugins in the DSL
 
 schema: "1.0"
 app:
@@ -22,19 +22,19 @@ theme:
 use:
   - internet
 
-# ─── Plugins de fábrica ────────────────────────────────────────────────────
-# Los plugins de fábrica son módulos compilados en el APK que aportan
-# funcionalidad completa y lista para usar.
+# --- Factory plugins ------------------------------------------------------
+# Factory plugins are modules compiled into the APK that bring
+# complete, ready-to-use functionality.
 #
-# Para añadir un plugin:
-# 1. Añadir el plugin a la lista `plugins:`
-# 2. Configurar el plugin en `config:`
-# 3. Recompilar la app
+# To add a plugin:
+# 1. Add the plugin to the `plugins:` list
+# 2. Configure the plugin in `config:`
+# 3. Recompile the app
 #
-# El plugin estará disponible en:
-# - UI: pantallas registradas en NavGraph
-# - Acciones: registradas en PluginRegistry
-# - Servicios: inyectados vía Koin
+# The plugin will be available in:
+# - UI: screens registered in the NavGraph
+# - Actions: registered in the PluginRegistry
+# - Services: injected via Koin
 
 plugins:
   # ─── Pagos ──────────────────────────────────────────────────────────────
@@ -42,11 +42,11 @@ plugins:
     version: "1.0.0"
     source: local
     config:
-      stripeKey: "pk_test_..."  # Clave pública de Stripe
+      stripeKey: "pk_test_..."  # Stripe public key
       currency: "USD"
       environment: "test"  # test | production
 
-  # ─── Analítica ─────────────────────────────────────────────────────────
+  # --- Analytics -----------------------------------------------------------
   - id: "analytics"
     version: "1.0.0"
     source: local
@@ -69,7 +69,7 @@ plugins:
     source: local
     config:
       provider: "google"  # google | mapbox
-      apiKey: "secret:MAPS_API_KEY"  # Referencia a variable de entorno
+      apiKey: "secret:MAPS_API_KEY"  # Environment variable reference
 
   # ─── Chat ──────────────────────────────────────────────────────────────
   - id: "chat"
@@ -87,7 +87,7 @@ plugins:
     config:
       providers: "google,apple"  # google | facebook | apple
 
-  # ─── Almacenamiento de archivos ────────────────────────────────────────
+  # --- File storage ---------------------------------------------------------
   - id: "file-storage"
     version: "1.0.0"
     source: local
@@ -97,7 +97,7 @@ plugins:
       region: "us-east-1"
       maxFileSize: "10485760"  # 10MB
 
-  # ─── Sincronización ────────────────────────────────────────────────────
+  # --- Synchronization ------------------------------------------------------
   - id: "sync"
     version: "1.0.0"
     source: local
@@ -105,7 +105,7 @@ plugins:
       syncInterval: "300"  # segundos
       conflictResolution: "last-write-wins"  # last-write-wins | manual
 
-  # ─── Internacionalización ──────────────────────────────────────────────
+  # --- Internationalization -------------------------------------------------
   - id: "i18n"
     version: "1.0.0"
     source: local
@@ -208,7 +208,7 @@ screens:
         validate: true
       - type: back
 
-# ─── Navegación ────────────────────────────────────────────────────────────
+# --- Navigation ------------------------------------------------------------
 navigation:
   start: Home
   type: bottomTabs
@@ -232,7 +232,7 @@ rules:
   taskTitleRequired: "title != empty"
   taskDescriptionMax: "description == empty or description.length <= 500"
 
-# ─── Configuración ─────────────────────────────────────────────────────────
+# --- Configuration -----------------------------------------------------------
 settings:
   syncEnabled:
     type: boolean

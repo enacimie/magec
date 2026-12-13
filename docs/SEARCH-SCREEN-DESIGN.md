@@ -1,10 +1,10 @@
-# Diseño: Pantalla de Búsqueda de Mini-apps
+# Design: Mini-app Search Screen
 
-## Visión general
+## Overview
 
-La pantalla de búsqueda permite a los usuarios buscar mini-apps por nombre, descripción o tags. Muestra resultados en tiempo real mientras el usuario escribe.
+The search screen lets users search mini-apps by name, description or tags. It shows results in real time as the user types.
 
-## Estructura de la pantalla
+## Screen structure
 
 ```
 SearchScreen
@@ -15,12 +15,12 @@ SearchScreen
 │   ├── MiniAppCard
 │   └── ...
 ├── EmptyState
-│   └── "No se encontraron resultados"
+│   └── "No results found"
 └── LoadingState
     └── CircularProgressIndicator
 ```
 
-## Componentes
+## Components
 
 ### SearchScreen
 
@@ -51,7 +51,7 @@ fun SearchScreen(
                     TextField(
                         value = query,
                         onValueChange = { viewModel.search(it) },
-                        placeholder = { Text("Buscar mini-apps...") },
+                        placeholder = { Text("Search mini-apps...") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(
@@ -83,15 +83,15 @@ fun SearchScreen(
                 !hasSearched -> {
                     EmptyState(
                         icon = Icons.Default.Search,
-                        title = "Buscar mini-apps",
-                        message = "Escribe para buscar mini-apps por nombre, descripción o tags"
+                        title = "Search mini-apps",
+                        message = "Type to search mini-apps by name, description or tags"
                     )
                 }
                 results.isEmpty() -> {
                     EmptyState(
                         icon = Icons.Default.SearchOff,
-                        title = "No se encontraron resultados",
-                        message = "Intenta con otros términos de búsqueda"
+                        title = "No results found",
+                        message = "Try other search terms"
                     )
                 }
                 else -> {
@@ -139,7 +139,7 @@ class SearchViewModel(
     fun search(query: String) {
         _query.value = query
         
-        // Cancelar búsqueda anterior
+        // Cancel the previous search
         searchJob?.cancel()
         
         if (query.isBlank()) {
@@ -177,7 +177,7 @@ class SearchViewModel(
 }
 ```
 
-## Navegación
+## Navigation
 
 ```kotlin
 NavHost(...) {
@@ -196,14 +196,14 @@ NavHost(...) {
 
 ## Accesibilidad
 
-- El campo de búsqueda tiene `contentDescription`
-- Los resultados se anuncian con `liveRegion`
-- Los touch targets son ≥ 48dp
-- El contraste cumple WCAG AAA
+- The search field has `contentDescription`
+- Results are announced with `liveRegion`
+- Touch targets are >= 48dp
+- Contrast meets WCAG AAA
 
-## Próximos pasos
+## Next steps
 
 1. Implementar `SearchScreen`
 2. Implementar `SearchViewModel`
-3. Integrar con `NavGraph`
-4. Tests de UI
+3. Integrate with `NavGraph`
+4. UI tests

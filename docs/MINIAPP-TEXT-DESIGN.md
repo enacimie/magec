@@ -1,42 +1,42 @@
-# Diseño: MiniAppText
+# Design: MiniAppText
 
-## Visión general
+## Overview
 
-El MiniAppText es el componente que gestiona los textos de las mini-apps. Proporciona renderizado de texto con diferentes estilos y alineaciones.
+The MiniAppText manages the texts for mini-apps. It provides text rendered with different styles and alignments.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** textos definidos en YAML
-2. **Gestionar** estilo de texto
-3. **Mostrar** texto con diferentes colores
-4. **Notificar** cambios de texto
+1. **Render** texts defined in YAML
+2. **Manage** text style
+3. **Show** text with different colors
+4. **Notify** text changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppText
-├── TextRenderer (renderizador de textos)
-├── TextStyleManager (gestor de estilos)
-├── TextColorManager (gestor de colores)
-└── TextNotifier (notificador de textos)
+├── TextRenderer (text renderer)
+├── TextStyleManager (style manager)
+├── TextColorManager (color manager)
+└── TextNotifier (text notifier)
 ```
 
-## Flujo de texto
+## text Flow
 
 ```
 1. MiniAppText.render(content, config)
    └── TextRenderer.render(content, config)
-       └── Aplicar estilo
-       └── Aplicar color
-       └── Retornar TextView
+       └── Apply style
+       └── Apply color
+       └── Return TextView
    
 2. MiniAppText.setStyle(style)
    └── TextStyleManager.setStyle(style)
-       └── Establecer estilo
-       └── Notificar cambio
+       └── Set style
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppText
 
@@ -48,7 +48,7 @@ class MiniAppText(
     private val notifier: TextNotifier
 ) {
     /**
-     * Renderiza un texto.
+     * Renders a text.
      */
     @Composable
     fun Render(content: String, config: TextConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppText(
     }
     
     /**
-     * Establece el estilo del texto.
+     * Sets the text style.
      */
     fun setStyle(style: TextStyle) {
         styleManager.setStyle(style)
@@ -64,14 +64,14 @@ class MiniAppText(
     }
     
     /**
-     * Obtiene el estilo del texto.
+     * Returns the text style.
      */
     fun getStyle(): TextStyle {
         return styleManager.getStyle()
     }
     
     /**
-     * Establece el color del texto.
+     * Sets text color.
      */
     fun setColor(color: Color) {
         colorManager.setColor(color)
@@ -79,7 +79,7 @@ class MiniAppText(
     }
     
     /**
-     * Obtiene el color del texto.
+     * Returns text color.
      */
     fun getColor(): Color {
         return colorManager.getColor()
@@ -196,12 +196,12 @@ class TextColorManager {
 class TextNotifier {
     
     fun notifyChanged(value: Any) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -218,7 +218,7 @@ fun TextScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class TextException(message: String) : Exception(message) {
@@ -227,31 +227,31 @@ sealed class TextException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Cambio de estilo:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **style change:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estilo** — estilo en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **style cache** - style in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de estilo** — estilo válido
-2. **Validación de color** — color válido
-3. **Escape de HTML** — evitar XSS en contenido
+1. **style validation** - style valid
+2. **color validation** - color valid
+3. **HTML escape** - avoid XSS in content
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppText`
-2. Implementar `TextRenderer`
-3. Implementar `TextStyleManager`
-4. Implementar `TextColorManager`
-5. Implementar `TextNotifier`
+1. Implement `MiniAppText`
+2. Implement `TextRenderer`
+3. Implement `TextStyleManager`
+4. Implement `TextColorManager`
+5. Implement `TextNotifier`
 6. Tests unitarios

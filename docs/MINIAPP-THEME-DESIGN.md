@@ -1,42 +1,42 @@
-# Diseño: MiniAppTheme
+# Design: MiniAppTheme
 
-## Visión general
+## Overview
 
-El MiniAppTheme es el componente que gestiona los temas de las mini-apps. Permite que cada mini-app defina su propio tema (colores, tipografía, etc.) manteniendo la consistencia con el tema general de la app.
+The MiniAppTheme component manages mini-app themes. It lets each mini-app define its own theme (colors, typography, etc.) while staying consistent with the app's overall theme.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** temas definidos en YAML
-2. **Aplicar** temas a las pantallas de mini-apps
-3. **Mantener** consistencia con el tema general
-4. **Gestionar** cambios de tema en runtime
+1. **Load** themes defined in YAML
+2. **Apply** themes to the screens of mini-apps
+3. **Maintain** consistencia with theme general
+4. **Manage** changes theme at runtime
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppTheme
 ├── ThemeParser (YAML → Theme)
-├── ThemeProvider (proveedor de tema)
-└── ThemeApplier (aplicador de tema)
+├── ThemeProvider (proveedor theme)
+└── ThemeApplier (aplicador theme)
 ```
 
-## Flujo de tema
+## Flow theme
 
 ```
 1. MiniAppTheme.load(miniAppId)
-   └── Leer /data/miniapps/{miniAppId}/theme.yaml
+   └── Read /data/miniapps/{miniAppId}/theme.yaml
    └── ThemeParser.parse(yaml)
-   └── Retornar Theme
+   └── Return Theme
    
 2. MiniAppTheme.apply(theme)
    └── ThemeApplier.apply(theme)
-       └── Colores: primary, secondary, surface, etc.
-       └── Tipografía: fontFamily, fontSize, etc.
-       └── Formas: borderRadius, etc.
+       └── Colors: primary, secondary, surface, etc.
+       └── Typography: fontFamily, fontSize, etc.
+       └── Shapes: borderRadius, etc.
        └── Espaciado: spacing, etc.
 ```
 
-## Componentes
+## Components
 
 ### MiniAppTheme
 
@@ -49,13 +49,13 @@ class MiniAppTheme(
     val currentTheme: StateFlow<Theme?> = _currentTheme.asStateFlow()
     
     /**
-     * Carga el tema de una mini-app.
+     * Loads theme of the mini-app.
      */
     suspend fun load(miniAppId: String): Theme {
         val themeFile = File(context.filesDir, "miniapps/$miniAppId/theme.yaml")
         
         if (!themeFile.exists()) {
-            // Usar tema por defecto
+            // Use theme for defecto
             return defaultTheme
         }
         
@@ -67,7 +67,7 @@ class MiniAppTheme(
     }
     
     /**
-     * Aplica el tema actual.
+     * Applies theme current.
      */
     @Composable
     fun Apply(theme: Theme? = null, content: @Composable () -> Unit) {
@@ -82,7 +82,7 @@ class MiniAppTheme(
     }
     
     /**
-     * Limpia el tema actual.
+     * Clears theme current.
      */
     fun clear() {
         _currentTheme.value = null
@@ -166,7 +166,7 @@ data class Theme(
     
     fun toTypography(): Typography {
         return Typography(
-            // Configurar tipografía según fontFamily y fontSize
+            // Configure typography per fontFamily and fontSize
         )
     }
     
@@ -180,7 +180,7 @@ data class Theme(
 }
 ```
 
-## Integración con MiniAppScreen
+## Integration with MiniAppScreen
 
 ```kotlin
 @Composable
@@ -200,15 +200,15 @@ fun MiniAppScreen(
         theme = themeManager.load(miniAppId)
     }
     
-    // Aplicar tema de la mini-app
+    // Apply theme of the mini-app
     themeManager.Apply(theme) {
-        // Renderizar pantalla
+        // Render screen
         screen?.let { interpreter.Render(it) }
     }
 }
 ```
 
-## Ejemplo de theme.yaml
+## theme Example.yaml
 
 ```yaml
 primary: "#2563EB"
@@ -225,7 +225,7 @@ borderRadius: 8
 spacing: 16
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ThemeException(message: String) : Exception(message) {
@@ -234,28 +234,28 @@ sealed class ThemeException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga de tema:** < 10ms
-- **Aplicación de tema:** < 5ms
+- **Loads theme:** < 10ms
+- **Theme apply:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de temas** — temas en memoria
-2. **Lazy loading** — cargar solo cuando se necesita
-3. **Reutilización** — compartir temas entre mini-apps
+1. **themes cache** - themes in memory
+2. **lazy loading** - load only when to needs
+3. **Reuse** - share themes between mini-apps
 
-## Seguridad
+## Security
 
-1. **Validación de colores** — formato hex válido
-2. **Límite de tamaño** — archivos YAML < 10KB
-3. **Sandbox** — las mini-apps no pueden acceder a código nativo
+1. **colors validation** - hex format valid
+2. **size limit** - files YAML < 10KB
+3. **Sandbox** - mini-apps cannot access native code
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppTheme`
-2. Implementar `ThemeParser`
-3. Integrar con `MiniAppScreen`
+1. Implement `MiniAppTheme`
+2. Implement `ThemeParser`
+3. Integrate with `MiniAppScreen`
 4. Tests unitarios

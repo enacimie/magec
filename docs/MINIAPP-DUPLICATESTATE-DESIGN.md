@@ -1,41 +1,41 @@
-# Diseño: MiniAppDuplicateState
+# Design: MiniAppDuplicateState
 
-## Visión general
+## Overview
 
-El MiniAppDuplicateState es el componente que gestiona los estados de duplicación de las mini-apps. Proporciona diálogos de duplicación con opciones y acciones.
+The MiniAppDuplicateState manages the duplication states for mini-apps. It provides duplication dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de duplicación definidos en YAML
-2. **Mostrar** confirmación de duplicación
-3. **Gestionar** acción de duplicación
-4. **Notificar** cambios de duplicación
+## Responsibilities
+1. **Render** duplication states defined in YAML
+2. **Show** duplication confirmation
+3. **Manage** duplication action
+4. **Notify** duplication changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDuplicateState
-├── DuplicateStateRenderer (renderador de estados)
-├── DuplicateState (estado de duplicación)
-├── DuplicateActionManager (gestor de acciones)
-└── DuplicateStateNotifier (notificador de estados)
+├── DuplicateStateRenderer (state renderer)
+├── DuplicateState (duplication state)
+├── DuplicateActionManager (manager actions)
+└── DuplicateStateNotifier (state notifier)
 ```
 
-## Flujo de estado de duplicación
+## Flow duplication state
 
 ```
 1. MiniAppDuplicateState.render(config)
    └── DuplicateStateRenderer.render(config)
-       └── Mostrar confirmación
-       └── Mostrar acción
-       └── Retornar DuplicateStateView
+       └── Show confirmation
+       └── Show action
+       └── Return DuplicateStateView
    
 2. MiniAppDuplicateState.duplicate(id)
    └── DuplicateActionManager.duplicate(id)
-       └── Duplicar contenido
-       └── Retornar Boolean
+       └── Duplicate content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDuplicateState
 
@@ -47,7 +47,7 @@ class MiniAppDuplicateState(
     private val notifier: DuplicateStateNotifier
 ) {
     /**
-     * Renderiza un estado de duplicación.
+     * Renders a duplication state.
      */
     @Composable
     fun Render(config: DuplicateStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppDuplicateState(
     }
     
     /**
-     * Duplica contenido.
+     * Duplicates content.
      */
     suspend fun duplicate(id: String): Boolean {
         return actionManager.duplicate(id)
     }
     
     /**
-     * Obtiene el contenido a duplicar.
+     * Returns the content to duplicate.
      */
     fun getDuplicateContent(): String? {
         return state.getDuplicateContent()
     }
     
     /**
-     * Establece el contenido a duplicar.
+     * Sets the content to duplicate.
      */
     fun setDuplicateContent(id: String) {
         state.setDuplicateContent(id)
@@ -98,7 +98,7 @@ class DuplicateStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.ContentCopy,
                 contentDescription = null,
@@ -108,25 +108,25 @@ class DuplicateStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Duplicar",
+                text = "Duplicate",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Advertencia
+            // Warning
             if (showWarning) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "¿Estás seguro de que deseas duplicar este elemento? Se creará una copia idéntica.",
+                    text = "Are you sure you want to duplicate this item? An identical copy will be created.",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             
-            // Acciones
+            // Actions
             Spacer(modifier = Modifier.height(24.dp))
             
             Row(
@@ -134,17 +134,17 @@ class DuplicateStateRenderer {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = { /* Cancelar */ },
+                    onClick = { /* Cancel */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
                 
                 Button(
-                    onClick = { /* Duplicar */ },
+                    onClick = { /* Duplicate */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Duplicar")
+                    Text("Duplicate")
                 }
             }
         }
@@ -175,7 +175,7 @@ class DuplicateActionManager(
     private val httpClient: HttpClient
 ) {
     suspend fun duplicate(id: String): Boolean {
-        // Duplicar contenido
+        // Duplicate content
         return true
     }
 }
@@ -187,12 +187,12 @@ class DuplicateActionManager(
 class DuplicateStateNotifier {
     
     fun notifyChanged(id: String) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -205,7 +205,7 @@ fun DuplicateStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DuplicateStateException(message: String) : Exception(message) {
@@ -214,24 +214,24 @@ sealed class DuplicateStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **Duplicación:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Duplication:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Duplicación eficiente** — duplicación optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient duplication** - duplication optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de ID** — ID válido
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **ID validation** - ID valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppDuplicateState`
-2. Implementar `DuplicateStateRenderer`
-3. Implementar `DuplicateState`
-4. Implementar `DuplicateActionManager`
-5. Implementar `DuplicateStateNotifier`
+## Next steps
+1. Implement `MiniAppDuplicateState`
+2. Implement `DuplicateStateRenderer`
+3. Implement `DuplicateState`
+4. Implement `DuplicateActionManager`
+5. Implement `DuplicateStateNotifier`
 6. Tests unitarios

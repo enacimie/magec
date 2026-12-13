@@ -1,44 +1,44 @@
-# Diseño: MiniAppEvent
+# Design: MiniAppEvent
 
-## Visión general
+## Overview
 
-El MiniAppEvent es el componente que gestiona los eventos de las mini-apps. Permite que las mini-apps emitan y escuchen eventos, facilitando la comunicación entre mini-apps y con la app principal.
+The MiniAppEvent component manages mini-app events. It lets mini-apps emit and listen to events, easing communication between mini-apps and with the host app.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Emitir** eventos desde mini-apps
-2. **Escuchar** eventos en mini-apps
-3. **Gestionar** el bus de eventos
-4. **Notificar** eventos a observadores
+1. **Emit** events from mini-apps
+2. **Listen** to events in mini-apps
+3. **Manage** the bus events
+4. **Notify** events to observadores
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppEvent
-├── EventBus (bus de eventos)
-├── EventEmitter (emisor de eventos)
-├── EventListener (escuchador de eventos)
-└── EventHistory (historial de eventos)
+├── EventBus (bus events)
+├── EventEmitter (emisor events)
+├── EventListener (escuchador events)
+└── EventHistory (history events)
 ```
 
-## Flujo de eventos
+## Flow events
 
 ```
 1. MiniAppEvent.emit(event)
    └── EventBus.emit(event)
-       └── Notificar a todos los listeners
-       └── Guardar en historial
+       └── Notify to all the listeners
+       └── Save in history
    
 2. MiniAppEvent.listen(eventType, listener)
    └── EventBus.listen(eventType, listener)
-       └── Registrar listener
+       └── Record listener
    
 3. MiniAppEvent.unlisten(eventType, listener)
    └── EventBus.unlisten(eventType, listener)
-       └── Desregistrar listener
+       └── Unregister listener
 ```
 
-## Componentes
+## Components
 
 ### MiniAppEvent
 
@@ -48,7 +48,7 @@ class MiniAppEvent(
     private val history: EventHistory
 ) {
     /**
-     * Emite un evento.
+     * Emits an event.
      */
     fun emit(event: MiniAppEventData) {
         bus.emit(event)
@@ -56,21 +56,21 @@ class MiniAppEvent(
     }
     
     /**
-     * Escucha eventos de un tipo.
+     * Escucha a type events.
      */
     fun listen(eventType: String, listener: (MiniAppEventData) -> Unit) {
         bus.listen(eventType, listener)
     }
     
     /**
-     * Deja de escuchar eventos de un tipo.
+     * listen Deja a type events.
      */
     fun unlisten(eventType: String, listener: (MiniAppEventData) -> Unit) {
         bus.unlisten(eventType, listener)
     }
     
     /**
-     * Obtiene el historial de eventos.
+     * Returns the history events.
      */
     fun getHistory(eventType: String? = null): List<MiniAppEventData> {
         return if (eventType != null) {
@@ -81,7 +81,7 @@ class MiniAppEvent(
     }
     
     /**
-     * Limpia el historial de eventos.
+     * Clears the history events.
      */
     fun clearHistory() {
         history.clear()
@@ -100,7 +100,7 @@ class EventBus {
             try {
                 listener(event)
             } catch (e: Exception) {
-                // Manejar error en listener
+                // Handle error in listener
             }
         }
     }
@@ -133,7 +133,7 @@ class EventHistory(
         val events = getAll().toMutableList()
         events.add(0, event)
         
-        // Limitar tamaño
+        // Limitar size
         while (events.size > maxSize) {
             events.removeAt(events.size - 1)
         }
@@ -161,7 +161,7 @@ class EventHistory(
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class MiniAppEventData(
@@ -173,7 +173,7 @@ data class MiniAppEventData(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -190,7 +190,7 @@ fun EventScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class EventException(message: String) : Exception(message) {
@@ -200,29 +200,29 @@ sealed class EventException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Emisión:** < 5ms
+- **Emission:** < 5ms
 - **Escucha:** < 1ms
 - **Historial:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de eventos** — eventos recientes en memoria
-2. **Límite de historial** — máximo 1000 eventos
-3. **Limpieza automática** — eliminar eventos antiguos
+1. **Cache events** - events recientes in memory
+2. **history limit** - maximum 1000 events
+3. **automatic cleanup** - delete old events
 
-## Seguridad
+## Security
 
-1. **Validación de eventos** — eventos válidos
-2. **Límite de tamaño** — eventos < 1KB
-3. **Permisos** — solo mini-apps activas pueden emitir eventos
+1. **Validation events** - events valid
+2. **size limit** - events < 1KB
+3. **Permissions** - only active mini-apps can emit events
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppEvent`
-2. Implementar `EventBus`
-3. Implementar `EventHistory`
+1. Implement `MiniAppEvent`
+2. Implement `EventBus`
+3. Implement `EventHistory`
 4. Tests unitarios

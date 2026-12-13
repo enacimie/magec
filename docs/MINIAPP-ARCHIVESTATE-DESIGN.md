@@ -1,41 +1,41 @@
-# Diseño: MiniAppArchiveState
+# Design: MiniAppArchiveState
 
-## Visión general
+## Overview
 
-El MiniAppArchiveState es el componente que gestiona los estados de archivo de las mini-apps. Proporciona diálogos de archivo con opciones y acciones.
+The MiniAppArchiveState manages the file states for mini-apps. It provides file dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de archivo definidos en YAML
-2. **Mostrar** confirmación de archivo
-3. **Gestionar** acción de archivo
-4. **Notificar** cambios de archivo
+## Responsibilities
+1. **Render** file states defined in YAML
+2. **Show** file confirmation
+3. **Manage** file action
+4. **Notify** file changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppArchiveState
-├── ArchiveStateRenderer (renderador de estados)
-├── ArchiveState (estado de archivo)
-├── ArchiveActionManager (gestor de acciones)
-└── ArchiveStateNotifier (notificador de estados)
+├── ArchiveStateRenderer (state renderer)
+├── ArchiveState (file state)
+├── ArchiveActionManager (manager actions)
+└── ArchiveStateNotifier (state notifier)
 ```
 
-## Flujo de estado de archivo
+## Flow file state
 
 ```
 1. MiniAppArchiveState.render(config)
    └── ArchiveStateRenderer.render(config)
-       └── Mostrar confirmación
-       └── Mostrar acción
-       └── Retornar ArchiveStateView
+       └── Show confirmation
+       └── Show action
+       └── Return ArchiveStateView
    
 2. MiniAppArchiveState.archive(id)
    └── ArchiveActionManager.archive(id)
-       └── Archivar contenido
-       └── Retornar Boolean
+       └── Archive content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppArchiveState
 
@@ -47,7 +47,7 @@ class MiniAppArchiveState(
     private val notifier: ArchiveStateNotifier
 ) {
     /**
-     * Renderiza un estado de archivo.
+     * Renders a file state.
      */
     @Composable
     fun Render(config: ArchiveStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppArchiveState(
     }
     
     /**
-     * Archiva contenido.
+     * Archives content.
      */
     suspend fun archive(id: String): Boolean {
         return actionManager.archive(id)
     }
     
     /**
-     * Obtiene el contenido a archivar.
+     * Returns the content to archive.
      */
     fun getArchiveContent(): String? {
         return state.getArchiveContent()
     }
     
     /**
-     * Establece el contenido a archivar.
+     * Sets the content to archive.
      */
     fun setArchiveContent(id: String) {
         state.setArchiveContent(id)
@@ -98,7 +98,7 @@ class ArchiveStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Archive,
                 contentDescription = null,
@@ -108,25 +108,25 @@ class ArchiveStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Archivar",
+                text = "Archive",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Advertencia
+            // Warning
             if (showWarning) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "¿Estás seguro de que deseas archivar este elemento? No estará disponible hasta que lo restaures.",
+                    text = "Are you sure you want to archive this item? It will not be available until you restore it.",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             
-            // Acciones
+            // Actions
             Spacer(modifier = Modifier.height(24.dp))
             
             Row(
@@ -134,17 +134,17 @@ class ArchiveStateRenderer {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = { /* Cancelar */ },
+                    onClick = { /* Cancel */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
                 
                 Button(
-                    onClick = { /* Archivar */ },
+                    onClick = { /* Archive */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Archivar")
+                    Text("Archive")
                 }
             }
         }
@@ -175,7 +175,7 @@ class ArchiveActionManager(
     private val httpClient: HttpClient
 ) {
     suspend fun archive(id: String): Boolean {
-        // Archivar contenido
+        // Archive content
         return true
     }
 }
@@ -187,12 +187,12 @@ class ArchiveActionManager(
 class ArchiveStateNotifier {
     
     fun notifyChanged(id: String) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -205,7 +205,7 @@ fun ArchiveStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ArchiveStateException(message: String) : Exception(message) {
@@ -214,24 +214,24 @@ sealed class ArchiveStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **Archivado:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Archive:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Archivado eficiente** — archivado optimizado
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient archive** - archive optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de ID** — ID válido
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **ID validation** - ID valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppArchiveState`
-2. Implementar `ArchiveStateRenderer`
-3. Implementar `ArchiveState`
-4. Implementar `ArchiveActionManager`
-5. Implementar `ArchiveStateNotifier`
+## Next steps
+1. Implement `MiniAppArchiveState`
+2. Implement `ArchiveStateRenderer`
+3. Implement `ArchiveState`
+4. Implement `ArchiveActionManager`
+5. Implement `ArchiveStateNotifier`
 6. Tests unitarios

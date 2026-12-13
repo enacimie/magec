@@ -1,42 +1,42 @@
-# Diseño: MiniAppFilterBar
+# Design: MiniAppFilterBar
 
-## Visión general
+## Overview
 
-El MiniAppFilterBar es el componente que gestiona las barras de filtros de las mini-apps. Proporciona filtros con chips, selección y limpieza.
+The MiniAppFilterBar manages the filters bars for mini-apps. It provides filters with chips, selection and cleanup.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** barras de filtros definidas en YAML
-2. **Gestionar** selección de filtros
-3. **Mostrar** chips de filtro
-4. **Notificar** cambios de filtro
+1. **Render** filters bars defined in YAML
+2. **Manage** filters selection
+3. **Show** filter chips
+4. **Notify** filter changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppFilterBar
-├── FilterBarRenderer (renderizador de barras)
-├── FilterBarState (estado de barra)
-├── FilterSelectionManager (gestor de selección)
-└── FilterBarNotifier (notificador de barras)
+├── FilterBarRenderer (bar renderer)
+├── FilterBarState (bar state)
+├── FilterSelectionManager (selection manager)
+└── FilterBarNotifier (bar notifier)
 ```
 
-## Flujo de barra de filtros
+## bar filters Flow
 
 ```
 1. MiniAppFilterBar.render(filters, config)
    └── FilterBarRenderer.render(filters, config)
-       └── Mostrar barra
-       └── Configurar selección
-       └── Retornar FilterBarView
+       └── Show bar
+       └── Configure selection
+       └── Return FilterBarView
    
 2. MiniAppFilterBar.select(filter, value)
    └── FilterSelectionManager.select(filter, value)
-       └── Establecer selección
-       └── Notificar cambio
+       └── Set selection
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppFilterBar
 
@@ -48,7 +48,7 @@ class MiniAppFilterBar(
     private val notifier: FilterBarNotifier
 ) {
     /**
-     * Renderiza una barra de filtros.
+     * Renders a filter bar.
      */
     @Composable
     fun Render(filters: List<FilterItem>, config: FilterBarConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppFilterBar(
     }
     
     /**
-     * Selecciona un filtro.
+     * Selects a filter.
      */
     fun select(filter: String, value: String) {
         selectionManager.select(filter, value)
@@ -64,14 +64,14 @@ class MiniAppFilterBar(
     }
     
     /**
-     * Obtiene la selección de un filtro.
+     * Returns a filter selection.
      */
     fun getSelection(filter: String): String? {
         return state.getSelection(filter)
     }
     
     /**
-     * Limpia todos los filtros.
+     * Clears all the filters.
      */
     fun clear() {
         state.clear()
@@ -79,7 +79,7 @@ class MiniAppFilterBar(
     }
     
     /**
-     * Verifica si hay filtros activos.
+     * Checks if there is filters activos.
      */
     fun hasActiveFilters(): Boolean {
         return state.hasActiveFilters()
@@ -109,7 +109,7 @@ class FilterBarRenderer {
         val scrollable = config?.scrollable ?: true
         
         Column {
-            // Barra de filtros
+            // filters Bar
             if (scrollable) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -117,7 +117,7 @@ class FilterBarRenderer {
                     items(filters) { filter ->
                         FilterChip(
                             selected = false,
-                            onClick = { /* Seleccionar */ },
+                            onClick = { /* Select */ },
                             label = { Text(filter.label) }
                         )
                     }
@@ -129,17 +129,17 @@ class FilterBarRenderer {
                     filters.forEach { filter ->
                         FilterChip(
                             selected = false,
-                            onClick = { /* Seleccionar */ },
+                            onClick = { /* Select */ },
                             label = { Text(filter.label) }
                         )
                     }
                 }
             }
             
-            // Botón de limpiar
+            // clear Button
             if (showClearButton) {
                 TextButton(
-                    onClick = { /* Limpiar filtros */ }
+                    onClick = { /* Clear filters */ }
                 ) {
                     Text("Clear filters")
                 }
@@ -184,7 +184,7 @@ class FilterSelectionManager(
     }
     
     fun deselect(filter: String) {
-        // Deseleccionar filtro
+        // Deseleccionar filter
     }
 }
 ```
@@ -195,16 +195,16 @@ class FilterSelectionManager(
 class FilterBarNotifier {
     
     fun notifyChanged(filter: String, value: String) {
-        // Notificar cambio de filtro
+        // Notify filter change
     }
     
     fun notifyCleared() {
-        // Notificar limpieza de filtros
+        // Notify filters cleanup
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -218,7 +218,7 @@ fun FilterBarScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FilterBarException(message: String) : Exception(message) {
@@ -227,31 +227,31 @@ sealed class FilterBarException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Selección:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Selection:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de filtro** — filtro válido
-2. **Validación de selección** — selección válida
-3. **Notificación segura** — notificación sin datos sensibles
+1. **filter validation** - filter valid
+2. **selection validation** - selection valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppFilterBar`
-2. Implementar `FilterBarRenderer`
-3. Implementar `FilterBarState`
-4. Implementar `FilterSelectionManager`
-5. Implementar `FilterBarNotifier`
+1. Implement `MiniAppFilterBar`
+2. Implement `FilterBarRenderer`
+3. Implement `FilterBarState`
+4. Implement `FilterSelectionManager`
+5. Implement `FilterBarNotifier`
 6. Tests unitarios

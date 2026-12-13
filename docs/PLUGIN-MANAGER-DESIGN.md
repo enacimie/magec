@@ -1,10 +1,10 @@
-# Diseño: Interfaz de Gestión de Plugins
+# Design: Plugin Management Interface
 
-## Visión general
+## Overview
 
-La interfaz de gestión de plugins permite al usuario activar/desactivar plugins de fábrica y mini-apps instaladas. Es una pantalla dentro de la app que muestra todos los plugins disponibles y su estado.
+The plugin management interface lets the user enable/disable factory plugins and installed mini-apps. It is an in-app screen showing all available plugins and their state.
 
-## Pantalla de gestión de plugins
+## Plugin management screen
 
 ### Estructura
 
@@ -12,26 +12,26 @@ La interfaz de gestión de plugins permite al usuario activar/desactivar plugins
 PluginsScreen
 ├── AppBar
 │   ├── Title: "Plugins"
-│   └── Actions: [Actualizar]
-├── Sección: Plugins de fábrica
+│   └── Actions: [Update]
+├── Section: Factory plugins
 │   ├── PluginCard (payments)
 │   │   ├── Icono
 │   │   ├── Nombre: "Payments"
-│   │   ├── Versión: "1.0.0"
-│   │   ├── Descripción: "Pagos con tarjeta, suscripciones"
+│   │   ├── Version: "1.0.0"
+│   │   ├── Description: "Card payments, subscriptions"
 │   │   └── Switch: [Activado]
 │   ├── PluginCard (analytics)
 │   │   └── ...
 │   └── ...
-├── Sección: Mini-apps instaladas
+├── Section: Installed mini-apps
 │   ├── MiniAppCard (my-miniapp)
 │   │   ├── Icono
 │   │   ├── Nombre: "My Mini App"
-│   │   ├── Versión: "1.0.0"
-│   │   ├── Descripción: "A mini app for Magec"
+│   │   ├── Version: "1.0.0"
+│   │   ├── Description: "A mini app for Magec"
 │   │   └── Switch: [Activado]
 │   └── ...
-└── Sección: Store interno
+└── Section: Internal store
     ├── Button: "Explorar mini-apps"
     └── ...
 ```
@@ -52,7 +52,7 @@ fun PluginsScreen(
                 title = { Text("Plugins") },
                 actions = {
                     IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(Icons.Default.Refresh, "Actualizar")
+                        Icon(Icons.Default.Refresh, "Update")
                     }
                 }
             )
@@ -63,10 +63,10 @@ fun PluginsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Plugins de fábrica
+            // Factory plugins
             item {
                 Text(
-                    text = "Plugins de fábrica",
+                    text = "Factory plugins",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
@@ -263,7 +263,7 @@ class PluginsViewModel(
     }
     
     fun refresh() {
-        // Actualizar estado
+        // Update state
     }
 }
 
@@ -286,7 +286,7 @@ data class MiniAppInfo(
 )
 ```
 
-## Integración con NavGraph
+## NavGraph integration
 
 ```kotlin
 NavHost(...) {
@@ -310,14 +310,14 @@ NavHost(...) {
 
 ## Accesibilidad
 
-- Todos los switches tienen `contentDescription`
-- Los iconos tienen `contentDescription`
-- El estado se anuncia con `liveRegion`
-- Los touch targets son ≥ 48dp
+- All switches have `contentDescription`
+- Icons have `contentDescription`
+- State is announced with `liveRegion`
+- Touch targets are >= 48dp
 
-## Próximos pasos
+## Next steps
 
 1. Implementar `PluginsScreen`
 2. Implementar `PluginsViewModel`
-3. Integrar con `NavGraph`
-4. Tests de UI
+3. Integrate with `NavGraph`
+4. UI tests

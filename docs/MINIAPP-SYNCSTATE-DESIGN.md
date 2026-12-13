@@ -1,43 +1,43 @@
-# Diseño: MiniAppSyncState
+# Design: MiniAppSyncState
 
-## Visión general
+## Overview
 
-El MiniAppSyncState es el componente que gestiona los estados de sincronización de las mini-apps. Proporciona indicadores de sincronización con progreso y acciones.
+The MiniAppSyncState manages the sync states for mini-apps. It provides sync indicators with progress and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de sincronización definidos en YAML
-2. **Mostrar** progreso de sincronización
-3. **Gestionar** sincronización de datos
-4. **Notificar** cambios de sincronización
+1. **Render** sync states defined in YAML
+2. **Show** sync progress
+3. **Manage** sync data
+4. **Notify** sync changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSyncState
-├── SyncStateRenderer (renderador de estados)
-├── SyncState (estado de sincronización)
-├── SyncManager (gestor de sincronización)
-└── SyncStateNotifier (notificador de estados)
+├── SyncStateRenderer (state renderer)
+├── SyncState (sync state)
+├── SyncManager (sync manager)
+└── SyncStateNotifier (state notifier)
 ```
 
-## Flujo de estado de sincronización
+## Flow sync state
 
 ```
 1. MiniAppSyncState.render(config)
    └── SyncStateRenderer.render(config)
-       └── Mostrar indicador de sincronización
-       └── Mostrar progreso
-       └── Mostrar acción
-       └── Retornar SyncStateView
+       └── Show sync indicator
+       └── Show progress
+       └── Show action
+       └── Return SyncStateView
    
 2. MiniAppSyncState.sync()
    └── SyncManager.sync()
-       └── Sincronizar datos
-       └── Retornar Boolean
+       └── Sync data
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSyncState
 
@@ -49,7 +49,7 @@ class MiniAppSyncState(
     private val notifier: SyncStateNotifier
 ) {
     /**
-     * Renderiza un estado de sincronización.
+     * Renders a sync state.
      */
     @Composable
     fun Render(config: SyncStateConfig? = null) {
@@ -57,21 +57,21 @@ class MiniAppSyncState(
     }
     
     /**
-     * Sincroniza los datos.
+     * Syncs the data.
      */
     suspend fun sync(): Boolean {
         return manager.sync()
     }
     
     /**
-     * Obtiene el progreso de sincronización.
+     * Returns the sync progress.
      */
     fun getProgress(): Float {
         return state.getProgress()
     }
     
     /**
-     * Establece el progreso de sincronización.
+     * Sets the sync progress.
      */
     fun setProgress(progress: Float) {
         state.setProgress(progress)
@@ -79,7 +79,7 @@ class MiniAppSyncState(
     }
     
     /**
-     * Verifica si la sincronización está completa.
+     * Checks if sync is complete.
      */
     fun isComplete(): Boolean {
         return state.isComplete()
@@ -109,7 +109,7 @@ class SyncStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Sync,
                 contentDescription = null,
@@ -119,14 +119,14 @@ class SyncStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
                 text = "Sincronizando...",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Progreso
+            // Progress
             if (showProgress) {
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(
@@ -141,13 +141,13 @@ class SyncStateRenderer {
                 )
             }
             
-            // Acción de cancelar
+            // cancel Action
             if (showCancelButton) {
                 Spacer(modifier = Modifier.height(16.dp))
                 TextButton(
-                    onClick = { /* Cancelar */ }
+                    onClick = { /* Cancel */ }
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
             }
         }
@@ -182,7 +182,7 @@ class SyncManager(
     private val httpClient: HttpClient
 ) {
     suspend fun sync(): Boolean {
-        // Sincronizar datos
+        // Sync data
         return true
     }
 }
@@ -194,12 +194,12 @@ class SyncManager(
 class SyncStateNotifier {
     
     fun notifyChanged(progress: Float) {
-        // Notificar cambio de progreso
+        // Notify progress change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -213,7 +213,7 @@ fun SyncStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SyncStateException(message: String) : Exception(message) {
@@ -222,30 +222,30 @@ sealed class SyncStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Sincronización:** Depende de los datos
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Sync:** depends on the data
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Sincronización eficiente** — sincronización optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient sync** - sync optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de progreso** — progreso entre 0 y 1
-2. **Notificación segura** — notificación sin datos sensibles
+1. **progress validation** - progress between 0 and 1
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSyncState`
-2. Implementar `SyncStateRenderer`
-3. Implementar `SyncState`
-4. Implementar `SyncManager`
-5. Implementar `SyncStateNotifier`
+1. Implement `MiniAppSyncState`
+2. Implement `SyncStateRenderer`
+3. Implement `SyncState`
+4. Implement `SyncManager`
+5. Implement `SyncStateNotifier`
 6. Tests unitarios

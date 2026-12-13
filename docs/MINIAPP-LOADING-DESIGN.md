@@ -1,48 +1,48 @@
-# Diseño: MiniAppLoading
+# Design: MiniAppLoading
 
-## Visión general
+## Overview
 
-El MiniAppLoading es el componente que gestiona los estados de carga de las mini-apps. Proporciona indicadores de carga con mensajes personalizables.
+The MiniAppLoading manages the loading states for mini-apps. It provides loading indicators with messages customizable.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de carga definidos en YAML
-2. **Mostrar** indicadores de carga
-3. **Gestionar** tiempo de espera
-4. **Manejar** errores de carga
+1. **Render** loading states defined in YAML
+2. **Show** loading indicators
+3. **Manage** wait time
+4. **Handle** loads errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppLoading
-├── LoadingRenderer (renderizador de carga)
-├── LoadingState (estado de carga)
-├── TimeoutManager (gestor de tiempo de espera)
-└── LoadingMessageProvider (proveedor de mensajes)
+├── LoadingRenderer (load renderer)
+├── LoadingState (loading state)
+├── TimeoutManager (time wait manager)
+└── LoadingMessageProvider (messages proveedor)
 ```
 
-## Flujo de carga
+## Loading flow
 
 ```
 1. MiniAppLoading.show(screen)
    └── LoadingRenderer.show(screen)
-       └── Mostrar indicador de carga
-       └── Mostrar mensaje
-       └── Iniciar timeout
-       └── Retornar LoadingView
+       └── Show loads indicator
+       └── Show message
+       └── Start timeout
+       └── Return LoadingView
    
 2. MiniAppLoading.hide()
    └── LoadingState.hide()
-       └── Ocultar indicador de carga
-       └── Cancelar timeout
+       └── Ocultar loads indicator
+       └── Cancel timeout
    
 3. MiniAppLoading.timeout()
    └── TimeoutManager.timeout()
-       └── Mostrar error de timeout
-       └── Retornar Boolean
+       └── Show timeout error
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppLoading
 
@@ -54,7 +54,7 @@ class MiniAppLoading(
     private val messageProvider: LoadingMessageProvider
 ) {
     /**
-     * Muestra un estado de carga.
+     * Reveals a loading state.
      */
     @Composable
     fun Show(screen: Screen) {
@@ -62,7 +62,7 @@ class MiniAppLoading(
     }
     
     /**
-     * Oculta el estado de carga.
+     * Oculta the loading state.
      */
     fun hide() {
         state.hide()
@@ -70,14 +70,14 @@ class MiniAppLoading(
     }
     
     /**
-     * Verifica si está cargando.
+     * Checks if is loading.
      */
     fun isLoading(): Boolean {
         return state.isLoading()
     }
     
     /**
-     * Obtiene el mensaje de carga.
+     * Returns the loads message.
      */
     fun getMessage(): String {
         return messageProvider.getMessage()
@@ -104,7 +104,7 @@ class LoadingRenderer {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Text(
-                    text = "Cargando...",
+                    text = "Loading...",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -167,12 +167,12 @@ class TimeoutManager(
 class LoadingMessageProvider {
     
     fun getMessage(): String {
-        return "Cargando..."
+        return "Loading..."
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -192,7 +192,7 @@ fun LoadingScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class LoadingException(message: String) : Exception(message) {
@@ -202,31 +202,31 @@ sealed class LoadingException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
+- **Rendered:** < 16ms
 - **Timeout:** 30s
-- **Cancelación:** < 1ms
+- **Cancellation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Cancelación automática** — cancelar timeout al ocultar
-3. **Renderizado eficiente** — solo renderizar si está cargando
+1. **state cache** - state in memory
+2. **automatic cancellation** - cancel timeout on the ocultar
+3. **efficient rendering** - only render if is loading
 
-## Seguridad
+## Security
 
-1. **Validación de timeout** — timeout válido
-2. **Límite de tiempo** — máximo 5 minutos
-3. **Cancelación** — cancelar al desmontar
+1. **timeout validation** - timeout valid
+2. **time limit** - maximum 5 minutos
+3. **Cancellation** - cancel on the desmontar
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppLoading`
-2. Implementar `LoadingRenderer`
-3. Implementar `LoadingState`
-4. Implementar `TimeoutManager`
-5. Implementar `LoadingMessageProvider`
+1. Implement `MiniAppLoading`
+2. Implement `LoadingRenderer`
+3. Implement `LoadingState`
+4. Implement `TimeoutManager`
+5. Implement `LoadingMessageProvider`
 6. Tests unitarios

@@ -1,49 +1,49 @@
-# Diseño: MiniAppWebView
+# Design: MiniAppWebView
 
-## Visión general
+## Overview
 
-El MiniAppWebView es el componente que gestiona los WebViews de las mini-apps. Proporciona renderizado de contenido web con inyección de JavaScript y manejo de eventos.
+The MiniAppWebView component manages mini-app WebViews. It provides web content rendering with JavaScript injection and event handling.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** WebViews definidos en YAML
-2. **Inyectar** JavaScript en la página
-3. **Gestionar** eventos de WebView
-4. **Manejar** errores de carga
+1. **Render** WebViews defined in YAML
+2. **Inject** JavaScript into the page
+3. **Manage** WebView events
+4. **Handle** loads errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppWebView
-├── WebViewRenderer (renderizador de WebViews)
-├── JavaScriptInjector (inyector de JavaScript)
-├── WebViewEventHandler (manejador de eventos)
-└── WebViewErrorHandler (manejador de errores)
+├── WebViewRenderer (WebView renderer)
+├── JavaScriptInjector (JavaScript inyector)
+├── WebViewEventHandler (handler events)
+└── WebViewErrorHandler (error handler)
 ```
 
-## Flujo de WebView
+## WebView Flow
 
 ```
 1. MiniAppWebView.render(url, config)
    └── WebViewRenderer.render(url, config)
-       └── Cargar URL
-       └── Inyectar JavaScript
-       └── Configurar eventos
-       └── Retornar WebView
+       └── Load URL
+       └── Inject JavaScript
+       └── Configure events
+       └── Return WebView
    
 2. MiniAppWebView.injectJavaScript(script)
    └── JavaScriptInjector.inject(script)
-       └── Inyectar script
-       └── Ejecutar en la página
-       └── Retornar resultado
+       └── Inject script
+       └── Run in the page
+       └── Return result
    
 3. MiniAppWebView.executeScript(script)
    └── JavaScriptInjector.execute(script)
-       └── Ejecutar script
-       └── Retornar resultado
+       └── Run script
+       └── Return result
 ```
 
-## Componentes
+## Components
 
 ### MiniAppWebView
 
@@ -55,7 +55,7 @@ class MiniAppWebView(
     private val errorHandler: WebViewErrorHandler
 ) {
     /**
-     * Renderiza un WebView.
+     * Renders a WebView.
      */
     @Composable
     fun Render(url: String, config: WebViewConfig? = null) {
@@ -63,42 +63,42 @@ class MiniAppWebView(
     }
     
     /**
-     * Inyecta JavaScript en la página.
+     * Injects JavaScript in the page.
      */
     fun injectJavaScript(script: String) {
         injector.inject(script)
     }
     
     /**
-     * Ejecuta un script en la página.
+     * Runs a script in the page.
      */
     suspend fun executeScript(script: String): String? {
         return injector.execute(script)
     }
     
     /**
-     * Obtiene la URL actual.
+     * Returns the URL current.
      */
     fun getCurrentUrl(): String? {
         return eventHandler.getCurrentUrl()
     }
     
     /**
-     * Verifica si puede retroceder.
+     * Checks if it can go back.
      */
     fun canGoBack(): Boolean {
         return eventHandler.canGoBack()
     }
     
     /**
-     * Retrocede en el historial.
+     * Goes back in the history.
      */
     fun goBack() {
         eventHandler.goBack()
     }
     
     /**
-     * Maneja un error de WebView.
+     * Handles a WebView error.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -192,7 +192,7 @@ class JavaScriptInjector {
     }
     
     suspend fun execute(script: String): String? {
-        // Ejecutar script y retornar resultado
+        // Run script and return result
         return null
     }
 }
@@ -221,11 +221,11 @@ class WebViewEventHandler {
     }
     
     fun onPageStarted(url: String) {
-        // Manejar inicio de página
+        // Handle inicio page
     }
     
     fun onPageFinished(url: String) {
-        // Manejar fin de página
+        // Handle fin page
     }
 }
 ```
@@ -246,7 +246,7 @@ class WebViewErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -259,7 +259,7 @@ fun WebViewScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class WebViewException(message: String) : Exception(message) {
@@ -269,32 +269,32 @@ sealed class WebViewException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 500ms
-- **Carga:** < 3s
-- **Ejecución de script:** < 100ms
+- **Rendered:** < 500ms
+- **Loads:** < 3s
+- **Script execution:** < 100ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de página** — caché del WebView
-2. **Carga progresiva** — mostrar contenido mientras carga
-3. **Ejecución eficiente** — scripts optimizados
+1. **Cache page** - WebView cache
+2. **Loads progresiva** - show content while loads
+3. **efficient execution** - scripts optimizados
 
-## Seguridad
+## Security
 
-1. **HTTPS** — solo conexiones seguras
-2. **Validación de URL** — solo URLs permitidas
-3. **Sandbox** — restringir acceso a recursos del sistema
+1. **HTTPS** - only conexiones safe
+2. **URL validation** - only URLs permitidas
+3. **Sandbox** - restringir acceso to sistema recursos
 4. **CSP** — Content Security Policy
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppWebView`
-2. Implementar `WebViewRenderer`
-3. Implementar `JavaScriptInjector`
-4. Implementar `WebViewEventHandler`
-5. Implementar `WebViewErrorHandler`
+1. Implement `MiniAppWebView`
+2. Implement `WebViewRenderer`
+3. Implement `JavaScriptInjector`
+4. Implement `WebViewEventHandler`
+5. Implement `WebViewErrorHandler`
 6. Tests unitarios

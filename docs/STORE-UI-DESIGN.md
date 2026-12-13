@@ -1,20 +1,20 @@
-# Diseño: Interfaz de Usuario del Store
+# Design: Store User Interface
 
-## Visión general
+## Overview
 
-La interfaz de usuario del store permite a los usuarios descubrir, explorar e instalar mini-apps. Es una experiencia similar a una app store pero integrada dentro de la app Magec.
+The store's user interface lets users discover, explore and install mini-apps. It is an app-store-like experience integrated inside the Magec app.
 
-## Pantallas
+## Screens
 
-### 1. StoreScreen (catálogo)
+### 1. StoreScreen (catalog)
 
 ```
 StoreScreen
 ├── AppBar
 │   ├── Title: "Mini Apps"
-│   └── Actions: [Buscar, Categorías]
+│   └── Actions: [Search, Categories]
 ├── SearchBar
-│   └── Input: "Buscar mini-apps..."
+│   └── Input: "Search mini-apps..."
 ├── CategoryChips
 │   ├── Chip: "Todas"
 │   ├── Chip: "Productividad"
@@ -23,10 +23,10 @@ StoreScreen
 ├── MiniAppList
 │   ├── MiniAppCard
 │   │   ├── Icono (64x64)
-│   │   ├── Nombre
-│   │   ├── Descripción (2 líneas)
+│   │   ├── Name
+│   │   ├── Description (2 lines)
 │   │   ├── Rating (estrellas)
-│   │   └── Button: [Instalar]
+│   │   └── Button: [Install]
 │   └── ...
 └── BottomNavigation
 ```
@@ -40,27 +40,27 @@ MiniAppDetailScreen
 │   └── Title: {name}
 ├── Header
 │   ├── Icono (96x96)
-│   ├── Nombre
-│   ├── Autor
-│   ├── Rating (estrellas + número)
-│   └── Button: [Instalar/Actualizar/Desinstalar]
+│   ├── Name
+│   ├── Author
+│   ├── Rating (stars + count)
+│   └── Button: [Install/Update/Uninstall]
 ├── Screenshots (horizontal scroll)
 │   ├── Screenshot 1
 │   ├── Screenshot 2
 │   └── ...
-├── Descripción
+├── Description
 │   └── Text: {longDescription}
-├── Información
-│   ├── Versión: {version}
-│   ├── Tamaño: {size}
-│   ├── Categoría: {category}
+├── Information
+│   ├── Version: {version}
+│   ├── Size: {size}
+│   ├── Category: {category}
 │   ├── Licencia: {license}
 │   └── Actualizado: {updatedAt}
-└── Reviews (opcional)
+└── Reviews (optional)
     └── ...
 ```
 
-### 3. SearchScreen (búsqueda)
+### 3. SearchScreen (search)
 
 ```
 SearchScreen
@@ -71,10 +71,10 @@ SearchScreen
 │   ├── MiniAppCard
 │   └── ...
 └── EmptyState
-    └── "No se encontraron resultados"
+    └── "No results found"
 ```
 
-## Componentes
+## Components
 
 ### MiniAppCard
 
@@ -128,7 +128,7 @@ fun MiniAppCard(
                 onClick = onInstall,
                 modifier = Modifier.padding(start = 8.dp)
             ) {
-                Text("Instalar")
+                Text("Install")
             }
         }
     }
@@ -211,7 +211,7 @@ fun InstallButton(
                 onClick = onInstall,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Instalar")
+                Text("Install")
             }
         }
         InstallState.INSTALLED -> {
@@ -229,7 +229,7 @@ fun InstallButton(
                     onClick = onUpdate,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Actualizar")
+                    Text("Update")
                 }
             }
         }
@@ -348,7 +348,7 @@ class StoreViewModel(
 }
 ```
 
-## Navegación
+## Navigation
 
 ```kotlin
 NavHost(...) {
@@ -367,16 +367,16 @@ NavHost(...) {
 
 ## Accesibilidad
 
-- Todos los botones tienen `contentDescription`
-- Los iconos tienen `contentDescription`
-- El estado de carga se anuncia con `liveRegion`
-- Los touch targets son ≥ 48dp
-- El contraste cumple WCAG AAA
+- All buttons have `contentDescription`
+- Icons have `contentDescription`
+- Loading state is announced with `liveRegion`
+- Touch targets are >= 48dp
+- Contrast meets WCAG AAA
 
-## Próximos pasos
+## Next steps
 
 1. Implementar `StoreScreen`
 2. Implementar `MiniAppDetailScreen`
 3. Implementar `SearchScreen`
 4. Implementar `StoreViewModel`
-5. Tests de UI
+5. UI tests

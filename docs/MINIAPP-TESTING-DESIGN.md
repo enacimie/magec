@@ -1,15 +1,15 @@
 # Testing Strategy: Mini-apps
 
-## Visión general
+## Overview
 
-Estrategia de testing para el sistema de mini-apps de Magec (Fase 2). Cubre tests unitarios, de integración y end-to-end.
+Testing strategy for the Magec mini-app system (Phase 2). Covers unit, integration and end-to-end tests.
 
-## Niveles de testing
+## testing Niveles
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                         E2E Tests                                   │
-│  (flujo completo: descarga → instalación → uso → desinstalación)    │
+│  (full flow: download -> install -> use -> uninstall)              │
 └─────────────────────────────────────────────────────────────────────┘
                                 ▲
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -19,7 +19,7 @@ Estrategia de testing para el sistema de mini-apps de Magec (Fase 2). Cubre test
                                 ▲
 ┌─────────────────────────────────────────────────────────────────────┐
 │                       Unit Tests                                     │
-│  (cada componente en aislamiento)                                   │
+│  (each component in isolation)                                       │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -27,74 +27,74 @@ Estrategia de testing para el sistema de mini-apps de Magec (Fase 2). Cubre test
 
 ### MiniAppManager
 
-| Test | Descripción |
+| Test | Description |
 |------|-------------|
-| `download_valid_miniapp` | Descarga un paquete válido |
-| `download_invalid_url` | Maneja URL inválida |
-| `download_network_error` | Maneja error de red |
-| `verify_valid_hash` | Verifica hash correcto |
-| `verify_invalid_hash` | Rechaza hash incorrecto |
-| `install_valid_package` | Instala paquete válido |
-| `install_invalid_package` | Rechaza paquete inválido |
-| `uninstall_installed` | Desinstala mini-app |
-| `uninstall_not_installed` | Maneja mini-app no instalada |
-| `update_installed` | Actualiza mini-app |
-| `isInstalled_true` | Detecta mini-app instalada |
-| `isInstalled_false` | Detecta mini-app no instalada |
+| `download_valid_miniapp` | Downloads a package valid |
+| `download_invalid_url` | Handles URL invalid |
+| `download_network_error` | Handles network error |
+| `verify_valid_hash` | Checks hash correct |
+| `verify_invalid_hash` | Rejects hash incorrect |
+| `install_valid_package` | Installs package valid |
+| `install_invalid_package` | Rejects package invalid |
+| `uninstall_installed` | Uninstalls mini-app |
+| `uninstall_not_installed` | Handles mini-app not installed |
+| `update_installed` | Updates mini-app |
+| `isInstalled_true` | Detects mini-app installed |
+| `isInstalled_false` | Detects mini-app not installed |
 
 ### MiniAppInterpreter
 
-| Test | Descripción |
+| Test | Description |
 |------|-------------|
-| `load_valid_screen` | Carga pantalla válida |
-| `load_invalid_yaml` | Maneja YAML inválido |
-| `load_missing_screen` | Maneja pantalla no encontrada |
-| `parse_list_screen` | Parsea pantalla de lista |
-| `parse_detail_screen` | Parsea pantalla de detalle |
-| `parse_form_screen` | Parsea pantalla de formulario |
-| `render_list_screen` | Renderiza pantalla de lista |
-| `render_detail_screen` | Renderiza pantalla de detalle |
-| `getRoutes` | Obtiene rutas de mini-app |
-| `clearCache` | Limpia caché |
+| `load_valid_screen` | Load screen valid |
+| `load_invalid_yaml` | Handles YAML invalid |
+| `load_missing_screen` | Handle screen not found |
+| `parse_list_screen` | Parse list screen |
+| `parse_detail_screen` | Parse detail screen |
+| `parse_form_screen` | Parse form screen |
+| `render_list_screen` | Renders list screen |
+| `render_detail_screen` | Renders detail screen |
+| `getRoutes` | Returns routes mini-app |
+| `clearCache` | Clears cache |
 
 ### MiniAppRegistry
 
-| Test | Descripción |
+| Test | Description |
 |------|-------------|
-| `register_miniapp` | Registra mini-app |
-| `unregister_miniapp` | Desregistra mini-app |
-| `toggle_miniapp` | Activa/desactiva mini-app |
-| `get_miniapp` | Obtiene mini-app por ID |
-| `getAll` | Obtiene todas las mini-apps |
-| `getActive` | Obtiene mini-apps activas |
-| `getRoutes` | Obtiene rutas |
-| `isInstalled_true` | Detecta instalación |
-| `isInstalled_false` | Detecta no instalación |
-| `persistence` | Persiste entre sesiones |
+| `register_miniapp` | Records mini-app |
+| `unregister_miniapp` | Unregisters mini-app |
+| `toggle_miniapp` | Activa/desactive mini-app |
+| `get_miniapp` | Returns mini-app for ID |
+| `getAll` | Returns all the mini-apps |
+| `getActive` | Returns mini-apps active |
+| `getRoutes` | Returns routes |
+| `isInstalled_true` | Detects installation |
+| `isInstalled_false` | Detects no installation |
+| `persistence` | Persists between sessions |
 
 ### MiniAppVerifier
 
-| Test | Descripción |
+| Test | Description |
 |------|-------------|
-| `verify_hash_valid` | Verifica hash válido |
-| `verify_hash_invalid` | Rechaza hash inválido |
-| `verify_signature_valid` | Verifica firma válida |
-| `verify_signature_invalid` | Rechaza firma inválida |
-| `calculate_hash` | Calcula hash SHA-256 |
+| `verify_hash_valid` | Checks hash valid |
+| `verify_hash_invalid` | Rejects hash invalid |
+| `verify_signature_valid` | Checks firma valid |
+| `verify_signature_invalid` | Rejects firma invalid |
+| `calculate_hash` | Computes hash SHA-256 |
 
 ### MiniAppParser
 
-| Test | Descripción |
+| Test | Description |
 |------|-------------|
-| `parse_manifest` | Parsea manifest.json |
-| `parse_screen_yaml` | Parsea pantalla YAML |
-| `parse_entities_yaml` | Parsea entidades YAML |
-| `parse_theme_yaml` | Parsea tema YAML |
-| `invalid_manifest` | Rechaza manifest inválido |
+| `parse_manifest` | Parse manifest.json |
+| `parse_screen_yaml` | Parse screen YAML |
+| `parse_entities_yaml` | Parse entities YAML |
+| `parse_theme_yaml` | Parse theme YAML |
+| `invalid_manifest` | Rejects manifest invalid |
 
 ## 2. Integration tests
 
-### Flujo de instalación
+### installation Flow
 
 ```kotlin
 @Test
@@ -112,7 +112,7 @@ fun `install miniapp end to end`() = runTest {
 }
 ```
 
-### Flujo de renderizado
+### rendered Flow
 
 ```kotlin
 @Test
@@ -129,7 +129,7 @@ fun `render miniapp screen end to end`() = runTest {
 }
 ```
 
-### Flujo de navegación
+### navigation Flow
 
 ```kotlin
 @Test
@@ -146,7 +146,7 @@ fun `navigate miniapp screens`() = runTest {
 }
 ```
 
-### Flujo de actualización
+### update Flow
 
 ```kotlin
 @Test
@@ -164,38 +164,38 @@ fun `update miniapp end to end`() = runTest {
 
 ## 3. E2E tests
 
-### Flujo completo
+### Flow complete
 
 ```
-1. Descargar mini-app desde el store
-2. Verificar integridad
-3. Instalar mini-app
-4. Navegar a pantalla de mini-app
-5. Interactuar con la pantalla
-6. Desinstalar mini-app
+1. Download mini-app from store
+2. Check integridad
+3. Install mini-app
+4. Navigate to screen mini-app
+5. Interact with the screen
+6. Uninstall mini-app
 ```
 
-### Test de rendimiento
+### performance Test
 
 ```
-1. Medir tiempo de descarga (< 5s para 1MB)
-2. Medir tiempo de verificación (< 100ms)
-3. Medir tiempo de instalación (< 500ms)
-4. Medir tiempo de renderizado (< 100ms)
+1. Measure download time (< 5s for 1MB)
+2. Measure verification time (< 100ms)
+3. Measure install time (< 500ms)
+4. Measure render time (< 100ms)
 ```
 
-### Test de seguridad
+### Test security
 
 ```
-1. Intentar instalar paquete con hash inválido → falla
-2. Intentar instalar paquete con firma inválida → falla
-3. Intentar acceder a datos de otra mini-app → falla
-4. Intentar ejecutar código no permitido → falla
+1. Try install package with an invalid hash → fails
+2. Try install package with an invalid signature → fails
+3. Try access to data from another mini-app → fails
+4. Try run code not allowed → fails
 ```
 
 ## 4. Test fixtures
 
-### Mini-app de prueba
+### Mini-app test
 
 ```
 test-miniapp/
@@ -223,20 +223,20 @@ test-miniapp/
 }
 ```
 
-## 5. Herramientas
+## 5. Tools
 
-| Herramienta | Uso |
+| Herramienta | Use |
 |-------------|-----|
 | JUnit 4 | Tests unitarios |
 | MockK | Mocks |
 | Turbine | Flows |
-| Compose UI Test | Tests de UI |
-| Robolectric | Tests de Android |
-| MockWebServer | Tests de red |
+| Compose UI Test | UI Tests |
+| Robolectric | Android Tests |
+| MockWebServer | network Tests |
 
-## 6. Cobertura
+## 6. Coverage
 
-| Componente | Objetivo |
+| Component | Target |
 |------------|----------|
 | MiniAppManager | 90% |
 | MiniAppInterpreter | 85% |
@@ -264,10 +264,10 @@ jobs:
         uses: codecov/codecov-action@v4
 ```
 
-## Próximos pasos
+## Next steps
 
-1. Implementar tests unitarios
-2. Implementar tests de integración
-3. Implementar tests E2E
-4. Configurar CI/CD
-5. Medir cobertura
+1. Implement tests unitarios
+2. Implement integration tests
+3. Implement tests E2E
+4. Configure CI/CD
+5. Measure coverage

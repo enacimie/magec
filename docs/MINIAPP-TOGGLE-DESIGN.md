@@ -1,42 +1,42 @@
-# Diseño: MiniAppToggle
+# Design: MiniAppToggle
 
-## Visión general
+## Overview
 
-El MiniAppToggle es el componente que gestiona los toggles de las mini-apps. Proporciona interruptores para valores booleanos con etiquetas personalizadas.
+The MiniAppToggle manages the toggles for mini-apps. It provides switches for boolean values with labels custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** toggles definidos en YAML
-2. **Gestionar** estado de toggle
-3. **Validar** valores de toggle
-4. **Notificar** cambios de toggle
+1. **Render** toggles defined in YAML
+2. **Manage** state toggle
+3. **Validate** values toggle
+4. **Notify** changes toggle
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppToggle
-├── ToggleRenderer (renderizador de toggles)
-├── ToggleState (estado de toggle)
-├── ToggleValidator (validador de toggles)
-└── ToggleNotifier (notificador de toggles)
+├── ToggleRenderer (toggle renderer)
+├── ToggleState (state toggle)
+├── ToggleValidator (toggle validator)
+└── ToggleNotifier (toggle notifier)
 ```
 
-## Flujo de toggle
+## Flow toggle
 
 ```
 1. MiniAppToggle.render(field)
    └── ToggleRenderer.render(field)
-       └── Mostrar toggle
-       └── Aplicar estado
-       └── Retornar ToggleView
+       └── Show toggle
+       └── Apply state
+       └── Return ToggleView
    
 2. MiniAppToggle.toggle()
    └── ToggleState.toggle()
-       └── Cambiar estado
-       └── Notificar cambio
+       └── Change state
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppToggle
 
@@ -48,7 +48,7 @@ class MiniAppToggle(
     private val notifier: ToggleNotifier
 ) {
     /**
-     * Renderiza un toggle.
+     * Renders a toggle.
      */
     @Composable
     fun Render(field: Field) {
@@ -56,7 +56,7 @@ class MiniAppToggle(
     }
     
     /**
-     * Cambia el estado del toggle.
+     * Changes the toggle state.
      */
     fun toggle() {
         state.toggle()
@@ -64,7 +64,7 @@ class MiniAppToggle(
     }
     
     /**
-     * Establece el estado del toggle.
+     * Sets the toggle state.
      */
     fun setEnabled(enabled: Boolean) {
         state.setEnabled(enabled)
@@ -72,14 +72,14 @@ class MiniAppToggle(
     }
     
     /**
-     * Verifica si el toggle está habilitado.
+     * Checks if the toggle is enabled.
      */
     fun isEnabled(): Boolean {
         return state.isEnabled()
     }
     
     /**
-     * Valida el estado del toggle.
+     * Validates the toggle state.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -145,7 +145,7 @@ class ToggleValidator {
     fun validate(state: ToggleState): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Los toggles no requieren validación adicional
+        // The toggles do not require validation extra
         
         return ValidationResult(
             isValid = errors.isEmpty(),
@@ -171,12 +171,12 @@ data class ValidationError(
 class ToggleNotifier {
     
     fun notifyChanged(enabled: Boolean) {
-        // Notificar cambio de estado
+        // Notify change state
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -193,7 +193,7 @@ fun ToggleScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ToggleException(message: String) : Exception(message) {
@@ -202,30 +202,30 @@ sealed class ToggleException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
+- **Rendered:** < 16ms
 - **Toggle:** < 1ms
-- **Validación:** < 1ms
+- **Validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Validación mínima** — validación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **minimal validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de estado** — estado válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation state** - state valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppToggle`
-2. Implementar `ToggleRenderer`
-3. Implementar `ToggleState`
-4. Implementar `ToggleValidator`
-5. Implementar `ToggleNotifier`
+1. Implement `MiniAppToggle`
+2. Implement `ToggleRenderer`
+3. Implement `ToggleState`
+4. Implement `ToggleValidator`
+5. Implement `ToggleNotifier`
 6. Tests unitarios

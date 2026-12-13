@@ -1,41 +1,41 @@
-# Diseño: MiniAppDeleteState
+# Design: MiniAppDeleteState
 
-## Visión general
+## Overview
 
-El MiniAppDeleteState es el componente que gestiona los estados de eliminación de las mini-apps. Proporciona diálogos de confirmación con opciones y acciones.
+The MiniAppDeleteState manages the deletion states for mini-apps. It provides confirmation dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de eliminación definidos en YAML
-2. **Mostrar** confirmación de eliminación
-3. **Gestionar** acción de eliminación
-4. **Notificar** cambios de eliminación
+## Responsibilities
+1. **Render** deletion states defined in YAML
+2. **Show** deletion confirmation
+3. **Manage** deletion action
+4. **Notify** deletion changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDeleteState
-├── DeleteStateRenderer (renderador de estados)
-├── DeleteState (estado de eliminación)
-├── DeleteActionManager (gestor de acciones)
-└── DeleteStateNotifier (notificador de estados)
+├── DeleteStateRenderer (state renderer)
+├── DeleteState (deletion state)
+├── DeleteActionManager (manager actions)
+└── DeleteStateNotifier (state notifier)
 ```
 
-## Flujo de estado de eliminación
+## Flow deletion state
 
 ```
 1. MiniAppDeleteState.render(config)
    └── DeleteStateRenderer.render(config)
-       └── Mostrar confirmación
-       └── Mostrar acción
-       └── Retornar DeleteStateView
+       └── Show confirmation
+       └── Show action
+       └── Return DeleteStateView
    
 2. MiniAppDeleteState.delete(id)
    └── DeleteActionManager.delete(id)
-       └── Eliminar contenido
-       └── Retornar Boolean
+       └── Delete content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDeleteState
 
@@ -47,7 +47,7 @@ class MiniAppDeleteState(
     private val notifier: DeleteStateNotifier
 ) {
     /**
-     * Renderiza un estado de eliminación.
+     * Renders a deletion state.
      */
     @Composable
     fun Render(config: DeleteStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppDeleteState(
     }
     
     /**
-     * Elimina contenido.
+     * Deletes content.
      */
     suspend fun delete(id: String): Boolean {
         return actionManager.delete(id)
     }
     
     /**
-     * Obtiene el contenido a eliminar.
+     * Returns the content to delete.
      */
     fun getDeleteContent(): String? {
         return state.getDeleteContent()
     }
     
     /**
-     * Establece el contenido a eliminar.
+     * Sets the content to delete.
      */
     fun setDeleteContent(id: String) {
         state.setDeleteContent(id)
@@ -98,7 +98,7 @@ class DeleteStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Delete,
                 contentDescription = null,
@@ -108,25 +108,25 @@ class DeleteStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Eliminar",
+                text = "Delete",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Advertencia
+            // Warning
             if (showWarning) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "¿Estás seguro de que deseas eliminar este elemento? Esta acción no se puede deshacer.",
+                    text = "Are you sure you want to delete this item? This action cannot be undone.",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             
-            // Acciones
+            // Actions
             Spacer(modifier = Modifier.height(24.dp))
             
             Row(
@@ -134,20 +134,20 @@ class DeleteStateRenderer {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = { /* Cancelar */ },
+                    onClick = { /* Cancel */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
                 
                 Button(
-                    onClick = { /* Eliminar */ },
+                    onClick = { /* Delete */ },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Eliminar")
+                    Text("Delete")
                 }
             }
         }
@@ -178,7 +178,7 @@ class DeleteActionManager(
     private val httpClient: HttpClient
 ) {
     suspend fun delete(id: String): Boolean {
-        // Eliminar contenido
+        // Delete content
         return true
     }
 }
@@ -190,12 +190,12 @@ class DeleteActionManager(
 class DeleteStateNotifier {
     
     fun notifyChanged(id: String) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -208,7 +208,7 @@ fun DeleteStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DeleteStateException(message: String) : Exception(message) {
@@ -217,24 +217,24 @@ sealed class DeleteStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **Eliminación:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Deletion:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Eliminación eficiente** — eliminación optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient deletion** - deletion optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de ID** — ID válido
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **ID validation** - ID valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppDeleteState`
-2. Implementar `DeleteStateRenderer`
-3. Implementar `DeleteState`
-4. Implementar `DeleteActionManager`
-5. Implementar `DeleteStateNotifier`
+## Next steps
+1. Implement `MiniAppDeleteState`
+2. Implement `DeleteStateRenderer`
+3. Implement `DeleteState`
+4. Implement `DeleteActionManager`
+5. Implement `DeleteStateNotifier`
 6. Tests unitarios

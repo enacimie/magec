@@ -36,59 +36,59 @@ entities: {EntityName: {label, pluralLabel, fields}}
 screens: {ScreenName: {type, entity, ...}}
 navigation: {start, type, tabs, routes}
 rules: {ruleName: "SEL expression"}
-settings: {settingName: {type, default, label, values, min, max}}   # min/max: solo int/decimal/currency; la pantalla de ajustes valida al escribir y no persiste fuera de rango
+settings: {settingName: {type, default, label, values, min, max}}   # min/max: int/decimal/currency only; the settings screen validates on input and never persists out-of-range values
 plugins: [{id, version, source: local, config: {k: v}}]
-secrets: [OPENAI_API_KEY]    # valores en .env.local o entorno; NUNCA en app.yaml
+secrets: [OPENAI_API_KEY]    # values go in .env.local or the environment; NEVER in app.yaml
 ```
 
-> **Aviso de secretos:** los valores se inyectan como constantes en el APK
-> (`Secrets.kt`). Cualquier key embebida es extraíble del artefacto con
-> `strings`/jadx: válido para prototipos y keys de cliente con cuota
-> limitada, **no** para secretos de servidor. El APK también se genera con
+> **Secrets notice:** values are injected as constants into the APK
+> (`Secrets.kt`). Any embedded key is extractable from the artifact with
+> `strings`/jadx: fine for prototypes and client-side keys with limited
+> quota, **not** for server secrets. The APK is also generated with
 > `android:allowBackup="true"`.
 
-> **Sync REST (`data.backend: rest`)**: sincronización de **lectura**
-> (NetworkBoundResource: cache local + `refresh()` desde `GET api/<entidad>`;
-> tombstones por `deleted_at`, identidad por `server_id`, `version` ida y
-> vuelta). **No hay write-back** (no se suben creaciones/ediciones/borrados
-> al servidor): si tu backend lo necesita, hazlo por cuenta propia o no
-> declares `rest`. La maquinaria de cola de subida (sync_state/getPendingSync)
-> se retiró por no tener consumidor (T19, cero stubs).
+> **REST sync (`data.backend: rest`)**: **read** synchronization
+> (NetworkBoundResource: local cache + `refresh()` from `GET api/<entity>`;
+> tombstones via `deleted_at`, identity via `server_id`, `version` round-trips).
+> **There is no write-back** (creations/edits/deletions are not pushed to the
+> server): if your backend needs that, do it on your own or do not
+> declare `rest`. The upload-queue machinery (sync_state/getPendingSync)
+> was removed for having no consumer (T19, zero stubs).
 
-### Plugins (compilación por necesidad)
+### Plugins (compile-by-need)
 
-Cada entrada de `plugins:` compila en el APK **solo ese módulo** (gating en
-tiempo de compilación vía `PluginCatalog`). Un id fuera del catálogo es error
-bloqueante. `push`, `social-auth`, `chat` y `sync` **no están disponibles
-todavía** (necesitan FCM/OAuth/backend): declararlos también es error
-bloqueante, con el motivo. Ids disponibles:
+Each `plugins:` entry compiles **only that module** into the APK (compile-time
+gating via `PluginCatalog`). An id outside the catalog is a blocking error.
+`push`, `social-auth`, `chat` and `sync` are **not available yet** (they need
+FCM/OAuth/backend): declaring them is also a blocking error, with the reason.
+Available ids:
 
-| id | Aporta |
-|----|--------|
-| `analytics` | Analítica local real: `track/screenView/clear` + pantalla `dashboard` con datos del dispositivo |
-| `file-storage` | Almacén de ficheros app-private: `upload/download/delete/list` + pantalla `picker` (importar/compartir/borrar) |
-| `maps` | Mapas por intents: `search/directions/open` (app de mapas; si no hay, navegador con OpenStreetMap) |
-| `payments` | Pago por pasarela externa: `checkout` abre `config.checkoutUrl` (**obligatoria**; placeholders `{amount}`, `{currency}`, `{description}`, `{reference}`; config `currency` por defecto); pantalla `checkout` con inputs de importe/concepto; no procesa tarjetas |
-| `i18n` | Idioma por app (Android 13+): `setLanguage/getLanguage/languages` + pantalla `settings`; `config.languages` obligatoria |
-| `theme` | Tema claro/oscuro real: `set/get` + pantalla `settings`; persiste y recompone toda la app |
-| `keyvalue` | Almacén clave→valor persistente (acciones `get/set/remove/clearAll`, pantalla `store`) |
-| `tts` | Voz nativa (acciones `speak/stop`, pantalla `speak`; eventos `done` y `beforeSpeaking`, ambos `{text}`) |
+| id | Provides |
+|----|----------|
+| `analytics` | Real local analytics: `track/screenView/clear` + `dashboard` screen with device data |
+| `file-storage` | App-private file store: `upload/download/delete/list` + `picker` screen (import/share/delete) |
+| `maps` | Maps via intents: `search/directions/open` (maps app; if absent, browser with OpenStreetMap) |
+| `payments` | Payment via external gateway: `checkout` opens `config.checkoutUrl` (**required**; placeholders `{amount}`, `{currency}`, `{description}`, `{reference}`; `currency` from config by default); `checkout` screen with amount/description inputs; does not process cards |
+| `i18n` | Per-app language (Android 13+): `setLanguage/getLanguage/languages` + `settings` screen; `config.languages` required |
+| `theme` | Real light/dark theme: `set/get` + `settings` screen; persists and recomposes the whole app |
+| `keyvalue` | Persistent key-value store (actions `get/set/remove/clearAll`, screen `store`) |
+| `tts` | Native speech (actions `speak/stop`, screen `speak`; events `done` and `beforeSpeaking`, both `{text}`) |
 | `sensors` | Accelerometer/gyro/magnetic/light/pedometer/proximity/pressure/humidity/temperature (actions `start/stop/read`, screen `live`, events `motion` + `shake`; `config: {rate, smoothing, shakeThreshold, shakeDebounceMs}`) |
-| `canvas` | Dibujo libre + export PNG/base64 (acciones `clear/undo/setColor/toBase64`, pantalla `draw`; requieren la pantalla `draw` abierta — contrato honesto; `toBase64` falla si el lienzo está vacío) |
-| `http` | Red GET/POST con extracción JSONPath (acciones `get/post`; sin pantalla). JSONPath admite `.campo`, `[n]`, `[*]` y filtros `[?(@.campo=='valor')]` / `[?(@.campo!=false)]` (devuelven array: encadena `[0]` para el primero) |
-| `openai` | IA compatible OpenAI (OpenRouter/Groq/Ollama…): `converse` (texto+imagen+vídeo; `imageMimeType?` —sniff de magic bytes si falta—), `transcribe` (`mimeType?` con sniff), `speak`, `generateImage`, `generateVideo` (solo OpenRouter, asíncrono; timeout → Error con jobId, nunca success vacío), `reset`; pantalla `chat`; key vía `secret.NOMBRE` |
-| `speech` | Voz→texto con el servicio del dispositivo (acciones `listen/isAvailable`, pantalla `listen`; permiso RECORD_AUDIO) |
+| `canvas` | Free drawing + PNG/base64 export (actions `clear/undo/setColor/toBase64`, screen `draw`; require the `draw` screen to be open - honest contract; `toBase64` fails if the canvas is empty) |
+| `http` | GET/POST networking with JSONPath extraction (actions `get/post`; no screen). JSONPath supports `.field`, `[n]`, `[*]` and filters `[?(@.campo=='valor')]` / `[?(@.campo!=false)]` (they return an array: chain `[0]` for the first one) |
+| `openai` | OpenAI-compatible AI (OpenRouter/Groq/Ollama...): `converse` (text+image+video; `imageMimeType?` - magic-bytes sniff when missing), `transcribe` (`mimeType?` with sniff), `speak`, `generateImage`, `generateVideo` (OpenRouter only, asynchronous; timeout -> Error carrying the jobId, never an empty success), `reset`; `chat` screen; key via `secret.NAME` |
+| `speech` | Speech-to-text with the on-device service (actions `listen/isAvailable`, screen `listen`; RECORD_AUDIO permission) |
 | `sound` | Synthesized tones + files/URLs + vibration + mic level input (actions `tone/play/stop/vibrate/monitor/stopMonitor`, screen `pad`, event `level`; `monitor` needs `RECORD_AUDIO` via `requestPermission: microphone`) |
-| `camera` | Foto con la cámara del sistema y conversión a base64 (acciones `toBase64/info`, pantalla `capture`) |
-| `media` | Reproductor audio/vídeo con `MediaPlayer`: `play/pause/resume/stop/seek/state` (pantalla `player`; vídeo con `params: {source: …}`) |
-| `translate` | Traducción on-device ML Kit: `text/model/languages` (el modelo por idioma se descarga la primera vez, luego offline) |
-| `text` | Operaciones de cadena puras (todas devuelven `{value}`): `trim/upper/lower/after/before/afterLast/beforeLast/replace/replaceRegex/substring/length/contains/startsWith/endsWith/matches/isBlank/orDefault/urlEncode/urlDecode/extract` |
-| `webview-plus` | Navegador embebido: `load/evalJs/goBack/blockHosts` (pantalla `browser`; subida de ficheros, vídeo a pantalla completa, WebRTC con `use: [camera, microphone]`; evento `webViewString` desde `window.Magec.setWebViewString(v)`) |
-| `alarms` | Recordatorios reales con `AlarmManager` + notificación: `schedule/cancel/cancelAll/list/notify` (pantalla `reminders`; se reprograman tras reiniciar; receivers declarados desde el catálogo; `schedule` informa `notificationsBlocked` si los permisos de notificar están denegados, y el canal usa `config.channelName`) |
-| `palette` | Selector de color embebible: componente `swatches` para `fields:` de form/detail/wizard (escribe en el campo de `props.field`) |
+| `camera` | Photo with the system camera plus base64 conversion (actions `toBase64/info`, screen `capture`) |
+| `media` | Audio/video player on `MediaPlayer`: `play/pause/resume/stop/seek/state` (screen `player`; video with `params: {source: …}`) |
+| `translate` | On-device ML Kit translation: `text/model/languages` (the per-language model downloads on first use, then offline) |
+| `text` | Pure string operations (all return `{value}`): `trim/upper/lower/after/before/afterLast/beforeLast/replace/replaceRegex/substring/length/contains/startsWith/endsWith/matches/isBlank/orDefault/urlEncode/urlDecode/extract` |
+| `webview-plus` | Embedded browser: `load/evalJs/goBack/blockHosts` (screen `browser`; file upload, fullscreen video, WebRTC with `use: [camera, microphone]`; event `webViewString` from `window.Magec.setWebViewString(v)`) |
+| `alarms` | Real reminders with `AlarmManager` + notification: `schedule/cancel/cancelAll/list/notify` (screen `reminders`; rescheduled after reboot; receivers declared from the catalog; `schedule` reports `notificationsBlocked` when notify permissions are denied, and the channel uses `config.channelName`) |
+| `palette` | Embeddable color picker: `swatches` component for form/detail/wizard `fields:` (writes into the `props.field` field) |
 | `arcade` | Minimal 2D engine (1000×1000 arena): `spawn/move/setVelocity/remove/reset/loadLayout/deal/flip` (photo sprites via `image`/`faceImages`/`backImage`: URLs, content, files, assets; screen `arena` with `params: {tickMs, background}`; events `tick/touch/collide/goal/match/mismatch/win`) |
-| `timer` | Tic periódico compartido (equivalente a `Clock.Timer`): evento `tick` (`{t}` ms epoch); el ritmo lo marca el `throttleMs` de la suscripción; corre solo mientras hay suscriptores |
-| `miniapps` | Capacidad: runtime de mini-apps — acciones `call` a los plugins del anfitrión, pantallas `type: plugin`, `uses:` verificado al instalar, WebView real; paquetes en `assets/miniapps/`. Ver «Mini-apps» abajo |
+| `timer` | Shared periodic tick (equivalent to `Clock.Timer`): `tick` event (`{t}` ms epoch); the pace is set by the subscription's `throttleMs`; runs only while there are subscribers |
+| `miniapps` | Capability: mini-app runtime - `call` actions to host plugins, `type: plugin` screens, `uses:` verified at install, real WebView; packages in `assets/miniapps/`. See "Mini-apps" below |
 
 ```yaml
 plugins:
@@ -103,35 +103,37 @@ plugins:
 
 `text`, `longText`, `int`, `decimal`, `currency`, `boolean`, `date`, `datetime`, `time`, `email`, `phone`, `url`, `enum`, `image`, `file`, `relation`, `relationList`, `json`, `password`, `location`
 
-> `password`: el form la enmascara (`PasswordVisualTransformation`) con un
-> botón accesible Mostrar/Ocultar; el detail nunca la imprime en claro
-> (muestra «Valor establecido (oculto)»).
+> `password`: the form masks it (`PasswordVisualTransformation`) with an
+> accessible Show/Hide button; the detail never prints it in clear text
+> (it shows "Value set (hidden)").
 >
-> `image`/`file`: editor real en form/wizard (T4) — el campo abre el picker
-> del sistema (`GetContent`, `image/*` o cualquier tipo), copia el contenido a
-> almacenamiento privado (`FormMedia.persist`, límites 32/128 MB) y guarda la
-> ruta; el fichero copiado conserva el nombre original saneado (prefijo único
-> anti-colisión). Opcional ofrece «Quitar». El fallo de importación se anuncia
-> por snackbar (nunca silencio). En detail: `image` se previsualiza (Coil);
-> `file` muestra el nombre (nunca la ruta) y botón «Abrir» con intent real
-> (FileProvider `<appId>.magec.files`, que el pipeline declara solo cuando
-> hacen falta campos `file` o el plugin); sin app capaz o fichero perdido,
-> snackbar con el motivo (T27).
+> `image`/`file`: real editor in form/wizard (T4) - the field opens the
+> system picker (`GetContent`, `image/*` or any type), copies the content to
+> private storage (`FormMedia.persist`, 32/128 MB limits) and stores the
+> path; the copied file keeps its sanitized original name (unique prefix to
+> avoid collisions). Optional offers "Remove". Import failure is announced
+> via snackbar (never silence). In detail: `image` is previewed (Coil);
+> `file` shows the name (never the path) and an "Open" button with a real
+> intent (FileProvider `<appId>.magec.files`, which the pipeline declares only
+> when `file` fields or the plugin are needed); with no capable app or a lost
+> file, a snackbar states the reason (T27).
 >
-> `date`/`time`/`datetime`: editor real en form/wizard con los selectores
-> nativos de Material 3 (`DatePickerDialog`, `TimePicker`); el campo abre el
-> selector al tocarlo (icono accesible «Seleccionar fecha/hora»), Aceptar
-> escribe el valor y, si el campo es opcional, «Limpiar» lo pone a null.
-> `datetime` pide fecha y luego hora (combinadas en la zona del dispositivo).
+> `date`/`time`/`datetime`: real editor in form/wizard with the native
+> Material 3 pickers (`DatePickerDialog`, `TimePicker`); the field opens the
+> picker on tap (accessible "Select date/time" icon), OK writes the value
+> and, if the field is optional, "Clear" sets it to null.
+> `datetime` asks for the date and then the time (combined in the device's
+> time zone).
 
-> `location`: editor real en form/wizard — texto «lat, lng» validado (solo
-> se escribe cuando ambos números están en rango). Si la app declara
-> `use: [location]`, además botón «Usar ubicación actual» (permiso en runtime
-> con launcher real; sin fix o sin permiso, error anunciado por snackbar).
+> `location`: real editor in form/wizard - "lat, lng" text validated (only
+> written when both numbers are in range). If the app declares
+> `use: [location]`, an extra "Use current location" button (runtime
+> permission with a real launcher; without a fix or without permission, the
+> error is announced via snackbar).
 >
-> Nota: los textos de UI generados viven en inglés en `strings.xml` y se
-> localizan vía el translation manifest (TMF); las citas en español de esta
-> guía son descriptivas, no literales.
+> Note: generated UI texts live in English in `strings.xml` and are
+> localized via the translation manifest (TMF); the UI quotes in this
+> guide are descriptive, not literal.
 
 ### Field Properties
 
@@ -142,7 +144,7 @@ fieldName:
   optional: true|false    # makes Kotlin type nullable
   label: "Display Label"
   default: "value"        # "now" for date/datetime
-  min: "0"            # int/decimal/currency: validado al guardar (no solo UI)
+  min: "0"            # int/decimal/currency: validated on save (not UI only)
   max: "100"
   values: [A, B, C]      # for enum
   relationTo: EntityName  # for relation
@@ -156,7 +158,7 @@ fieldName:
 
 ### Screen Properties (by type)
 
-**list**: `entity`, `label`, `sort` ("field asc|desc"), `search` ([campos text-like]), `filter` ([{field, type}]: `chips`/`select` sobre enum con values; `toggle` sobre boolean (chip de dos estados); `dateRange` sobre date (dos campos ISO, rango inclusivo; bound vacío o inválido no oculta la lista)], `summary` ({name: {label, expression: count/sum/avg con `where` opcional}}), `items` ({title, subtitle, trailing, image}), `empty` ({icon, title, message}), `actions` (un solo `navigate` → FAB)
+**list**: `entity`, `label`, `sort` ("field asc|desc"), `search` ([text-like fields]), `filter` ([{field, type}]: `chips`/`select` over an enum with values; `toggle` over a boolean (two-state chip); `dateRange` over a date (two ISO fields, inclusive range; an empty or invalid bound does not hide the list)], `summary` ({name: {label, expression: count/sum/avg with optional `where`}}), `items` ({title, subtitle, trailing, image}), `empty` ({icon, title, message}), `actions` (a single `navigate` -> FAB)
 
 **detail**: `entity`, `label` (field name for title), `fields` ([field names]), `actions`
 
@@ -168,7 +170,7 @@ fieldName:
 
 **settings**: `label`, `sections` ([{title, fields}])
 
-**plugin**: `plugin` (id del catálogo), `screen` (id de pantalla del plugin), `params` (map opcional). Renderiza una pantalla del plugin vía `PluginScreenRoute`; el plugin debe estar declarado en `plugins:`. Ej:
+**plugin**: `plugin` (id from the catalog), `screen` (plugin screen id), `params` (optional map). Renders a plugin screen via `PluginScreenRoute`; the plugin must be declared in `plugins:`. Example:
 
 ```yaml
 screens:
@@ -193,9 +195,9 @@ screens:
   `resultField: <field>`. The target plugin screen publishes a value under its
   canonical route (`<pluginId>/<screenId>`, e.g. `camera/capture`) through
   `com.magec.runtime.plugin.PluginResults`; the caller stores it into the field
-  and consumes it. Publishers today: `camera/capture` (URI de la foto),
-  `canvas/draw` (PNG base64 al pulsar «Copiar base64») y `speech/listen`
-  (texto dictado). Example: `{type: navigate, route: Foto, resultField: imagen}`.
+  and consumes it. Publishers today: `camera/capture` (the photo URI),
+  `canvas/draw` (PNG base64 when pressing "Copy base64") and `speech/listen`
+  (dictated text). Example: `{type: navigate, route: Foto, resultField: imagen}`.
 
 ### Widget Properties (dashboard)
 
@@ -224,8 +226,8 @@ screens:
 `navigate`, `back`, `save`, `delete`, `set`, `call`, `openUrl`, `share`,
 `showSnackbar`, `showDialog`, `showChoose`, `requestPermission`, `if`
 
-(`logout`, `startWorker`, `submitForm` y `refresh` se eliminaron del vocabulario:
-no tenían implementación real; `showDialog`/`showChoose` sí existen.)
+(`logout`, `startWorker`, `submitForm` and `refresh` were removed from the
+vocabulary: they had no real implementation; `showDialog`/`showChoose` do exist.)
 
 ### Action Properties
 
@@ -236,7 +238,7 @@ no tenían implementación real; `showDialog`/`showChoose` sí existen.)
   route: ScreenName       # for navigate
   field: fieldName        # for set
   value: "newValue"       # for set
-  confirm: "Are you sure?" # diálogo real antes de ejecutar (wireado en delete/call/requestPermission/set/back; navigate salvo en list; en cadenas, onSave u otros tipos el validador lo rechaza)
+  confirm: "Are you sure?" # real dialog before executing (wired in delete/call/requestPermission/set/back; navigate except in lists; in chains, onSave or other types the validator rejects it)
   visibleIf: "SEL expr"   # condition to show button
   enabledIf: "SEL expr"   # condition to enable button
   message: "text"         # for showSnackbar
@@ -244,37 +246,37 @@ no tenían implementación real; `showDialog`/`showChoose` sí existen.)
 
 ### Plugin calls (`type: call`)
 
-Llama a una acción de un plugin declarado. Soportado en botones de pantallas
-**detail, form y wizard**:
+Calls an action of a declared plugin. Supported in buttons of
+**detail, form and wizard** screens:
 
 ```yaml
 - type: call
   label: "Pronunciar"
   icon: play
-  plugin: tts              # id del catálogo + declarado en plugins:
+  plugin: tts              # id from the catalog + declared in plugins:
   action: speak
   params:
-    text: "=title"         # "=expr" → SEL de la pantalla (campos/form state)
+    text: "=title"         # "=expr" -> screen SEL (fields/form state)
     rate: "1.2"            # literal
-  onSuccess:               # ${result.<clave>} del ActionResult.Success
+  onSuccess:               # ${result.<key>} from ActionResult.Success
     - {type: set, field: spoken, value: "${result.text}"}
-  onError:                 # si se omite → snackbar con el mensaje de error
-    - {type: back}         # `onError: []` explícito → se traga el error en silencio
+  onError:                 # if omitted -> snackbar with the error message
+    - {type: back}         # explicit `onError: []` -> swallows the error in silence
 ```
 
-- En `params` y valores de cadena: literal, `=expresión SEL`, o
-  `${result.<clave>}` (esto último solo dentro de `onSuccess`/`onError`).
-  Un `=` suelto (`"="`) es literal: el prefijo SEL exige contenido.
-- `=settings.<clave>` lee el valor vivo del ajuste (DataStore, reactivo):
-  p. ej. `params: {language: "=settings.idiomaEntrada"}`. Vale en acciones
-  de pantallas detail/form/wizard (params, `value`, `message`, `url`, `data`,
-  `visibleIf`/`enabledIf`, cadenas y eventos). Hoja inexistente, o uso en
-  computed/summaries/widgets de dashboard/params de pantalla plugin: error
-  bloqueante de validación.
-- Cadena (`onSuccess`/`onError`) admite: `call` (anidado), `set`, `navigate`,
-  `back`, `openUrl`, `share`, `showSnackbar`, `showDialog`, `if`. Cadenas
-  anidadas: hasta 6 niveles (`call` → `call` → `set`); los callbacks solo se
-  permiten en acciones `call` (son las únicas asíncronas con `${result.x}`).
+- In `params` and string values: literal, `=SEL expression`, or
+  `${result.<key>}` (the latter only inside `onSuccess`/`onError`).
+  A lone `=` (`"="`) is literal: the SEL prefix requires content.
+- `=settings.<key>` reads the live setting value (DataStore, reactive):
+  e.g. `params: {language: "=settings.idiomaEntrada"}`. Valid in actions of
+  detail/form/wizard screens (params, `value`, `message`, `url`, `data`,
+  `visibleIf`/`enabledIf`, chains and events). Missing leaf, or use in
+  computed/summaries/dashboard widgets/plugin screen params: blocking
+  validation error.
+- Chains (`onSuccess`/`onError`) accept: `call` (nested), `set`, `navigate`,
+  `back`, `openUrl`, `share`, `showSnackbar`, `showDialog`, `if`. Nested
+  chains: up to 6 levels (`call` -> `call` -> `set`); callbacks are only
+  allowed on `call` actions (they are the only async ones with `${result.x}`).
 - `showDialog` opens a modal `AlertDialog` (title optional, `message`
   required); usable as a detail/form/wizard button and inside chains/events.
   The dismiss button is "OK". Example:
@@ -288,7 +290,7 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
   `${event.x}`; `op` is one of `eq, neq, gt, gte, lt, lte, contains, startsWith,
   endsWith, matches, isBlank, isNotEmpty, isNull, isNotNull` (numeric compare
   when both sides are numbers, lexicographic otherwise; `right` is optional for
-  the unary ops; `matches` is an unanchored search —use `^…$` to anchor). Example:
+  the unary ops; `matches` is an unanchored search -use `^…$` to anchor). Example:
   ```yaml
   - type: if
     left: "${event.accelerometerX}"
@@ -299,22 +301,22 @@ Llama a una acción de un plugin declarado. Soportado en botones de pantallas
     else:
       - {type: set, field: estado, value: "sigue"}
   ```
-- En detail el SEL usa los campos del item (`=title` → `item.data.title`); en
-  form/wizard usa el estado del formulario (`=title` → `state.form?.entity?.title`).
-  En form/wizard, `visibleIf`/`enabledIf` de los botones (`call`,
-  `requestPermission`, `showDialog`, `showChoose`) se evalúan contra el estado
-  vivo del formulario; las comparaciones de orden con campos opcionales se
-  emiten seguras (`campo?.let { it > n } == true`).
-- `onSuccess`/`onError` en acciones que no son `call` es error de validación.
-- `onError` ausente → snackbar con el mensaje del plugin. `onError: []`
-  explícito → silencio deliberado (útil para sondeos periódicos, donde un
-  fallo transitorio no debe spamear al usuario). Mismo criterio en acciones
-  `requestPermission` para la rama denegada.
+- In detail, SEL uses the item's fields (`=title` -> `item.data.title`); in
+  form/wizard it uses the form state (`=title` -> `state.form?.entity?.title`).
+  In form/wizard, button `visibleIf`/`enabledIf` (`call`,
+  `requestPermission`, `showDialog`, `showChoose`) are evaluated against the
+  live form state; ordering comparisons with optional fields are emitted
+  safely (`campo?.let { it > n } == true`).
+- `onSuccess`/`onError` on non-`call` actions is a validation error.
+- Missing `onError` -> snackbar with the plugin's message. Explicit
+  `onError: []` -> deliberate silence (useful for periodic polling, where a
+  transient failure must not spam the user). Same criterion in
+  `requestPermission` actions for the denied branch.
 
 ### Plugin events (`events:`, F3)
 
-Suscripción a eventos en streaming de un plugin declarado. Soportado en
-pantallas **detail y form** (las que tienen runtime de acciones):
+Subscription to streaming events of a declared plugin. Supported in
+**detail and form** screens (the ones with the action runtime):
 
 ```yaml
 screens:
@@ -322,35 +324,35 @@ screens:
     type: detail
     entity: Nota
     events:
-      - plugin: sensors          # id del catálogo + declarado en plugins:
-        event: motion            # evento del catálogo (tts.done/beforeSpeaking, sensors.motion/shake, media.completed, sound.level, timer.tick, webview-plus.webViewString, arcade.tick/touch/collide/goal/match/mismatch/win)
-        throttleMs: "2000"       # muestreo: intervalo mínimo entre ejecuciones (0 = cada evento)
+      - plugin: sensors          # id from the catalog + declared in plugins:
+        event: motion            # catalog event (tts.done/beforeSpeaking, sensors.motion/shake, media.completed, sound.level, timer.tick, webview-plus.webViewString, arcade.tick/touch/collide/goal/match/mismatch/win)
+        throttleMs: "2000"       # sampling: minimum interval between runs (0 = every event)
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}
       - plugin: tts
-        event: done               # {text} al terminar una locución (stop manual no emite)
+        event: done               # {text} when an utterance finishes (manual stop emits nothing)
         onEvent:
           - {type: showSnackbar, message: "Terminó: ${event.text}"}
 ```
 
-- `${event.<clave>}` funciona como `${result.<clave>}` pero con los datos del
-  evento (mismas claves que las acciones: `sensors.motion` = `sensors.read`);
-  dentro de llamadas anidadas convive con el `${result.x}` más interno.
-- `onEvent` admite lo mismo que una cadena `call` (hasta 6 niveles); vacío es
-  error de validación.
-- `sensors.motion` exige `throttleMs >= 100` (los sensores emiten a decenas de
-  Hz; sin muestreo la cadena correría sin parar). `media.completed` solo se
-  dispara sin `loop` (en bucle no hay final).
-- Evento desconocido, plugin sin declarar, `throttleMs` fuera de 0..60000 o
-  `${event.x}` fuera de `onEvent`: todo es error de validación bloqueante.
-- Las mini-apps usan el mismo vocabulario en sus pantallas (`events:` con
-  `plugin/event/throttleMs/onEvent`); la instalación rechaza eventos que el
-  anfitrión no expone.
+- `${event.<key>}` works like `${result.<key>}` but with the event data
+  (same keys as the actions: `sensors.motion` = `sensors.read`);
+  inside nested calls it coexists with the innermost `${result.x}`.
+- `onEvent` accepts the same as a `call` chain (up to 6 levels); empty is
+  a validation error.
+- `sensors.motion` requires `throttleMs >= 100` (sensors emit at tens of
+  Hz; without sampling the chain would run non-stop). `media.completed` only
+  fires without `loop` (in a loop there is no end).
+- Unknown event, plugin not declared, `throttleMs` outside 0..60000 or
+  `${event.x}` outside `onEvent`: all are blocking validation errors.
+- Mini-apps use the same vocabulary in their screens (`events:` with
+  `plugin/event/throttleMs/onEvent`); installation rejects events the
+  host does not expose.
 
-### Permisos runtime (`requestPermission`, F5)
+### Runtime permissions (`requestPermission`, F5)
 
-Botones de pantallas **detail y form** que muestran el diálogo real del
-sistema, con ramas de concedido (`onSuccess`) y denegado (`onError`):
+Buttons of **detail and form** screens that show the real system
+dialog, with granted (`onSuccess`) and denied (`onError`) branches:
 
 ```yaml
 screens:
@@ -360,32 +362,32 @@ screens:
     actions:
       - type: requestPermission
         label: Permitir cámara
-        permission: camera          # nombre corto o manifiesto literal
+        permission: camera          # short name or literal manifest entry
         onSuccess:
           - {type: set, field: estado, value: "concedido"}
         onError:
           - {type: showSnackbar, message: "Sin cámara no hay foto"}
 ```
 
-- Nombres cortos: `camera`, `microphone`, `notifications`, `location`,
-  `storage`, `bluetooth`, `activityRecognition` (o el manifiesto literal
-  solicitable, p. ej. `android.permission.CAMERA`).
-- Si ya está concedido, el tap ejecuta `onSuccess` sin pedir de nuevo;
-  `POST_NOTIFICATIONS` en API < 33 se trata como concedido (no hay diálogo).
-- Sin `onError` → snackbar `Permission denied: <permiso>` (nunca silencio);
-  con `onError: []` explícito la denegación se silencia.
-- Permiso de instalación (`INTERNET`, …), permiso desconocido, permiso sin
-  declarar en `use:`/plugins, pantalla no detail/form, o `${result.x}` en
-  las ramas (el permiso no produce mapa): todo es error bloqueante.
-- Las mini-apps usan el mismo vocabulario (`type: requestPermission` con
-  `permission`/`onSuccess`/`onError`); la instalación rechaza permisos que
-  el anfitrión no declara en su manifiesto.
+- Short names: `camera`, `microphone`, `notifications`, `location`,
+  `storage`, `bluetooth`, `activityRecognition` (or the literal requestable
+  manifest entry, e.g. `android.permission.CAMERA`).
+- If already granted, the tap runs `onSuccess` without asking again;
+  `POST_NOTIFICATIONS` on API < 33 is treated as granted (no dialog exists).
+- Without `onError` -> snackbar `Permission denied: <permission>` (never
+  silence); with an explicit `onError: []` the denial is silenced.
+- Install-time permission (`INTERNET`, …), unknown permission, permission not
+  declared in `use:`/plugins, non-detail/form screen, or `${result.x}` in
+  the branches (the permission produces no map): all are blocking errors.
+- Mini-apps use the same vocabulary (`type: requestPermission` with
+  `permission`/`onSuccess`/`onError`); installation rejects permissions the
+  host does not declare in its manifest.
 
-### Componentes embebidos (`fields:` con `component:`, F4)
+### Embedded components (`fields:` with `component:`, F4)
 
-`fields:` de form/detail/wizard acepta nombres de campo o componentes de
-plugin, en orden de renderizado (en el wizard, el componente se renderiza tras
-el campo de `props.field`, dentro del paso donde ese campo vive):
+form/detail/wizard `fields:` accept field names or plugin components, in
+render order (in the wizard, the component renders after the `props.field`
+field, inside the step where that field lives):
 
 ```yaml
 screens:
@@ -397,30 +399,30 @@ screens:
       - component: {plugin: palette, component: swatches, props: {field: color, columns: "6"}}
 ```
 
-- El componente escribe su valor en el campo de `props.field` (`select` →
-  `set` del formulario); `selected` sigue el valor vivo del campo al editar.
-- Componente desconocido, plugin sin declarar, `field` ausente o con campo
-  inexistente/computed, props desconocidas, componentes fuera de
-  form/detail/wizard, o en un wizard cuyo campo-objetivo no aparece en ningún
-  paso: todo es error de validación bloqueante.
-- Las mini-apps usan el mismo vocabulario en sus `fields:`; la instalación
-  rechaza componentes que el anfitrión no expone.
+- The component writes its value into the `props.field` field (`select` ->
+  form `set`); `selected` tracks the field's live value when editing.
+- Unknown component, plugin not declared, `field` missing or pointing to a
+  nonexistent/computed field, unknown props, components outside
+  form/detail/wizard, or in a wizard whose target field appears in no
+  step: all are blocking validation errors.
+- Mini-apps use the same vocabulary in their `fields:`; installation
+  rejects components the host does not expose.
 
-### Mini-apps (capacidad `miniapps`)
+### Mini-apps (the `miniapps` capability)
 
-Una mini-app es un paquete de **datos** (ZIP con `manifest.json` + `screens/*.yaml`)
-que la app instala en runtime; sus pantallas usan **el mismo vocabulario que
-`app.yaml`**. La app debe declarar `plugins: [{id: miniapps}]` **y** los plugins
-que la mini-app use (`uses:` del manifiesto): si falta alguno, la instalación
-se rechaza con el motivo exacto.
+A mini-app is a **data** package (ZIP with `manifest.json` + `screens/*.yaml`)
+that the app installs at runtime; its screens use **the same vocabulary as
+`app.yaml`**. The app must declare `plugins: [{id: miniapps}]` **and** the
+plugins the mini-app uses (the manifest's `uses:`): if any is missing, the
+installation is rejected with the exact reason.
 
 ```
 mi-miniapp.zip
 ├── manifest.json        # id, name, version, screens, uses
 └── screens/
     ├── inicio.yaml      # list (detail: detalle; actions: navigate…)
-    ├── crear.yaml       # form con actions
-    └── lienzo.yaml      # type: plugin → pantalla de un plugin del anfitrión
+    ├── crear.yaml       # form with actions
+    └── lienzo.yaml      # type: plugin -> screen of a host plugin
 ```
 
 ```json
@@ -433,43 +435,44 @@ mi-miniapp.zip
 }
 ```
 
-Pantallas: `type: list|detail|form|wizard|dashboard|settings|web|plugin`.
-La lista aplica `search`/`sort`/`items.image` (igual que app.yaml); `settings`
-renderiza inputs persistentes (entidad reservada `_settings` del store de la
-mini-app).
+Screens: `type: list|detail|form|wizard|dashboard|settings|web|plugin`.
+The list applies `search`/`sort`/`items.image` (same as app.yaml); `settings`
+renders persistent inputs (reserved entity `_settings` in the mini-app's
+store).
 
-- `web` → WebView real (`url: "https://…"`).
-- `wizard` → paginación real por paso (barra de progreso + «paso N de M» en
-  región viva, campos del paso activo únicamente, Atrás/Siguiente y Guardar en
-  el último; el modelo de valores es compartido entre pasos, nada se pierde al
-  navegar). Sin `steps:` declarados es un formulario de un solo paso.
-- Registros de mini-app son **solo cadenas**: el modelo runtime de pantalla no
-  declara tipos de campo, así que los `fields:` de form/wizard/settings se
-  editan como texto (sin pickers de fecha, multiselección relation, etc.). Es
-  un límite del formato, no un pendiente: quien necesite tipos define la
-  entidad en el `app.yaml` del anfitrión.
-- `plugin` → `plugin: canvas`, `screen: draw`, `params: {…}` opcional.
-- `actions:` → `call` (a un plugin del anfitrión), `set`, `navigate` (ruta
-  relativa a la mini-app), `back`, `openUrl`, `share`, `showSnackbar`,
-  `showDialog`, `showChoose` (botón: `message` + dos `options` + `then`/`else`),
-  `requestPermission`, `if` (`left`/`op`/`right` + `then`/`else`). Los botones
-  aceptan `confirm` (diálogo real) y `showChoose` honra `cancelable: false`.
-  Params: literal, `=campo` (formulario o registro) y `${result.clave}` en
-  cadenas `call` → `call` → `set` (hasta 6 niveles).
+- `web` -> real WebView (`url: "https://…"`).
+- `wizard` -> real per-step pagination (progress bar + "step N of M" in a
+  live region, only the active step's fields, Back/Next and Save on the last
+  one; the value model is shared across steps, nothing is lost when
+  navigating). Without declared `steps:` it is a single-step form.
+- Mini-app records are **strings only**: the runtime screen model does not
+  declare field types, so form/wizard/settings `fields:` are edited as text
+  (no date pickers, relation multiselect, etc.). This is
+  a format limit, not an open item: whoever needs types defines the
+  entity in the host's `app.yaml`.
+- `plugin` -> `plugin: canvas`, `screen: draw`, optional `params: {…}`.
+- `actions:` -> `call` (to a host plugin), `set`, `navigate` (route
+  relative to the mini-app), `back`, `openUrl`, `share`, `showSnackbar`,
+  `showDialog`, `showChoose` (button: `message` + two `options` + `then`/`else`),
+  `requestPermission`, `if` (`left`/`op`/`right` + `then`/`else`). Buttons
+  accept `confirm` (real dialog) and `showChoose` honors `cancelable: false`.
+  Params: literal, `=campo` (form or record) and `${result.clave}` in
+  `call` -> `call` -> `set` chains (up to 6 levels).
 
-Los paquetes en `assets/miniapps/*.zip` se instalan al arrancar (confianza:
-viajan dentro del APK). Sus pantallas son destinos reales de `navigate` y
-tabs en el `app.yaml` del anfitrión con la ruta `<miniAppId>/<screenId>` (el
-CLI lee los manifiestos de los zips al validar; sin zip que declare la
-pantalla, seguiría siendo error bloqueante). La instalación desde red (store)
-exige hash SHA-256 + firma ECDSA. Ejemplo completo: `examples/miniapps/dibujo-ia/`.
+Packages in `assets/miniapps/*.zip` install on startup (trust: they travel
+inside the APK). Their screens are real `navigate` destinations and
+tabs in the host's `app.yaml` with the route `<miniAppId>/<screenId>` (the
+CLI reads the zips' manifests when validating; with no zip declaring the
+screen it would still be a blocking error). Installation from the network
+(store) requires a SHA-256 hash + ECDSA signature. Full example:
+`examples/miniapps/dibujo-ia/`.
 
 ### Navigation
 
 ```yaml
 navigation:
   start: ScreenName       # initial destination
-  type: bottomTabs|drawer|rail|stack  # drawer = ModalNavigationDrawer; rail = NavigationRail (todos con UI real)
+  type: bottomTabs|drawer|rail|stack  # drawer = ModalNavigationDrawer; rail = NavigationRail (all with real UI)
   tabs:                   # for bottomTabs/drawer (the destinations)
     - {label: "Tab", icon: icon_name, route: ScreenName}
   routes:                 # non-tab screens
@@ -479,17 +482,18 @@ navigation:
       deepLinks: ["tasks/{id}"]  # → magec://<appId>/tasks/{id} (intent-filter + navDeepLink)
 ```
 
-- Cada `route` (acciones `navigate` y tabs) debe existir como screen o ruta:
-  un destino inexistente es error bloqueante (antes `onNavigate("")` en runtime).
-- `navigate` requiere `route`; `set` requiere `field` existente y no computed.
+- Every `route` (`navigate` actions and tabs) must exist as a screen or
+  route: a nonexistent destination is a blocking error (previously
+  `onNavigate("")` at runtime).
+- `navigate` requires `route`; `set` requires an existing, non-computed `field`.
 
 ### Icon Names (mapped to Material Icons Extended)
 
 `home`, `dashboard`, `folder`, `settings`, `list`, `checklist`, `chart`, `pie`, `receipt`, `add`, `edit`, `delete`, `check`, `close`, `search`, `menu`, `person`, `group`, `email`, `phone`, `calendar`, `clock`, `star`, `favorite`, `share`, `comment`, `task`, `work`, `timeline`, `trending`, `event`, `assignment`, `business`, `category`, `library`, `description`, `label`, `notifications`, `info`, `warning`, `refresh`, `send`, `place`, `lock`, `account`, `more`, `play`, `shopping`, `done`, `arrow_back`, `arrow_forward`, `schedule`, `inbox`
 
-Unknown names are capitalized: `myIcon` → `Icons.Default.MyIcon` (cualquier icono
-PascalCase de material-icons-extended vale). Un `snake_case` desconocido
-(`arrow_up`) es error bloqueante: usa un nombre del catálogo.
+Unknown names are capitalized: `myIcon` → `Icons.Default.MyIcon` (any
+PascalCase icon from material-icons-extended works). An unknown
+`snake_case` (`arrow_up`) is a blocking error: use a name from the catalog.
 
 ### SEL (Magec Expression Language)
 
@@ -531,7 +535,7 @@ For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + str
 - `computed` fields → read-only getter property (not stored in DB)
 - `relation` fields → stored as String (ID), rendered as an accessible dropdown in forms listing the related entities (label = title/name/label field, fallback id); `relationList` → `List<String>` rendered as a **multi-select** dropdown (checkbox per option; tap toggles membership). Detail shows the **labels** of both (comma-joined; ids only as fallback if the related record no longer exists). Converters persist `relationList` as JSON via `Json.encodeToString<List<String>>`
 - Every entity gets auto `id` (UUID), `createdAt`, `updatedAt` fields (unless explicitly defined)
-- All UI text in generated screens (actions, dialogs, permission prompts, tabs) references `string_resource` keys — never literals; action button text uses `Action.buttonLabel()` (label del autor o fallback determinista por tipo), compartida por ScreenGenerator y ResourceGenerator para que la clave `screen_<pantalla>_action_<snake>` exista siempre
+- All UI text in generated screens (actions, dialogs, permission prompts, tabs) references `string_resource` keys — never literals; action button text uses `Action.buttonLabel()` (the author's label or a deterministic per-type fallback), shared by ScreenGenerator and ResourceGenerator so the `screen_<screen>_action_<snake>` key always exists
 - Forms auto-initialize with `initNew()` via LaunchedEffect
 - Save/delete auto-navigate back via `saveSuccess` state observation
 - Detail screens load via `LaunchedEffect(id) { viewModel.loadItem(id) }`
@@ -539,7 +543,7 @@ For the **app**: MainActivity + NavGraph + DI modules (Koin) + AppDatabase + str
 - List item click → navigates to the detail route for that entity
 - FAB on list → navigates to the form route (first `navigate` action)
 - Sort is null-safe (`compareBy(nullsLast())`)
-- Currency stored as Long (centavos), displayed via CurrencyFormatter
+- Currency stored as Long (cents), displayed via CurrencyFormatter
 
 ## Accessibility (automatic, no config needed)
 
@@ -587,11 +591,11 @@ navigation:
     ItemForm: {screen: ItemForm, params: {id: string}}
 ```
 
-`onSave`/`onDelete` aceptan además acciones `call` (T11): tras el guardado/
-borrado con éxito se ejecutan en orden (con sus cadenas `onSuccess`/`onError`
-y `${result.x}`) ANTES de volver; el back es automático. `set` dentro de esas
-cadenas está prohibido (la pantalla se destruye); `requestPermission` tampoco
-aplica (requiere interacción previa).
+`onSave`/`onDelete` additionally accept `call` actions (T11): after a
+successful save/delete they run in order (with their `onSuccess`/`onError`
+chains and `${result.x}`) BEFORE navigating back; the back is automatic.
+`set` inside those chains is forbidden (the screen is destroyed);
+`requestPermission` does not apply either (it requires prior interaction).
 
 ### Multi-entity with relations
 
@@ -607,7 +611,7 @@ entities:
       done: {type: boolean, default: "false"}
 ```
 
-### Foto → análisis con IA (cadena anidada)
+### Photo -> AI analysis (nested chain)
 
 ```yaml
 plugins: [{id: camera, version: "1.0.0"}, {id: openai, version: "1.0.0", config: {apiKey: "secret.OPENAI_API_KEY"}}]
@@ -630,15 +634,15 @@ screens:
         action: toBase64
         params: {source: "=foto", maxSize: "768"}
         onSuccess:
-          - type: call                 # segundo nivel: usa ${result.base64} del nivel anterior
+          - type: call                 # second level: uses ${result.base64} from the previous level
             plugin: openai
             action: converse
             params: {message: "Describe esta foto en una frase.", imageBase64: "${result.base64}"}
             onSuccess:
-              - {type: set, field: respuesta, value: "${result.reply}"}   # ${result} = el más interno
+              - {type: set, field: respuesta, value: "${result.reply}"}   # ${result} = the innermost
 ```
 
-Dictado → campo, y voz sintetizada:
+Dictation -> field, and synthesized speech:
 
 ```yaml
       - type: call

@@ -1,41 +1,41 @@
-# Diseño: MiniAppBulkState
+# Design: MiniAppBulkState
 
-## Visión general
+## Overview
 
-El MiniAppBulkState es el componente que gestiona los estados de operaciones en lote de las mini-apps. Proporciona selección múltiple y operaciones masivas.
+The MiniAppBulkState manages the bulk operation states for mini-apps. It provides multiselect and bulk operations.
 
-## Responsabilidades
-1. **Renderizar** estados de operaciones en lote definidos en YAML
-2. **Mostrar** opciones de operaciones masivas
-3. **Gestionar** selección múltiple
-4. **Notificar** cambios de selección
+## Responsibilities
+1. **Render** bulk operation states defined in YAML
+2. **Show** operations bulk options
+3. **Manage** multiselect
+4. **Notify** selection changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppBulkState
-├── BulkStateRenderer (renderador de estados)
-├── BulkState (estado de selección)
-├── BulkActionManager (gestor de acciones)
-└── BulkStateNotifier (notificador de estados)
+├── BulkStateRenderer (state renderer)
+├── BulkState (selection state)
+├── BulkActionManager (manager actions)
+└── BulkStateNotifier (state notifier)
 ```
 
-## Flujo de estado de operación en lote
+## Flow operation state in bulk
 
 ```
 1. MiniAppBulkState.render(config)
    └── BulkStateRenderer.render(config)
-       └── Mostrar selección múltiple
-       └── Mostrar acciones masivas
-       └── Retornar BulkStateView
+       └── Show multiselect
+       └── Show bulk actions
+       └── Return BulkStateView
    
 2. MiniAppBulkState.execute(action)
    └── BulkActionManager.execute(action)
-       └── Ejecutar operación masiva
-       └── Retornar Boolean
+       └── Run operation bulk
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppBulkState
 
@@ -47,7 +47,7 @@ class MiniAppBulkState(
     private val notifier: BulkStateNotifier
 ) {
     /**
-     * Renderiza un estado de operación en lote.
+     * Renders an operation state in bulk.
      */
     @Composable
     fun Render(config: BulkStateConfig? = null) {
@@ -55,14 +55,14 @@ class MiniAppBulkState(
     }
     
     /**
-     * Ejecuta una operación masiva.
+     * Runs an operation bulk.
      */
     suspend fun execute(action: BulkAction): Boolean {
         return actionManager.execute(action)
     }
     
     /**
-     * Selecciona un ítem.
+     * Selects an item.
      */
     fun select(id: String) {
         state.select(id)
@@ -70,7 +70,7 @@ class MiniAppBulkState(
     }
     
     /**
-     * Deselecciona un ítem.
+     * Deselecciona an item.
      */
     fun deselect(id: String) {
         state.deselect(id)
@@ -78,7 +78,7 @@ class MiniAppBulkState(
     }
     
     /**
-     * Selecciona todos los ítems.
+     * Selects all the items.
      */
     fun selectAll(ids: List<String>) {
         state.selectAll(ids)
@@ -86,7 +86,7 @@ class MiniAppBulkState(
     }
     
     /**
-     * Limpia la selección.
+     * Clears the selection.
      */
     fun clearSelection() {
         state.clear()
@@ -94,14 +94,14 @@ class MiniAppBulkState(
     }
     
     /**
-     * Obtiene los ítems seleccionados.
+     * Returns the items selected.
      */
     fun getSelected(): Set<String> {
         return state.getSelected()
     }
     
     /**
-     * Verifica si hay ítems seleccionados.
+     * Checks if there is items selected.
      */
     fun hasSelection(): Boolean {
         return state.getSelected().isNotEmpty()
@@ -139,7 +139,7 @@ class BulkStateRenderer {
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            // Barra de acciones
+            // Bar actions
             if (actions.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -149,9 +149,9 @@ class BulkStateRenderer {
                 ) {
                     if (showSelectAll) {
                         TextButton(
-                            onClick = { /* Seleccionar todo */ }
+                            onClick = { /* Select whole */ }
                         ) {
-                            Text("Seleccionar todo")
+                            Text("Select all")
                         }
                     }
                     
@@ -159,7 +159,7 @@ class BulkStateRenderer {
                     
                     actions.forEach { action ->
                         TextButton(
-                            onClick = { /* Ejecutar acción */ }
+                            onClick = { /* Run action */ }
                         ) {
                             Text(action.label)
                         }
@@ -167,7 +167,7 @@ class BulkStateRenderer {
                 }
             }
             
-            // Lista de ítems con selección
+            // items List with selection
             // ...
         }
     }
@@ -213,7 +213,7 @@ class BulkActionManager(
     private val httpClient: HttpClient
 ) {
     suspend fun execute(action: BulkAction): Boolean {
-        // Ejecutar operación masiva
+        // Run operation bulk
         return true
     }
 }
@@ -225,12 +225,12 @@ class BulkActionManager(
 class BulkStateNotifier {
     
     fun notifyChanged(selected: Set<String>) {
-        // Notificar cambio de selección
+        // Notify selection change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -244,7 +244,7 @@ fun BulkStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class BulkStateException(message: String) : Exception(message) {
@@ -253,24 +253,24 @@ sealed class BulkStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **Operación:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Operation:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Operación eficiente** — operación optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient operation** - operation optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de selección** — selección válida
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **selection validation** - selection valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppBulkState`
-2. Implementar `BulkStateRenderer`
-3. Implementar `BulkState`
-4. Implementar `BulkActionManager`
-5. Implementar `BulkStateNotifier`
+## Next steps
+1. Implement `MiniAppBulkState`
+2. Implement `BulkStateRenderer`
+3. Implement `BulkState`
+4. Implement `BulkActionManager`
+5. Implement `BulkStateNotifier`
 6. Tests unitarios

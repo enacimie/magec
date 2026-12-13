@@ -1,26 +1,26 @@
-# Diseño: Store Interno de Mini-apps
+# Design: Internal Mini-app Store
 
-## Visión general
+## Overview
 
-El store interno es un servidor REST que proporciona un catálogo de mini-apps y permite su descarga. Es el punto central para descubrir, descargar e instalar mini-apps.
+The internal store is a REST server that provides a mini-app catalog and allows downloading from it. It is the central point to discover, download and install mini-apps.
 
-## API del store
+## Store API
 
 ### Endpoints
 
 ```
-GET /store/miniapps                    # Listar mini-apps
-GET /store/miniapps/{id}               # Obtener metadatos
-GET /store/miniapps/{id}/download      # Descargar paquete
-GET /store/miniapps/{id}/icon          # Obtener icono
-GET /store/miniapps/{id}/screenshots   # Obtener screenshots
-GET /store/categories                 # Listar categorías
-GET /store/search?q={query}            # Buscar mini-apps
+GET /store/miniapps                    # List mini-apps
+GET /store/miniapps/{id}               # Get metadata
+GET /store/miniapps/{id}/download      # Download package
+GET /store/miniapps/{id}/icon          # Get icon
+GET /store/miniapps/{id}/screenshots   # Get screenshots
+GET /store/categories                 # List categories
+GET /store/search?q={query}            # Search mini-apps
 ```
 
-### Respuestas
+### Responses
 
-#### Listar mini-apps
+#### List mini-apps
 
 ```json
 {
@@ -46,7 +46,7 @@ GET /store/search?q={query}            # Buscar mini-apps
 }
 ```
 
-#### Obtener metadatos
+#### Get metadata
 
 ```json
 {
@@ -79,7 +79,7 @@ GET /store/search?q={query}            # Buscar mini-apps
 }
 ```
 
-#### Descargar paquete
+#### Download package
 
 ```
 HTTP/1.1 200 OK
@@ -91,7 +91,7 @@ X-MiniApp-Signature: base64:xyz789...
 [binary ZIP data]
 ```
 
-## Estructura del servidor
+## Server structure
 
 ```
 store/
@@ -100,33 +100,33 @@ store/
 │   ├── main.py              # FastAPI app
 │   ├── models.py            # Pydantic models
 │   ├── endpoints/
-│   │   ├── miniapps.py      # Endpoints de mini-apps
-│   │   ├── categories.py    # Endpoints de categorías
-│   │   └── search.py        # Endpoints de búsqueda
-│   └── dependencies.py      # Dependencias
+│   │   ├── miniapps.py      # Mini-app endpoints
+│   │   ├── categories.py    # Category endpoints
+│   │   └── search.py        # Search endpoints
+│   └── dependencies.py      # Dependencies
 ├── services/
-│   ├── catalog.py           # Servicio de catálogo
-│   ├── download.py          # Servicio de descarga
-│   └── verification.py      # Servicio de verificación
+│   ├── catalog.py           # Catalog service
+│   ├── download.py          # Download service
+│   └── verification.py      # Verification service
 ├── storage/
-│   ├── miniapps/            # Paquetes de mini-apps
+│   ├── miniapps/            # Mini-app packages
 │   │   └── {id}/
 │   │       ├── manifest.json
 │   │       ├── screens/
 │   │       ├── entities.yaml
 │   │       └── assets/
-│   └── icons/               # Iconos de mini-apps
+│   └── icons/               # Mini-app icons
 │       └── {id}.png
 ├── database/
-│   └── miniapps.db          # SQLite con metadatos
+│   └── miniapps.db          # SQLite with metadata
 ├── keys/
-│   ├── private.pem          # Clave privada para firmar
-│   └── public.pem           # Clave pública para verificar
+│   ├── private.pem          # Private key for signing
+│   └── public.pem           # Public key for verification
 ├── tests/
 └── requirements.txt
 ```
 
-## Modelos de datos
+## Data models
 
 ```python
 from pydantic import BaseModel
@@ -168,24 +168,24 @@ class Category(BaseModel):
     count: int
 ```
 
-## Seguridad
+## Security
 
-### Verificación de paquetes
+### Package verification
 
-1. **Hash SHA-256** — se calcula al subir y se verifica al descargar
-2. **Firma ECDSA** — se firma con la clave privada del store y se verifica con la clave pública
+1. **SHA-256 hash** - computed on upload, verified on download
+2. **ECDSA signature** - signed with the store's private key and verified with the public key
 
-### Autenticación
+### Authentication
 
-- **API Key** — para subir mini-apps
-- **JWT** — para usuarios (opcional)
+- **API Key** - for uploading mini-apps
+- **JWT** - for users (optional)
 
 ### Rate limiting
 
-- 100 requests/minuto por IP
-- 10 descargas/minuto por usuario
+- 100 requests/minute per IP
+- 10 downloads/minute per user
 
-## Interfaz de usuario
+## User interface
 
 ### StoreScreen
 
@@ -193,16 +193,16 @@ class Category(BaseModel):
 StoreScreen
 ├── AppBar
 │   ├── Title: "Mini Apps"
-│   └── Actions: [Buscar]
+│   └── Actions: [Search]
 ├── SearchBar
 ├── CategoryChips
 ├── MiniAppList
 │   ├── MiniAppCard
-│   │   ├── Icono
-│   │   ├── Nombre
-│   │   ├── Descripción
+│   │   ├── Icon
+│   │   ├── Name
+│   │   ├── Description
 │   │   ├── Rating
-│   │   └── Button: [Instalar]
+│   │   └── Button: [Install]
 │   └── ...
 └── BottomNavigation
 ```
@@ -215,48 +215,48 @@ MiniAppDetailScreen
 │   ├── Back
 │   └── Title: {name}
 ├── Header
-│   ├── Icono
-│   ├── Nombre
-│   ├── Autor
+│   ├── Icon
+│   ├── Name
+│   ├── Author
 │   ├── Rating
-│   └── Button: [Instalar/Actualizar/Desinstalar]
+│   └── Button: [Install/Update/Uninstall]
 ├── Screenshots
-├── Descripción
-├── Información
-│   ├── Versión
-│   ├── Tamaño
-│   ├── Categoría
+├── Description
+├── Information
+│   ├── Version
+│   ├── Size
+│   ├── Category
 │   └── Licencia
-└── Reviews (opcional)
+└── Reviews (optional)
 ```
 
-## Caché
+## Cache
 
-### Cliente (app)
+### Client (app)
 
-- **Catálogo:** 1 hora
-- **Metadatos:** 24 horas
-- **Iconos:** 7 días
-- **Paquetes:** Hasta desinstalar
+- **Catalog:** 1 hour
+- **Metadata:** 24 hours
+- **Icons:** 7 days
+- **Packages:** Until uninstall
 
 ### Servidor
 
-- **Catálogo:** 5 minutos
-- **Metadatos:** 1 hora
-- **Iconos:** 24 horas
+- **Catalog:** 5 minutes
+- **Metadata:** 1 hour
+- **Icons:** 24 hours
 
-## Métricas
+## Metrics
 
-- **Disponibilidad:** 99.9%
-- **Latencia:** < 200ms (p95)
-- **Descargas:** 1000/día
-- **Tamaño medio:** 500KB
+- **Availability:** 99.9%
+- **Latency:** < 200ms (p95)
+- **Downloads:** 1000/day
+- **Average size:** 500KB
 
-## Próximos pasos
+## Next steps
 
-1. **Fase 2.4.1:** Crear estructura del servidor
-2. **Fase 2.4.2:** Implementar endpoints de catálogo
-3. **Fase 2.4.3:** Implementar endpoints de descarga
-4. **Fase 2.4.4:** Implementar verificación de paquetes
-5. **Fase 2.4.5:** Crear interfaz de store en la app
-6. **Fase 2.4.6:** Tests de integración
+1. **Phase 2.4.1:** Create the server structure
+2. **Phase 2.4.2:** Implement catalog endpoints
+3. **Phase 2.4.3:** Implement download endpoints
+4. **Phase 2.4.4:** Implement package verification
+5. **Phase 2.4.5:** Create the in-app store interface
+6. **Phase 2.4.6:** Integration tests

@@ -1,48 +1,48 @@
-# Diseño: MiniAppSnackbar
+# Design: MiniAppSnackbar
 
-## Visión general
+## Overview
 
-El MiniAppSnackbar es el componente que gestiona los snackbars de las mini-apps. Proporciona notificaciones temporales con acciones opcionales.
+The MiniAppSnackbar manages the snackbars for mini-apps. It provides notifications temporary with actions optional.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Mostrar** snackbars definidos en YAML
-2. **Gestionar** duración de snackbars
-3. **Manejar** acciones de snackbar
-4. **Notificar** cambios de snackbar
+1. **Show** snackbars defined in YAML
+2. **Manage** duration snackbars
+3. **Handle** snackbar actions
+4. **Notify** snackbar changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSnackbar
-├── SnackbarRenderer (renderizador de snackbars)
-├── SnackbarState (estado de snackbar)
-├── SnackbarActionManager (gestor de acciones)
-└── SnackbarQueue (cola de snackbars)
+├── SnackbarRenderer (renderer snackbars)
+├── SnackbarState (snackbar state)
+├── SnackbarActionManager (manager actions)
+└── SnackbarQueue (cola snackbars)
 ```
 
-## Flujo de snackbar
+## snackbar Flow
 
 ```
 1. MiniAppSnackbar.show(snackbar)
    └── SnackbarRenderer.show(snackbar)
-       └── Añadir a la cola
-       └── Mostrar snackbar
-       └── Iniciar timeout
-       └── Retornar SnackbarView
+       └── Add to the cola
+       └── Show snackbar
+       └── Start timeout
+       └── Return SnackbarView
    
 2. MiniAppSnackbar.dismiss()
    └── SnackbarState.dismiss()
-       └── Ocultar snackbar actual
-       └── Mostrar siguiente en cola
+       └── Ocultar snackbar current
+       └── Show next in cola
    
 3. MiniAppSnackbar.executeAction(action)
    └── SnackbarActionManager.execute(action)
-       └── Ejecutar acción
-       └── Cerrar snackbar
+       └── Run action
+       └── Close snackbar
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSnackbar
 
@@ -54,7 +54,7 @@ class MiniAppSnackbar(
     private val queue: SnackbarQueue
 ) {
     /**
-     * Muestra un snackbar.
+     * Reveals a snackbar.
      */
     @Composable
     fun Show(snackbar: MiniAppSnackbarData) {
@@ -62,7 +62,7 @@ class MiniAppSnackbar(
     }
     
     /**
-     * Descarta el snackbar actual.
+     * Discards the snackbar current.
      */
     fun dismiss() {
         state.dismiss()
@@ -70,7 +70,7 @@ class MiniAppSnackbar(
     }
     
     /**
-     * Ejecuta una acción de snackbar.
+     * Runs a snackbar action.
      */
     fun executeAction(action: SnackbarAction) {
         actionManager.execute(action)
@@ -78,14 +78,14 @@ class MiniAppSnackbar(
     }
     
     /**
-     * Verifica si hay un snackbar visible.
+     * Checks if there is a snackbar visible.
      */
     fun isVisible(): Boolean {
         return state.isVisible()
     }
     
     /**
-     * Limpia la cola de snackbars.
+     * Clears the cola snackbars.
      */
     fun clear() {
         queue.clear()
@@ -116,7 +116,7 @@ class SnackbarRenderer {
             
             when (result) {
                 SnackbarResult.ActionPerformed -> {
-                    // Ejecutar acción
+                    // Run action
                 }
                 SnackbarResult.Dismissed -> {
                     // Descartado
@@ -185,7 +185,7 @@ class SnackbarActionManager(
         when (action.type) {
             SnackbarActionType.NAVIGATE -> navController.navigate(action.value ?: "")
             SnackbarActionType.REFRESH -> { /* Recargar */ }
-            SnackbarActionType.CUSTOM -> { /* Acción personalizada */ }
+            SnackbarActionType.CUSTOM -> { /* Action custom */ }
         }
     }
 }
@@ -215,7 +215,7 @@ class SnackbarQueue {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -227,12 +227,12 @@ fun SnackbarScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        // Contenido
+        // Content
     }
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SnackbarException(message: String) : Exception(message) {
@@ -242,31 +242,31 @@ sealed class SnackbarException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Mostrado:** < 16ms
-- **Acción:** < 10ms
+- **Shown:** < 16ms
+- **Action:** < 10ms
 - **Cola:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Cola eficiente** — cola en memoria
-2. **Renderizado condicional** — solo renderizar si está visible
-3. **Timeout automático** — descartar automáticamente
+1. **efficient cola** - cola in memory
+2. **conditional rendering** - only render if is visible
+3. **automatic timeout** - discard automatically
 
-## Seguridad
+## Security
 
-1. **Validación de snackbar** — snackbar válido
-2. **Validación de acción** — acción válida
-3. **Escape de HTML** — evitar XSS en mensajes
+1. **snackbar validation** - snackbar valid
+2. **Validation action** - action valid
+3. **HTML escape** - avoid XSS in messages
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSnackbar`
-2. Implementar `SnackbarRenderer`
-3. Implementar `SnackbarState`
-4. Implementar `SnackbarActionManager`
-5. Implementar `SnackbarQueue`
+1. Implement `MiniAppSnackbar`
+2. Implement `SnackbarRenderer`
+3. Implement `SnackbarState`
+4. Implement `SnackbarActionManager`
+5. Implement `SnackbarQueue`
 6. Tests unitarios

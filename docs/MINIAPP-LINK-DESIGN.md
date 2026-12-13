@@ -1,43 +1,43 @@
-# Diseño: MiniAppLink
+# Design: MiniAppLink
 
-## Visión general
+## Overview
 
-El MiniAppLink es el componente que gestiona los enlaces de las mini-apps. Proporciona enlaces clicables con diferentes estilos y acciones.
+The MiniAppLink manages the enlaces for mini-apps. It provides enlaces clicables with different styles and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** enlaces definidos en YAML
-2. **Gestionar** estilo de enlace
-3. **Mostrar** enlaces con diferentes colores
-4. **Notificar** cambios de enlace
+1. **Render** enlaces defined in YAML
+2. **Manage** enlace style
+3. **Show** enlaces with different colors
+4. **Notify** enlace changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppLink
-├── LinkRenderer (renderizador de enlaces)
-├── LinkStyleManager (gestor de estilos)
-├── LinkActionManager (gestor de acciones)
-└── LinkNotifier (notificador de enlaces)
+├── LinkRenderer (enlace renderer)
+├── LinkStyleManager (style manager)
+├── LinkActionManager (manager actions)
+└── LinkNotifier (enlace notifier)
 ```
 
-## Flujo de enlace
+## enlace Flow
 
 ```
 1. MiniAppLink.render(text, config)
    └── LinkRenderer.render(text, config)
-       └── Aplicar estilo
-       └── Aplicar color
-       └── Retornar LinkView
+       └── Apply style
+       └── Apply color
+       └── Return LinkView
    
 2. MiniAppLink.execute(url)
    └── LinkActionManager.execute(url)
-       └── Abrir URL
-       └── Navegar
-       └── Personalizado
+       └── Open URL
+       └── Navigate
+       └── Custom
 ```
 
-## Componentes
+## Components
 
 ### MiniAppLink
 
@@ -49,7 +49,7 @@ class MiniAppLink(
     private val notifier: LinkNotifier
 ) {
     /**
-     * Renderiza un enlace.
+     * Renders an enlace.
      */
     @Composable
     fun Render(text: String, config: LinkConfig? = null) {
@@ -57,14 +57,14 @@ class MiniAppLink(
     }
     
     /**
-     * Ejecuta la acción del enlace.
+     * Runs the enlace action.
      */
     fun execute(url: String) {
         actionManager.execute(url)
     }
     
     /**
-     * Establece el estilo del enlace.
+     * Sets the enlace style.
      */
     fun setStyle(style: LinkStyle) {
         styleManager.setStyle(style)
@@ -72,7 +72,7 @@ class MiniAppLink(
     }
     
     /**
-     * Obtiene el estilo del enlace.
+     * Returns the enlace style.
      */
     fun getStyle(): LinkStyle {
         return styleManager.getStyle()
@@ -118,14 +118,14 @@ class LinkRenderer {
                 textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None
             ),
             color = color,
-            modifier = Modifier.clickable { /* Ejecutar acción */ }
+            modifier = Modifier.clickable { /* Run action */ }
         )
     }
     
     @Composable
     private fun ButtonLink(text: String, color: Color) {
         Button(
-            onClick = { /* Ejecutar acción */ },
+            onClick = { /* Run action */ },
             colors = ButtonDefaults.buttonColors(
                 containerColor = color
             )
@@ -137,7 +137,7 @@ class LinkRenderer {
     @Composable
     private fun OutlinedLink(text: String, color: Color) {
         OutlinedButton(
-            onClick = { /* Ejecutar acción */ }
+            onClick = { /* Run action */ }
         ) {
             Text(
                 text = text,
@@ -173,15 +173,15 @@ class LinkActionManager(
     fun execute(url: String) {
         when {
             url.startsWith("http://") || url.startsWith("https://") -> {
-                // Abrir URL en navegador
+                // Open URL in navegador
             }
             url.startsWith("app://") -> {
-                // Navegar dentro de la app
+                // Navigate the app internally
                 val path = url.removePrefix("app://")
                 navController.navigate(path)
             }
             else -> {
-                // Navegar a ruta
+                // Navigate to ruta
                 navController.navigate(url)
             }
         }
@@ -195,12 +195,12 @@ class LinkActionManager(
 class LinkNotifier {
     
     fun notifyChanged(value: Any) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -217,7 +217,7 @@ fun LinkScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class LinkException(message: String) : Exception(message) {
@@ -226,31 +226,31 @@ sealed class LinkException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Ejecución:** < 10ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Execution:** < 10ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estilo** — estilo en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **style cache** - style in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de URL** — URL válida
-2. **Validación de estilo** — estilo válido
-3. **Escape de HTML** — evitar XSS en texto
+1. **URL validation** - URL valid
+2. **style validation** - style valid
+3. **HTML escape** - avoid XSS in text
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppLink`
-2. Implementar `LinkRenderer`
-3. Implementar `LinkStyleManager`
-4. Implementar `LinkActionManager`
-5. Implementar `LinkNotifier`
+1. Implement `MiniAppLink`
+2. Implement `LinkRenderer`
+3. Implement `LinkStyleManager`
+4. Implement `LinkActionManager`
+5. Implement `LinkNotifier`
 6. Tests unitarios

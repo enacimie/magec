@@ -1,17 +1,17 @@
-# Diseño: MiniAppLifecycle
+# Design: MiniAppLifecycle
 
-## Visión general
+## Overview
 
-El MiniAppLifecycle es el componente que gestiona el ciclo de vida de las mini-apps. Define los estados por los que pasa una mini-app (no instalada, instalada, activa, desactivada, actualizando, etc.) y las transiciones entre ellos.
+The MiniAppLifecycle component manages the mini-app life cycle. It defines the states a mini-app goes through (not installed, installed, active, disabled, updating, etc.) and the transitions between them.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Definir** los estados de una mini-app
-2. **Gestionar** las transiciones entre estados
-3. **Notificar** cambios de estado
-4. **Persistir** el estado actual
+1. **Define** the states of a mini-app
+2. **Manage** the transitions between states
+3. **Notify** change state
+4. **Persist** the current state
 
-## Estados
+## States
 
 ```
 NOT_INSTALLED → INSTALLING → INSTALLED → ACTIVATING → ACTIVE
@@ -23,7 +23,7 @@ NOT_INSTALLED → INSTALLING → INSTALLED → ACTIVATING → ACTIVE
                                        UNINSTALLING → NOT_INSTALLED
 ```
 
-## Componentes
+## Components
 
 ### MiniAppLifecycle
 
@@ -36,21 +36,21 @@ class MiniAppLifecycle(
     val states: StateFlow<Map<String, MiniAppState>> = _states.asStateFlow()
     
     /**
-     * Obtiene el estado de una mini-app.
+     * Returns the state of the mini-app.
      */
     fun getState(miniAppId: String): MiniAppState {
         return _states.value[miniAppId] ?: MiniAppState.NOT_INSTALLED
     }
     
     /**
-     * Verifica si una mini-app está en un estado específico.
+     * Checks if a mini-app is in a state specific.
      */
     fun isInState(miniAppId: String, state: MiniAppState): Boolean {
         return getState(miniAppId) == state
     }
     
     /**
-     * Instala una mini-app.
+     * Installs a mini-app.
      */
     suspend fun install(miniAppId: String) {
         transition(miniAppId, MiniAppState.INSTALLING)
@@ -65,25 +65,25 @@ class MiniAppLifecycle(
     }
     
     /**
-     * Activa una mini-app.
+     * Enables a mini-app.
      */
-    fun activate(miniAppId: String) {
+    fun activete(miniAppId: String) {
         transition(miniAppId, MiniAppState.ACTIVATING)
         registry.toggle(miniAppId)
         transition(miniAppId, MiniAppState.ACTIVE)
     }
     
     /**
-     * Desactiva una mini-app.
+     * Disables a mini-app.
      */
-    fun deactivate(miniAppId: String) {
+    fun deactivete(miniAppId: String) {
         transition(miniAppId, MiniAppState.DEACTIVATING)
         registry.toggle(miniAppId)
         transition(miniAppId, MiniAppState.INSTALLED)
     }
     
     /**
-     * Actualiza una mini-app.
+     * Updates a mini-app.
      */
     suspend fun update(miniAppId: String) {
         transition(miniAppId, MiniAppState.UPDATING)
@@ -98,7 +98,7 @@ class MiniAppLifecycle(
     }
     
     /**
-     * Desinstala una mini-app.
+     * Uninstalls a mini-app.
      */
     suspend fun uninstall(miniAppId: String) {
         transition(miniAppId, MiniAppState.UNINSTALLING)
@@ -113,7 +113,7 @@ class MiniAppLifecycle(
     }
     
     /**
-     * Transiciona una mini-app a un nuevo estado.
+     * Transitions a mini-app to a new state.
      */
     private fun transition(miniAppId: String, newState: MiniAppState) {
         val current = _states.value.toMutableMap()
@@ -138,7 +138,7 @@ enum class MiniAppState {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -156,16 +156,16 @@ fun MiniAppDetailScreen(
             LoadingButton(text = "Instalando...")
         }
         MiniAppState.INSTALLED -> {
-            ActivateButton(onClick = { viewModel.activate() })
+            ActivateButton(onClick = { viewModel.activete() })
         }
         MiniAppState.ACTIVATING -> {
             LoadingButton(text = "Activando...")
         }
         MiniAppState.ACTIVE -> {
-            DeactivateButton(onClick = { viewModel.deactivate() })
+            DeactiveteButton(onClick = { viewModel.deactivete() })
         }
         MiniAppState.DEACTIVATING -> {
-            LoadingButton(text = "Desactivando...")
+            LoadingButton(text = "Desactivendo...")
         }
         MiniAppState.UPDATING -> {
             LoadingButton(text = "Actualizando...")
@@ -177,7 +177,7 @@ fun MiniAppDetailScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class LifecycleException(message: String) : Exception(message) {
@@ -187,29 +187,29 @@ sealed class LifecycleException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Transición de estado:** < 5ms
-- **Notificación:** < 1ms
+- **State transition:** < 5ms
+- **Notification:** < 1ms
 - **Persistencia:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **StateFlow** — estado reactivo eficiente
-2. **Transiciones atómicas** — sin estados inconsistentes
-3. **Persistencia asíncrona** — no bloquear UI
+1. **StateFlow** - state reactive efficient
+2. **atomic transitions** - without states inconsistent
+3. **asynchronous persistencia** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Validación de transiciones** — solo transiciones válidas
-2. **Límite de tiempo** — timeout en operaciones largas
-3. **Rollback** — revertir en caso de error
+1. **transitions validation** - only transitions valid
+2. **time limit** - timeout in operations long
+3. **Rollback** - revertir in error case
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppLifecycle`
-2. Integrar con `MiniAppManager`
-3. Integrar con UI
+1. Implement `MiniAppLifecycle`
+2. Integrate with `MiniAppManager`
+3. Integrate with UI
 4. Tests unitarios

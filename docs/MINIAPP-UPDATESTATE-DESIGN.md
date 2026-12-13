@@ -1,43 +1,43 @@
-# Diseño: MiniAppUpdateState
+# Design: MiniAppUpdateState
 
-## Visión general
+## Overview
 
-El MiniAppUpdateState es el componente que gestiona los estados de actualización de las mini-apps. Proporciona indicadores de actualización con progreso y acciones.
+The MiniAppUpdateState manages the update states for mini-apps. It provides update indicators with progress and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de actualización definidos en YAML
-2. **Mostrar** progreso de actualización
-3. **Gestionar** descarga de actualización
-4. **Notificar** cambios de actualización
+1. **Render** update states defined in YAML
+2. **Show** update progress
+3. **Manage** update downloads
+4. **Notify** update changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppUpdateState
-├── UpdateStateRenderer (renderador de estados)
-├── UpdateState (estado de actualización)
-├── UpdateDownloader (descargador de actualizaciones)
-└── UpdateStateNotifier (notificador de estados)
+├── UpdateStateRenderer (state renderer)
+├── UpdateState (update state)
+├── UpdateDownloader (update descargador)
+└── UpdateStateNotifier (state notifier)
 ```
 
-## Flujo de estado de actualización
+## Flow update state
 
 ```
 1. MiniAppUpdateState.render(config)
    └── UpdateStateRenderer.render(config)
-       └── Mostrar indicador de actualización
-       └── Mostrar progreso
-       └── Mostrar acción
-       └── Retornar UpdateStateView
+       └── Show update indicator
+       └── Show progress
+       └── Show action
+       └── Return UpdateStateView
    
 2. MiniAppUpdateState.download()
    └── UpdateDownloader.download()
-       └── Descargar actualización
-       └── Retornar Boolean
+       └── Download update
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppUpdateState
 
@@ -49,7 +49,7 @@ class MiniAppUpdateState(
     private val notifier: UpdateStateNotifier
 ) {
     /**
-     * Renderiza un estado de actualización.
+     * Renders an update state.
      */
     @Composable
     fun Render(config: UpdateStateConfig? = null) {
@@ -57,21 +57,21 @@ class MiniAppUpdateState(
     }
     
     /**
-     * Descarga la actualización.
+     * Downloads the update.
      */
     suspend fun download(): Boolean {
         return downloader.download()
     }
     
     /**
-     * Obtiene el progreso de actualización.
+     * Returns the update progress.
      */
     fun getProgress(): Float {
         return state.getProgress()
     }
     
     /**
-     * Establece el progreso de actualización.
+     * Sets the update progress.
      */
     fun setProgress(progress: Float) {
         state.setProgress(progress)
@@ -79,7 +79,7 @@ class MiniAppUpdateState(
     }
     
     /**
-     * Verifica si la actualización está completa.
+     * Checks if the update is complete.
      */
     fun isComplete(): Boolean {
         return state.isComplete()
@@ -109,7 +109,7 @@ class UpdateStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.SystemUpdate,
                 contentDescription = null,
@@ -119,14 +119,14 @@ class UpdateStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Actualización disponible",
+                text = "Update available",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Progreso
+            // Progress
             if (showProgress) {
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(
@@ -141,13 +141,13 @@ class UpdateStateRenderer {
                 )
             }
             
-            // Acción de cancelar
+            // cancel Action
             if (showCancelButton) {
                 Spacer(modifier = Modifier.height(16.dp))
                 TextButton(
-                    onClick = { /* Cancelar */ }
+                    onClick = { /* Cancel */ }
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
             }
         }
@@ -182,7 +182,7 @@ class UpdateDownloader(
     private val httpClient: HttpClient
 ) {
     suspend fun download(): Boolean {
-        // Descargar actualización
+        // Download update
         return true
     }
 }
@@ -194,12 +194,12 @@ class UpdateDownloader(
 class UpdateStateNotifier {
     
     fun notifyChanged(progress: Float) {
-        // Notificar cambio de progreso
+        // Notify progress change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -213,7 +213,7 @@ fun UpdateStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class UpdateStateException(message: String) : Exception(message) {
@@ -222,30 +222,30 @@ sealed class UpdateStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Descarga:** Depende del tamaño
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Downloads:** size Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Descarga eficiente** — descarga optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient downloads** - downloads optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de progreso** — progreso entre 0 y 1
-2. **Notificación segura** — notificación sin datos sensibles
+1. **progress validation** - progress between 0 and 1
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppUpdateState`
-2. Implementar `UpdateStateRenderer`
-3. Implementar `UpdateState`
-4. Implementar `UpdateDownloader`
-5. Implementar `UpdateStateNotifier`
+1. Implement `MiniAppUpdateState`
+2. Implement `UpdateStateRenderer`
+3. Implement `UpdateState`
+4. Implement `UpdateDownloader`
+5. Implement `UpdateStateNotifier`
 6. Tests unitarios

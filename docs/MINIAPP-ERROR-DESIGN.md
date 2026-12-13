@@ -1,49 +1,49 @@
-# Diseño: MiniAppError
+# Design: MiniAppError
 
-## Visión general
+## Overview
 
-El MiniAppError es el componente que gestiona los estados de error de las mini-apps. Proporciona pantallas de error con mensajes, acciones de reintento y reporte de errores.
+The MiniAppError manages the error states for mini-apps. It provides error screens with messages, retry actions and errors reporte.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de error definidos en YAML
-2. **Mostrar** mensajes de error
-3. **Gestionar** acciones de reintento
-4. **Reportar** errores al servidor
+1. **Render** error states defined in YAML
+2. **Show** error messages
+3. **Manage** retry actions
+4. **Report** errors to the server
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppError
-├── ErrorRenderer (renderizador de errores)
-├── ErrorState (estado de error)
-├── ErrorActionManager (gestor de acciones)
-└── ErrorReporter (reportador de errores)
+├── ErrorRenderer (error renderer)
+├── ErrorState (error state)
+├── ErrorActionManager (manager actions)
+└── ErrorReporter (errors reporter)
 ```
 
-## Flujo de error
+## Error flow
 
 ```
 1. MiniAppError.show(error)
    └── ErrorRenderer.show(error)
-       └── Mostrar icono de error
-       └── Mostrar mensaje
-       └── Mostrar acción de reintento
-       └── Reportar error
-       └── Retornar ErrorView
+       └── Show error icon
+       └── Show message
+       └── Show retry action
+       └── Report error
+       └── Return ErrorView
    
 2. MiniAppError.retry()
    └── ErrorActionManager.retry()
-       └── Reintentar operación
-       └── Retornar Boolean
+       └── Retry operation
+       └── Return Boolean
    
 3. MiniAppError.dismiss()
    └── ErrorState.dismiss()
        └── Ocultar error
-       └── Limpiar estado
+       └── Clear state
 ```
 
-## Componentes
+## Components
 
 ### MiniAppError
 
@@ -55,7 +55,7 @@ class MiniAppError(
     private val reporter: ErrorReporter
 ) {
     /**
-     * Muestra un error.
+     * Reveals an error.
      */
     @Composable
     fun Show(error: MiniAppErrorData) {
@@ -63,28 +63,28 @@ class MiniAppError(
     }
     
     /**
-     * Reintenta la operación.
+     * Retries the operation.
      */
     suspend fun retry(): Boolean {
         return actionManager.retry()
     }
     
     /**
-     * Descarta el error.
+     * Discards the error.
      */
     fun dismiss() {
         state.dismiss()
     }
     
     /**
-     * Verifica si hay un error.
+     * Checks if there is an error.
      */
     fun hasError(): Boolean {
         return state.hasError()
     }
     
     /**
-     * Obtiene el error actual.
+     * Returns the error current.
      */
     fun getError(): MiniAppErrorData? {
         return state.getError()
@@ -106,7 +106,7 @@ class ErrorRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Error,
                 contentDescription = null,
@@ -116,14 +116,14 @@ class ErrorRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
                 text = error.title,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Mensaje
+            // Message
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = error.message,
@@ -132,12 +132,12 @@ class ErrorRenderer {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // Acción de reintento
+            // retry Action
             Spacer(modifier = Modifier.height(16.dp))
             Button(
-                onClick = { /* Reintentar */ }
+                onClick = { /* Retry */ }
             ) {
-                Text("Reintentar")
+                Text("Retry")
             }
         }
     }
@@ -204,13 +204,13 @@ class ErrorReporter(
                 body = error
             )
         } catch (e: Exception) {
-            // Manejar error de reporte
+            // Handle reporte error
         }
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -245,14 +245,14 @@ fun ErrorScreen(
             Button(
                 onClick = { viewModel.retry() }
             ) {
-                Text("Reintentar")
+                Text("Retry")
             }
         }
     }
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ErrorException(message: String) : Exception(message) {
@@ -262,31 +262,31 @@ sealed class ErrorException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Reintento:** Depende de la operación
+- **Rendered:** < 50ms
+- **Retry:** depends on the operation
 - **Reporte:** < 1s
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Reporte asíncrono** — no bloquear UI
-3. **Reintento eficiente** — reintentar solo operación fallida
+1. **state cache** - state in memory
+2. **asynchronous reporte** - do not block the UI
+3. **efficient retry** - retry only operation fallida
 
-## Seguridad
+## Security
 
-1. **Validación de error** — error válido
-2. **Límite de tamaño** — mensaje < 1KB
-3. **Escape de HTML** — evitar XSS en mensajes
+1. **error validation** - error valid
+2. **size limit** - message < 1KB
+3. **HTML escape** - avoid XSS in messages
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppError`
-2. Implementar `ErrorRenderer`
-3. Implementar `ErrorState`
-4. Implementar `ErrorActionManager`
-5. Implementar `ErrorReporter`
+1. Implement `MiniAppError`
+2. Implement `ErrorRenderer`
+3. Implement `ErrorState`
+4. Implement `ErrorActionManager`
+5. Implement `ErrorReporter`
 6. Tests unitarios

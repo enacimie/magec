@@ -1,42 +1,42 @@
-# Diseño: MiniAppCheckbox
+# Design: MiniAppCheckbox
 
-## Visión general
+## Overview
 
-El MiniAppCheckbox es el componente que gestiona los checkboxes de las mini-apps. Proporciona casillas de verificación para valores booleanos con etiquetas personalizadas.
+The MiniAppCheckbox manages the checkboxes for mini-apps. It provides verification checkboxes for boolean values with labels custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** checkboxes definidos en YAML
-2. **Gestionar** estado de checkbox
-3. **Validar** valores de checkbox
-4. **Notificar** cambios de checkbox
+1. **Render** checkboxes defined in YAML
+2. **Manage** state checkbox
+3. **Validate** values checkbox
+4. **Notify** changes checkbox
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppCheckbox
-├── CheckboxRenderer (renderizador de checkboxes)
-├── CheckboxState (estado de checkbox)
-├── CheckboxValidator (validador de checkboxes)
-└── CheckboxNotifier (notificador de checkboxes)
+├── CheckboxRenderer (checkboxe renderer)
+├── CheckboxState (state checkbox)
+├── CheckboxValidator (checkboxe validator)
+└── CheckboxNotifier (checkboxe notifier)
 ```
 
-## Flujo de checkbox
+## Flow checkbox
 
 ```
 1. MiniAppCheckbox.render(field)
    └── CheckboxRenderer.render(field)
-       └── Mostrar checkbox
-       └── Aplicar estado
-       └── Retornar CheckboxView
+       └── Show checkbox
+       └── Apply state
+       └── Return CheckboxView
    
 2. MiniAppCheckbox.toggle()
    └── CheckboxState.toggle()
-       └── Cambiar estado
-       └── Notificar cambio
+       └── Change state
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppCheckbox
 
@@ -48,7 +48,7 @@ class MiniAppCheckbox(
     private val notifier: CheckboxNotifier
 ) {
     /**
-     * Renderiza un checkbox.
+     * Renders a checkbox.
      */
     @Composable
     fun Render(field: Field) {
@@ -56,7 +56,7 @@ class MiniAppCheckbox(
     }
     
     /**
-     * Cambia el estado del checkbox.
+     * Changes the checkbox state.
      */
     fun toggle() {
         state.toggle()
@@ -64,7 +64,7 @@ class MiniAppCheckbox(
     }
     
     /**
-     * Establece el estado del checkbox.
+     * Sets the checkbox state.
      */
     fun setChecked(checked: Boolean) {
         state.setChecked(checked)
@@ -72,14 +72,14 @@ class MiniAppCheckbox(
     }
     
     /**
-     * Verifica si el checkbox está marcado.
+     * Checks if the checkbox is marcado.
      */
     fun isChecked(): Boolean {
         return state.isChecked()
     }
     
     /**
-     * Valida el estado del checkbox.
+     * Validates the checkbox state.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -146,7 +146,7 @@ class CheckboxValidator {
     fun validate(state: CheckboxState): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Los checkboxes no requieren validación adicional
+        // The checkboxes do not require validation extra
         
         return ValidationResult(
             isValid = errors.isEmpty(),
@@ -172,12 +172,12 @@ data class ValidationError(
 class CheckboxNotifier {
     
     fun notifyChanged(checked: Boolean) {
-        // Notificar cambio de estado
+        // Notify change state
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -194,7 +194,7 @@ fun CheckboxScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class CheckboxException(message: String) : Exception(message) {
@@ -203,30 +203,30 @@ sealed class CheckboxException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
+- **Rendered:** < 16ms
 - **Toggle:** < 1ms
-- **Validación:** < 1ms
+- **Validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Validación mínima** — validación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **minimal validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de estado** — estado válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation state** - state valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppCheckbox`
-2. Implementar `CheckboxRenderer`
-3. Implementar `CheckboxState`
-4. Implementar `CheckboxValidator`
-5. Implementar `CheckboxNotifier`
+1. Implement `MiniAppCheckbox`
+2. Implement `CheckboxRenderer`
+3. Implement `CheckboxState`
+4. Implement `CheckboxValidator`
+5. Implement `CheckboxNotifier`
 6. Tests unitarios

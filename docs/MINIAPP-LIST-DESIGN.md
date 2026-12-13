@@ -1,54 +1,54 @@
-# Diseño: MiniAppList
+# Design: MiniAppList
 
-## Visión general
+## Overview
 
-El MiniAppList es el componente que gestiona las listas de las mini-apps. Proporciona renderizado, filtrado, búsqueda y ordenación de listas definidas en YAML.
+The MiniAppList manages the lists for mini-apps. It provides rendered, filtering, search and lists sorting defined in YAML.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** listas definidas en YAML
-2. **Filtrar** elementos de la lista
-3. **Buscar** elementos en la lista
-4. **Ordenar** elementos de la lista
+1. **Render** lists defined in YAML
+2. **Filter** the list elements
+3. **Search** elements in the list
+4. **Sort** the list elements
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppList
-├── ListRenderer (renderizador de listas)
-├── ListFilter (filtrador de listas)
-├── ListSearch (buscador de listas)
-└── ListSorter (ordenador de listas)
+├── ListRenderer (list renderer)
+├── ListFilter (lists filteringr)
+├── ListSearch (lists searcher)
+└── ListSorter (lists ordenador)
 ```
 
-## Flujo de lista
+## list Flow
 
 ```
 1. MiniAppList.render(screen)
    └── ListRenderer.render(screen)
-       └── Obtener datos
-       └── Aplicar filtros
-       └── Aplicar búsqueda
-       └── Aplicar ordenación
-       └── Retornar lista
+       └── Get data
+       └── Apply filters
+       └── Apply search
+       └── Apply sorting
+       └── Return list
    
 2. MiniAppList.filter(criteria)
    └── ListFilter.filter(criteria)
-       └── Filtrar elementos
-       └── Retornar lista filtrada
+       └── Filter elements
+       └── Return list filtrada
    
 3. MiniAppList.search(query)
    └── ListSearch.search(query)
-       └── Buscar elementos
-       └── Retornar lista filtrada
+       └── Search elements
+       └── Return list filtrada
    
 4. MiniAppList.sort(field, order)
    └── ListSorter.sort(field, order)
-       └── Ordenar elementos
-       └── Retornar lista ordenada
+       └── Sort elements
+       └── Return list ordenada
 ```
 
-## Componentes
+## Components
 
 ### MiniAppList
 
@@ -60,7 +60,7 @@ class MiniAppList(
     private val sorter: ListSorter
 ) {
     /**
-     * Renderiza una lista.
+     * Renders a list.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -68,21 +68,21 @@ class MiniAppList(
     }
     
     /**
-     * Filtra la lista.
+     * Filters the list.
      */
     fun filter(criteria: FilterCriteria): List<Any> {
         return filter.filter(criteria)
     }
     
     /**
-     * Busca en la lista.
+     * Searches in the list.
      */
     fun search(query: String): List<Any> {
         return search.search(query)
     }
     
     /**
-     * Ordena la lista.
+     * Sorts the list.
      */
     fun sort(field: String, order: SortOrder): List<Any> {
         return sorter.sort(field, order)
@@ -142,12 +142,12 @@ class ListRenderer {
     }
     
     private fun getItems(screen: Screen): List<Any> {
-        // Obtener datos de la lista
+        // Get the list data
         return emptyList()
     }
     
     private fun getFieldValue(item: Any, field: String): String {
-        // Obtener valor del campo
+        // Get field value
         return ""
     }
 }
@@ -159,7 +159,7 @@ class ListRenderer {
 class ListFilter {
     
     fun filter(criteria: FilterCriteria): List<Any> {
-        // Filtrar elementos según criterios
+        // Filter elements per criterios
         return emptyList()
     }
 }
@@ -187,7 +187,7 @@ enum class FilterOperator {
 class ListSearch {
     
     fun search(query: String): List<Any> {
-        // Buscar elementos según query
+        // Search elements per query
         return emptyList()
     }
 }
@@ -199,7 +199,7 @@ class ListSearch {
 class ListSorter {
     
     fun sort(field: String, order: SortOrder): List<Any> {
-        // Ordenar elementos según campo y orden
+        // Sort elements per field and order
         return emptyList()
     }
 }
@@ -210,7 +210,7 @@ enum class SortOrder {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -224,26 +224,26 @@ fun ListScreen(
     val sortOrder by viewModel.sortOrder.collectAsState()
     
     Column {
-        // Barra de búsqueda
+        // Bar search
         SearchBar(
             query = searchQuery,
             onQueryChange = { viewModel.search(it) }
         )
         
-        // Filtros
+        // Filters
         FilterChips(
             criteria = filterCriteria,
             onCriteriaChange = { viewModel.filter(it) }
         )
         
-        // Ordenación
+        // Sorting
         SortSelector(
             field = sortField,
             order = sortOrder,
             onSortChange = { field, order -> viewModel.sort(field, order) }
         )
         
-        // Lista
+        // List
         LazyColumn {
             items(items) { item ->
                 ListItem(item = item)
@@ -253,7 +253,7 @@ fun ListScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ListException(message: String) : Exception(message) {
@@ -264,32 +264,32 @@ sealed class ListException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
+- **Rendered:** < 50ms
 - **Filtrado:** < 10ms
-- **Búsqueda:** < 10ms
-- **Ordenación:** < 10ms
+- **Search:** < 10ms
+- **Sorting:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de datos** — datos en memoria
-2. **Lazy loading** — cargar solo elementos visibles
-3. **Filtrado incremental** — filtrar solo cambios
+1. **Cache data** - data in memory
+2. **lazy loading** - load only elements visibles
+3. **incremental filtering** - filter only changes
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Límite de tamaño** — listas < 1000 elementos
-3. **Escape de HTML** — evitar XSS
+1. **Validation data** - data valid
+2. **size limit** - lists < 1000 elements
+3. **HTML escape** - avoid XSS
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppList`
-2. Implementar `ListRenderer`
-3. Implementar `ListFilter`
-4. Implementar `ListSearch`
-5. Implementar `ListSorter`
+1. Implement `MiniAppList`
+2. Implement `ListRenderer`
+3. Implement `ListFilter`
+4. Implement `ListSearch`
+5. Implement `ListSorter`
 6. Tests unitarios

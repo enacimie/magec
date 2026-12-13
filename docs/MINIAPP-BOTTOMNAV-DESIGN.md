@@ -1,42 +1,42 @@
-# Diseño: MiniAppBottomNavigation
+# Design: MiniAppBottomNavigation
 
-## Visión general
+## Overview
 
-El MiniAppBottomNavigation es el componente que gestiona la navegación inferior de las mini-apps. Proporciona navegación con iconos, etiquetas y badges.
+The MiniAppBottomNavigation manages navigation bottom for mini-apps. It provides navigation with icons, labels and badges.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** navegación inferior definida en YAML
-2. **Gestionar** selección de navegación
-3. **Mostrar** badges en navegación
-4. **Notificar** cambios de navegación
+1. **Render** navigation bottom defined in YAML
+2. **Manage** navigation selection
+3. **Show** badges in navigation
+4. **Notify** navigation changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppBottomNavigation
-├── BottomNavRenderer (renderizador de navegación)
-├── BottomNavState (estado de navegación)
-├── BottomNavBadgeManager (gestor de badges)
-└── BottomNavNotifier (notificador de navegación)
+├── BottomNavRenderer (navigation renderer)
+├── BottomNavState (navigation state)
+├── BottomNavBadgeManager (badge manager)
+└── BottomNavNotifier (navigation notifier)
 ```
 
-## Flujo de navegación
+## Navigation flow
 
 ```
 1. MiniAppBottomNavigation.render(items, config)
    └── BottomNavRenderer.render(items, config)
-       └── Mostrar navegación
-       └── Configurar badges
-       └── Retornar BottomNavView
+       └── Show navigation
+       └── Configure badges
+       └── Return BottomNavView
    
 2. MiniAppBottomNavigation.select(index)
    └── BottomNavState.select(index)
-       └── Establecer selección
-       └── Notificar cambio
+       └── Set selection
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppBottomNavigation
 
@@ -48,7 +48,7 @@ class MiniAppBottomNavigation(
     private val notifier: BottomNavNotifier
 ) {
     /**
-     * Renderiza una navegación inferior.
+     * Renders a navigation bottom.
      */
     @Composable
     fun Render(items: List<BottomNavItem>, config: BottomNavConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppBottomNavigation(
     }
     
     /**
-     * Selecciona un ítem de navegación.
+     * Selects a navigation item.
      */
     fun select(index: Int) {
         state.select(index)
@@ -64,21 +64,21 @@ class MiniAppBottomNavigation(
     }
     
     /**
-     * Obtiene el ítem seleccionado.
+     * Returns the item selected.
      */
     fun getSelectedIndex(): Int {
         return state.getSelectedIndex()
     }
     
     /**
-     * Verifica si un ítem está seleccionado.
+     * Checks if an item is selected.
      */
     fun isSelected(index: Int): Boolean {
         return state.isSelected(index)
     }
     
     /**
-     * Establece el badge de un ítem.
+     * Sets an item badge.
      */
     fun setBadge(index: Int, count: Int) {
         badgeManager.setBadge(index, count)
@@ -86,7 +86,7 @@ class MiniAppBottomNavigation(
     }
     
     /**
-     * Limpia el badge de un ítem.
+     * Clears an item badge.
      */
     fun clearBadge(index: Int) {
         badgeManager.clearBadge(index)
@@ -206,16 +206,16 @@ class BottomNavBadgeManager {
 class BottomNavNotifier {
     
     fun notifyChanged(index: Int) {
-        // Notificar cambio de navegación
+        // Notify navigation change
     }
     
     fun notifyBadgeChanged(index: Int, count: Int) {
-        // Notificar cambio de badge
+        // Notify change badge
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -229,7 +229,7 @@ fun BottomNavScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class BottomNavException(message: String) : Exception(message) {
@@ -238,31 +238,31 @@ sealed class BottomNavException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Selección:** < 16ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Selection:** < 16ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de índice** — índice válido
-2. **Validación de ítems** — ítems no vacíos
-3. **Notificación segura** — notificación sin datos sensibles
+1. **index validation** - index valid
+2. **items validation** - items non-empty
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppBottomNavigation`
-2. Implementar `BottomNavRenderer`
-3. Implementar `BottomNavState`
-4. Implementar `BottomNavBadgeManager`
-5. Implementar `BottomNavNotifier`
+1. Implement `MiniAppBottomNavigation`
+2. Implement `BottomNavRenderer`
+3. Implement `BottomNavState`
+4. Implement `BottomNavBadgeManager`
+5. Implement `BottomNavNotifier`
 6. Tests unitarios

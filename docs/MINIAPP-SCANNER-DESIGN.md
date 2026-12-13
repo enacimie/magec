@@ -1,48 +1,48 @@
-# Diseño: MiniAppScanner
+# Design: MiniAppScanner
 
-## Visión general
+## Overview
 
-El MiniAppScanner es el componente que gestiona los escáneres de las mini-apps. Proporciona escaneo de códigos de barras y QR con vista previa de cámara.
+The MiniAppScanner component manages mini-app scanners. It provides barcode and QR scanning with a camera preview.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** vista de escáner definida en YAML
-2. **Escanear** códigos de barras y QR
-3. **Gestionar** permisos de cámara
-4. **Manejar** errores de escaneo
+1. **Render** scanner view defined in YAML
+2. **Scan** barcodes and QR codes
+3. **Manage** permissions camera
+4. **Handle** escaneo errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppScanner
-├── ScannerRenderer (renderizador de escáner)
-├── ScannerController (gestor de escaneo)
-├── PermissionManager (gestor de permisos)
-└── ScannerErrorHandler (manejador de errores)
+├── ScannerRenderer (scanner renderer)
+├── ScannerController (escaneo manager)
+├── PermissionManager (manager permissions)
+└── ScannerErrorHandler (error handler)
 ```
 
-## Flujo de escáner
+## scanner Flow
 
 ```
 1. MiniAppScanner.render(config)
    └── ScannerRenderer.render(config)
-       └── Verificar permisos
-       └── Inicializar escáner
-       └── Mostrar vista previa
-       └── Retornar ScannerView
+       └── Check permissions
+       └── Inicializar scanner
+       └── Show preview
+       └── Return ScannerView
    
 2. MiniAppScanner.startScan()
    └── ScannerController.start()
-       └── Iniciar escaneo
-       └── Retornar Boolean
+       └── Start escaneo
+       └── Return Boolean
    
 3. MiniAppScanner.stopScan()
    └── ScannerController.stop()
-       └── Detener escaneo
-       └── Retornar Boolean
+       └── Stop escaneo
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppScanner
 
@@ -54,7 +54,7 @@ class MiniAppScanner(
     private val errorHandler: ScannerErrorHandler
 ) {
     /**
-     * Renderiza un escáner.
+     * Renders a scanner.
      */
     @Composable
     fun Render(config: ScannerConfig) {
@@ -62,35 +62,35 @@ class MiniAppScanner(
     }
     
     /**
-     * Inicia el escaneo.
+     * Starts the escaneo.
      */
     fun startScan(): Boolean {
         return controller.start()
     }
     
     /**
-     * Detiene el escaneo.
+     * Stops the escaneo.
      */
     fun stopScan(): Boolean {
         return controller.stop()
     }
     
     /**
-     * Verifica si tiene permisos.
+     * Checks if has permissions.
      */
     fun hasPermissions(): Boolean {
         return permissionManager.hasPermissions()
     }
     
     /**
-     * Solicita permisos.
+     * Requests permissions.
      */
     suspend fun requestPermissions(): Boolean {
         return permissionManager.requestPermissions()
     }
     
     /**
-     * Maneja un error de escaneo.
+     * Handles an escaneo error.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -132,17 +132,17 @@ class ScannerRenderer {
             when {
                 !hasPermissions -> {
                     Button(
-                        onClick = { /* Solicitar permisos */ }
+                        onClick = { /* Request permissions */ }
                     ) {
                         Text("Grant camera permissions")
                     }
                 }
                 else -> {
-                    // Renderizar vista previa de cámara
+                    // Render preview camera
                     AndroidView(
                         factory = { context ->
                             PreviewView(context).apply {
-                                // Configurar vista previa
+                                // Configure preview
                             }
                         },
                         modifier = Modifier.fillMaxSize()
@@ -157,7 +157,7 @@ class ScannerRenderer {
                         )
                     }
                     
-                    // Controles
+                    // Controls
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -177,7 +177,7 @@ class ScannerRenderer {
     }
     
     private fun checkPermissions(): Boolean {
-        // Verificar permisos de cámara
+        // Check permissions camera
         return true
     }
 }
@@ -204,7 +204,7 @@ class ScannerController {
     }
     
     fun onScanResult(result: String) {
-        // Manejar resultado de escaneo
+        // Handle escaneo result
     }
 }
 ```
@@ -223,7 +223,7 @@ class PermissionManager(
     }
     
     suspend fun requestPermissions(): Boolean {
-        // Solicitar permisos de cámara
+        // Request permissions camera
         return true
     }
 }
@@ -245,7 +245,7 @@ class ScannerErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -266,7 +266,7 @@ fun ScannerScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ScannerException(message: String) : Exception(message) {
@@ -276,31 +276,31 @@ sealed class ScannerException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 500ms
+- **Rendered:** < 500ms
 - **Escaneo:** < 100ms
-- **Detección:** < 50ms
+- **Detection:** < 50ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de permisos** — permisos en memoria
-2. **Escaneo eficiente** — escaneo optimizado
-3. **Detección rápida** — detección optimizada
+1. **Cache permissions** - permissions in memory
+2. **efficient escaneo** - escaneo optimized
+3. **fast detection** - detection optimized
 
-## Seguridad
+## Security
 
-1. **Validación de permisos** — permisos válidos
-2. **Validación de código** — código válido
-3. **Límite de tamaño** — código < 1KB
+1. **Validation permissions** - permissions valid
+2. **code validation** - code valid
+3. **size limit** - code < 1KB
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppScanner`
-2. Implementar `ScannerRenderer`
-3. Implementar `ScannerController`
-4. Implementar `PermissionManager`
-5. Implementar `ScannerErrorHandler`
+1. Implement `MiniAppScanner`
+2. Implement `ScannerRenderer`
+3. Implement `ScannerController`
+4. Implement `PermissionManager`
+5. Implement `ScannerErrorHandler`
 6. Tests unitarios

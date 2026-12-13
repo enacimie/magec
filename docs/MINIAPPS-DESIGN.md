@@ -1,18 +1,18 @@
-# Diseño: Mini-apps Instalables (Fase 2)
+# Design: Installable Mini-apps (Phase 2)
 
-## Visión general
+## Overview
 
-Las mini-apps son paquetes de pantallas definidas en YAML que se instalan desde un store interno. A diferencia de los plugins de fábrica (compilados en el APK), las mini-apps se descargan y verifican en runtime.
+Mini-apps are packages of screens defined in YAML installed from an internal store. Unlike factory plugins (compiled into the APK), mini-apps are downloaded and verified at runtime.
 
 ## Principios
 
-1. **Sin código** — las mini-apps son datos (YAML), no código
-2. **Verificación** — se verifican con hash o firma antes de instalar
-3. **Aislamiento** — cada mini-app tiene su propio espacio de nombres
-4. **Offline-first** — se cachean localmente para uso sin conexión
-5. **100% App Store compliant** — sin carga de código dinámico
+1. **No code** - mini-apps are data (YAML), not code
+2. **Verification** - they are verified with a hash or signature before installing
+3. **Isolation** - each mini-app has its own namespace
+4. **Offline-first** - they are cached locally for offline use
+5. **100% App Store compliant** - no dynamic code loading
 
-## Arquitectura
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -21,14 +21,14 @@ Las mini-apps son paquetes de pantallas definidas en YAML que se instalan desde 
 │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────────┐    │
 │  │ Plugin      │  │ MiniApp      │  │ MiniApp                 │    │
 │  │ Registry    │  │ Manager      │  │ Interpreter             │    │
-│  │ (fábrica)   │  │ (descarga)   │  │ (YAML → Compose)        │    │
+│  │ (factory)    │  │ (download)   │  │ (YAML -> Compose)       │    │
 │  └─────────────┘  └──────────────┘  └─────────────────────────┘    │
 │         │                  │                      │                  │
 │         ▼                  ▼                      ▼                  │
 │  ┌─────────────────────────────────────────────────────────────┐   │
 │  │                    NavGraph                                  │   │
-│  │  - Pantallas de plugins de fábrica                          │   │
-│  │  - Pantallas de mini-apps instaladas                        │   │
+│  │  - Factory plugin screens                                      │   │
+│  │  - Installed mini-app screens                                │   │
 │  └─────────────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────────┘
                               │
@@ -37,24 +37,24 @@ Las mini-apps son paquetes de pantallas definidas en YAML que se instalan desde 
 │                        Store Interno                                │
 │                                                                     │
 │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────────┐    │
-│  │ Catálogo    │  │ Paquetes     │  │ Verificación            │    │
+│  │ Catalog      │  │ Packages     │  │ Verification            │    │
 │  │ (JSON)      │  │ (ZIP)        │  │ (hash/firma)            │    │
 │  └─────────────┘  └──────────────┘  └─────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-## Estructura de una mini-app
+## Mini-app structure
 
 ```
 my-miniapp/
-├── manifest.json          # Metadatos de la mini-app
+├── manifest.json          # Mini-app metadata
 ├── screens/
-│   ├── home.yaml          # Pantalla principal
-│   ├── detail.yaml        # Pantalla de detalle
-│   └── form.yaml          # Pantalla de formulario
-├── entities.yaml          # Entidades que usa (opcional)
-├── theme.yaml             # Tema específico (opcional)
-└── assets/                # Recursos (imágenes, iconos)
+│   ├── home.yaml          # Main screen
+│   ├── detail.yaml        # Detail screen
+│   └── form.yaml          # Form screen
+├── entities.yaml          # Entities it uses (optional)
+├── theme.yaml             # Specific theme (optional)
+└── assets/                # Resources (images, icons)
     ├── icon.png
     └── logo.png
 ```
@@ -117,26 +117,26 @@ Task:
       label: "Completed"
 ```
 
-## Flujo de instalación
+## Installation flow
 
 ```
-1. Usuario abre el store interno
-   └── MiniAppStoreScreen muestra catálogo
+1. The user opens the internal store
+   └── MiniAppStoreScreen shows the catalog
    
-2. Usuario selecciona una mini-app
+2. The user selects a mini-app
    └── MiniAppManager.download(miniAppId)
        └── GET /store/miniapps/{id}/download
-       └── Verificar hash/firma del paquete
-       └── Descomprimir en /data/miniapps/{id}/
-       └── Registrar en MiniAppRegistry
+       └── Verify the package hash/signature
+       └── Unzip into /data/miniapps/{id}/
+       └── Register in the MiniAppRegistry
    
 3. Mini-app disponible
-   └── NavGraph registra las pantallas de la mini-app
-   └── MiniAppInterpreter interpreta el YAML
-   └── Pantallas renderizan con Compose
+   └── NavGraph registers the mini-app screens
+   └── MiniAppInterpreter interprets the YAML
+   └── Screens render with Compose
 ```
 
-## Flujo de renderizado
+## Render flow
 
 ```
 1. Usuario navega a miniapp/home
@@ -206,16 +206,16 @@ class MiniAppRegistry {
 
 ## Store interno
 
-### API del store
+### Store API
 
 ```
-GET /store/miniapps                    # Listar mini-apps
-GET /store/miniapps/{id}               # Obtener metadatos
-GET /store/miniapps/{id}/download      # Descargar paquete
-GET /store/miniapps/{id}/icon          # Obtener icono
+GET /store/miniapps                    # List mini-apps
+GET /store/miniapps/{id}               # Get metadata
+GET /store/miniapps/{id}/download      # Download package
+GET /store/miniapps/{id}/icon          # Get icon
 ```
 
-### Respuesta del catálogo
+### Catalog response
 
 ```json
 {
@@ -234,15 +234,15 @@ GET /store/miniapps/{id}/icon          # Obtener icono
 }
 ```
 
-## Seguridad
+## Security
 
-1. **Verificación de integridad** — hash SHA-256 del paquete
-2. **Verificación de firma** — firma ECDSA del paquete
-3. **Permisos declarativos** — cada mini-app declara sus permisos
-4. **Aislamiento** — cada mini-app tiene su propio directorio
-5. **Sandbox** — las mini-apps no pueden acceder a datos de otras mini-apps
+1. **Integrity verification** - SHA-256 hash of the package
+2. **Signature verification** - ECDSA signature of the package
+3. **Declarative permissions** - each mini-app declares its permissions
+4. **Isolation** - each mini-app has its own directory
+5. **Sandbox** - mini-apps cannot access other mini-apps' data
 
-## Caché
+## Cache
 
 ```
 /data/miniapps/
@@ -254,17 +254,17 @@ GET /store/miniapps/{id}/icon          # Obtener icono
 │       ├── screens/
 │       ├── entities.yaml
 │       └── assets/
-└── registry.json             # Registro de mini-apps instaladas
+└── registry.json             # Registry of installed mini-apps
 ```
 
-## Integración con NavGraph
+## NavGraph integration
 
 ```kotlin
 @Composable
 fun MagecNavGraph() {
     val navController = rememberNavController()
     
-    // Plugin screens (fábrica)
+    // Plugin screens (factory)
     val pluginRegistry = KoinJavaComponent.getKoin().get<PluginRegistry>()
     val pluginScreens = pluginRegistry.activeScreens()
     
@@ -289,29 +289,29 @@ fun MagecNavGraph() {
 }
 ```
 
-## Comparación: Plugins de fábrica vs Mini-apps
+## Comparison: factory plugins vs mini-apps
 
-| Aspecto | Plugins de fábrica | Mini-apps |
+| Aspect | Factory plugins | Mini-apps |
 |---------|-------------------|-----------|
-| Compilación | En el APK | En runtime |
-| Tamaño | Añade al APK | Descargado |
-| Actualización | Requiere recompilar | Descarga en runtime |
-| Código | Sí (Kotlin) | No (solo YAML) |
-| Lógica compleja | Sí | No (solo UI y datos) |
-| App Store compliant | Sí | Sí |
-| Offline | Sí | Sí (cacheado) |
+| Compilation | In the APK | At runtime |
+| Size | Adds to the APK | Downloaded |
+| Updates | Requires recompiling | Runtime download |
+| Code | Yes (Kotlin) | No (YAML only) |
+| Complex logic | Yes | No (UI and data only) |
+| App Store compliant | Yes | Yes |
+| Offline | Yes | Yes (cached) |
 
-## Limitaciones
+## Limitations
 
-1. **Sin lógica compleja** — las mini-apps solo pueden definir pantallas y datos
-2. **Rendimiento** — las pantallas interpretadas son más lentas que las compiladas
-3. **Dependencia del store** — requiere un servidor o repositorio
-4. **Verificación** — requiere infraestructura de hash/firma
+1. **No complex logic** - mini-apps can only define screens and data
+2. **Performance** - interpreted screens are slower than compiled ones
+3. **Store dependency** - requires a server or repository
+4. **Verification** - requires hash/signature infrastructure
 
-## Próximos pasos
+## Next steps
 
-1. **Fase 2.1:** MiniAppManager (descarga, verificación, instalación)
+1. **Phase 2.1:** MiniAppManager (download, verification, installation)
 2. **Fase 2.2:** MiniAppInterpreter (YAML → Compose)
-3. **Fase 2.3:** MiniAppRegistry (gestión de mini-apps)
+3. **Phase 2.3:** MiniAppRegistry (mini-app management)
 4. **Fase 2.4:** Store interno (API REST)
-5. **Fase 2.5:** Interfaz de usuario (store screen)
+5. **Phase 2.5:** User interface (store screen)

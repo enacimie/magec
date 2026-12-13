@@ -1,42 +1,42 @@
-# Diseño: MiniAppRatingState
+# Design: MiniAppRatingState
 
-## Visión general
+## Overview
 
-El MiniAppRatingState es el componente que gestiona los estados de calificación de las mini-apps. Proporciona formularios de calificación con estrellas y comentarios.
+The MiniAppRatingState manages the rating states for mini-apps. It provides rating forms with stars and comments.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de calificación definidos en YAML
-2. **Mostrar** formulario de calificación
-3. **Gestionar** envío de calificación
-4. **Notificar** cambios de calificación
+1. **Render** rating states defined in YAML
+2. **Show** rating form
+3. **Manage** rating send
+4. **Notify** rating changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRatingState
-├── RatingStateRenderer (renderador de estados)
-├── RatingState (estado de calificación)
-├── RatingManager (gestor de calificación)
-└── RatingStateNotifier (notificador de estados)
+├── RatingStateRenderer (state renderer)
+├── RatingState (rating state)
+├── RatingManager (rating manager)
+└── RatingStateNotifier (state notifier)
 ```
 
-## Flujo de estado de calificación
+## Flow rating state
 
 ```
 1. MiniAppRatingState.render(config)
    └── RatingStateRenderer.render(config)
-       └── Mostrar formulario
-       └── Configurar campos
-       └── Retornar RatingStateView
+       └── Show form
+       └── Configure fields
+       └── Return RatingStateView
    
 2. MiniAppRatingState.submit(rating)
    └── RatingManager.submit(rating)
-       └── Enviar calificación
-       └── Retornar Boolean
+       └── Send rating
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRatingState
 
@@ -48,7 +48,7 @@ class MiniAppRatingState(
     private val notifier: RatingStateNotifier
 ) {
     /**
-     * Renderiza un estado de calificación.
+     * Renders a rating state.
      */
     @Composable
     fun Render(config: RatingStateConfig? = null) {
@@ -56,21 +56,21 @@ class MiniAppRatingState(
     }
     
     /**
-     * Envía la calificación.
+     * Sends the rating.
      */
     suspend fun submit(rating: RatingData): Boolean {
         return manager.submit(rating)
     }
     
     /**
-     * Obtiene la calificación actual.
+     * Returns the rating current.
      */
     fun getRating(): Int {
         return state.getRating()
     }
     
     /**
-     * Establece la calificación.
+     * Sets the rating.
      */
     fun setRating(rating: Int) {
         state.setRating(rating)
@@ -78,14 +78,14 @@ class MiniAppRatingState(
     }
     
     /**
-     * Obtiene el comentario actual.
+     * Returns the comment current.
      */
     fun getComment(): String {
         return state.getComment()
     }
     
     /**
-     * Establece el comentario.
+     * Sets the comment.
      */
     fun setComment(comment: String) {
         state.setComment(comment)
@@ -119,20 +119,20 @@ class RatingStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Título
+            // Title
             Text(
-                text = "Califica tu experiencia",
+                text = "Rate your experience",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Estrellas
+            // Stars
             Spacer(modifier = Modifier.height(16.dp))
             
             Row {
                 repeat(5) { index ->
                     IconButton(
-                        onClick = { /* Establecer calificación */ }
+                        onClick = { /* Set rating */ }
                     ) {
                         Icon(
                             imageVector = if (index < 3) Icons.Default.Star else Icons.Default.StarBorder,
@@ -142,27 +142,27 @@ class RatingStateRenderer {
                 }
             }
             
-            // Comentario
+            // Comment
             if (showComment) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 OutlinedTextField(
                     value = "",
                     onValueChange = { },
-                    label = { Text("Comentarios") },
+                    label = { Text("Comments") },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 4
                 )
             }
             
-            // Botón de envío
+            // send Button
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Enviar calificación */ },
+                onClick = { /* Send rating */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Enviar calificación")
+                Text("Submit rating")
             }
         }
     }
@@ -201,7 +201,7 @@ class RatingManager(
     private val httpClient: HttpClient
 ) {
     suspend fun submit(rating: RatingData): Boolean {
-        // Enviar calificación
+        // Send rating
         return true
     }
 }
@@ -213,12 +213,12 @@ class RatingManager(
 class RatingStateNotifier {
     
     fun notifyChanged(value: Any) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -231,7 +231,7 @@ fun RatingStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class RatingStateException(message: String) : Exception(message) {
@@ -240,31 +240,31 @@ sealed class RatingStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Envío:** < 2s
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Send:** < 2s
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Envío eficiente** — envío optimizado
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient send** - send optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de calificación** — calificación entre 1 y 5
-2. **Validación de comentario** — comentario < 1000 caracteres
-3. **Notificación segura** — notificación sin datos sensibles
+1. **rating validation** - rating between 1 and 5
+2. **comment validation** - comment < 1000 characters
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppRatingState`
-2. Implementar `RatingStateRenderer`
-3. Implementar `RatingState`
-4. Implementar `RatingManager`
-5. Implementar `RatingStateNotifier`
+1. Implement `MiniAppRatingState`
+2. Implement `RatingStateRenderer`
+3. Implement `RatingState`
+4. Implement `RatingManager`
+5. Implement `RatingStateNotifier`
 6. Tests unitarios

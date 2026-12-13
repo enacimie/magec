@@ -1,47 +1,47 @@
-# Diseño: MiniAppDrawer
+# Design: MiniAppDrawer
 
-## Visión general
+## Overview
 
-El MiniAppDrawer es el componente que gestiona los drawers de las mini-apps. Proporciona paneles laterales con navegación y contenido personalizado.
+The MiniAppDrawer manages the drawers for mini-apps. It provides panels side with navigation and content custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** drawers definidos en YAML
-2. **Gestionar** apertura y cierre de drawer
-3. **Mostrar** contenido de drawer
-4. **Notificar** cambios de drawer
+1. **Render** drawers defined in YAML
+2. **Manage** apertura and drawer close
+3. **Show** drawer content
+4. **Notify** drawer changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDrawer
-├── DrawerRenderer (renderizador de drawers)
-├── DrawerState (estado de drawer)
-├── DrawerAnimationManager (gestor de animación)
-└── DrawerNotifier (notificador de drawers)
+├── DrawerRenderer (drawer renderer)
+├── DrawerState (drawer state)
+├── DrawerAnimationManager (animation manager)
+└── DrawerNotifier (drawer notifier)
 ```
 
-## Flujo de drawer
+## drawer Flow
 
 ```
 1. MiniAppDrawer.render(content, config)
    └── DrawerRenderer.render(content, config)
-       └── Mostrar drawer
-       └── Configurar animación
-       └── Retornar DrawerView
+       └── Show drawer
+       └── Configure animation
+       └── Return DrawerView
    
 2. MiniAppDrawer.open()
    └── DrawerState.open()
-       └── Abrir drawer
-       └── Notificar cambio
+       └── Open drawer
+       └── Notify change
    
 3. MiniAppDrawer.close()
    └── DrawerState.close()
-       └── Cerrar drawer
-       └── Notificar cambio
+       └── Close drawer
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDrawer
 
@@ -53,7 +53,7 @@ class MiniAppDrawer(
     private val notifier: DrawerNotifier
 ) {
     /**
-     * Renderiza un drawer.
+     * Renders a drawer.
      */
     @Composable
     fun Render(content: @Composable () -> Unit, config: DrawerConfig? = null) {
@@ -61,7 +61,7 @@ class MiniAppDrawer(
     }
     
     /**
-     * Abre el drawer.
+     * Opens the drawer.
      */
     fun open() {
         state.open()
@@ -70,7 +70,7 @@ class MiniAppDrawer(
     }
     
     /**
-     * Cierra el drawer.
+     * Closes the drawer.
      */
     fun close() {
         state.close()
@@ -79,7 +79,7 @@ class MiniAppDrawer(
     }
     
     /**
-     * Alterna el drawer.
+     * Alterna the drawer.
      */
     fun toggle() {
         if (state.isOpen()) {
@@ -90,7 +90,7 @@ class MiniAppDrawer(
     }
     
     /**
-     * Verifica si el drawer está abierto.
+     * Checks if the drawer is abierto.
      */
     fun isOpen(): Boolean {
         return state.isOpen()
@@ -124,11 +124,11 @@ class DrawerRenderer {
                 }
             }
         ) {
-            // Contenido principal
+            // Content main
             Box(
                 modifier = Modifier.fillMaxSize()
             ) {
-                // El contenido principal se renderiza aquí
+                // The content main to renders here
             }
         }
     }
@@ -161,11 +161,11 @@ class DrawerState {
 class DrawerAnimationManager {
     
     fun open() {
-        // Animar apertura
+        // Animate apertura
     }
     
     fun close() {
-        // Animar cierre
+        // Animate close
     }
 }
 ```
@@ -176,16 +176,16 @@ class DrawerAnimationManager {
 class DrawerNotifier {
     
     fun notifyOpened() {
-        // Notificar apertura
+        // Notify apertura
     }
     
     fun notifyClosed() {
-        // Notificar cierre
+        // Notify close
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -197,14 +197,14 @@ fun DrawerScreen(
     
     MiniAppDrawer.Render(
         content = {
-            // Contenido del drawer
+            // drawer Content
         },
         config = config
     )
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DrawerException(message: String) : Exception(message) {
@@ -213,30 +213,30 @@ sealed class DrawerException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Animación:** < 300ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Animation:** < 300ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Animación eficiente** — animación optimizada
-3. **Renderizado condicional** — solo renderizar si está abierto
+1. **state cache** - state in memory
+2. **efficient animation** - animation optimized
+3. **conditional rendering** - only render if is abierto
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — configuración válida
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation of configuration** - configuration valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDrawer`
-2. Implementar `DrawerRenderer`
-3. Implementar `DrawerState`
-4. Implementar `DrawerAnimationManager`
-5. Implementar `DrawerNotifier`
+1. Implement `MiniAppDrawer`
+2. Implement `DrawerRenderer`
+3. Implement `DrawerState`
+4. Implement `DrawerAnimationManager`
+5. Implement `DrawerNotifier`
 6. Tests unitarios

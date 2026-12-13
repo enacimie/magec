@@ -1,47 +1,47 @@
-# Diseño: MiniAppDatePicker
+# Design: MiniAppDatePicker
 
-## Visión general
+## Overview
 
-El MiniAppDatePicker es el componente que gestiona los selectores de fecha de las mini-apps. Proporciona selección de fechas con diferentes modos y formatos.
+The MiniAppDatePicker manages the date pickers for mini-apps. It provides dates selection with different modes and formats.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** selectores de fecha definidos en YAML
-2. **Gestionar** selección de fechas
-3. **Validar** fechas seleccionadas
-4. **Formatear** fechas según locale
+1. **Render** date pickers defined in YAML
+2. **Manage** dates selection
+3. **Validate** dates selected
+4. **Format** dates per locale
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDatePicker
-├── DatePickerRenderer (renderizador de selectores)
-├── DatePickerState (estado de selector)
-├── DateValidator (validador de fechas)
-└── DateFormatter (formateador de fechas)
+├── DatePickerRenderer (picker renderer)
+├── DatePickerState (multi state-select picker)
+├── DateValidator (date validator)
+└── DateFormatter (dates formateador)
 ```
 
-## Flujo de selector de fecha
+## multi Flow-select date picker
 
 ```
 1. MiniAppDatePicker.render(field)
    └── DatePickerRenderer.render(field)
-       └── Mostrar selector
-       └── Aplicar formato
-       └── Retornar DatePickerView
+       └── Show multi-select picker
+       └── Apply format
+       └── Return DatePickerView
    
 2. MiniAppDatePicker.select(date)
    └── DatePickerState.select(date)
-       └── Establecer fecha
-       └── Notificar cambio
+       └── Set date
+       └── Notify change
    
 3. MiniAppDatePicker.validate()
    └── DateValidator.validate()
-       └── Validar fecha
-       └── Retornar ValidationResult
+       └── Validate date
+       └── Return ValidationResult
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDatePicker
 
@@ -53,7 +53,7 @@ class MiniAppDatePicker(
     private val formatter: DateFormatter
 ) {
     /**
-     * Renderiza un selector de fecha.
+     * Renders a multi-select date picker.
      */
     @Composable
     fun Render(field: Field) {
@@ -61,28 +61,28 @@ class MiniAppDatePicker(
     }
     
     /**
-     * Selecciona una fecha.
+     * Selects a date.
      */
     fun select(date: LocalDate) {
         state.select(date)
     }
     
     /**
-     * Obtiene la fecha seleccionada.
+     * Returns the date selected.
      */
     fun getSelected(): LocalDate? {
         return state.getSelected()
     }
     
     /**
-     * Valida la fecha seleccionada.
+     * Validates the date selected.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
     }
     
     /**
-     * Formatea la fecha seleccionada.
+     * Formatea the date selected.
      */
     fun format(): String {
         return formatter.format(state.getSelected())
@@ -116,7 +116,7 @@ class DatePickerRenderer {
     
     @Composable
     private fun DateTimePicker(field: Field) {
-        // Implementación de selector de fecha y hora
+        // Date and time picker implementation
     }
     
     @Composable
@@ -176,7 +176,7 @@ class DateValidator {
                 message = "Date is required"
             ))
         } else {
-            // Validar fecha mínima
+            // Validate date minimum
             if (selectedDate.isBefore(LocalDate.now())) {
                 errors.add(ValidationError(
                     field = "date",
@@ -222,7 +222,7 @@ class DateFormatter {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -239,7 +239,7 @@ fun DatePickerScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DatePickerException(message: String) : Exception(message) {
@@ -249,31 +249,31 @@ sealed class DatePickerException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Validación:** < 5ms
+- **Rendered:** < 50ms
+- **Validation:** < 5ms
 - **Formateo:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Validación incremental** — validar solo cambios
-3. **Formateo eficiente** — formateo precalculado
+1. **state cache** - state in memory
+2. **incremental validation** - validate only changes
+3. **efficient formateo** - formateo precalculado
 
-## Seguridad
+## Security
 
-1. **Validación de fecha** — fecha válida
-2. **Formato correcto** — formato válido
-3. **Locale correcto** — locale válido
+1. **date validation** - date valid
+2. **Format correct** - format valid
+3. **Locale correct** - locale valid
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDatePicker`
-2. Implementar `DatePickerRenderer`
-3. Implementar `DatePickerState`
-4. Implementar `DateValidator`
-5. Implementar `DateFormatter`
+1. Implement `MiniAppDatePicker`
+2. Implement `DatePickerRenderer`
+3. Implement `DatePickerState`
+4. Implement `DateValidator`
+5. Implement `DateFormatter`
 6. Tests unitarios

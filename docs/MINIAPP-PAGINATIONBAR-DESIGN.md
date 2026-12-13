@@ -1,42 +1,42 @@
-# Diseño: MiniAppPaginationBar
+# Design: MiniAppPaginationBar
 
-## Visión general
+## Overview
 
-El MiniAppPaginationBar es el componente que gestiona las barras de paginación de las mini-apps. Proporciona paginación con números de página y controles.
+The MiniAppPaginationBar component manages mini-app pagination bars. It provides pagination with page numbers and controls.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** barras de paginación definidas en YAML
-2. **Gestionar** página actual
-3. **Mostrar** números de página
-4. **Notificar** cambios de página
+1. **Render** bars pagination defined in YAML
+2. **Manage** page current
+3. **Show** page numbers
+4. **Notify** changes page
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppPaginationBar
-├── PaginationBarRenderer (renderador de barras)
-├── PaginationBarState (estado de barra)
-├── PaginationManager (gestor de paginación)
-└── PaginationBarNotifier (notificador de barras)
+├── PaginationBarRenderer (bar renderer)
+├── PaginationBarState (bar state)
+├── PaginationManager (manager pagination)
+└── PaginationBarNotifier (bar notifier)
 ```
 
-## Flujo de barra de paginación
+## bar Flow pagination
 
 ```
 1. MiniAppPaginationBar.render(config)
    └── PaginationBarRenderer.render(config)
-       └── Mostrar barra
-       └── Configurar controles
-       └── Retornar PaginationBarView
+       └── Show bar
+       └── Configure controls
+       └── Return PaginationBarView
    
 2. MiniAppPaginationBar.goToPage(page)
    └── PaginationManager.goToPage(page)
-       └── Establecer página
-       └── Notificar cambio
+       └── Set page
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppPaginationBar
 
@@ -48,7 +48,7 @@ class MiniAppPaginationBar(
     private val notifier: PaginationBarNotifier
 ) {
     /**
-     * Renderiza una barra de paginación.
+     * Renders a bar pagination.
      */
     @Composable
     fun Render(config: PaginationBarConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppPaginationBar(
     }
     
     /**
-     * Va a una página específica.
+     * Va to a page specific.
      */
     fun goToPage(page: Int) {
         manager.goToPage(page)
@@ -64,28 +64,28 @@ class MiniAppPaginationBar(
     }
     
     /**
-     * Obtiene la página actual.
+     * Returns the page current.
      */
     fun getCurrentPage(): Int {
         return state.getCurrentPage()
     }
     
     /**
-     * Obtiene el total de páginas.
+     * Returns the pages total.
      */
     fun getTotalPages(): Int {
         return state.getTotalPages()
     }
     
     /**
-     * Verifica si puede ir a la página anterior.
+     * Checks if it can ir to the page previous.
      */
     fun canGoPrevious(): Boolean {
         return state.getCurrentPage() > 1
     }
     
     /**
-     * Verifica si puede ir a la página siguiente.
+     * Checks if it can ir to the page next.
      */
     fun canGoNext(): Boolean {
         return state.getCurrentPage() < state.getTotalPages()
@@ -119,30 +119,30 @@ class PaginationBarRenderer {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Botón primera página
+            // Button first page
             if (showFirstLast) {
                 IconButton(
-                    onClick = { /* Ir a primera página */ },
+                    onClick = { /* Ir to first page */ },
                     enabled = currentPage > 1
                 ) {
                     Icon(Icons.Default.FirstPage, "First page")
                 }
             }
             
-            // Botón anterior
+            // Button previous
             IconButton(
-                onClick = { /* Ir a página anterior */ },
+                onClick = { /* Ir to page previous */ },
                 enabled = currentPage > 1
             ) {
                 Icon(Icons.Default.ChevronLeft, "Previous page")
             }
             
-            // Números de página
+            // Page numbers
             if (showPageNumbers) {
                 repeat(totalPages) { index ->
                     val page = index + 1
                     TextButton(
-                        onClick = { /* Ir a página */ }
+                        onClick = { /* Ir to page */ }
                     ) {
                         Text(
                             text = page.toString(),
@@ -152,18 +152,18 @@ class PaginationBarRenderer {
                 }
             }
             
-            // Botón siguiente
+            // Button next
             IconButton(
-                onClick = { /* Ir a página siguiente */ },
+                onClick = { /* Ir to page next */ },
                 enabled = currentPage < totalPages
             ) {
                 Icon(Icons.Default.ChevronRight, "Next page")
             }
             
-            // Botón última página
+            // Button last page
             if (showFirstLast) {
                 IconButton(
-                    onClick = { /* Ir a última página */ },
+                    onClick = { /* Ir to last page */ },
                     enabled = currentPage < totalPages
                 ) {
                     Icon(Icons.Default.LastPage, "Last page")
@@ -235,12 +235,12 @@ class PaginationManager(
 class PaginationBarNotifier {
     
     fun notifyChanged(page: Int) {
-        // Notificar cambio de página
+        // Notify change page
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -253,7 +253,7 @@ fun PaginationBarScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class PaginationBarException(message: String) : Exception(message) {
@@ -262,31 +262,31 @@ sealed class PaginationBarException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Navegación:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Navigation:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de página** — página válida
-2. **Validación de total** — total válido
-3. **Notificación segura** — notificación sin datos sensibles
+1. **Validation page** - page valid
+2. **total validation** - total valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppPaginationBar`
-2. Implementar `PaginationBarRenderer`
-3. Implementar `PaginationBarState`
-4. Implementar `PaginationManager`
-5. Implementar `PaginationBarNotifier`
+1. Implement `MiniAppPaginationBar`
+2. Implement `PaginationBarRenderer`
+3. Implement `PaginationBarState`
+4. Implement `PaginationManager`
+5. Implement `PaginationBarNotifier`
 6. Tests unitarios

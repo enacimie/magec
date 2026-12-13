@@ -1,47 +1,47 @@
-# Diseño: MiniAppDropdown
+# Design: MiniAppDropdown
 
-## Visión general
+## Overview
 
-El MiniAppDropdown es el componente que gestiona los dropdowns de las mini-apps. Proporciona selección de opciones con búsqueda y filtrado.
+The MiniAppDropdown manages the dropdowns for mini-apps. It provides options selection with search and filtering.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** dropdowns definidos en YAML
-2. **Gestionar** opciones de dropdown
-3. **Buscar** opciones en dropdown
-4. **Validar** selección de dropdown
+1. **Render** dropdowns defined in YAML
+2. **Manage** dropdown options
+3. **Search** options in dropdown
+4. **Validate** dropdown selection
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDropdown
-├── DropdownRenderer (renderizador de dropdowns)
-├── DropdownState (estado de dropdown)
-├── DropdownSearch (buscador de opciones)
-└── DropdownValidator (validador de dropdowns)
+├── DropdownRenderer (dropdown renderer)
+├── DropdownState (dropdown state)
+├── DropdownSearch (options searcher)
+└── DropdownValidator (dropdown validator)
 ```
 
-## Flujo de dropdown
+## dropdown Flow
 
 ```
 1. MiniAppDropdown.render(field)
    └── DropdownRenderer.render(field)
-       └── Obtener opciones
-       └── Renderizar dropdown
-       └── Retornar DropdownView
+       └── Get options
+       └── Render dropdown
+       └── Return DropdownView
    
 2. MiniAppDropdown.select(option)
    └── DropdownState.select(option)
-       └── Establecer valor
-       └── Notificar cambio
+       └── Set value
+       └── Notify change
    
 3. MiniAppDropdown.search(query)
    └── DropdownSearch.search(query)
-       └── Filtrar opciones
-       └── Retornar opciones filtradas
+       └── Filter options
+       └── Return options filtradas
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDropdown
 
@@ -53,7 +53,7 @@ class MiniAppDropdown(
     private val validator: DropdownValidator
 ) {
     /**
-     * Renderiza un dropdown.
+     * Renders a dropdown.
      */
     @Composable
     fun Render(field: Field) {
@@ -61,28 +61,28 @@ class MiniAppDropdown(
     }
     
     /**
-     * Selecciona una opción.
+     * Selects an option.
      */
     fun select(option: String) {
         state.select(option)
     }
     
     /**
-     * Busca opciones.
+     * Searches options.
      */
     fun search(query: String): List<String> {
         return search.search(query)
     }
     
     /**
-     * Obtiene la opción seleccionada.
+     * Returns the option selected.
      */
     fun getSelected(): String? {
         return state.getSelected()
     }
     
     /**
-     * Valida la selección.
+     * Validates the selection.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -169,7 +169,7 @@ class DropdownState {
 class DropdownSearch {
     
     fun search(query: String): List<String> {
-        // Buscar opciones según query
+        // Search options per query
         return emptyList()
     }
 }
@@ -209,7 +209,7 @@ data class ValidationError(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -226,7 +226,7 @@ fun DropdownScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DropdownException(message: String) : Exception(message) {
@@ -236,31 +236,31 @@ sealed class DropdownException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Búsqueda:** < 5ms
-- **Validación:** < 1ms
+- **Rendered:** < 16ms
+- **Search:** < 5ms
+- **Validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de opciones** — opciones en memoria
-2. **Búsqueda eficiente** — búsqueda optimizada
-3. **Validación incremental** — validar solo cambios
+1. **options cache** - options in memory
+2. **efficient search** - search optimized
+3. **incremental validation** - validate only changes
 
-## Seguridad
+## Security
 
-1. **Validación de selección** — selección válida
-2. **Validación de opciones** — opciones válidas
-3. **Escape de HTML** — evitar XSS en opciones
+1. **selection validation** - selection valid
+2. **options validation** - options valid
+3. **HTML escape** - avoid XSS in options
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDropdown`
-2. Implementar `DropdownRenderer`
-3. Implementar `DropdownState`
-4. Implementar `DropdownSearch`
-5. Implementar `DropdownValidator`
+1. Implement `MiniAppDropdown`
+2. Implement `DropdownRenderer`
+3. Implement `DropdownState`
+4. Implement `DropdownSearch`
+5. Implement `DropdownValidator`
 6. Tests unitarios

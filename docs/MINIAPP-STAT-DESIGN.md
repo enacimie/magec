@@ -1,43 +1,43 @@
-# Diseño: MiniAppStat
+# Design: MiniAppStat
 
-## Visión general
+## Overview
 
-El MiniAppStat es el componente que gestiona las estadísticas de las mini-apps. Proporciona renderizado de widgets de estadísticas con datos en tiempo real.
+The MiniAppStat manages the stats for mini-apps. It provides widgets stats rendered with data in real time.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estadísticas definidas en YAML
-2. **Calcular** valores estadísticos
-3. **Formatear** valores para mostrar
-4. **Actualizar** datos en tiempo real
+1. **Render** stats defined in YAML
+2. **Compute** values statistical
+3. **Format** values for show
+4. **Update** data in real time
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppStat
-├── StatRenderer (renderizador de estadísticas)
-├── StatCalculator (calculador de estadísticas)
-├── StatFormatter (formateador de estadísticas)
-└── StatDataProvider (proveedor de datos)
+├── StatRenderer (stat renderer)
+├── StatCalculator (stats calculador)
+├── StatFormatter (stats formateador)
+└── StatDataProvider (proveedor data)
 ```
 
-## Flujo de estadística
+## stat Flow
 
 ```
 1. MiniAppStat.render(widget)
    └── StatRenderer.render(widget)
-       └── Obtener datos
-       └── Calcular valor
-       └── Formatear valor
-       └── Retornar StatView
+       └── Get data
+       └── Compute value
+       └── Format value
+       └── Return StatView
    
 2. MiniAppStat.refresh()
    └── StatDataProvider.refresh()
-       └── Actualizar datos
-       └── Re-renderizar estadística
+       └── Update data
+       └── Re-renderizar stat
 ```
 
-## Componentes
+## Components
 
 ### MiniAppStat
 
@@ -49,7 +49,7 @@ class MiniAppStat(
     private val dataProvider: StatDataProvider
 ) {
     /**
-     * Renderiza una estadística.
+     * Renders a stat.
      */
     @Composable
     fun Render(widget: Widget) {
@@ -57,21 +57,21 @@ class MiniAppStat(
     }
     
     /**
-     * Actualiza la estadística.
+     * Updates the stat.
      */
     fun refresh() {
         dataProvider.refresh()
     }
     
     /**
-     * Calcula el valor de una estadística.
+     * Computes a stat value.
      */
     fun calculate(widget: Widget): Any? {
         return calculator.calculate(widget)
     }
     
     /**
-     * Formatea el valor de una estadística.
+     * Formatea a stat value.
      */
     fun format(value: Any?): String {
         return formatter.format(value)
@@ -113,7 +113,7 @@ class StatRenderer {
         return when (widget.expression) {
             null -> "0"
             else -> {
-                // Calcular y formatear valor
+                // Compute and format value
                 "0"
             }
         }
@@ -136,17 +136,17 @@ class StatCalculator {
     }
     
     private fun calculateCount(widget: Widget): Int {
-        // Calcular count
+        // Compute count
         return 0
     }
     
     private fun calculateSum(widget: Widget): Double {
-        // Calcular sum
+        // Compute sum
         return 0.0
     }
     
     private fun calculateAvg(widget: Widget): Double {
-        // Calcular avg
+        // Compute avg
         return 0.0
     }
 }
@@ -203,27 +203,27 @@ class StatDataProvider(
     }
     
     fun refresh() {
-        // Actualizar datos
+        // Update data
     }
     
     private fun getCountData(widget: Widget): Any? {
-        // Obtener datos de count
+        // Get count data
         return null
     }
     
     private fun getSumData(widget: Widget): Any? {
-        // Obtener datos de sum
+        // Get sum data
         return null
     }
     
     private fun getAvgData(widget: Widget): Any? {
-        // Obtener datos de avg
+        // Get avg data
         return null
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -240,7 +240,7 @@ fun StatScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class StatException(message: String) : Exception(message) {
@@ -250,31 +250,31 @@ sealed class StatException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Cálculo:** < 10ms
+- **Rendered:** < 50ms
+- **Computation:** < 10ms
 - **Formateo:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de valores** — valores en memoria
-2. **Cálculo incremental** — calcular solo cambios
-3. **Formateo eficiente** — formateo precalculado
+1. **values cache** - values in memory
+2. **incremental computation** - compute only changes
+3. **efficient formateo** - formateo precalculado
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Límite de tamaño** — datos < 1MB
-3. **Autorización** — verificar permisos de lectura
+1. **Validation data** - data valid
+2. **size limit** - data < 1MB
+3. **Authorization** - check read permissions
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppStat`
-2. Implementar `StatRenderer`
-3. Implementar `StatCalculator`
-4. Implementar `StatFormatter`
-5. Implementar `StatDataProvider`
+1. Implement `MiniAppStat`
+2. Implement `StatRenderer`
+3. Implement `StatCalculator`
+4. Implement `StatFormatter`
+5. Implement `StatDataProvider`
 6. Tests unitarios

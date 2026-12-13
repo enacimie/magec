@@ -1,41 +1,41 @@
-# Diseño: MiniAppMergeState
+# Design: MiniAppMergeState
 
-## Visión general
+## Overview
 
-El MiniAppMergeState es el componente que gestiona los estados de fusión de las mini-apps. Proporciona diálogos de fusión con opciones y acciones.
+The MiniAppMergeState manages the merge states for mini-apps. It provides merge dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de fusión definidos en YAML
-2. **Mostrar** opciones de fusión
-3. **Gestionar** acción de fusión
-4. **Notificar** cambios de fusión
+## Responsibilities
+1. **Render** merge states defined in YAML
+2. **Show** merge options
+3. **Manage** merge action
+4. **Notify** merge changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppMergeState
-├── MergeStateRenderer (renderador de estados)
-├── MergeState (estado de fusión)
-├── MergeActionManager (gestor de acciones)
-└── MergeStateNotifier (notificador de estados)
+├── MergeStateRenderer (state renderer)
+├── MergeState (merge state)
+├── MergeActionManager (manager actions)
+└── MergeStateNotifier (state notifier)
 ```
 
-## Flujo de estado de fusión
+## Flow merge state
 
 ```
 1. MiniAppMergeState.render(config)
    └── MergeStateRenderer.render(config)
-       └── Mostrar opciones de fusión
-       └── Mostrar acción
-       └── Retornar MergeStateView
+       └── Show merge options
+       └── Show action
+       └── Return MergeStateView
    
 2. MiniAppMergeState.merge(data)
    └── MergeActionManager.merge(data)
-       └── Fusionar contenido
-       └── Retornar Boolean
+       └── Merge content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppMergeState
 
@@ -47,7 +47,7 @@ class MiniAppMergeState(
     private val notifier: MergeStateNotifier
 ) {
     /**
-     * Renderiza un estado de fusión.
+     * Renders a merge state.
      */
     @Composable
     fun Render(config: MergeStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppMergeState(
     }
     
     /**
-     * Fusiona contenido.
+     * Merges content.
      */
     suspend fun merge(data: MergeData): Boolean {
         return actionManager.merge(data)
     }
     
     /**
-     * Obtiene el contenido a fusionar.
+     * Returns the content to merge.
      */
     fun getMergeContent(): MergeData? {
         return state.getMergeContent()
     }
     
     /**
-     * Establece el contenido a fusionar.
+     * Sets the content to merge.
      */
     fun setMergeContent(data: MergeData) {
         state.setMergeContent(data)
@@ -104,7 +104,7 @@ class MergeStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.MergeType,
                 contentDescription = null,
@@ -114,14 +114,14 @@ class MergeStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Fusionar",
+                text = "Merge",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Vista previa
+            // preview
             if (showPreview) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -132,28 +132,28 @@ class MergeStateRenderer {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = "Vista previa de fusión",
+                            text = "Merge preview",
                             style = MaterialTheme.typography.titleSmall
                         )
                         
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         Text(
-                            text = "Se fusionarán los cambios seleccionados.",
+                            text = "The selected changes will be merged.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             }
             
-            // Acción de fusión
+            // merge Action
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Fusionar */ },
+                onClick = { /* Merge */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Fusionar")
+                Text("Merge")
             }
         }
     }
@@ -183,7 +183,7 @@ class MergeActionManager(
     private val httpClient: HttpClient
 ) {
     suspend fun merge(data: MergeData): Boolean {
-        // Fusionar contenido
+        // Merge content
         return true
     }
 }
@@ -195,12 +195,12 @@ class MergeActionManager(
 class MergeStateNotifier {
     
     fun notifyChanged(data: MergeData) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -213,7 +213,7 @@ fun MergeStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class MergeStateException(message: String) : Exception(message) {
@@ -222,24 +222,24 @@ sealed class MergeStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **Fusión:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Merge:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Fusión eficiente** — fusión optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient merge** - merge optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de datos** — datos válidos
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **Validation data** - data valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppMergeState`
-2. Implementar `MergeStateRenderer`
-3. Implementar `MergeState`
-4. Implementar `MergeActionManager`
-5. Implementar `MergeStateNotifier`
+## Next steps
+1. Implement `MiniAppMergeState`
+2. Implement `MergeStateRenderer`
+3. Implement `MergeState`
+4. Implement `MergeActionManager`
+5. Implement `MergeStateNotifier`
 6. Tests unitarios

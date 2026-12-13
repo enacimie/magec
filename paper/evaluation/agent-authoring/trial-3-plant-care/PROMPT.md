@@ -1,0 +1,16 @@
+You are running an autonomous Magec authoring trial. No human will answer you: never ask questions; where the brief is ambiguous, make a reasonable decision and record it.
+
+Protocol rules:
+1. Workspace: /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/trial-3-plant-care. Create app.yaml and your logs only inside it. Do not run git commands and do not modify any other file in the repository. The only exception is the shared build lock file /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/.build-lock, which exists and is used only through the flock command below. The only other permitted file is the arm log (rule 8).
+2. Read first, completely: /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/reference/AGENTS-frozen.md. It is the full DSL reference. Do not read, open, or copy any existing app.yaml or example elsewhere in the repository: this trial measures authoring from the reference alone.
+3. Write app.yaml (schema "1.0") in your workspace implementing the brief below.
+4. Build with exactly this command, from your workspace: cd /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/trial-3-plant-care && flock /home/x/Escritorio/Code/Simploid/paper/evaluation/agent-authoring/.build-lock -c "/home/x/Escritorio/Code/Simploid/dist/magec build"   (give the shell call a 900000 ms timeout). The flock serializes builds machine-wide because several trial agents share this computer: waiting in the queue is normal. If the shell call times out while waiting, rerun the exact same command. The build runs codegen, validation, and APK compilation.
+5. On a blocking error: read the message, fix only app.yaml, build again. Maximum 12 build attempts. Never edit anything under .android-generated, never fake success, and if you cannot produce an APK, report the failure honestly.
+6. Keep running logs in the workspace: attempt-log.md (per attempt: attempt number, the blocking error verbatim, what you changed) and decisions.md (every ambiguity and your choice).
+7. If a build fails twice with the same environment, gradle daemon, or out-of-memory message, log it as environmental in attempt-log.md and retry once later.
+8. If this task was dispatched through opencode run, the wrapper stores your full output transcript at agent-log.txt in your workspace; that is expected. Do not write any other file outside your workspace, and do not delete agent-log.txt.
+
+Product brief:
+A "Plant Care" app for plant owners. Each plant has a name, an optional species, an indoor or outdoor location, a watering interval in days (at least 1, default 7), the date it was last watered, and optional notes. The list sorts by last watered date, searches by name, and shows a total count summary. The detail view has a "watered today" action that records today's date and schedules a reminder notification for the next watering day (the app ships an alarms and reminders capability and declares notification permission). New and edited plants go through a form. Stack navigation starting at the plant list.
+
+Return in your final report: final status (APK produced yes/no and its path), total number of build attempts, the error category of each iteration (for example: route mismatch, unknown field type, undeclared plugin, SEL syntax), and any point where the reference document proved insufficient.

@@ -1,43 +1,43 @@
-# Diseño: MiniAppToast
+# Design: MiniAppToast
 
-## Visión general
+## Overview
 
-El MiniAppToast es el componente que gestiona los toasts de las mini-apps. Proporciona notificaciones breves y no intrusivas.
+The MiniAppToast manages the toasts for mini-apps. It provides notifications brief and no intrusive.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Mostrar** toasts definidos en YAML
-2. **Gestionar** duración de toasts
-3. **Posicionar** toasts en pantalla
-4. **Notificar** cambios de toast
+1. **Show** toasts defined in YAML
+2. **Manage** duration toasts
+3. **Position** toasts on screen
+4. **Notify** toast changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppToast
-├── ToastRenderer (renderizador de toasts)
-├── ToastState (estado de toast)
-├── ToastPositionManager (gestor de posición)
-└── ToastQueue (cola de toasts)
+├── ToastRenderer (renderer toasts)
+├── ToastState (toast state)
+├── ToastPositionManager (position manager)
+└── ToastQueue (cola toasts)
 ```
 
-## Flujo de toast
+## toast Flow
 
 ```
 1. MiniAppToast.show(toast)
    └── ToastRenderer.show(toast)
-       └── Añadir a la cola
-       └── Mostrar toast
-       └── Iniciar timeout
-       └── Retornar ToastView
+       └── Add to the cola
+       └── Show toast
+       └── Start timeout
+       └── Return ToastView
    
 2. MiniAppToast.dismiss()
    └── ToastState.dismiss()
-       └── Ocultar toast actual
-       └── Mostrar siguiente en cola
+       └── Ocultar toast current
+       └── Show next in cola
 ```
 
-## Componentes
+## Components
 
 ### MiniAppToast
 
@@ -49,7 +49,7 @@ class MiniAppToast(
     private val queue: ToastQueue
 ) {
     /**
-     * Muestra un toast.
+     * Reveals a toast.
      */
     @Composable
     fun Show(toast: MiniAppToastData) {
@@ -57,7 +57,7 @@ class MiniAppToast(
     }
     
     /**
-     * Descarta el toast actual.
+     * Discards the toast current.
      */
     fun dismiss() {
         state.dismiss()
@@ -65,14 +65,14 @@ class MiniAppToast(
     }
     
     /**
-     * Verifica si hay un toast visible.
+     * Checks if there is a toast visible.
      */
     fun isVisible(): Boolean {
         return state.isVisible()
     }
     
     /**
-     * Limpia la cola de toasts.
+     * Clears the cola toasts.
      */
     fun clear() {
         queue.clear()
@@ -90,7 +90,7 @@ class ToastRenderer {
     fun Show(toast: MiniAppToastData) {
         LaunchedEffect(toast) {
             delay(toast.durationMs)
-            // Descartar automáticamente
+            // Discard automatically
         }
         
         Box(
@@ -192,7 +192,7 @@ class ToastQueue {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -219,7 +219,7 @@ fun ToastScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ToastException(message: String) : Exception(message) {
@@ -229,31 +229,31 @@ sealed class ToastException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Mostrado:** < 16ms
-- **Timeout:** Automático
+- **Shown:** < 16ms
+- **Timeout:** Automatic
 - **Cola:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Cola eficiente** — cola en memoria
-2. **Renderizado condicional** — solo renderizar si está visible
-3. **Timeout automático** — descartar automáticamente
+1. **efficient cola** - cola in memory
+2. **conditional rendering** - only render if is visible
+3. **automatic timeout** - discard automatically
 
-## Seguridad
+## Security
 
-1. **Validación de toast** — toast válido
-2. **Límite de tamaño** — mensaje < 1KB
-3. **Escape de HTML** — evitar XSS en mensajes
+1. **toast validation** - toast valid
+2. **size limit** - message < 1KB
+3. **HTML escape** - avoid XSS in messages
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppToast`
-2. Implementar `ToastRenderer`
-3. Implementar `ToastState`
-4. Implementar `ToastPositionManager`
-5. Implementar `ToastQueue`
+1. Implement `MiniAppToast`
+2. Implement `ToastRenderer`
+3. Implement `ToastState`
+4. Implement `ToastPositionManager`
+5. Implement `ToastQueue`
 6. Tests unitarios

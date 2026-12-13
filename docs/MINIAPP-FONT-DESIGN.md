@@ -1,43 +1,43 @@
-# Diseño: MiniAppFont
+# Design: MiniAppFont
 
-## Visión general
+## Overview
 
-El MiniAppFont es el componente que gestiona las fuentes de las mini-apps. Permite que las mini-apps definan y usen fuentes personalizadas, con caché y carga bajo demanda.
+The MiniAppFont component manages mini-app fonts. It lets mini-apps define and use custom fonts, with caching and on-demand loading.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** fuentes desde mini-apps
-2. **Cachear** fuentes para mejor rendimiento
-3. **Aplicar** fuentes a la UI
-4. **Gestionar** el caché de fuentes
+1. **Load** fonts from mini-apps
+2. **Cache** fonts for better performance
+3. **Apply** fonts to the UI
+4. **Manage** the fonts cache
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppFont
-├── FontLoader (cargador de fuentes)
-├── FontCache (caché de fuentes)
-├── FontApplier (aplicador de fuentes)
-└── FontManager (gestor de fuentes)
+├── FontLoader (fonts loader)
+├── FontCache (fonts cache)
+├── FontApplier (fonts aplicador)
+└── FontManager (font manager)
 ```
 
-## Flujo de fuente
+## font Flow
 
 ```
 1. MiniAppFont.load(url)
    └── FontLoader.load(url)
-       └── Verificar caché
-       └── Si está en caché: retornar
-       └── Si no: descargar
-       └── Guardar en caché
-       └── Retornar Font
+       └── Check cache
+       └── If is in cache: return
+       └── If no: download
+       └── Save in cache
+       └── Return Font
    
 2. MiniAppFont.apply(font)
    └── FontApplier.apply(font)
-       └── Aplicar a MaterialTheme
+       └── Apply to MaterialTheme
 ```
 
-## Componentes
+## Components
 
 ### MiniAppFont
 
@@ -49,14 +49,14 @@ class MiniAppFont(
     private val applier: FontApplier
 ) {
     /**
-     * Carga una fuente.
+     * Loads a font.
      */
     suspend fun load(url: String): FontFamily {
         return loader.load(url)
     }
     
     /**
-     * Aplica una fuente.
+     * Applies a font.
      */
     @Composable
     fun Apply(fontFamily: FontFamily?, content: @Composable () -> Unit) {
@@ -64,7 +64,7 @@ class MiniAppFont(
     }
     
     /**
-     * Limpia el caché de fuentes.
+     * Clears the fonts cache.
      */
     fun clearCache() {
         cache.clear()
@@ -80,15 +80,15 @@ class FontLoader(
     private val cache: FontCache
 ) {
     suspend fun load(url: String): FontFamily {
-        // Verificar caché
+        // Check cache
         cache.get(url)?.let { return it }
         
-        // Descargar fuente
+        // Download font
         val bytes = httpClient.download(url)
         val typeface = Typeface.createFromByteArray(bytes)
         val fontFamily = FontFamily(typeface)
         
-        // Guardar en caché
+        // Save in cache
         cache.put(url, fontFamily)
         
         return fontFamily
@@ -122,7 +122,7 @@ class FontCache(
     }
     
     fun put(url: String, fontFamily: FontFamily) {
-        // Guardar fuente
+        // Save font
     }
     
     fun clear() {
@@ -141,7 +141,7 @@ class FontApplier {
         MaterialTheme(
             typography = if (fontFamily != null) {
                 Typography(
-                    // Aplicar fuente personalizada
+                    // Apply font custom
                 )
             } else {
                 Typography()
@@ -152,7 +152,7 @@ class FontApplier {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -169,7 +169,7 @@ fun FontScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FontException(message: String) : Exception(message) {
@@ -179,30 +179,30 @@ sealed class FontException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 100ms (con caché)
-- **Aplicación:** < 5ms
-- **Caché:** < 10MB
+- **Loads:** < 100ms (with cache)
+- **App:** < 5ms
+- **Cache:** < 10MB
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché LRU** — fuentes frecuentes en memoria
-2. **Carga bajo demanda** — cargar solo cuando se necesita
-3. **Compresión** — fuentes comprimidas
+1. **Cache LRU** - fonts frecuentes in memory
+2. **Loads low demanda** - load only when to needs
+3. **Compression** - fonts comprimidas
 
-## Seguridad
+## Security
 
-1. **Validación de URL** — solo URLs válidas
-2. **Límite de tamaño** — fuentes < 1MB
-3. **Sandbox** — las mini-apps no pueden acceder a fuentes de otras mini-apps
+1. **URL validation** - only URLs valid
+2. **size limit** - fonts < 1MB
+3. **Sandbox** - the mini-apps cannot access other mini-apps' fonts
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppFont`
-2. Implementar `FontLoader`
-3. Implementar `FontCache`
-4. Implementar `FontApplier`
+1. Implement `MiniAppFont`
+2. Implement `FontLoader`
+3. Implement `FontCache`
+4. Implement `FontApplier`
 5. Tests unitarios

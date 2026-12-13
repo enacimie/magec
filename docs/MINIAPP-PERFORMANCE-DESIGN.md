@@ -1,26 +1,26 @@
 # Performance Budget: Mini-apps
 
-## Visión general
+## Overview
 
-Presupuesto de rendimiento para el sistema de mini-apps. Define los límites de tiempo, memoria y almacenamiento que cada componente debe cumplir.
+Performance budget for the mini-app system. It defines the time, memory and storage limits every component must meet.
 
 ## Objetivos globales
 
-| Métrica | Objetivo | Crítico |
+| Metric | Target | Critical |
 |---------|----------|---------|
-| Tiempo de descarga (1MB) | < 5s | < 10s |
-| Tiempo de verificación | < 100ms | < 500ms |
-| Tiempo de instalación | < 500ms | < 2s |
-| Tiempo de renderizado | < 100ms | < 500ms |
-| Uso de memoria por mini-app | < 10MB | < 50MB |
-| Tamaño de mini-app | < 1MB | < 10MB |
-| Tamaño de caché | < 50MB | < 100MB |
+| download time (1MB) | < 5s | < 10s |
+| verification time | < 100ms | < 500ms |
+| install time | < 500ms | < 2s |
+| render time | < 100ms | < 500ms |
+| memory Use per mini-app | < 10MB | < 50MB |
+| Size mini-app | < 1MB | < 10MB |
+| cache Size | < 50MB | < 100MB |
 
-## Presupuesto por componente
+## Presupuesto for component
 
 ### MiniAppManager
 
-| Operación | Objetivo | Crítico |
+| Operation | Target | Critical |
 |-----------|----------|---------|
 | `download()` | < 5s | < 10s |
 | `verify()` | < 100ms | < 500ms |
@@ -31,7 +31,7 @@ Presupuesto de rendimiento para el sistema de mini-apps. Define los límites de 
 
 ### MiniAppInterpreter
 
-| Operación | Objetivo | Crítico |
+| Operation | Target | Critical |
 |-----------|----------|---------|
 | `load()` | < 100ms | < 500ms |
 | `parse()` | < 50ms | < 200ms |
@@ -41,7 +41,7 @@ Presupuesto de rendimiento para el sistema de mini-apps. Define los límites de 
 
 ### MiniAppRegistry
 
-| Operación | Objetivo | Crítico |
+| Operation | Target | Critical |
 |-----------|----------|---------|
 | `register()` | < 10ms | < 50ms |
 | `unregister()` | < 10ms | < 50ms |
@@ -51,95 +51,95 @@ Presupuesto de rendimiento para el sistema de mini-apps. Define los límites de 
 
 ### MiniAppVerifier
 
-| Operación | Objetivo | Crítico |
+| Operation | Target | Critical |
 |-----------|----------|---------|
 | `verifyHash()` | < 50ms | < 200ms |
 | `verifySignature()` | < 50ms | < 200ms |
 | `calculateHash()` | < 30ms | < 100ms |
 
-## Presupuesto de memoria
+## memory Presupuesto
 
-| Componente | Memoria | Crítico |
+| Component | Memory | Critical |
 |------------|---------|---------|
-| Pantallas en caché | < 10MB | < 30MB |
-| Imágenes en caché | < 20MB | < 50MB |
-| Fuentes en caché | < 5MB | < 20MB |
-| Datos en memoria | < 5MB | < 20MB |
-| **Total por mini-app** | **< 10MB** | **< 50MB** |
+| Screens in cache | < 10MB | < 30MB |
+| Images in cache | < 20MB | < 50MB |
+| Fonts in cache | < 5MB | < 20MB |
+| Data in memory | < 5MB | < 20MB |
+| **Total per mini-app** | **< 10MB** | **< 50MB** |
 
-## Presupuesto de almacenamiento
+## storage Presupuesto
 
-| Tipo | Tamaño | Crítico |
+| Type | Size | Critical |
 |------|--------|---------|
-| Mini-app instalada | < 1MB | < 10MB |
-| Caché de mini-apps | < 5MB | < 20MB |
-| Caché de imágenes | < 20MB | < 50MB |
-| Caché de fuentes | < 5MB | < 10MB |
+| Mini-app installed | < 1MB | < 10MB |
+| Cache of mini-apps | < 5MB | < 20MB |
+| Cache of images | < 20MB | < 50MB |
+| fonts Cache | < 5MB | < 10MB |
 | Backups | < 10MB | < 50MB |
 | **Total** | **< 50MB** | **< 100MB** |
 
-## Presupuesto de red
+## network Presupuesto
 
-| Operación | Datos | Crítico |
+| Operation | Data | Critical |
 |-----------|-------|---------|
-| Descarga de mini-app | < 1MB | < 10MB |
-| Descarga de icono | < 50KB | < 200KB |
-| Descarga de screenshot | < 200KB | < 1MB |
-| Sincronización | < 500KB | < 5MB |
-| **Por sesión** | **< 5MB** | **< 20MB** |
+| Downloads mini-app | < 1MB | < 10MB |
+| icon Downloads | < 50KB | < 200KB |
+| screenshot Downloads | < 200KB | < 1MB |
+| Sync | < 500KB | < 5MB |
+| **For session** | **< 5MB** | **< 20MB** |
 
 ## Optimizaciones
 
-### Caché
+### Cache
 
-1. **LRU cache** para pantallas interpretadas (50 pantallas)
-2. **LRU cache** para imágenes (50MB)
-3. **LRU cache** para fuentes (10MB)
-4. **Caché en disco** para paquetes (100MB)
+1. **LRU cache** for screens interpretadas (50 screens)
+2. **LRU cache** for images (50MB)
+3. **LRU cache** for fonts (10MB)
+4. **Cache on disk** for packages (100MB)
 
 ### Lazy loading
 
-1. **Lazy loading** de screenshots
-2. **Lazy loading** de listas largas
-3. **Lazy loading** de imágenes
+1. **lazy loading** of screenshots
+2. **lazy loading** of lists long
+3. **lazy loading** of images
 
-### Compresión
+### Compression
 
-1. **ZIP** con deflate para paquetes
-2. **WebP** para imágenes
-3. **Gzip** para respuestas HTTP
+1. **ZIP** with deflate for packages
+2. **WebP** for images
+3. **Gzip** for respuestas HTTP
 
 ### Async
 
-1. **Coroutines** para operaciones de I/O
-2. **Flow** para datos reactivos
-3. **WorkManager** para operaciones en background
+1. **Coroutines** for I/O operations
+2. **Flow** for data reactive
+3. **WorkManager** for operations in background
 
-## Medición
+## Measurement
 
-### Herramientas
+### Tools
 
-| Herramienta | Uso |
+| Herramienta | Use |
 |-------------|-----|
-| Android Profiler | Memoria y CPU |
-| Systrace | Rendimiento de UI |
-| Network Profiler | Uso de red |
-| Macrobenchmark | Rendimiento de arranque |
+| Android Profiler | Memory and CPU |
+| Systrace | UI Performance |
+| Network Profiler | network Use |
+| Macrobenchmark | startup Performance |
 
-### Métricas
+### Metrics
 
 ```kotlin
 class PerformanceMetrics {
     fun measureDownload(miniAppId: String) {
         val start = System.currentTimeMillis()
-        // Descargar
+        // Download
         val duration = System.currentTimeMillis() - start
         Log.d("Perf", "Download $miniAppId: ${duration}ms")
     }
     
     fun measureRender(screen: String) {
         val start = System.nanoTime()
-        // Renderizar
+        // Render
         val duration = (System.nanoTime() - start) / 1_000_000
         Log.d("Perf", "Render $screen: ${duration}ms")
     }
@@ -149,16 +149,16 @@ class PerformanceMetrics {
 ## CI/CD
 
 ```yaml
-# Benchmark en CI
+# Benchmark in CI
 - name: Run benchmarks
   run: ./gradlew :runtime:benchmark
 - name: Check performance budget
   run: ./gradlew :runtime:checkPerformanceBudget
 ```
 
-## Próximos pasos
+## Next steps
 
-1. Implementar benchmarks
-2. Medir rendimiento actual
-3. Optimizar componentes lentos
-4. Configurar alertas de rendimiento
+1. Implement benchmarks
+2. Measure current performance
+3. Optimize components slow
+4. Configure performance alerts

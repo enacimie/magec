@@ -1,46 +1,46 @@
-# Diseño: MiniAppLocalization
+# Design: MiniAppLocalization
 
-## Visión general
+## Overview
 
-El MiniAppLocalization es el componente que gestiona la localización de las mini-apps. Permite que las mini-apps definan traducciones y las usen según el idioma del usuario.
+The MiniAppLocalization component manages mini-app localization. It lets mini-apps define translations and use them according to the user's language.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** traducciones desde mini-apps
-2. **Aplicar** traducciones según el idioma
-3. **Gestionar** el idioma actual
-4. **Notificar** cambios de idioma
+1. **Load** translations from mini-apps
+2. **Apply** translations per the language
+3. **Manage** the language current
+4. **Notify** language changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppLocalization
-├── TranslationLoader (cargador de traducciones)
-├── TranslationProvider (proveedor de traducciones)
-├── LanguageManager (gestor de idioma)
-└── TranslationNotifier (notificador de traducciones)
+├── TranslationLoader (translations loader)
+├── TranslationProvider (translations proveedor)
+├── LanguageManager (language manager)
+└── TranslationNotifier (translation notifier)
 ```
 
-## Flujo de localización
+## localization Flow
 
 ```
 1. MiniAppLocalization.load(miniAppId)
-   └── Leer /data/miniapps/{miniAppId}/i18n/{lang}.json
+   └── Read /data/miniapps/{miniAppId}/i18n/{lang}.json
    └── TranslationLoader.load(json)
-   └── Retornar Map<String, String>
+   └── Return Map<String, String>
    
 2. MiniAppLocalization.translate(key)
    └── TranslationProvider.get(key)
-       └── Buscar en traducciones actuales
-       └── Retornar valor
+       └── Search in translations actuales
+       └── Return value
    
 3. MiniAppLocalization.setLanguage(lang)
    └── LanguageManager.set(lang)
-       └── Recargar traducciones
-       └── Notificar a observadores
+       └── Recargar translations
+       └── Notify to observadores
 ```
 
-## Componentes
+## Components
 
 ### MiniAppLocalization
 
@@ -56,21 +56,21 @@ class MiniAppLocalization(
     val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
     
     /**
-     * Carga las traducciones de una mini-app.
+     * Loads the translations of the mini-app.
      */
     suspend fun load(miniAppId: String, language: String = _currentLanguage.value): Map<String, String> {
         return loader.load(miniAppId, language)
     }
     
     /**
-     * Traduce una clave.
+     * Traduce a key.
      */
     fun translate(key: String): String {
         return provider.get(key)
     }
     
     /**
-     * Establece el idioma actual.
+     * Sets the language current.
      */
     fun setLanguage(language: String) {
         manager.set(language)
@@ -79,14 +79,14 @@ class MiniAppLocalization(
     }
     
     /**
-     * Obtiene el idioma actual.
+     * Returns the language current.
      */
     fun getCurrentLanguage(): String {
         return _currentLanguage.value
     }
     
     /**
-     * Obtiene los idiomas disponibles.
+     * Returns the languages available.
      */
     fun getAvailableLanguages(): List<String> {
         return manager.getAvailableLanguages()
@@ -166,12 +166,12 @@ class LanguageManager(
 class TranslationNotifier {
     
     fun notifyLanguageChanged(language: String) {
-        // Notificar cambio de idioma
+        // Notify language change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -183,7 +183,7 @@ fun LocalizationScreen(
     
     Column {
         Text(
-            text = "Idioma actual: $currentLanguage",
+            text = "Current language: $currentLanguage",
             style = MaterialTheme.typography.bodyMedium
         )
         
@@ -198,7 +198,7 @@ fun LocalizationScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class LocalizationException(message: String) : Exception(message) {
@@ -208,31 +208,31 @@ sealed class LocalizationException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 10ms
-- **Traducción:** < 1ms
-- **Cambio de idioma:** < 50ms
+- **Loads:** < 10ms
+- **Translation:** < 1ms
+- **language change:** < 50ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de traducciones** — traducciones en memoria
-2. **Lazy loading** — cargar solo cuando se necesita
-3. **StateFlow** — estado reactivo eficiente
+1. **translations cache** - translations in memory
+2. **lazy loading** - load only when to needs
+3. **StateFlow** - state reactive efficient
 
-## Seguridad
+## Security
 
-1. **Validación de idioma** — solo idiomas soportados
-2. **Límite de tamaño** — traducciones < 100KB
-3. **Escape de HTML** — evitar XSS
+1. **language validation** - only languages soportados
+2. **size limit** - translations < 100KB
+3. **HTML escape** - avoid XSS
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppLocalization`
-2. Implementar `TranslationLoader`
-3. Implementar `TranslationProvider`
-4. Implementar `LanguageManager`
-5. Implementar `TranslationNotifier`
+1. Implement `MiniAppLocalization`
+2. Implement `TranslationLoader`
+3. Implement `TranslationProvider`
+4. Implement `LanguageManager`
+5. Implement `TranslationNotifier`
 6. Tests unitarios

@@ -1,42 +1,42 @@
-# Diseño: MiniAppConflictState
+# Design: MiniAppConflictState
 
-## Visión general
+## Overview
 
-El MiniAppConflictState es el componente que gestiona los estados de conflicto de las mini-apps. Proporciona resolución de conflictos con opciones y acciones.
+The MiniAppConflictState manages the conflict states for mini-apps. It provides conflicts resolution with options and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de conflicto definidos en YAML
-2. **Mostrar** opciones de resolución
-3. **Gestionar** resolución de conflictos
-4. **Notificar** cambios de conflicto
+1. **Render** conflict states defined in YAML
+2. **Show** resolution options
+3. **Manage** conflicts resolution
+4. **Notify** conflict changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppConflictState
-├── ConflictStateRenderer (renderador de estados)
-├── ConflictState (estado de conflicto)
-├── ConflictResolver (resolutor de conflictos)
-└── ConflictStateNotifier (notificador de estados)
+├── ConflictStateRenderer (state renderer)
+├── ConflictState (conflict state)
+├── ConflictResolver (conflicts resolutor)
+└── ConflictStateNotifier (state notifier)
 ```
 
-## Flujo de estado de conflicto
+## Flow conflict state
 
 ```
 1. MiniAppConflictState.render(conflict, config)
    └── ConflictStateRenderer.render(conflict, config)
-       └── Mostrar opciones de resolución
-       └── Mostrar acción
-       └── Retornar ConflictStateView
+       └── Show resolution options
+       └── Show action
+       └── Return ConflictStateView
    
 2. MiniAppConflictState.resolve(strategy)
    └── ConflictResolver.resolve(strategy)
-       └── Resolver conflicto
-       └── Retornar Boolean
+       └── Resolver conflict
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppConflictState
 
@@ -48,7 +48,7 @@ class MiniAppConflictState(
     private val notifier: ConflictStateNotifier
 ) {
     /**
-     * Renderiza un estado de conflicto.
+     * Renders a conflict state.
      */
     @Composable
     fun Render(conflict: ConflictData, config: ConflictStateConfig? = null) {
@@ -56,21 +56,21 @@ class MiniAppConflictState(
     }
     
     /**
-     * Resuelve el conflicto.
+     * Resuelve the conflict.
      */
     suspend fun resolve(strategy: ConflictStrategy): Boolean {
         return resolver.resolve(strategy)
     }
     
     /**
-     * Obtiene el conflicto actual.
+     * Returns the conflict current.
      */
     fun getConflict(): ConflictData? {
         return state.getConflict()
     }
     
     /**
-     * Verifica si hay un conflicto.
+     * Checks if there is a conflict.
      */
     fun hasConflict(): Boolean {
         return state.hasConflict()
@@ -111,7 +111,7 @@ class ConflictStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Warning,
                 contentDescription = null,
@@ -121,30 +121,30 @@ class ConflictStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Conflicto de datos",
+                text = "Data conflict",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Mensaje
+            // Message
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Se detectó un conflicto en el campo '${conflict.field}'.",
+                text = "A conflict was detected in field '${conflict.field}'.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // Opciones de resolución
+            // resolution Options
             Spacer(modifier = Modifier.height(16.dp))
             
             Button(
                 onClick = { /* Local wins */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Usar versión local")
+                Text("Use local version")
             }
             
             Spacer(modifier = Modifier.height(8.dp))
@@ -153,7 +153,7 @@ class ConflictStateRenderer {
                 onClick = { /* Remote wins */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Usar versión remota")
+                Text("Use remote version")
             }
             
             if (showMergeOption) {
@@ -162,7 +162,7 @@ class ConflictStateRenderer {
                     onClick = { /* Merge */ },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Fusionar versiones")
+                    Text("Merge versions")
                 }
             }
         }
@@ -199,7 +199,7 @@ class ConflictState {
 ```kotlin
 class ConflictResolver {
     suspend fun resolve(strategy: ConflictStrategy): Boolean {
-        // Resolver conflicto según estrategia
+        // Resolver conflict per strategy
         return true
     }
 }
@@ -211,12 +211,12 @@ class ConflictResolver {
 class ConflictStateNotifier {
     
     fun notifyChanged(conflict: ConflictData) {
-        // Notificar cambio de conflicto
+        // Notify conflict change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -232,7 +232,7 @@ fun ConflictStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ConflictStateException(message: String) : Exception(message) {
@@ -241,31 +241,31 @@ sealed class ConflictStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Resolución:** Depende del conflicto
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Resolution:** conflict Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Resolución eficiente** — resolución optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient resolution** - resolution optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de conflicto** — conflicto válido
-2. **Validación de estrategia** — estrategia válida
-3. **Notificación segura** — notificación sin datos sensibles
+1. **conflict validation** - conflict valid
+2. **strategy validation** - strategy valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppConflictState`
-2. Implementar `ConflictStateRenderer`
-3. Implementar `ConflictState`
-4. Implementar `ConflictResolver`
-5. Implementar `ConflictStateNotifier`
+1. Implement `MiniAppConflictState`
+2. Implement `ConflictStateRenderer`
+3. Implement `ConflictState`
+4. Implement `ConflictResolver`
+5. Implement `ConflictStateNotifier`
 6. Tests unitarios

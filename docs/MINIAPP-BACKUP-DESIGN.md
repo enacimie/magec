@@ -1,45 +1,45 @@
-# Diseño: MiniAppBackup
+# Design: MiniAppBackup
 
-## Visión general
+## Overview
 
-El MiniAppBackup es el componente que gestiona los backups de las mini-apps. Permite crear copias de seguridad de las mini-apps instaladas y restaurarlas en caso de pérdida o corrupción de datos.
+The MiniAppBackup component manages mini-app backups. It lets you create backups of installed mini-apps and restore them in case of data loss or corruption.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Crear** backups de mini-apps
-2. **Restaurar** mini-apps desde backups
-3. **Gestionar** el historial de backups
-4. **Verificar** integridad de backups
+1. **Create** backups of mini-apps
+2. **Restore** mini-apps from backups
+3. **Manage** the backups history
+4. **Check** backups integridad
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppBackup
-├── BackupCreator (creador de backups)
-├── BackupRestorer (restaurador de backups)
-├── BackupManager (gestor de backups)
-└── IntegrityVerifier (verificador de integridad)
+├── BackupCreator (backups creador)
+├── BackupRestorer (backups restaurador)
+├── BackupManager (backup manager)
+└── IntegrityVerifier (checker integrity)
 ```
 
-## Flujo de backup
+## Flow backup
 
 ```
 1. MiniAppBackup.createBackup(miniAppId)
    └── BackupCreator.create(miniAppId)
        └── Comprimir /data/miniapps/{miniAppId}/
-       └── Calcular hash
-       └── Guardar en /data/miniapps/backups/{miniAppId}/{timestamp}.zip
-       └── Retornar ruta del backup
+       └── Compute hash
+       └── Save in /data/miniapps/backups/{miniAppId}/{timestamp}.zip
+       └── Return backup ruta
    
 2. MiniAppBackup.restoreBackup(miniAppId, backupPath)
    └── BackupRestorer.restore(miniAppId, backupPath)
-       └── Verificar integridad
+       └── Check integridad
        └── Descomprimir backup
        └── Reemplazar /data/miniapps/{miniAppId}/
-       └── Retornar Boolean
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppBackup
 
@@ -52,35 +52,35 @@ class MiniAppBackup(
     private val verifier: IntegrityVerifier
 ) {
     /**
-     * Crea un backup de una mini-app.
+     * Creates a backup of the mini-app.
      */
     suspend fun createBackup(miniAppId: String): String {
         return creator.create(miniAppId)
     }
     
     /**
-     * Restaura una mini-app desde un backup.
+     * Restores a mini-app from a backup.
      */
     suspend fun restoreBackup(miniAppId: String, backupPath: String): Boolean {
         return restorer.restore(miniAppId, backupPath)
     }
     
     /**
-     * Obtiene los backups de una mini-app.
+     * Returns backups of the mini-app.
      */
     fun getBackups(miniAppId: String): List<BackupInfo> {
         return manager.getBackups(miniAppId)
     }
     
     /**
-     * Elimina un backup.
+     * Deletes a backup.
      */
     fun deleteBackup(backupId: String) {
         manager.delete(backupId)
     }
     
     /**
-     * Verifica la integridad de un backup.
+     * Checks a backup integridad.
      */
     fun verifyBackup(backupPath: String): Boolean {
         return verifier.verify(backupPath)
@@ -121,10 +121,10 @@ class BackupCreator(
             }
         }
         
-        // Calcular hash
+        // Compute hash
         val hash = calculateHash(backupPath)
         
-        // Guardar metadata
+        // Save metadata
         saveMetadata(backupPath, hash)
         
         return backupPath.absolutePath
@@ -167,14 +167,14 @@ class BackupRestorer(
             throw BackupException("Backup not found: $backupPath")
         }
         
-        // Verificar integridad
+        // Check integridad
         if (!verifyIntegrity(backupFile)) {
             throw BackupException("Backup integrity check failed")
         }
         
         val targetDir = File(context.filesDir, "miniapps/installed/$miniAppId")
         
-        // Eliminar versión actual
+        // Delete version current
         if (targetDir.exists()) {
             targetDir.deleteRecursively()
         }
@@ -276,7 +276,7 @@ class BackupManager(
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class BackupInfo(
@@ -295,7 +295,7 @@ data class BackupMetadata(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -316,7 +316,7 @@ fun BackupScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class BackupException(message: String) : Exception(message) {
@@ -327,32 +327,32 @@ sealed class BackupException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Creación de backup:** < 1s para 1MB
-- **Restauración:** < 1s para 1MB
-- **Verificación de integridad:** < 100ms
+- **Backup creation:** < 1s per 1MB
+- **Restoration:** < 1s for 1MB
+- **Integrity verification:** < 100ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Compresión** — ZIP con deflate
-2. **Caché de backups** — mantener últimos 5 backups
-3. **Limpieza automática** — eliminar backups antiguos
+1. **Compression** - ZIP with deflate
+2. **backups cache** - maintain last 5 backups
+3. **automatic cleanup** - delete old backups
 
-## Seguridad
+## Security
 
-1. **Verificación de integridad** — hash SHA-256
-2. **Límite de tamaño** — backups < 10MB
-3. **Límite de backups** — máximo 5 por mini-app
-4. **Cifrado opcional** — cifrar backups sensibles
+1. **Verification integrity** - hash SHA-256
+2. **size limit** - backups < 10MB
+3. **backups limit** - maximum 5 per mini-app
+4. **Encryption optional** - encrypt backups sensitive
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppBackup`
-2. Implementar `BackupCreator`
-3. Implementar `BackupRestorer`
-4. Implementar `BackupManager`
-5. Implementar `IntegrityVerifier`
+1. Implement `MiniAppBackup`
+2. Implement `BackupCreator`
+3. Implement `BackupRestorer`
+4. Implement `BackupManager`
+5. Implement `IntegrityVerifier`
 6. Tests unitarios

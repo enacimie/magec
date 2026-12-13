@@ -1,49 +1,49 @@
-# Diseño: MiniAppSettings
+# Design: MiniAppSettings
 
-## Visión general
+## Overview
 
-El MiniAppSettings es el componente que gestiona las pantallas de configuración de las mini-apps. Proporciona renderizado de secciones y campos de configuración.
+The MiniAppSettings manages the screens of configuration for mini-apps. It provides sections rendered and fields of configuration.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** pantallas de configuración definidas en YAML
-2. **Gestionar** valores de configuración
-3. **Validar** valores de configuración
-4. **Persistir** cambios de configuración
+1. **Render** screens of configuration defined in YAML
+2. **Manage** values of configuration
+3. **Validate** values of configuration
+4. **Persist** configuration changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSettings
-├── SettingsRenderer (renderizador de configuración)
-├── SettingsValidator (validador de configuración)
-├── SettingsState (estado de configuración)
-└── SettingsPersister (persistencia de configuración)
+├── SettingsRenderer (renderer of configuration)
+├── SettingsValidator (validator of configuration)
+├── SettingsState (state of configuration)
+└── SettingsPersister (persistencia of configuration)
 ```
 
-## Flujo de configuración
+## Flow of configuration
 
 ```
 1. MiniAppSettings.render(screen)
    └── SettingsRenderer.render(screen)
-       └── Obtener secciones
-       └── Renderizar campos
-       └── Aplicar valores actuales
-       └── Retornar SettingsView
+       └── Get sections
+       └── Render fields
+       └── Apply values actuales
+       └── Return SettingsView
    
 2. MiniAppSettings.setValue(key, value)
    └── SettingsState.setValue(key, value)
-       └── Validar valor
-       └── Guardar valor
-       └── Notificar cambio
+       └── Validate value
+       └── Save value
+       └── Notify change
    
 3. MiniAppSettings.save()
    └── SettingsPersister.save()
-       └── Persistir todos los valores
-       └── Retornar Boolean
+       └── Persist all the values
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSettings
 
@@ -55,7 +55,7 @@ class MiniAppSettings(
     private val persister: SettingsPersister
 ) {
     /**
-     * Renderiza una pantalla de configuración.
+     * Renders a screen of configuration.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -63,28 +63,28 @@ class MiniAppSettings(
     }
     
     /**
-     * Establece un valor de configuración.
+     * Sets a value of configuration.
      */
     fun setValue(key: String, value: Any?) {
         state.setValue(key, value)
     }
     
     /**
-     * Obtiene un valor de configuración.
+     * Returns a value of configuration.
      */
     fun getValue(key: String): Any? {
         return state.getValue(key)
     }
     
     /**
-     * Guarda la configuración.
+     * Saves the configuration.
      */
     fun save(): Boolean {
         return persister.save()
     }
     
     /**
-     * Valida la configuración.
+     * Validates the configuration.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -129,7 +129,7 @@ class SettingsRenderer {
     
     @Composable
     private fun SettingsField(field: String) {
-        // Renderizar campo según tipo
+        // Render field per type
     }
 }
 ```
@@ -143,7 +143,7 @@ class SettingsValidator {
         val errors = mutableListOf<ValidationError>()
         
         state.getFields().forEach { (key, value) ->
-            // Validar cada campo
+            // Validate each field
         }
         
         return ValidationResult(
@@ -188,7 +188,7 @@ class SettingsPersister(
     
     fun save(): Boolean {
         return try {
-            // Persistir todos los valores
+            // Persist all the values
             true
         } catch (e: Exception) {
             false
@@ -196,13 +196,13 @@ class SettingsPersister(
     }
     
     fun load(): Map<String, Any?> {
-        // Cargar todos los valores
+        // Load all the values
         return emptyMap()
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -225,7 +225,7 @@ fun SettingsScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SettingsException(message: String) : Exception(message) {
@@ -235,31 +235,31 @@ sealed class SettingsException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Validación:** < 10ms
+- **Rendered:** < 50ms
+- **Validation:** < 10ms
 - **Persistencia:** < 20ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de valores** — valores en memoria
-2. **Validación incremental** — validar solo cambios
-3. **Persistencia asíncrona** — no bloquear UI
+1. **values cache** - values in memory
+2. **incremental validation** - validate only changes
+3. **asynchronous persistencia** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Validación de valores** — valores válidos
-2. **Límite de tamaño** — valores < 1KB
-3. **Escape de HTML** — evitar XSS
+1. **values validation** - values valid
+2. **size limit** - values < 1KB
+3. **HTML escape** - avoid XSS
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSettings`
-2. Implementar `SettingsRenderer`
-3. Implementar `SettingsValidator`
-4. Implementar `SettingsState`
-5. Implementar `SettingsPersister`
+1. Implement `MiniAppSettings`
+2. Implement `SettingsRenderer`
+3. Implement `SettingsValidator`
+4. Implement `SettingsState`
+5. Implement `SettingsPersister`
 6. Tests unitarios

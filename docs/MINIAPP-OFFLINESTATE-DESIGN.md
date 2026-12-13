@@ -1,48 +1,48 @@
-# Diseño: MiniAppOfflineState
+# Design: MiniAppOfflineState
 
-## Visión general
+## Overview
 
-El MiniAppOfflineState es el componente que gestiona los estados sin conexión de las mini-apps. Proporciona indicadores de conexión y opciones para trabajar sin conexión.
+The MiniAppOfflineState manages the states offline for mini-apps. It provides connection indicators and options for trabajar offline.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados sin conexión definidos en YAML
-2. **Mostrar** indicadores de conexión
-3. **Gestionar** modo sin conexión
-4. **Notificar** cambios de conexión
+1. **Render** states offline defined in YAML
+2. **Show** connection indicators
+3. **Manage** mode offline
+4. **Notify** connection changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppOfflineState
-├── OfflineStateRenderer (renderador de estados)
-├── OfflineState (estado de conexión)
-├── ConnectivityManager (gestor de conexión)
-└── OfflineStateNotifier (notificador de estados)
+├── OfflineStateRenderer (state renderer)
+├── OfflineState (connection state)
+├── ConnectivityManager (connection manager)
+└── OfflineStateNotifier (state notifier)
 ```
 
-## Flujo de estado sin conexión
+## Flow state offline
 
 ```
 1. MiniAppOfflineState.render(config)
    └── OfflineStateRenderer.render(config)
-       └── Mostrar indicador de conexión
-       └── Mostrar mensaje
-       └── Mostrar acción
-       └── Retornar OfflineStateView
+       └── Show connection indicator
+       └── Show message
+       └── Show action
+       └── Return OfflineStateView
    
 2. MiniAppOfflineState.checkConnection()
    └── ConnectivityManager.check()
-       └── Verificar conexión
-       └── Retornar Boolean
+       └── Check connection
+       └── Return Boolean
    
 3. MiniAppOfflineState.retry()
    └── ConnectivityManager.retry()
-       └── Reintentar conexión
-       └── Retornar Boolean
+       └── Retry connection
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppOfflineState
 
@@ -54,7 +54,7 @@ class MiniAppOfflineState(
     private val notifier: OfflineStateNotifier
 ) {
     /**
-     * Renderiza un estado sin conexión.
+     * Renders a state offline.
      */
     @Composable
     fun Render(config: OfflineStateConfig? = null) {
@@ -62,28 +62,28 @@ class MiniAppOfflineState(
     }
     
     /**
-     * Verifica la conexión.
+     * Checks the connection.
      */
     fun checkConnection(): Boolean {
         return connectivityManager.check()
     }
     
     /**
-     * Reintenta la conexión.
+     * Retries the connection.
      */
     suspend fun retry(): Boolean {
         return connectivityManager.retry()
     }
     
     /**
-     * Verifica si está conectado.
+     * Checks if is conectado.
      */
     fun isConnected(): Boolean {
         return state.isConnected()
     }
     
     /**
-     * Establece el estado de conexión.
+     * Sets the connection state.
      */
     fun setConnected(connected: Boolean) {
         state.setConnected(connected)
@@ -116,7 +116,7 @@ class OfflineStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.WifiOff,
                 contentDescription = null,
@@ -126,7 +126,7 @@ class OfflineStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Mensaje
+            // Message
             if (showOfflineMessage) {
                 Text(
                     text = offlineMessage,
@@ -135,13 +135,13 @@ class OfflineStateRenderer {
                 )
             }
             
-            // Acción de reintento
+            // retry Action
             if (showRetryButton) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { /* Reintentar */ }
+                    onClick = { /* Retry */ }
                 ) {
-                    Text("Reintentar")
+                    Text("Retry")
                 }
             }
         }
@@ -179,7 +179,7 @@ class ConnectivityManager(
     }
     
     suspend fun retry(): Boolean {
-        // Reintentar conexión
+        // Retry connection
         return check()
     }
 }
@@ -191,12 +191,12 @@ class ConnectivityManager(
 class OfflineStateNotifier {
     
     fun notifyChanged(connected: Boolean) {
-        // Notificar cambio de conexión
+        // Notify connection change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -212,7 +212,7 @@ fun OfflineStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class OfflineStateException(message: String) : Exception(message) {
@@ -221,30 +221,30 @@ sealed class OfflineStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Verificación:** < 100ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Verification:** < 100ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Verificación eficiente** — verificación optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient verification** - verification optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de conexión** — conexión válida
-2. **Notificación segura** — notificación sin datos sensibles
+1. **connection validation** - connection valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppOfflineState`
-2. Implementar `OfflineStateRenderer`
-3. Implementar `OfflineState`
-4. Implementar `ConnectivityManager`
-5. Implementar `OfflineStateNotifier`
+1. Implement `MiniAppOfflineState`
+2. Implement `OfflineStateRenderer`
+3. Implement `OfflineState`
+4. Implement `ConnectivityManager`
+5. Implement `OfflineStateNotifier`
 6. Tests unitarios

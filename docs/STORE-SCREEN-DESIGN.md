@@ -1,18 +1,18 @@
-# Diseño: Pantalla de Store de Mini-apps
+# Design: Mini-app Store Screen
 
-## Visión general
+## Overview
 
-La pantalla de store es el punto de entrada para descubrir e instalar mini-apps. Muestra un catálogo de mini-apps disponibles con búsqueda, categorías y filtros.
+The store screen is the entry point for discovering and installing mini-apps. It shows a catalog of available mini-apps with search, categories and filters.
 
-## Estructura de la pantalla
+## Screen structure
 
 ```
 StoreScreen
 ├── AppBar
 │   ├── Title: "Mini Apps"
-│   └── Actions: [Buscar, Categorías]
+│   └── Actions: [Search, Categories]
 ├── SearchBar
-│   └── Input: "Buscar mini-apps..."
+│   └── Input: "Search mini-apps..."
 ├── CategoryChips
 │   ├── Chip: "Todas"
 │   ├── Chip: "Productividad"
@@ -21,15 +21,15 @@ StoreScreen
 ├── MiniAppGrid
 │   ├── MiniAppCard
 │   │   ├── Icono (64x64)
-│   │   ├── Nombre
-│   │   ├── Descripción (2 líneas)
+│   │   ├── Name
+│   │   ├── Description (2 lines)
 │   │   ├── Rating (estrellas)
-│   │   └── Button: [Instalar]
+│   │   └── Button: [Install]
 │   └── ...
 └── BottomNavigation
 ```
 
-## Componentes
+## Components
 
 ### StoreScreen
 
@@ -91,8 +91,8 @@ fun StoreScreen(
             } else if (miniApps.isEmpty()) {
                 EmptyState(
                     icon = Icons.Default.SearchOff,
-                    title = "No se encontraron mini-apps",
-                    message = "Intenta con otra búsqueda o categoría"
+                    title = "No mini-apps found",
+                    message = "Try another search or category"
                 )
             } else {
                 LazyVerticalGrid(
@@ -129,7 +129,7 @@ fun SearchBar(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text("Buscar mini-apps...") },
+        placeholder = { Text("Search mini-apps...") },
         leadingIcon = {
             Icon(Icons.Default.Search, contentDescription = null)
         },
@@ -245,7 +245,7 @@ fun MiniAppCard(
                 onClick = onInstall,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Instalar")
+                Text("Install")
             }
         }
     }
@@ -404,7 +404,7 @@ class StoreViewModel(
 }
 ```
 
-## Navegación
+## Navigation
 
 ```kotlin
 NavHost(...) {
@@ -423,15 +423,15 @@ NavHost(...) {
 
 ## Accesibilidad
 
-- Todos los botones tienen `contentDescription`
-- Los iconos tienen `contentDescription`
-- El estado de carga se anuncia con `liveRegion`
-- Los touch targets son ≥ 48dp
-- El contraste cumple WCAG AAA
+- All buttons have `contentDescription`
+- Icons have `contentDescription`
+- Loading state is announced with `liveRegion`
+- Touch targets are >= 48dp
+- Contrast meets WCAG AAA
 
-## Próximos pasos
+## Next steps
 
 1. Implementar `StoreScreen`
 2. Implementar `StoreViewModel`
-3. Integrar con `NavGraph`
-4. Tests de UI
+3. Integrate with `NavGraph`
+4. UI tests

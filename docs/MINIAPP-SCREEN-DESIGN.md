@@ -1,37 +1,37 @@
-# Diseño: MiniAppScreen
+# Design: MiniAppScreen
 
-## Visión general
+## Overview
 
-El MiniAppScreen es el componente que renderiza las pantallas de mini-apps. Actúa como puente entre el NavGraph y el MiniAppInterpreter, cargando y mostrando pantallas definidas en YAML.
+The MiniAppScreen component renders mini-app screens. It acts as a bridge between the NavGraph and the MiniAppInterpreter, loading and showing screens defined in YAML.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** pantallas YAML desde el sistema de archivos
-2. **Renderizar** pantallas con Compose
-3. **Gestionar** el estado de carga y error
-4. **Manejar** la navegación dentro de la mini-app
+1. **Load** screens YAML from the files sistema
+2. **Render** screens with Compose
+3. **Manage** the loading state and error
+4. **Handle** navigation inside the mini-app
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppScreen
-├── ScreenLoader (carga de pantallas)
-├── ScreenRenderer (renderizado con Compose)
-└── ErrorHandler (manejo de errores)
+├── ScreenLoader (loads screens)
+├── ScreenRenderer (rendered with Compose)
+└── ErrorHandler (error handling)
 ```
 
-## Flujo de renderizado
+## Render flow
 
 ```
 1. MiniAppScreen(route, navController)
-   └── Extraer miniAppId y screenId de route
+   └── Extraer miniAppId and route screenId
    └── ScreenLoader.load(miniAppId, screenId)
-       └── Leer /data/miniapps/{miniAppId}/screens/{screenId}.yaml
+       └── Read /data/miniapps/{miniAppId}/screens/{screenId}.yaml
        └── ScreenParser.parse(yaml)
-       └── Retornar Screen
+       └── Return Screen
    
 2. ScreenRenderer.render(screen)
-   └── cuando screen.type:
+   └── when screen.type:
        └── LIST → ListScreen(screen)
        └── DETAIL → DetailScreen(screen)
        └── FORM → FormScreen(screen)
@@ -39,7 +39,7 @@ MiniAppScreen
        └── ...
 ```
 
-## Componentes
+## Components
 
 ### MiniAppScreen
 
@@ -56,7 +56,7 @@ fun MiniAppScreen(
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     
-    // Cargar pantalla
+    // Load screen
     LaunchedEffect(route) {
         isLoading = true
         error = null
@@ -71,19 +71,19 @@ fun MiniAppScreen(
         }
     }
     
-    // Renderizar
+    // Render
     when {
         isLoading -> LoadingScreen()
         error != null -> ErrorScreen(
             message = error!!,
-            onRetry = { /* Reintentar */ }
+            onRetry = { /* Retry */ }
         )
         screen != null -> interpreter.Render(screen!!)
     }
 }
 
 /**
- * Parsea una ruta de mini-app en (miniAppId, screenId).
+ * Parse a ruta mini-app in (miniAppId, screenId).
  */
 private fun parseRoute(route: String): Pair<String, String> {
     val parts = route.split("/")
@@ -107,7 +107,7 @@ private fun LoadingScreen() {
             CircularProgressIndicator()
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Cargando...",
+                text = "Loading...",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -149,24 +149,24 @@ private fun ErrorScreen(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Button(onClick = onRetry) {
-            Text("Reintentar")
+            Text("Retry")
         }
     }
 }
 ```
 
-## Integración con NavGraph
+## NavGraph integration
 
 ```kotlin
 @Composable
 fun MagecNavGraph() {
     val navController = rememberNavController()
     
-    // Plugin screens (fábrica)
+    // Plugin screens (factory)
     val pluginRegistry = KoinJavaComponent.getKoin().get<PluginRegistry>()
     val pluginScreens = pluginRegistry.activeScreens()
     
-    // Mini-app screens (instaladas)
+    // Mini-app screens (installed)
     val miniAppRegistry = KoinJavaComponent.getKoin().get<MiniAppRegistry>()
     val miniAppScreens = miniAppRegistry.getRoutes()
     
@@ -187,7 +187,7 @@ fun MagecNavGraph() {
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class MiniAppException(message: String) : Exception(message) {
@@ -198,31 +198,31 @@ sealed class MiniAppException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga de pantalla:** < 100ms (con caché)
-- **Renderizado:** < 16ms (60fps)
-- **Memoria:** < 10MB por mini-app
+- **screen loads:** < 100ms (with cache)
+- **Rendered:** < 16ms (60fps)
+- **Memory:** < 10MB per mini-app
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché LRU** de pantallas interpretadas
-2. **Lazy loading** de screenshots
-3. **Debounce** en búsqueda
-4. **Coroutines** para carga asíncrona
+1. **Cache LRU** of screens interpretadas
+2. **lazy loading** of screenshots
+3. **Debounce** on search
+4. **Coroutines** for loads asynchronous
 
-## Seguridad
+## Security
 
-1. **Validación de YAML** — esquema estricto
-2. **Límite de tamaño** — archivos YAML < 1MB
-3. **Sandbox** — las mini-apps no pueden acceder a código nativo
-4. **Permisos** — declarados en manifest.json
+1. **YAML validation** - schema strict
+2. **size limit** - files YAML < 1MB
+3. **Sandbox** - mini-apps cannot access native code
+4. **Permissions** - declarados in manifest.json
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppScreen`
-2. Integrar con `NavGraph`
+1. Implement `MiniAppScreen`
+2. Integrate with `NavGraph`
 3. Tests unitarios
-4. Tests de integración
+4. Integration tests

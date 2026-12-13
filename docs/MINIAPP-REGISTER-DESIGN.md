@@ -1,43 +1,43 @@
-# Diseño: MiniAppRegister
+# Design: MiniAppRegister
 
-## Visión general
+## Overview
 
-El MiniAppRegister es el componente que gestiona las pantallas de registro de las mini-apps. Proporciona registro de usuarios con email/contraseña y validación de campos.
+The MiniAppRegister component manages mini-app register screens. It provides user sign-up with email/password and field validation.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** pantallas de registro definidas en YAML
-2. **Registrar** nuevos usuarios
-3. **Validar** campos de registro
-4. **Manejar** errores de registro
+1. **Render** record screens defined in YAML
+2. **Record** new users
+3. **Validate** record fields
+4. **Handle** record errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRegister
-├── RegisterRenderer (renderizador de registro)
-├── RegisterManager (gestor de registro)
-├── ValidationManager (gestor de validación)
-└── ErrorHandler (manejador de errores)
+├── RegisterRenderer (record renderer)
+├── RegisterManager (record manager)
+├── ValidationManager (validation manager)
+└── ErrorHandler (error handler)
 ```
 
-## Flujo de registro
+## record Flow
 
 ```
 1. MiniAppRegister.render(screen)
    └── RegisterRenderer.render(screen)
-       └── Mostrar formulario
-       └── Aplicar validaciones
-       └── Retornar RegisterView
+       └── Show form
+       └── Apply validaciones
+       └── Return RegisterView
    
 2. MiniAppRegister.register(data)
    └── RegisterManager.register(data)
-       └── Validar datos
-       └── Crear cuenta
-       └── Retornar RegisterResult
+       └── Validate data
+       └── Create holds
+       └── Return RegisterResult
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRegister
 
@@ -49,7 +49,7 @@ class MiniAppRegister(
     private val errorHandler: ErrorHandler
 ) {
     /**
-     * Renderiza una pantalla de registro.
+     * Renders a record screen.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -57,14 +57,14 @@ class MiniAppRegister(
     }
     
     /**
-     * Registra un nuevo usuario.
+     * Records a new user.
      */
     suspend fun register(data: Map<String, String>): RegisterResult {
         return manager.register(data)
     }
     
     /**
-     * Valida los datos de registro.
+     * Validates the record data.
      */
     fun validate(data: Map<String, String>): ValidationResult {
         return validator.validate(data)
@@ -93,7 +93,7 @@ class RegisterRenderer {
             
             Spacer(modifier = Modifier.height(32.dp))
             
-            // Campo de nombre
+            // nombre Field
             OutlinedTextField(
                 value = "",
                 onValueChange = { },
@@ -103,7 +103,7 @@ class RegisterRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Campo de email
+            // email Field
             OutlinedTextField(
                 value = "",
                 onValueChange = { },
@@ -113,7 +113,7 @@ class RegisterRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Campo de contraseña
+            // password Field
             OutlinedTextField(
                 value = "",
                 onValueChange = { },
@@ -124,7 +124,7 @@ class RegisterRenderer {
             
             Spacer(modifier = Modifier.height(24.dp))
             
-            // Botón de registro
+            // record Button
             Button(
                 onClick = { },
                 modifier = Modifier.fillMaxWidth()
@@ -170,19 +170,19 @@ class ValidationManager {
     fun validate(data: Map<String, String>): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Validar nombre
+        // Validate nombre
         if (data["name"].isNullOrBlank()) {
             errors.add(ValidationError("name", "Name is required"))
         }
         
-        // Validar email
+        // Validate email
         if (data["email"].isNullOrBlank()) {
             errors.add(ValidationError("email", "Email is required"))
         } else if (!isValidEmail(data["email"]!!)) {
             errors.add(ValidationError("email", "Invalid email format"))
         }
         
-        // Validar contraseña
+        // Validate password
         if (data["password"].isNullOrBlank()) {
             errors.add(ValidationError("password", "Password is required"))
         } else if (data["password"]!!.length < 8) {
@@ -227,7 +227,7 @@ class ErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -254,7 +254,7 @@ fun RegisterScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class RegisterException(message: String) : Exception(message) {
@@ -264,32 +264,32 @@ sealed class RegisterException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Registro:** < 2s
-- **Validación:** < 10ms
+- **Rendered:** < 50ms
+- **Record:** < 2s
+- **Validation:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Validación en tiempo real** — validar mientras el usuario escribe
-2. **Registro asíncrono** — no bloquear UI
-3. **Manejo de errores** — mensajes claros
+1. **Validation in real time** - validate while the user writes
+2. **asynchronous record** - do not block the UI
+3. **error handling** - messages claros
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — validar antes de enviar
-2. **Contraseña segura** — mínimo 8 caracteres
-3. **Almacenamiento seguro** — token en SharedPreferences cifrado
-4. **Manejo de errores** — no revelar información sensible
+1. **Validation data** - validate send before
+2. **safe password** - minimum 8 characters
+3. **safe storage** - token in SharedPreferences encryption
+4. **error handling** - do not reveal sensitive information
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppRegister`
-2. Implementar `RegisterRenderer`
-3. Implementar `RegisterManager`
-4. Implementar `ValidationManager`
-5. Implementar `ErrorHandler`
+1. Implement `MiniAppRegister`
+2. Implement `RegisterRenderer`
+3. Implement `RegisterManager`
+4. Implement `ValidationManager`
+5. Implement `ErrorHandler`
 6. Tests unitarios

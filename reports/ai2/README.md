@@ -1,15 +1,15 @@
-# Inventario MIT App Inventor 2 (referencia de paridad)
+# MIT App Inventor 2 inventory (parity reference)
 
-Generado 2026-12-10 por subagente desde la documentación oficial de AI2
-(https://ai2.appinventor.mit.edu/reference/). Material para el análisis de
-paridad de capacidades de Magec; copiado desde /tmp para que no se pierda.
+Generated 2026-12-10 by a subagent from the official AI2 documentation
+(https://ai2.appinventor.mit.edu/reference/). Material for the analysis of
+Magec capability parity; copied from /tmp so it is not lost.
 
-- `AI2-inventory.md` — 85 componentes (12 categorías) + 10 cajones del blocks
-  editor + rasgos de proyecto/comportamiento, con E/M/P y URLs de docs.
-- `components_section.md`, `rest.md` — extracciones intermedias por sección.
-- `extracted.json` — datos crudos parseados (1.349 entradas E/M/P).
-- `parse.py`, `gen1.py` — scripts de extracción (re-ejecutables sobre el HTML
-  oficial para regenerar el inventario).
+- `AI2-inventory.md` — 85 components (12 categories) + 10 blocks-editor
+  drawers + project/behavior traits, with E/M/P and docs URLs.
+- `components_section.md`, `rest.md` — intermediate per-section extractions.
+- `extracted.json` — raw parsed data (1,349 E/M/P entries).
+- `parse.py`, `gen1.py` — extraction scripts (re-runnable over the official
+  HTML to regenerate the inventory).
 
-Ver `reports/COMPLETE-TOOL-2026-12.md` para el cruce AI2 ↔ Magec y la cola de
-huecos resultante.
+See `reports/COMPLETE-TOOL-2026-12.md` for the AI2 <-> Magec cross-check and
+the resulting gap queue.

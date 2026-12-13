@@ -1,42 +1,42 @@
-# Diseño: MiniAppIcon
+# Design: MiniAppIcon
 
-## Visión general
+## Overview
 
-El MiniAppIcon es el componente que gestiona los iconos de las mini-apps. Proporciona iconos de Material Design con diferentes estilos y tamaños.
+The MiniAppIcon manages icons for mini-apps. It provides Material icons Design with different styles and sizes.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** iconos definidos en YAML
-2. **Gestionar** estilo de icono
-3. **Mostrar** iconos con diferentes colores
-4. **Notificar** cambios de icono
+1. **Render** icons defined in YAML
+2. **Manage** icon style
+3. **Show** icons with different colors
+4. **Notify** icon changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppIcon
-├── IconRenderer (renderizador de iconos)
-├── IconStyleManager (gestor de estilos)
-├── IconColorManager (gestor de colores)
-└── IconNotifier (notificador de iconos)
+├── IconRenderer (icon renderer)
+├── IconStyleManager (style manager)
+├── IconColorManager (color manager)
+└── IconNotifier (icon notifier)
 ```
 
-## Flujo de icono
+## icon Flow
 
 ```
 1. MiniAppIcon.render(name, config)
    └── IconRenderer.render(name, config)
-       └── Obtener icono
-       └── Aplicar estilo
-       └── Retornar IconView
+       └── Get icon
+       └── Apply style
+       └── Return IconView
    
 2. MiniAppIcon.setStyle(style)
    └── IconStyleManager.setStyle(style)
-       └── Establecer estilo
-       └── Notificar cambio
+       └── Set style
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppIcon
 
@@ -48,7 +48,7 @@ class MiniAppIcon(
     private val notifier: IconNotifier
 ) {
     /**
-     * Renderiza un icono.
+     * Renders an icon.
      */
     @Composable
     fun Render(name: String, config: IconConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppIcon(
     }
     
     /**
-     * Establece el estilo del icono.
+     * Sets the icon style.
      */
     fun setStyle(style: IconStyle) {
         styleManager.setStyle(style)
@@ -64,14 +64,14 @@ class MiniAppIcon(
     }
     
     /**
-     * Obtiene el estilo del icono.
+     * Returns the icon style.
      */
     fun getStyle(): IconStyle {
         return styleManager.getStyle()
     }
     
     /**
-     * Establece el color del icono.
+     * Sets icon color.
      */
     fun setColor(color: Color) {
         colorManager.setColor(color)
@@ -79,7 +79,7 @@ class MiniAppIcon(
     }
     
     /**
-     * Obtiene el color del icono.
+     * Returns icon color.
      */
     fun getColor(): Color {
         return colorManager.getColor()
@@ -450,12 +450,12 @@ class IconColorManager {
 class IconNotifier {
     
     fun notifyChanged(value: Any) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -474,7 +474,7 @@ fun IconScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class IconException(message: String) : Exception(message) {
@@ -483,31 +483,31 @@ sealed class IconException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Cambio de estilo:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **style change:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de iconos** — iconos en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **icons cache** - icons in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de icono** — icono válido
-2. **Validación de estilo** — estilo válido
-3. **Notificación segura** — notificación sin datos sensibles
+1. **icon validation** - icon valid
+2. **style validation** - style valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppIcon`
-2. Implementar `IconRenderer`
-3. Implementar `IconStyleManager`
-4. Implementar `IconColorManager`
-5. Implementar `IconNotifier`
+1. Implement `MiniAppIcon`
+2. Implement `IconRenderer`
+3. Implement `IconStyleManager`
+4. Implement `IconColorManager`
+5. Implement `IconNotifier`
 6. Tests unitarios

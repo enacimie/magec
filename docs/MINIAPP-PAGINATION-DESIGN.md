@@ -1,50 +1,50 @@
-# Diseño: MiniAppPagination
+# Design: MiniAppPagination
 
-## Visión general
+## Overview
 
-El MiniAppPagination es el componente que gestiona la paginación de las mini-apps. Proporciona paginación con números de página, infinite scroll y carga bajo demanda.
+The MiniAppPagination component manages mini-app pagination. It provides pagination with page numbers, infinite scroll and on-demand loading.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Paginar** listas de mini-apps
-2. **Gestionar** estado de paginación
-3. **Cargar** páginas bajo demanda
-4. **Manejar** errores de paginación
+1. **Paginate** mini-app lists
+2. **Manage** state pagination
+3. **Load** pages low demanda
+4. **Handle** errors pagination
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppPagination
-├── PaginationEngine (motor de paginación)
-├── PaginationState (estado de paginación)
-├── PageLoader (cargador de páginas)
-└── PaginationValidator (validador de paginación)
+├── PaginationEngine (motor pagination)
+├── PaginationState (state pagination)
+├── PageLoader (pages loader)
+└── PaginationValidator (validator pagination)
 ```
 
-## Flujo de paginación
+## Flow pagination
 
 ```
 1. MiniAppPagination.loadNextPage()
    └── PaginationEngine.loadNext()
-       └── Incrementar página actual
-       └── Cargar nueva página
-       └── Añadir a la lista
-       └── Retornar Boolean
+       └── Incrementar page current
+       └── Load new page
+       └── Add to the list
+       └── Return Boolean
    
 2. MiniAppPagination.goToPage(page)
    └── PaginationEngine.goTo(page)
-       └── Validar página
-       └── Cargar página específica
-       └── Reemplazar lista
-       └── Retornar Boolean
+       └── Validate page
+       └── Load page specific
+       └── Reemplazar list
+       └── Return Boolean
    
 3. MiniAppPagination.reset()
    └── PaginationState.reset()
-       └── Volver a página 1
-       └── Limpiar lista
+       └── Volver to page 1
+       └── Clear list
 ```
 
-## Componentes
+## Components
 
 ### MiniAppPagination
 
@@ -56,21 +56,21 @@ class MiniAppPagination(
     private val validator: PaginationValidator
 ) {
     /**
-     * Carga la siguiente página.
+     * Loads the next page.
      */
     suspend fun loadNextPage(): Boolean {
         return engine.loadNext()
     }
     
     /**
-     * Va a una página específica.
+     * Va to a page specific.
      */
     suspend fun goToPage(page: Int): Boolean {
         return engine.goTo(page)
     }
     
     /**
-     * Reinicia la paginación.
+     * Reinicia pagination.
      */
     fun reset() {
         state.reset()
@@ -78,28 +78,28 @@ class MiniAppPagination(
     }
     
     /**
-     * Obtiene la página actual.
+     * Returns the page current.
      */
     fun getCurrentPage(): Int {
         return state.getCurrentPage()
     }
     
     /**
-     * Obtiene el total de páginas.
+     * Returns the pages total.
      */
     fun getTotalPages(): Int {
         return state.getTotalPages()
     }
     
     /**
-     * Verifica si hay más páginas.
+     * Checks if there is more pages.
      */
     fun hasMorePages(): Boolean {
         return state.hasMorePages()
     }
     
     /**
-     * Valida una página.
+     * Validates a page.
      */
     fun validate(page: Int): Boolean {
         return validator.validate(page)
@@ -226,7 +226,7 @@ class PageLoader(
     }
     
     fun reset() {
-        // Resetear estado del cargador
+        // Resetear loader state
     }
 }
 
@@ -248,7 +248,7 @@ class PaginationValidator {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -260,13 +260,13 @@ fun PaginationScreen(
     val hasMorePages by viewModel.hasMorePages.collectAsState()
     
     Column {
-        // Indicador de página
+        // Indicator page
         Text(
-            text = "Página $currentPage de $totalPages",
+            text = "Page $currentPage of $totalPages",
             style = MaterialTheme.typography.bodyMedium
         )
         
-        // Controles de paginación
+        // Controls pagination
         Row {
             Button(
                 onClick = { viewModel.goToPage(currentPage - 1) },
@@ -299,7 +299,7 @@ fun PaginationScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class PaginationException(message: String) : Exception(message) {
@@ -309,31 +309,31 @@ sealed class PaginationException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga de página:** < 500ms
-- **Navegación:** < 100ms
-- **Validación:** < 1ms
+- **Page load:** < 500ms
+- **Navigation:** < 100ms
+- **Validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de páginas** — páginas en memoria
-2. **Precarga** — cargar siguiente página antes
-3. **Lazy loading** — cargar solo cuando se necesita
+1. **pages cache** - pages in memory
+2. **Precarga** - load next page before
+3. **lazy loading** - load only when to needs
 
-## Seguridad
+## Security
 
-1. **Validación de página** — página válida
-2. **Límite de tamaño** — página < 10000
-3. **Autorización** — verificar permisos de lectura
+1. **Validation page** - page valid
+2. **size limit** - page < 10000
+3. **Authorization** - check read permissions
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppPagination`
-2. Implementar `PaginationEngine`
-3. Implementar `PaginationState`
-4. Implementar `PageLoader`
-5. Implementar `PaginationValidator`
+1. Implement `MiniAppPagination`
+2. Implement `PaginationEngine`
+3. Implement `PaginationState`
+4. Implement `PageLoader`
+5. Implement `PaginationValidator`
 6. Tests unitarios

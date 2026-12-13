@@ -1,45 +1,45 @@
-# Diseño: MiniAppAnalytics
+# Design: MiniAppAnalytics
 
-## Visión general
+## Overview
 
-El MiniAppAnalytics es el componente que gestiona la analítica de las mini-apps. Permite rastrear eventos, vistas de pantalla y métricas de uso para cada mini-app.
+The MiniAppAnalytics component manages mini-app analytics. It lets you track events, screen views and usage metrics for each mini-app.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Rastrear** eventos de mini-apps
-2. **Medir** vistas de pantalla
-3. **Calcular** métricas de uso
-4. **Reportar** datos de analítica
+1. **Track** mini-app events
+2. **Measure** screen views
+3. **Compute** use metrics
+4. **Report** analytics data
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAnalytics
-├── EventTracker (rastreador de eventos)
-├── ScreenTracker (rastreador de vistas)
-├── MetricsCalculator (calculador de métricas)
-└── AnalyticsReporter (reportador de analítica)
+├── EventTracker (rastreador events)
+├── ScreenTracker (views rastreador)
+├── MetricsCalculator (calculador metrics)
+└── AnalyticsReporter (analytics reporter)
 ```
 
-## Flujo de analítica
+## analytics Flow
 
 ```
 1. MiniAppAnalytics.trackEvent(event)
    └── EventTracker.track(event)
-       └── Guardar en almacenamiento local
-       └── Enviar al servidor
+       └── Save in storage local
+       └── Send on the server
    
 2. MiniAppAnalytics.trackScreenView(screen)
    └── ScreenTracker.track(screen)
-       └── Guardar en almacenamiento local
-       └── Enviar al servidor
+       └── Save in storage local
+       └── Send on the server
    
 3. MiniAppAnalytics.getMetrics(miniAppId)
    └── MetricsCalculator.calculate(miniAppId)
-       └── Retornar métricas
+       └── Return metrics
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAnalytics
 
@@ -51,7 +51,7 @@ class MiniAppAnalytics(
     private val reporter: AnalyticsReporter
 ) {
     /**
-     * Rastrea un evento.
+     * Tracks an event.
      */
     fun trackEvent(event: MiniAppEvent) {
         eventTracker.track(event)
@@ -59,7 +59,7 @@ class MiniAppAnalytics(
     }
     
     /**
-     * Rastrea una vista de pantalla.
+     * Tracks to screen view.
      */
     fun trackScreenView(screen: MiniAppScreenView) {
         screenTracker.track(screen)
@@ -67,14 +67,14 @@ class MiniAppAnalytics(
     }
     
     /**
-     * Obtiene las métricas de una mini-app.
+     * Returns the metrics of the mini-app.
      */
     fun getMetrics(miniAppId: String): MiniAppMetrics {
         return metricsCalculator.calculate(miniAppId)
     }
     
     /**
-     * Obtiene todas las métricas.
+     * Returns all the metrics.
      */
     fun getAllMetrics(): Map<String, MiniAppMetrics> {
         return metricsCalculator.calculateAll()
@@ -200,16 +200,16 @@ class AnalyticsReporter(
     private val httpClient: HttpClient
 ) {
     fun report(event: MiniAppEvent) {
-        // Enviar evento al servidor
+        // Send event on the server
     }
     
     fun report(screen: MiniAppScreenView) {
-        // Enviar vista de pantalla al servidor
+        // Send screen view on the server
     }
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class MiniAppEvent(
@@ -237,7 +237,7 @@ data class MiniAppMetrics(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -257,7 +257,7 @@ fun AnalyticsScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class AnalyticsException(message: String) : Exception(message) {
@@ -267,32 +267,32 @@ sealed class AnalyticsException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Rastreo de eventos:** < 5ms
-- **Rastreo de vistas:** < 5ms
-- **Cálculo de métricas:** < 10ms
+- **Rastreo events:** < 5ms
+- **views rastreo:** < 5ms
+- **Metrics computation:** < 10ms
 - **Reporte:** < 50ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché en memoria** — métricas recientes
-2. **Cálculo incremental** — solo calcular cambios
-3. **Reporte asíncrono** — no bloquear UI
+1. **Cache in memory** - metrics recientes
+2. **incremental computation** - only compute changes
+3. **asynchronous reporte** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — eventos válidos
-2. **Límite de tamaño** — eventos < 1KB
-3. **Permisos** — solo mini-apps activas pueden rastrear
+1. **Validation data** - events valid
+2. **size limit** - events < 1KB
+3. **Permissions** - only active mini-apps can track
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAnalytics`
-2. Implementar `EventTracker`
-3. Implementar `ScreenTracker`
-4. Implementar `MetricsCalculator`
-5. Implementar `AnalyticsReporter`
+1. Implement `MiniAppAnalytics`
+2. Implement `EventTracker`
+3. Implement `ScreenTracker`
+4. Implement `MetricsCalculator`
+5. Implement `AnalyticsReporter`
 6. Tests unitarios

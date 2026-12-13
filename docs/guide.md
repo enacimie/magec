@@ -1,44 +1,44 @@
-# Magec — Guía de Uso
+# Magec - Usage Guide
 
-## ¿Qué es Magec?
+## What is Magec?
 
-Magec es un framework declarativo para crear apps Android nativas escribiendo un solo archivo YAML. Genera código Kotlin/Compose + Room + Koin, compila el APK y lo instala. Sin Android Studio.
+Magec is a declarative framework for creating native Android apps by writing a single YAML file. It generates Kotlin/Compose + Room + Koin code, compiles the APK and installs it. No Android Studio.
 
-## Instalación
+## Installation
 
 ```bash
 curl -sSL https://get.magec.dev | bash
 magec doctor  # verifica SDK, Java, etc.
 ```
 
-## Crear una app
+## Creating an app
 
 ```bash
 mkdir mi-app && cd mi-app
 magec init          # crea app.yaml base
-magec build         # genera código + compila APK
-magec run           # build + instala en dispositivo conectado
+magec build         # generates code + compiles APK
+magec run           # build + installs on the connected device
 ```
 
-Flags útiles de `build`:
+Useful `build` flags:
 
-| Flag | Qué hace |
+| Flag | What it does |
 |------|----------|
-| `--target release` | APK firmable reducido con R8 (~2 MB) |
-| `--no-gradle` | Solo valida y genera código; no compila |
-| `--no-codegen-cache` | Regenera todo aunque `app.yaml` no cambie |
+| `--target release` | R8-shrunk signable APK (~2 MB) |
+| `--no-gradle` | Only validates and generates code; does not compile |
+| `--no-codegen-cache` | Regenerates everything even if `app.yaml` did not change |
 
-El codegen es incremental: si `app.yaml` no cambió, se reutiliza lo
-generado y Gradle decide qué recompilar.
+The codegen is incremental: if `app.yaml` did not change, the existing
+generated code is reused and Gradle decides what to recompile.
 ```
 
-El único archivo que editas es `app.yaml`. Todo lo demás se genera en `.android-generated/`.
+The only file you edit is `app.yaml`. Everything else is generated in `.android-generated/`.
 
-**Nota sobre `app.id`:** `magec init` y `magec create` generan por defecto `id: com.magec.apps.<nombre>` (el `applicationId` de Android). Para publicar en Google Play, usa tu propio dominio invertido (p. ej. `com.tuempresa.tuapp`): Play Store rechaza el prefijo `com.example.*` y conviene que la app tenga identidad propia.
+**Note about `app.id`:** `magec init` and `magec create` default to `id: com.magec.apps.<name>` (the Android `applicationId`). To publish on Google Play, use your own reversed domain (e.g. `com.yourcompany.yourapp`): the Play Store rejects the `com.example.*` prefix and your app should have its own identity.
 
 ---
 
-## Estructura de app.yaml
+## app.yaml structure
 
 ```yaml
 schema: "1.0"
@@ -64,26 +64,26 @@ use:
   - internet          # permisos Android
 
 entities:
-  # ... (ver sección Entidades)
+  # ... (see Entities section)
 
 screens:
-  # ... (ver sección Screens)
+  # ... (see Screens section)
 
 navigation:
-  # ... (ver sección Navegación)
+  # ... (see Navigation section)
 
 rules:
-  # ... (ver sección Rules)
+  # ... (see Rules section)
 
 settings:
-  # ... (ver sección Settings)
+  # ... (see Settings section)
 ```
 
 ---
 
-## Entidades
+## Entities
 
-Las entidades son tus modelos de datos. Se generan como data classes Kotlin + Room Entity + DAO + Repository.
+Entities are your data models. They are generated as Kotlin data classes + Room Entity + DAO + Repository.
 
 ```yaml
 entities:
@@ -129,32 +129,32 @@ entities:
         label: Remaining hours
 ```
 
-### Tipos de campo disponibles
+### Available field types
 
-| Tipo | Kotlin | Widget en form |
+| Type | Kotlin | Form widget |
 |------|--------|----------------|
 | `text` | String | TextField |
 | `longText` | String | TextField multilinea |
-| `int` | Int | TextField numérico |
+| `int` | Int | Numeric TextField |
 | `decimal` | Double | TextField decimal |
 | `currency` | Long (centavos) | TextField + CurrencyFormatter |
 | `boolean` | Boolean | Switch |
 | `date` | LocalDate | DatePicker |
 | `datetime` | Instant | DateTimePicker |
 | `time` | LocalTime | TimePicker |
-| `email` | String | TextField + validación |
-| `phone` | String | TextField + validación |
+| `email` | String | TextField + validation |
+| `phone` | String | TextField + validation |
 | `url` | String | TextField |
 | `enum` | String | Dropdown |
 | `image` | String (URI) | ImagePicker |
 | `file` | String (URI) | FilePicker |
-| `relation` | String (ID) | Dropdown de entidades |
+| `relation` | String (ID) | Entity dropdown |
 | `relationList` | List<String> | Multi-select |
 | `json` | String | TextField |
 | `password` | String | PasswordField |
 | `location` | Location(lat,lng) | MapPicker |
 
-### Campos computados
+### Computed fields
 
 ```yaml
 total:
@@ -162,9 +162,9 @@ total:
   computed: amount * quantity
 ```
 
-Soportan aritmética básica (`+`, `-`, `*`, `/`). Los campos nullable se manejan automáticamente con `?: 0`.
+They support basic arithmetic (`+`, `-`, `*`, `/`). Nullable fields are handled automatically with `?: 0`.
 
-### Relaciones
+### Relations
 
 ```yaml
 project:
@@ -173,23 +173,23 @@ project:
   required: true
 ```
 
-Genera un campo String (ID) con un dropdown en el form para seleccionar la entidad relacionada.
+Generates a String field (ID) with a dropdown in the form to pick the related entity.
 
 ---
 
 ## Screens
 
-### Tipos de screen
+### Screen types
 
 | Tipo | Uso |
 |------|-----|
-| `list` | Lista de entidades con búsqueda, filtros, resumen |
-| `detail` | Vista detalle de una entidad |
+| `list` | Entity list with search, filters, summary |
+| `detail` | Entity detail view |
 | `form` | Crear/editar entidad |
 | `dashboard` | Widgets: stats, charts, listas |
-| `settings` | Preferencias de la app |
-| `login` | Pantalla de login |
-| `register` | Pantalla de registro |
+| `settings` | App preferences |
+| `login` | Login screen |
+| `register` | Registration screen |
 | `custom` | Screen personalizada |
 | `web` | WebView |
 | `wizard` | Formulario multi-paso |
@@ -332,7 +332,7 @@ screens:
 
 ---
 
-## Navegación
+## Navigation
 
 ```yaml
 navigation:
@@ -366,61 +366,61 @@ navigation:
         id: string
 ```
 
-### Iconos disponibles
+### Available icons
 
-Los iconos se mapean a Material Icons (extended). Nombres en minúscula:
+Icons map to Material Icons (extended). Lowercase names:
 
 `home`, `dashboard`, `folder`, `settings`, `list`, `checklist`, `chart`, `pie`, `receipt`, `add`, `edit`, `delete`, `check`, `close`, `search`, `menu`, `person`, `group`, `email`, `phone`, `calendar`, `clock`, `star`, `favorite`, `share`, `comment`, `task`, `work`, `timeline`, `trending`, `event`, `assignment`, `business`, `category`, `library`, `description`, `label`, `notifications`, `info`, `warning`, `refresh`, `send`, `place`, `lock`, `account`, `more`, `play`, `shopping`, `done`, `arrow_back`, `arrow_forward`, `schedule`
 
-Cualquier otro nombre se capitaliza: `myIcon` → `Icons.Default.MyIcon`
+Any other name is capitalized: `myIcon` → `Icons.Default.MyIcon`
 
 ---
 
 ## Actions
 
-| Tipo | Descripción |
+| Type | Description |
 |------|-------------|
-| `navigate` | Navega a una ruta |
-| `back` | Vuelve atrás |
-| `save` | Guarda el form |
-| `delete` | Borra la entidad |
-| `set` | Cambia un campo (ej: status → Done) |
-| `openUrl` | Abre una URL |
-| `share` | Compartir contenido |
-| `showSnackbar` | Muestra un snackbar |
-| `showDialog` | Muestra un diálogo |
-| `refresh` | Recarga datos |
+| `navigate` | Navigates to a route |
+| `back` | Goes back |
+| `save` | Saves the form |
+| `delete` | Deletes the entity |
+| `set` | Changes a field (e.g. status -> Done) |
+| `openUrl` | Opens a URL |
+| `share` | Shares content |
+| `showSnackbar` | Shows a snackbar |
+| `showDialog` | Shows a dialog |
+| `refresh` | Reloads data |
 
 Propiedades comunes:
-- `label`: texto del botón
+- `label`: button text
 - `icon`: icono Material
-- `confirm`: mensaje de confirmación antes de ejecutar
-- `visibleIf`: condición SEL para mostrar/ocultar
-- `enabledIf`: condición SEL para habilitar/deshabilitar
+- `confirm`: confirmation message before executing
+- `visibleIf`: SEL condition to show/hide
+- `enabledIf`: SEL condition to enable/disable
 
-Acciones de plugin (`type: call`, en detail/form/wizard):
+Plugin actions (`type: call`, in detail/form/wizard):
 
 ```yaml
 actions:
   - type: call
     label: Pronunciar
-    plugin: tts          # id del catálogo (declarado en plugins:)
+    plugin: tts          # id from the catalog (declared in plugins:)
     action: speak
     params:
-      text: "=title"     # "=expr" evalúa SEL en la pantalla (aquí: campo title)
-      rate: "1.2"        # valor literal
-    onSuccess:           # cadena con ${result.<clave>} del ActionResult
+      text: "=title"     # "=expr" evaluates SEL on the screen (here: the title field)
+      rate: "1.2"        # literal value
+    onSuccess:           # chain with ${result.<key>} from the ActionResult
       - {type: set, field: spoken, value: "${result.text}"}
-    onError:             # si se omite, el error se muestra en un snackbar
+    onError:             # if omitted, the error is shown in a snackbar
       - {type: back}
 ```
 
-- `onSuccess` / `onError`: solo en acciones `call` (por ahora); las cadenas
-  admiten `call`, `set`, `navigate`, `back`, `openUrl`, `share` y `showSnackbar`.
-- En `params` y en los valores de la cadena: literal, `=expresión SEL`, o
-  `${result.<clave>}` (solo dentro de onSuccess/onError).
+- `onSuccess` / `onError`: only on `call` actions (for now); chains
+  accept `call`, `set`, `navigate`, `back`, `openUrl`, `share` and `showSnackbar`.
+- In `params` and chain values: literal, `=SEL expression`, or
+  `${result.<key>}` (only inside onSuccess/onError).
 
-Eventos en streaming (`events:`, en pantallas detail y form):
+Streaming events (`events:`, in detail and form screens):
 
 ```yaml
 screens:
@@ -430,49 +430,49 @@ screens:
     events:
       - plugin: sensors
         event: motion
-        throttleMs: "2000"     # muestreo obligatorio en motion (>= 100)
+        throttleMs: "2000"     # mandatory sampling for motion (>= 100)
         onEvent:
           - {type: set, field: lectura, value: "${event.accelerometerX}"}
       - plugin: tts
-        event: done             # {text} al terminar de hablar
+        event: done             # {text} when speech finishes
         onEvent:
           - {type: showSnackbar, message: "Terminó: ${event.text}"}
 ```
 
-- `${event.<clave>}` (solo dentro de `onEvent`); `onEvent` admite las mismas
-  acciones que una cadena `call`. Eventos disponibles: `tts.done`,
-  `sensors.motion`, `media.completed` (solo sin `loop`).
+- `${event.<key>}` (only inside `onEvent`); `onEvent` accepts the same
+  actions as a `call` chain. Available events: `tts.done`,
+  `sensors.motion`, `media.completed` (only without `loop`).
 
 ---
 
 ## Secrets (F6)
 
-Las claves nunca van en `app.yaml`: se declaran y se resuelven en build.
+Keys never go in `app.yaml`: they are declared and resolved at build time.
 
 ```yaml
-secrets: [OPENAI_API_KEY]      # nombres que la app necesita
+secrets: [OPENAI_API_KEY]      # names the app needs
 
 plugins:
   - id: openai
     version: "1.0.0"
     config:
-      apiKey: "secret.OPENAI_API_KEY"   # referencia, no valor
+      apiKey: "secret.OPENAI_API_KEY"   # reference, not value
 ```
 
-El valor se toma de `.env.local` junto a `app.yaml` (queda fuera de git) o de
-una variable de entorno del build:
+The value is taken from `.env.local` next to `app.yaml` (kept out of git) or from
+a build environment variable:
 
 ```bash
 # .env.local
 OPENAI_API_KEY=sk-...
 ```
 
-- Si falta algún secreto declarado, `magec build` falla listando **todos** los
-  que faltan.
-- El codegen genera `Secrets.kt` con constantes; `secret.NAME` se puede usar en
-  `config:` de plugins y en `params:`/valores de acciones `call`.
-- Aviso: en una app cliente la key embebida es extraíble del APK (como en
-  cualquier app); para secretos de servidor usa un backend.
+- If a declared secret is missing, `magec build` fails listing **all** the
+  missing secrets.
+- The codegen generates `Secrets.kt` with constants; `secret.NAME` can be used in
+  plugin `config:` and in `call` action `params:`/values.
+- Warning: in a client app the embedded key is extractable from the APK (as in
+  any app); for server secrets use a backend.
 
 ## Rules (SEL)
 
@@ -482,9 +482,9 @@ rules:
   overdueAlert: tasks where dueDate < today and status != Done count > 0
 ```
 
-SEL (Magec Expression Language) se transpila a Kotlin. Soporta:
+SEL (Magec Expression Language) transpiles to Kotlin. It supports:
 - Comparaciones: `==`, `!=`, `>`, `<`, `>=`, `<=`
-- Lógica: `and`, `or`, `not`
+- Logic: `and`, `or`, `not`
 - Filtros: `entity where condition`
 - Agregaciones: `count()`, `sum()`, `avg()`
 - Referencias: `today`, `settings.fieldName`
@@ -510,49 +510,49 @@ settings:
     label: Default priority
 ```
 
-Se persisten con DataStore. Accesibles desde rules como `settings.fieldName`.
+They persist via DataStore. Accessible from rules as `settings.fieldName`.
 
 ---
 
-## Icono de la app
+## App icon
 
-- **Custom**: coloca `assets/icon.png` en tu proyecto
-- **Fallback**: se genera un adaptive icon con el color `theme.primary` + vector blanco
+- **Custom**: place `assets/icon.png` in your project
+- **Fallback**: an adaptive icon is generated with the `theme.primary` color + a white vector
 
 ---
 
-## Accesibilidad (by-construction)
+## Accessibility (by-construction)
 
-Toda app generada incluye automáticamente:
+Every generated app automatically includes:
 - Touch targets ≥ 48dp (WCAG 2.5.8)
-- `contentDescription` en todos los elementos interactivos
+- `contentDescription` on all interactive elements
 - Contraste AAA 7:1 garantizado (MagecTheme ajusta colores)
-- `mergeDescendants` en list items
-- `liveRegion` para anuncios de resultados
-- Navegación por focus completa
+- `mergeDescendants` on list items
+- `liveRegion` for result announcements
+- Full focus navigation
 - TalkBack compatible
 
 ---
 
-## Validación
+## Validation
 
 ```bash
 # Pipeline completo (requiere emulador/dispositivo + opencode)
 PROJECT_DIR=./mi-app bash validation/validate.sh <serial> <package> ./results
 
-# Solo análisis estático
+# Static analysis only
 python3 validation/analyze_tree.py ./results/trees ./results/report.json
 
-# Solo contraste
+# Contrast only
 PROJECT_DIR=./mi-app python3 validation/check_contrast.py ./mi-app
 ```
 
 ---
 
-## Ejemplos completos
+## Full examples
 
-Ver `examples/` en el repositorio:
-- `booking/` — App de reservas (2 screens)
-- `expenses/` — Tracker de gastos (5 screens, charts, computed fields)
-- `inventory/` — Inventario (2 screens)
-- `taskflow/` — Project manager (9 screens, 3 entidades, relaciones, charts, acciones condicionales)
+See `examples/` in the repository:
+- `booking/` - Booking app (2 screens)
+- `expenses/` - Expense tracker (5 screens, charts, computed fields)
+- `inventory/` - Inventory app (2 screens)
+- `taskflow/` - Project manager (9 screens, 3 entities, relations, charts, conditional actions)

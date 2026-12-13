@@ -1,47 +1,47 @@
-# Diseño: MiniAppSkeleton
+# Design: MiniAppSkeleton
 
-## Visión general
+## Overview
 
-El MiniAppSkeleton es el componente que gestiona los skeletons de las mini-apps. Proporciona placeholders animados mientras se carga el contenido.
+The MiniAppSkeleton manages the skeletons for mini-apps. It provides placeholders animated while to loads the content.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** skeletons definidos en YAML
-2. **Gestionar** animación de skeletons
-3. **Mostrar** skeletons con diferentes formas
-4. **Notificar** cambios de skeleton
+1. **Render** skeletons defined in YAML
+2. **Manage** skeletons animation
+3. **Show** skeletons with different shapes
+4. **Notify** changes skeleton
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSkeleton
-├── SkeletonRenderer (renderizador de skeletons)
-├── SkeletonState (estado de skeleton)
-├── SkeletonAnimationManager (gestor de animación)
-└── SkeletonNotifier (notificador de skeletons)
+├── SkeletonRenderer (skeleton renderer)
+├── SkeletonState (state skeleton)
+├── SkeletonAnimationManager (animation manager)
+└── SkeletonNotifier (skeleton notifier)
 ```
 
-## Flujo de skeleton
+## Flow skeleton
 
 ```
 1. MiniAppSkeleton.render(config)
    └── SkeletonRenderer.render(config)
-       └── Mostrar skeleton
-       └── Aplicar animación
-       └── Retornar SkeletonView
+       └── Show skeleton
+       └── Apply animation
+       └── Return SkeletonView
    
 2. MiniAppSkeleton.show()
    └── SkeletonState.show()
-       └── Mostrar skeleton
-       └── Iniciar animación
+       └── Show skeleton
+       └── Start animation
    
 3. MiniAppSkeleton.hide()
    └── SkeletonState.hide()
        └── Ocultar skeleton
-       └── Detener animación
+       └── Stop animation
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSkeleton
 
@@ -53,7 +53,7 @@ class MiniAppSkeleton(
     private val notifier: SkeletonNotifier
 ) {
     /**
-     * Renderiza un skeleton.
+     * Renders a skeleton.
      */
     @Composable
     fun Render(config: SkeletonConfig? = null) {
@@ -61,7 +61,7 @@ class MiniAppSkeleton(
     }
     
     /**
-     * Muestra el skeleton.
+     * Reveals the skeleton.
      */
     fun show() {
         state.show()
@@ -70,7 +70,7 @@ class MiniAppSkeleton(
     }
     
     /**
-     * Oculta el skeleton.
+     * Oculta the skeleton.
      */
     fun hide() {
         state.hide()
@@ -79,7 +79,7 @@ class MiniAppSkeleton(
     }
     
     /**
-     * Verifica si el skeleton está visible.
+     * Checks if the skeleton is visible.
      */
     fun isVisible(): Boolean {
         return state.isVisible()
@@ -184,11 +184,11 @@ class SkeletonState {
 class SkeletonAnimationManager {
     
     fun start() {
-        // Iniciar animación de skeleton
+        // Start animation skeleton
     }
     
     fun stop() {
-        // Detener animación de skeleton
+        // Stop animation skeleton
     }
 }
 ```
@@ -199,16 +199,16 @@ class SkeletonAnimationManager {
 class SkeletonNotifier {
     
     fun notifyShown() {
-        // Notificar que el skeleton se mostró
+        // Notify that the skeleton appeared
     }
     
     fun notifyHidden() {
-        // Notificar que el skeleton se ocultó
+        // Notify that the skeleton disappeared
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -224,7 +224,7 @@ fun SkeletonScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SkeletonException(message: String) : Exception(message) {
@@ -233,30 +233,30 @@ sealed class SkeletonException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Animación:** 60fps
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Animation:** 60fps
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Animación eficiente** — animación optimizada
-3. **Renderizado condicional** — solo renderizar si está visible
+1. **state cache** - state in memory
+2. **efficient animation** - animation optimized
+3. **conditional rendering** - only render if is visible
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — configuración válida
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation of configuration** - configuration valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSkeleton`
-2. Implementar `SkeletonRenderer`
-3. Implementar `SkeletonState`
-4. Implementar `SkeletonAnimationManager`
-5. Implementar `SkeletonNotifier`
+1. Implement `MiniAppSkeleton`
+2. Implement `SkeletonRenderer`
+3. Implement `SkeletonState`
+4. Implement `SkeletonAnimationManager`
+5. Implement `SkeletonNotifier`
 6. Tests unitarios

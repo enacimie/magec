@@ -1,48 +1,48 @@
-# Diseño: MiniAppForm
+# Design: MiniAppForm
 
-## Visión general
+## Overview
 
-El MiniAppForm es el componente que gestiona los formularios de las mini-apps. Proporciona validación, estado y envío de formularios definidos en YAML.
+The MiniAppForm manages the forms for mini-apps. It provides validation, state and forms send defined in YAML.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** formularios definidos en YAML
-2. **Validar** campos de formulario
-3. **Gestionar** el estado del formulario
-4. **Enviar** datos del formulario
+1. **Render** forms defined in YAML
+2. **Validate** form fields
+3. **Manage** the form state
+4. **Send** form data
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppForm
-├── FormRenderer (renderizador de formularios)
-├── FormValidator (validador de formularios)
-├── FormState (estado del formulario)
-└── FormSubmitter (enviador de formularios)
+├── FormRenderer (form renderer)
+├── FormValidator (form validator)
+├── FormState (form state)
+└── FormSubmitter (forms enviador)
 ```
 
-## Flujo de formulario
+## form Flow
 
 ```
 1. MiniAppForm.render(screen)
    └── FormRenderer.render(screen)
-       └── Crear campos según screen.fields
-       └── Aplicar validaciones
-       └── Retornar FormState
+       └── Create fields per screen.fields
+       └── Apply validaciones
+       └── Return FormState
    
 2. MiniAppForm.validate(formState)
    └── FormValidator.validate(formState)
-       └── Validar cada campo
-       └── Retornar ValidationResult
+       └── Validate each field
+       └── Return ValidationResult
    
 3. MiniAppForm.submit(formState)
    └── FormSubmitter.submit(formState)
-       └── Validar formulario
-       └── Enviar datos
-       └── Retornar SubmitResult
+       └── Validate form
+       └── Send data
+       └── Return SubmitResult
 ```
 
-## Componentes
+## Components
 
 ### MiniAppForm
 
@@ -54,7 +54,7 @@ class MiniAppForm(
     private val submitter: FormSubmitter
 ) {
     /**
-     * Renderiza un formulario.
+     * Renders a form.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -62,35 +62,35 @@ class MiniAppForm(
     }
     
     /**
-     * Valida el formulario.
+     * Validates the form.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
     }
     
     /**
-     * Envía el formulario.
+     * Sends the form.
      */
     suspend fun submit(): SubmitResult {
         return submitter.submit(state)
     }
     
     /**
-     * Obtiene el estado del formulario.
+     * Returns the form state.
      */
     fun getState(): FormState {
         return state
     }
     
     /**
-     * Establece un valor en el formulario.
+     * Sets a value in the form.
      */
     fun setValue(field: String, value: Any?) {
         state.setValue(field, value)
     }
     
     /**
-     * Obtiene un valor del formulario.
+     * Returns a form value.
      */
     fun getValue(field: String): Any? {
         return state.getValue(field)
@@ -176,7 +176,7 @@ class FormValidator {
         state.getFields().forEach { field ->
             val value = state.getValue(field.name)
             
-            // Validar campos requeridos
+            // Validate fields requeridos
             if (field.required && value == null) {
                 errors.add(ValidationError(
                     field = field.name,
@@ -184,7 +184,7 @@ class FormValidator {
                 ))
             }
             
-            // Validar longitud mínima
+            // Validate length minimum
             if (value is String && value.length < (field.minLength ?: 0)) {
                 errors.add(ValidationError(
                     field = field.name,
@@ -192,7 +192,7 @@ class FormValidator {
                 ))
             }
             
-            // Validar longitud máxima
+            // Validate length maximum
             if (value is String && value.length > (field.maxLength ?: Int.MAX_VALUE)) {
                 errors.add(ValidationError(
                     field = field.name,
@@ -200,7 +200,7 @@ class FormValidator {
                 ))
             }
             
-            // Validar valores de enum
+            // Validate enum values
             if (field.type == FieldType.ENUM && value != null) {
                 if (value !in (field.values ?: emptyList())) {
                     errors.add(ValidationError(
@@ -287,7 +287,7 @@ sealed class SubmitResult {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -298,10 +298,10 @@ fun FormScreen(
     val validationResult by viewModel.validationResult.collectAsState()
     
     Column {
-        // Renderizar formulario
+        // Render form
         MiniAppForm.Render(screen)
         
-        // Mostrar errores
+        // Show errors
         validationResult.errors.forEach { error ->
             Text(
                 text = error.message,
@@ -309,7 +309,7 @@ fun FormScreen(
             )
         }
         
-        // Botón de envío
+        // send Button
         Button(
             onClick = { viewModel.submit() },
             enabled = validationResult.isValid
@@ -320,7 +320,7 @@ fun FormScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FormException(message: String) : Exception(message) {
@@ -330,31 +330,31 @@ sealed class FormException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Validación:** < 10ms
-- **Envío:** < 2s
+- **Rendered:** < 50ms
+- **Validation:** < 10ms
+- **Send:** < 2s
 
-### Optimizaciones
+### Optimizations
 
-1. **Validación incremental** — validar solo campos modificados
-2. **Caché de estado** — estado en memoria
-3. **Envío asíncrono** — no bloquear UI
+1. **incremental validation** - validate only fields modificados
+2. **state cache** - state in memory
+3. **asynchronous send** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — validar antes de enviar
-2. **Escape de HTML** — evitar XSS
-3. **Límite de tamaño** — datos < 1MB
+1. **Validation data** - validate send before
+2. **HTML escape** - avoid XSS
+3. **size limit** - data < 1MB
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppForm`
-2. Implementar `FormRenderer`
-3. Implementar `FormValidator`
-4. Implementar `FormState`
-5. Implementar `FormSubmitter`
+1. Implement `MiniAppForm`
+2. Implement `FormRenderer`
+3. Implement `FormValidator`
+4. Implement `FormState`
+5. Implement `FormSubmitter`
 6. Tests unitarios

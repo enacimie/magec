@@ -1,10 +1,10 @@
-# Diseño: Interfaz de Gestión de Plugins
+# Design: Plugin Management Interface
 
-## Visión general
+## Overview
 
-La pantalla de gestión de plugins permite al usuario ver todos los plugins de fábrica y mini-apps instaladas, y activarlos/desactivarlos según sea necesario.
+The plugin management screen lets the user see all factory plugins and installed mini-apps, and enable/disable them as needed.
 
-## Pantalla de plugins
+## Plugins screen
 
 ### Estructura
 
@@ -12,29 +12,29 @@ La pantalla de gestión de plugins permite al usuario ver todos los plugins de f
 PluginsScreen
 ├── AppBar
 │   ├── Title: "Plugins"
-│   └── Actions: [Actualizar, Buscar]
+│   └── Actions: [Update, Search]
 ├── SearchBar (opcional)
-├── Sección: Plugins de fábrica
-│   ├── SectionHeader: "Plugins de fábrica"
+├── Section: Factory plugins
+│   ├── SectionHeader: "Factory plugins"
 │   ├── PluginCard (payments)
 │   │   ├── Icono (48x48)
 │   │   ├── Nombre: "Payments"
-│   │   ├── Versión: "v1.0.0"
-│   │   ├── Descripción: "Pagos con tarjeta, suscripciones"
+│   │   ├── Version: "v1.0.0"
+│   │   ├── Description: "Card payments, subscriptions"
 │   │   └── Switch: [Activado]
 │   ├── PluginCard (analytics)
 │   │   └── ...
 │   └── ...
-├── Sección: Mini-apps instaladas
+├── Section: Installed mini-apps
 │   ├── SectionHeader: "Mini-apps instaladas"
 │   ├── MiniAppCard (my-miniapp)
 │   │   ├── Icono (48x48)
 │   │   ├── Nombre: "My Mini App"
-│   │   ├── Versión: "v1.0.0"
-│   │   ├── Descripción: "A mini app for Magec"
+│   │   ├── Version: "v1.0.0"
+│   │   ├── Description: "A mini app for Magec"
 │   │   └── Switch: [Activado]
 │   └── ...
-├── Sección: Store
+├── Section: Store
 │   ├── Button: "Explorar mini-apps"
 │   └── ...
 └── BottomNavigation
@@ -58,7 +58,7 @@ fun PluginsScreen(
                 actions = {
                     IconButton(
                         onClick = { viewModel.refresh() },
-                        modifier = Modifier.semantics { contentDescription = "Actualizar" }
+                        modifier = Modifier.semantics { contentDescription = "Update" }
                     ) {
                         Icon(Icons.Default.Refresh, null)
                     }
@@ -81,9 +81,9 @@ fun PluginsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Plugins de fábrica
+                // Factory plugins
                 item {
-                    SectionHeader(title = "Plugins de fábrica")
+                    SectionHeader(title = "Factory plugins")
                 }
                 
                 items(plugins, key = { it.id }) { plugin ->
@@ -295,17 +295,17 @@ class PluginsViewModel(
     
     private fun getPluginDescription(id: String): String {
         return when (id) {
-            "payments" -> "Pagos con tarjeta, suscripciones"
-            "analytics" -> "Analítica de eventos, métricas de uso"
-            "push" -> "Notificaciones push, canales de notificación"
+            "payments" -> "Card payments, subscriptions"
+            "analytics" -> "Event analytics, usage metrics"
+            "push" -> "Push notifications, notification channels"
             "maps" -> "Mapas interactivos, lugares cercanos"
-            "chat" -> "Chat en tiempo real, mensajes"
+            "chat" -> "Real-time chat, messages"
             "social-auth" -> "Login social (Google, Facebook, Apple)"
-            "file-storage" -> "Subida/descarga de archivos, galería"
-            "sync" -> "Sincronización offline, resolución de conflictos"
-            "i18n" -> "Internacionalización, selector de idioma"
+            "file-storage" -> "File upload/download, gallery"
+            "sync" -> "Offline sync, conflict resolution"
+            "i18n" -> "Internationalization, language picker"
             "theme" -> "Temas personalizables, modo oscuro"
-            else -> "Plugin de fábrica"
+            else -> "Factory plugin"
         }
     }
     
@@ -336,7 +336,7 @@ data class PluginInfo(
 )
 ```
 
-## Navegación
+## Navigation
 
 ```kotlin
 NavHost(...) {
@@ -353,15 +353,15 @@ NavHost(...) {
 
 ## Accesibilidad
 
-- Todos los switches tienen `contentDescription`
-- Los iconos tienen `contentDescription`
-- El estado se anuncia con `liveRegion`
-- Los touch targets son ≥ 48dp
-- El contraste cumple WCAG AAA
+- All switches have `contentDescription`
+- Icons have `contentDescription`
+- State is announced with `liveRegion`
+- Touch targets are >= 48dp
+- Contrast meets WCAG AAA
 
-## Próximos pasos
+## Next steps
 
 1. Implementar `PluginsScreen`
 2. Implementar `PluginsViewModel`
-3. Integrar con `NavGraph`
-4. Tests de UI
+3. Integrate with `NavGraph`
+4. UI tests

@@ -1,24 +1,24 @@
-# Diseño: StoreService
+# Design: StoreService
 
-## Visión general
+## Overview
 
-El StoreService es el componente que se comunica con el store interno. Proporciona métodos para obtener el catálogo de mini-apps, buscar, obtener detalles y descargar paquetes.
+StoreService is the component that talks to the internal store. It provides methods to get the mini-app catalog, search, fetch details and download packages.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Obtener catálogo** de mini-apps
-2. **Buscar** mini-apps por query
-3. **Obtener detalles** de una mini-app
-4. **Descargar** paquetes de mini-apps
-5. **Gestionar caché** de respuestas
+1. **Get the catalog** of mini-apps
+2. **Search** mini-apps by query
+3. **Get details** of a mini-app
+4. **Download** mini-app packages
+5. **Manage the response cache**
 
-## Arquitectura
+## Architecture
 
 ```
 StoreService
 ├── StoreAPI (cliente HTTP)
-├── CacheManager (caché de respuestas)
-└── ErrorManager (manejo de errores)
+├── CacheManager (response cache)
+└── ErrorManager (error handling)
 ```
 
 ## API
@@ -33,15 +33,15 @@ class StoreService(
     private val baseUrl = "https://store.example.com/api/v1"
     
     /**
-     * Obtiene el catálogo de mini-apps.
+     * Gets the mini-app catalog.
      */
     suspend fun getMiniApps(category: String? = null): List<MiniAppInfo> {
         val cacheKey = "miniapps/${category ?: "all"}"
         
-        // Verificar caché
+        // Check the cache
         cacheManager.get(cacheKey)?.let { return it }
         
-        // Hacer petición
+        // Make the request
         val response = httpClient.getJson<List<MiniAppResponse>>(
             url = "$baseUrl/miniapps?category=${category ?: ""}"
         )
@@ -49,14 +49,14 @@ class StoreService(
         // Mapear respuesta
         val miniApps = response.map { it.toMiniAppInfo() }
         
-        // Guardar en caché
+        // Save to cache
         cacheManager.put(cacheKey, miniApps)
         
         return miniApps
     }
     
     /**
-     * Busca mini-apps por query.
+     * Searches mini-apps by query.
      */
     suspend fun searchMiniApps(query: String): List<MiniAppInfo> {
         if (query.isBlank()) return emptyList()
@@ -69,51 +69,51 @@ class StoreService(
     }
     
     /**
-     * Obtiene los detalles de una mini-app.
+     * Gets the details of a mini-app.
      */
     suspend fun getMiniApp(miniAppId: String): MiniAppInfo {
         val cacheKey = "miniapp/$miniAppId"
         
-        // Verificar caché
+        // Check the cache
         cacheManager.get(cacheKey)?.let { return it }
         
-        // Hacer petición
+        // Make the request
         val response = httpClient.getJson<MiniAppResponse>(
             url = "$baseUrl/miniapps/$miniAppId"
         )
         
         val miniApp = response.toMiniAppInfo()
         
-        // Guardar en caché
+        // Save to cache
         cacheManager.put(cacheKey, miniApp)
         
         return miniApp
     }
     
     /**
-     * Obtiene las categorías disponibles.
+     * Gets the available categories.
      */
     suspend fun getCategories(): List<CategoryInfo> {
         val cacheKey = "categories"
         
-        // Verificar caché
+        // Check the cache
         cacheManager.get(cacheKey)?.let { return it }
         
-        // Hacer petición
+        // Make the request
         val response = httpClient.getJson<List<CategoryResponse>>(
             url = "$baseUrl/categories"
         )
         
         val categories = response.map { it.toCategoryInfo() }
         
-        // Guardar en caché
+        // Save to cache
         cacheManager.put(cacheKey, categories)
         
         return categories
     }
     
     /**
-     * Descarga un paquete de mini-app.
+     * Downloads a mini-app package.
      */
     suspend fun downloadMiniApp(miniAppId: String): ByteArray {
         return httpClient.download(
@@ -123,7 +123,7 @@ class StoreService(
 }
 ```
 
-### Modelos de respuesta
+### Response models
 
 ```kotlin
 data class MiniAppResponse(
@@ -200,7 +200,7 @@ data class CategoryResponse(
 }
 ```
 
-### Modelos de información
+### Information models
 
 ```kotlin
 data class MiniAppInfo(
@@ -239,18 +239,18 @@ data class CategoryInfo(
 )
 ```
 
-## Caché
+## Cache
 
-### Estrategia
+### Strategy
 
-| Datos | TTL | Tamaño máximo |
+| Data | TTL | Max size |
 |-------|-----|---------------|
-| Catálogo | 1 hora | 100KB |
-| Detalles | 24 horas | 10KB |
-| Categorías | 1 hora | 10KB |
-| Búsqueda | 5 minutos | 50KB |
+| Catalog | 1 hour | 100KB |
+| Details | 24 hours | 10KB |
+| Categories | 1 hour | 10KB |
+| Search | 5 minutes | 50KB |
 
-### Implementación
+### Implementation
 
 ```kotlin
 class CacheManager(
@@ -266,7 +266,7 @@ class CacheManager(
         val file = File(cacheDir, "${key.hashCode()}.json")
         if (!file.exists()) return null
         
-        // Verificar TTL
+        // Check TTL
         val ttl = file.metadata().lastModified() + TTL
         if (System.currentTimeMillis() > ttl) {
             file.delete()
@@ -293,7 +293,7 @@ class CacheManager(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class StoreException(message: String) : Exception(message) {
@@ -304,32 +304,32 @@ sealed class StoreException(message: String) : Exception(message) {
 }
 ```
 
-## Seguridad
+## Security
 
-1. **HTTPS** — todas las peticiones usan HTTPS
-2. **Certificate pinning** — verificar certificado del store
-3. **Autenticación** — token JWT si es necesario
-4. **Rate limiting** — respetar límites del servidor
+1. **HTTPS** - all requests use HTTPS
+2. **Certificate pinning** - verify the store certificate
+3. **Authentication** - JWT token when needed
+4. **Rate limiting** - respect server limits
 
-## Rendimiento
+## Performance
 
-### Objetivos
+### Objectives
 
-- **Catálogo:** < 500ms (con caché)
-- **Búsqueda:** < 300ms
-- **Detalles:** < 200ms (con caché)
-- **Descarga:** < 5s para 1MB
+- **Catalog:** < 500ms (with cache)
+- **Search:** < 300ms
+- **Details:** < 200ms (with cache)
+- **Download:** < 5s for 1MB
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché agresiva** — catálogo y detalles
-2. **Debounce** en búsqueda
-3. **Lazy loading** de screenshots
-4. **Compresión** — gzip en respuestas
+1. **Aggressive caching** - catalog and details
+2. **Debounce** on search
+3. **Lazy loading** of screenshots
+4. **Compression** - gzip on responses
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `StoreService`
-2. Implementar `CacheManager`
-3. Tests unitarios
-4. Tests de integración
+1. Implement `StoreService`
+2. Implement `CacheManager`
+3. Unit tests
+4. Integration tests

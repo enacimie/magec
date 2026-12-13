@@ -1,36 +1,36 @@
-# Diseño: MiniAppDivider
+# Design: MiniAppDivider
 
-## Visión general
+## Overview
 
-El MiniAppDivider es el componente que gestiona los divisores de las mini-apps. Proporciona separadores visuales entre secciones de contenido.
+The MiniAppDivider manages the divisores for mini-apps. It provides separadores visuales between content sections.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** divisores definidos en YAML
-2. **Gestionar** estilos de divisor
-3. **Mostrar** divisores con etiquetas
-4. **Personalizar** según el contexto
+1. **Render** divisores defined in YAML
+2. **Manage** divisor styles
+3. **Show** divisores with labels
+4. **Customize** per context
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDivider
-├── DividerRenderer (renderizador de divisores)
-├── DividerStyleManager (gestor de estilos)
-└── DividerLabelManager (gestor de etiquetas)
+├── DividerRenderer (divisore renderer)
+├── DividerStyleManager (style manager)
+└── DividerLabelManager (label manager)
 ```
 
-## Flujo de divisor
+## divisor Flow
 
 ```
 1. MiniAppDivider.render(config)
    └── DividerRenderer.render(config)
-       └── Aplicar estilo
-       └── Mostrar etiqueta si existe
-       └── Retornar DividerView
+       └── Apply style
+       └── Show label if exists
+       └── Return DividerView
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDivider
 
@@ -41,7 +41,7 @@ class MiniAppDivider(
     private val labelManager: DividerLabelManager
 ) {
     /**
-     * Renderiza un divisor.
+     * Renders a divisor.
      */
     @Composable
     fun Render(config: DividerConfig? = null) {
@@ -49,14 +49,14 @@ class MiniAppDivider(
     }
     
     /**
-     * Obtiene el estilo del divisor.
+     * Returns the divisor style.
      */
     fun getStyle(config: DividerConfig?): DividerStyle {
         return styleManager.getStyle(config)
     }
     
     /**
-     * Obtiene la etiqueta del divisor.
+     * Returns the divisor label.
      */
     fun getLabel(config: DividerConfig?): String? {
         return labelManager.getLabel(config)
@@ -150,7 +150,7 @@ class DividerLabelManager {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -163,7 +163,7 @@ fun DividerScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DividerException(message: String) : Exception(message) {
@@ -172,26 +172,26 @@ sealed class DividerException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
+- **Rendered:** < 16ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de configuración** — configuración en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
+1. **Cache of configuration** - configuration in memory
+2. **efficient rendering** - render only changes
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — configuración válida
-2. **Escape de HTML** — evitar XSS en etiquetas
+1. **Validation of configuration** - configuration valid
+2. **HTML escape** - avoid XSS in labels
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDivider`
-2. Implementar `DividerRenderer`
-3. Implementar `DividerStyleManager`
-4. Implementar `DividerLabelManager`
+1. Implement `MiniAppDivider`
+2. Implement `DividerRenderer`
+3. Implement `DividerStyleManager`
+4. Implement `DividerLabelManager`
 5. Tests unitarios

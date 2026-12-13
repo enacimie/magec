@@ -1,45 +1,45 @@
-# Diseño: MiniAppSync
+# Design: MiniAppSync
 
-## Visión general
+## Overview
 
-El MiniAppSync es el componente que gestiona la sincronización de las mini-apps. Permite sincronizar datos entre la app y el servidor, y entre diferentes dispositivos.
+The MiniAppSync component manages mini-app synchronization. It lets data sync between the app and the server, and between different devices.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Sincronizar** datos de mini-apps
-2. **Gestionar** conflictos de sincronización
-3. **Mantener** estado de sincronización
-4. **Notificar** cambios de sincronización
+1. **Sync** mini-app data
+2. **Manage** sync conflicts
+3. **Maintain** sync state
+4. **Notify** sync changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSync
-├── SyncEngine (motor de sincronización)
-├── ConflictResolver (resolutor de conflictos)
-├── SyncState (estado de sincronización)
-└── SyncNotifier (notificador de sincronización)
+├── SyncEngine (sync motor)
+├── ConflictResolver (conflicts resolutor)
+├── SyncState (sync state)
+└── SyncNotifier (sync notifier)
 ```
 
-## Flujo de sincronización
+## Sync flow
 
 ```
 1. MiniAppSync.sync(miniAppId)
    └── SyncEngine.sync(miniAppId)
-       └── Obtener datos locales
-       └── Obtener datos remotos
-       └── Comparar versiones
-       └── Resolver conflictos
-       └── Aplicar cambios
-       └── Actualizar estado
+       └── Get data locales
+       └── Get data remotos
+       └── Compare versions
+       └── Resolver conflicts
+       └── Apply changes
+       └── Update state
    
 2. MiniAppSync.resolveConflict(conflict)
    └── ConflictResolver.resolve(conflict)
-       └── Aplicar estrategia de resolución
-       └── Retornar resolución
+       └── Apply resolution strategy
+       └── Return resolution
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSync
 
@@ -51,35 +51,35 @@ class MiniAppSync(
     private val notifier: SyncNotifier
 ) {
     /**
-     * Sincroniza una mini-app.
+     * Syncs a mini-app.
      */
     suspend fun sync(miniAppId: String): SyncResult {
         return engine.sync(miniAppId)
     }
     
     /**
-     * Resuelve un conflicto.
+     * Resuelve a conflict.
      */
     fun resolveConflict(conflict: SyncConflict): ConflictResolution {
         return resolver.resolve(conflict)
     }
     
     /**
-     * Obtiene el estado de sincronización.
+     * Returns the sync state.
      */
     fun getSyncState(miniAppId: String): SyncStateValue {
         return state.get(miniAppId)
     }
     
     /**
-     * Verifica si una mini-app está sincronizada.
+     * Checks if a mini-app is synced.
      */
     fun isSynced(miniAppId: String): Boolean {
         return state.get(miniAppId) == SyncStateValue.SYNCED
     }
     
     /**
-     * Fuerza la sincronización.
+     * Fuerza sync.
      */
     suspend fun forceSync(miniAppId: String): SyncResult {
         return engine.forceSync(miniAppId)
@@ -103,12 +103,12 @@ class SyncEngine(
         val conflicts = findConflicts(localData, remoteData)
         
         if (conflicts.isEmpty()) {
-            // Sin conflictos, aplicar cambios remotos
+            // Without conflicts, apply changes remotos
             localStorage.put(miniAppId, remoteData)
             return SyncResult.Success
         }
         
-        // Resolver conflictos
+        // Resolver conflicts
         val resolved = conflicts.map { resolveConflict(it) }
         val merged = mergeData(localData, remoteData, resolved)
         
@@ -128,17 +128,17 @@ class SyncEngine(
     }
     
     private fun findConflicts(local: SyncData, remote: SyncData): List<SyncConflict> {
-        // Encontrar conflictos entre datos locales y remotos
+        // Encontrar conflicts between data locales and remotos
         return emptyList()
     }
     
     private fun resolveConflict(conflict: SyncConflict): ConflictResolution {
-        // Resolver conflicto individual
+        // Resolver conflict individual
         return ConflictResolution.UseRemote
     }
     
     private fun mergeData(local: SyncData, remote: SyncData, resolutions: List<ConflictResolution>): SyncData {
-        // Fusionar datos con resoluciones
+        // Merge data with resoluciones
         return remote
     }
 }
@@ -159,7 +159,7 @@ class ConflictResolver {
     }
     
     private fun merge(conflict: SyncConflict): ConflictResolution {
-        // Fusionar datos
+        // Merge data
         return ConflictResolution.UseMerged
     }
 }
@@ -219,24 +219,24 @@ enum class SyncStateValue {
 class SyncNotifier {
     
     fun notifySyncStarted(miniAppId: String) {
-        // Notificar inicio de sincronización
+        // Notify sync inicio
     }
     
     fun notifySyncCompleted(miniAppId: String) {
-        // Notificar fin de sincronización
+        // Notify sync fin
     }
     
     fun notifySyncError(miniAppId: String, error: String) {
-        // Notificar error de sincronización
+        // Notify sync error
     }
     
     fun notifyConflict(miniAppId: String, conflict: SyncConflict) {
-        // Notificar conflicto
+        // Notify conflict
     }
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class SyncData(
@@ -262,7 +262,7 @@ sealed class SyncResult {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -283,7 +283,7 @@ fun SyncScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SyncException(message: String) : Exception(message) {
@@ -294,32 +294,32 @@ sealed class SyncException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Sincronización:** < 2s para 1MB
-- **Resolución de conflictos:** < 100ms
-- **Notificación:** < 10ms
+- **Sync:** < 2s for 1MB
+- **Conflict resolution:** < 100ms
+- **Notification:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Sincronización incremental** — solo sincronizar cambios
-2. **Caché de datos** — evitar descargas repetidas
-3. **Sincronización en segundo plano** — no bloquear UI
+1. **incremental sync** - only sync changes
+2. **Cache data** - avoid descargas repetidas
+3. **Sync in background** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Autenticación** — verificar identidad del usuario
-2. **Autorización** — verificar permisos de sincronización
-3. **Cifrado** — cifrar datos en tránsito
-4. **Integridad** — verificar hash de datos
+1. **Authentication** - check user identity
+2. **Authorization** - check sync permissions
+3. **Encryption** - encrypt data in transit
+4. **Integridad** - check hash data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSync`
-2. Implementar `SyncEngine`
-3. Implementar `ConflictResolver`
-4. Implementar `SyncState`
-5. Implementar `SyncNotifier`
+1. Implement `MiniAppSync`
+2. Implement `SyncEngine`
+3. Implement `ConflictResolver`
+4. Implement `SyncState`
+5. Implement `SyncNotifier`
 6. Tests unitarios

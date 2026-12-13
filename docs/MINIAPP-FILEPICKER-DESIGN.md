@@ -1,48 +1,48 @@
-# Diseño: MiniAppFilePicker
+# Design: MiniAppFilePicker
 
-## Visión general
+## Overview
 
-El MiniAppFilePicker es el componente que gestiona los selectores de archivos de las mini-apps. Proporciona selección de archivos con filtrado por tipo y vista previa.
+The MiniAppFilePicker manages the files pickers for mini-apps. It provides files selection with filtering for type and preview.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** selectores de archivos definidos en YAML
-2. **Seleccionar** archivos del dispositivo
-3. **Filtrar** archivos por tipo
-4. **Mostrar** vista previa de archivos
+1. **Render** files pickers defined in YAML
+2. **Select** device files
+3. **Filter** files for type
+4. **Show** files preview
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppFilePicker
-├── FilePickerRenderer (renderizador de selectores)
-├── FileSelector (selector de archivos)
-├── FileFilter (filtrador de archivos)
-└── FilePreviewManager (gestor de vista previa)
+├── FilePickerRenderer (picker renderer)
+├── FileSelector (multi-select file picker)
+├── FileFilter (files filteringr)
+└── FilePreviewManager (preview manager)
 ```
 
-## Flujo de selector de archivos
+## multi Flow-select file picker
 
 ```
 1. MiniAppFilePicker.render(config)
    └── FilePickerRenderer.render(config)
-       └── Mostrar botón de selección
-       └── Configurar filtros
-       └── Retornar FilePickerView
+       └── Show selection button
+       └── Configure filters
+       └── Return FilePickerView
    
 2. MiniAppFilePicker.selectFile()
    └── FileSelector.select()
-       └── Abrir selector del sistema
-       └── Filtrar por tipo
-       └── Retornar ruta del archivo
+       └── Open multi-select sistema picker
+       └── Filter for type
+       └── Return file ruta
    
 3. MiniAppFilePicker.preview(file)
    └── FilePreviewManager.preview(file)
-       └── Mostrar vista previa
-       └── Retornar Boolean
+       └── Show preview
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppFilePicker
 
@@ -54,7 +54,7 @@ class MiniAppFilePicker(
     private val previewManager: FilePreviewManager
 ) {
     /**
-     * Renderiza un selector de archivos.
+     * Renders a multi-select file picker.
      */
     @Composable
     fun Render(config: FilePickerConfig) {
@@ -62,21 +62,21 @@ class MiniAppFilePicker(
     }
     
     /**
-     * Selecciona un archivo.
+     * Selects a file.
      */
     suspend fun selectFile(): String? {
         return selector.select()
     }
     
     /**
-     * Filtra archivos por tipo.
+     * Filters files for type.
      */
     fun filterFiles(files: List<String>): List<String> {
         return filter.filter(files)
     }
     
     /**
-     * Muestra vista previa de un archivo.
+     * Reveals a file preview.
      */
     @Composable
     fun Preview(file: String) {
@@ -84,7 +84,7 @@ class MiniAppFilePicker(
     }
     
     /**
-     * Obtiene el tipo de archivo.
+     * Returns the file type.
      */
     fun getFileType(file: String): FileType {
         return filter.getFileType(file)
@@ -120,15 +120,15 @@ class FilePickerRenderer {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Botón de selección
+            // selection Button
             Button(
-                onClick = { /* Abrir selector */ },
+                onClick = { /* Open multi-select picker */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Select File")
             }
             
-            // Archivos seleccionados
+            // Files selected
             if (selectedFiles.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 
@@ -192,12 +192,12 @@ class FileSelector(
     private val context: Context
 ) {
     suspend fun select(): String? {
-        // Abrir selector del sistema
+        // Open multi-select sistema picker
         return null
     }
     
     suspend fun selectMultiple(): List<String> {
-        // Abrir selector múltiple
+        // Open multiselect picker
         return emptyList()
     }
 }
@@ -210,7 +210,7 @@ class FileFilter {
     
     fun filter(files: List<String>): List<String> {
         return files.filter { file ->
-            // Filtrar por tipo
+            // Filter for type
             true
         }
     }
@@ -236,13 +236,13 @@ class FilePreviewManager {
     fun Preview(file: String) {
         when {
             file.endsWith(".jpg") || file.endsWith(".png") -> {
-                // Mostrar imagen
+                // Show image
             }
             file.endsWith(".pdf") -> {
-                // Mostrar PDF
+                // Show PDF
             }
             else -> {
-                // Mostrar icono genérico
+                // Show icon generic
                 Icon(
                     imageVector = Icons.Default.InsertDriveFile,
                     contentDescription = null,
@@ -254,7 +254,7 @@ class FilePreviewManager {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -273,7 +273,7 @@ fun FilePickerScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FilePickerException(message: String) : Exception(message) {
@@ -283,31 +283,31 @@ sealed class FilePickerException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Selección:** Depende del sistema
-- **Vista previa:** < 100ms
+- **Rendered:** < 16ms
+- **Selection:** sistema Depends
+- **preview:** < 100ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de archivos** — archivos en memoria
-2. **Lazy loading** — cargar solo cuando se necesita
-3. **Vista previa eficiente** — vista previa optimizada
+1. **files cache** - files in memory
+2. **lazy loading** - load only when to needs
+3. **efficient preview** - preview optimized
 
-## Seguridad
+## Security
 
-1. **Validación de archivo** — archivo válido
-2. **Límite de tamaño** — archivos < 10MB
-3. **Tipo de archivo** — solo tipos permitidos
+1. **file validation** - file valid
+2. **size limit** - files < 10MB
+3. **file type** - only types permitidos
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppFilePicker`
-2. Implementar `FilePickerRenderer`
-3. Implementar `FileSelector`
-4. Implementar `FileFilter`
-5. Implementar `FilePreviewManager`
+1. Implement `MiniAppFilePicker`
+2. Implement `FilePickerRenderer`
+3. Implement `FileSelector`
+4. Implement `FileFilter`
+5. Implement `FilePreviewManager`
 6. Tests unitarios

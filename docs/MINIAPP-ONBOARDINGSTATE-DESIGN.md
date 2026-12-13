@@ -1,43 +1,43 @@
-# Diseño: MiniAppOnboardingState
+# Design: MiniAppOnboardingState
 
-## Visión general
+## Overview
 
-El MiniAppOnboardingState es el componente que gestiona los estados de onboarding de las mini-apps. Proporciona flujos de onboarding con pasos y acciones.
+The MiniAppOnboardingState manages the onboarding states for mini-apps. It provides onboarding flujos with steps and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de onboarding definidos en YAML
-2. **Mostrar** pasos de onboarding
-3. **Gestionar** progreso de onboarding
-4. **Notificar** cambios de onboarding
+1. **Render** onboarding states defined in YAML
+2. **Show** onboarding steps
+3. **Manage** onboarding progress
+4. **Notify** onboarding changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppOnboardingState
-├── OnboardingStateRenderer (renderador de estados)
-├── OnboardingState (estado de onboarding)
-├── OnboardingManager (gestor de onboarding)
-└── OnboardingStateNotifier (notificador de estados)
+├── OnboardingStateRenderer (state renderer)
+├── OnboardingState (onboarding state)
+├── OnboardingManager (onboarding manager)
+└── OnboardingStateNotifier (state notifier)
 ```
 
-## Flujo de estado de onboarding
+## Flow onboarding state
 
 ```
 1. MiniAppOnboardingState.render(steps, config)
    └── OnboardingStateRenderer.render(steps, config)
-       └── Mostrar paso actual
-       └── Mostrar progreso
-       └── Mostrar acción
-       └── Retornar OnboardingStateView
+       └── Show paso current
+       └── Show progress
+       └── Show action
+       └── Return OnboardingStateView
    
 2. MiniAppOnboardingState.next()
    └── OnboardingManager.next()
-       └── Avanzar al siguiente paso
-       └── Retornar Boolean
+       └── Advance on the next paso
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppOnboardingState
 
@@ -49,7 +49,7 @@ class MiniAppOnboardingState(
     private val notifier: OnboardingStateNotifier
 ) {
     /**
-     * Renderiza un estado de onboarding.
+     * Renders an onboarding state.
      */
     @Composable
     fun Render(steps: List<OnboardingStep>, config: OnboardingStateConfig? = null) {
@@ -57,35 +57,35 @@ class MiniAppOnboardingState(
     }
     
     /**
-     * Avanza al siguiente paso.
+     * Advances on the next paso.
      */
     fun next(): Boolean {
         return manager.next()
     }
     
     /**
-     * Retrocede al paso anterior.
+     * Goes back on the paso previous.
      */
     fun previous(): Boolean {
         return manager.previous()
     }
     
     /**
-     * Obtiene el paso actual.
+     * Returns the paso current.
      */
     fun getCurrentStep(): Int {
         return state.getCurrentStep()
     }
     
     /**
-     * Obtiene el total de pasos.
+     * Returns the steps total.
      */
     fun getTotalSteps(): Int {
         return state.getTotalSteps()
     }
     
     /**
-     * Verifica si el onboarding está completo.
+     * Checks if the onboarding is complete.
      */
     fun isComplete(): Boolean {
         return state.isComplete()
@@ -121,7 +121,7 @@ class OnboardingStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Indicador de progreso
+            // progress Indicator
             if (showProgressIndicator) {
                 LinearProgressIndicator(
                     progress = { 0.5f },
@@ -131,27 +131,27 @@ class OnboardingStateRenderer {
                 Spacer(modifier = Modifier.height(16.dp))
             }
             
-            // Título
+            // Title
             Text(
                 text = "Bienvenido",
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Descripción
+            // Description
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Descubre todas las funciones de la app.",
+                text = "Discover all the app features.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // Acciones
+            // Actions
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Siguiente */ },
+                onClick = { /* Next */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Comenzar")
@@ -229,12 +229,12 @@ class OnboardingManager(
 class OnboardingStateNotifier {
     
     fun notifyChanged(step: Int) {
-        // Notificar cambio de paso
+        // Notify paso change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -248,7 +248,7 @@ fun OnboardingStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class OnboardingStateException(message: String) : Exception(message) {
@@ -257,30 +257,30 @@ sealed class OnboardingStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Navegación:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Navigation:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de paso** — paso válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **paso validation** - paso valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppOnboardingState`
-2. Implementar `OnboardingStateRenderer`
-3. Implementar `OnboardingState`
-4. Implementar `OnboardingManager`
-5. Implementar `OnboardingStateNotifier`
+1. Implement `MiniAppOnboardingState`
+2. Implement `OnboardingStateRenderer`
+3. Implement `OnboardingState`
+4. Implement `OnboardingManager`
+5. Implement `OnboardingStateNotifier`
 6. Tests unitarios

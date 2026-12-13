@@ -1,41 +1,41 @@
-# Diseño: MiniAppImportState
+# Design: MiniAppImportState
 
-## Visión general
+## Overview
 
-El MiniAppImportState es el componente que gestiona los estados de importación de las mini-apps. Proporciona diálogos de importación con opciones y acciones.
+The MiniAppImportState manages the import states for mini-apps. It provides import dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de importación definidos en YAML
-2. **Mostrar** opciones de importación
-3. **Gestionar** acción de importación
-4. **Notificar** cambios de importación
+## Responsibilities
+1. **Render** import states defined in YAML
+2. **Show** import options
+3. **Manage** import action
+4. **Notify** import changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppImportState
-├── ImportStateRenderer (renderador de estados)
-├── ImportState (estado de importación)
-├── ImportActionManager (gestor de acciones)
-└── ImportStateNotifier (notificador de estados)
+├── ImportStateRenderer (state renderer)
+├── ImportState (import state)
+├── ImportActionManager (manager actions)
+└── ImportStateNotifier (state notifier)
 ```
 
-## Flujo de estado de importación
+## Flow import state
 
 ```
 1. MiniAppImportState.render(config)
    └── ImportStateRenderer.render(config)
-       └── Mostrar opciones de importación
-       └── Mostrar acción
-       └── Retornar ImportStateView
+       └── Show import options
+       └── Show action
+       └── Return ImportStateView
    
 2. MiniAppImportState.import(data)
    └── ImportActionManager.import(data)
-       └── Importar contenido
-       └── Retornar Boolean
+       └── Import content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppImportState
 
@@ -47,7 +47,7 @@ class MiniAppImportState(
     private val notifier: ImportStateNotifier
 ) {
     /**
-     * Renderiza un estado de importación.
+     * Renders an import state.
      */
     @Composable
     fun Render(config: ImportStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppImportState(
     }
     
     /**
-     * Importa contenido.
+     * Imports content.
      */
     suspend fun import(data: ImportData): Boolean {
         return actionManager.import(data)
     }
     
     /**
-     * Obtiene el contenido importado.
+     * Returns the content importado.
      */
     fun getImportContent(): ImportData? {
         return state.getImportContent()
     }
     
     /**
-     * Establece el contenido importado.
+     * Sets the content importado.
      */
     fun setImportContent(data: ImportData) {
         state.setImportContent(data)
@@ -109,35 +109,35 @@ class ImportStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Título
+            // Title
             Text(
-                text = "Importar",
+                text = "Import",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Opciones de fuente
+            // font Options
             Spacer(modifier = Modifier.height(16.dp))
             
             Text(
-                text = "Selecciona la fuente:",
+                text = "Select the source:",
                 style = MaterialTheme.typography.bodyMedium
             )
             
             Spacer(modifier = Modifier.height(8.dp))
             
-            // Botones de fuente
+            // font Buttons
             Column {
                 ImportSource.values().forEach { source ->
                     OutlinedButton(
-                        onClick = { /* Seleccionar fuente */ },
+                        onClick = { /* Select font */ },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             when (source) {
-                                ImportSource.FILE -> "Desde archivo"
-                                ImportSource.URL -> "Desde URL"
-                                ImportSource.CLIPBOARD -> "Desde portapapeles"
+                                ImportSource.FILE -> "From file"
+                                ImportSource.URL -> "From URL"
+                                ImportSource.CLIPBOARD -> "From clipboard"
                             }
                         )
                     }
@@ -146,7 +146,7 @@ class ImportStateRenderer {
                 }
             }
             
-            // Vista previa
+            // preview
             if (showPreview) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -157,28 +157,28 @@ class ImportStateRenderer {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = "Vista previa",
+                            text = "Preview",
                             style = MaterialTheme.typography.titleSmall
                         )
                         
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         Text(
-                            text = "Contenido a importar...",
+                            text = "Content to import...",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             }
             
-            // Acción de importación
+            // import Action
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Importar */ },
+                onClick = { /* Import */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Importar")
+                Text("Import")
             }
         }
     }
@@ -208,7 +208,7 @@ class ImportActionManager(
     private val context: Context
 ) {
     suspend fun import(data: ImportData): Boolean {
-        // Importar contenido
+        // Import content
         return true
     }
 }
@@ -220,12 +220,12 @@ class ImportActionManager(
 class ImportStateNotifier {
     
     fun notifyChanged(data: ImportData) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -238,7 +238,7 @@ fun ImportStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ImportStateException(message: String) : Exception(message) {
@@ -247,24 +247,24 @@ sealed class ImportStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **Importación:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Import:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Importación eficiente** — importación optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient import** - import optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de fuente** — fuente válida
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **font validation** - font valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppImportState`
-2. Implementar `ImportStateRenderer`
-3. Implementar `ImportState`
-4. Implementar `ImportActionManager`
-5. Implementar `ImportStateNotifier`
+## Next steps
+1. Implement `MiniAppImportState`
+2. Implement `ImportStateRenderer`
+3. Implement `ImportState`
+4. Implement `ImportActionManager`
+5. Implement `ImportStateNotifier`
 6. Tests unitarios

@@ -1,47 +1,47 @@
-# Diseño: MiniAppBottomSheet
+# Design: MiniAppBottomSheet
 
-## Visión general
+## Overview
 
-El MiniAppBottomSheet es el componente que gestiona los bottom sheets de las mini-apps. Proporciona paneles deslizantes desde la parte inferior con contenido personalizable.
+The MiniAppBottomSheet manages the bottom sheets for mini-apps. It provides panels sliding from the bottom part with content customizable.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** bottom sheets definidos en YAML
-2. **Gestionar** estado de bottom sheet
-3. **Manejar** acciones de bottom sheet
-4. **Animar** apertura y cierre
+1. **Render** bottom sheets defined in YAML
+2. **Manage** bottom state sheet
+3. **Handle** bottom actions sheet
+4. **Animate** apertura and close
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppBottomSheet
-├── BottomSheetRenderer (renderizador de bottom sheets)
-├── BottomSheetState (estado de bottom sheet)
-├── BottomSheetActionManager (gestor de acciones)
-└── BottomSheetAnimationManager (gestor de animación)
+├── BottomSheetRenderer (bottom renderer sheets)
+├── BottomSheetState (bottom state sheet)
+├── BottomSheetActionManager (manager actions)
+└── BottomSheetAnimationManager (animation manager)
 ```
 
-## Flujo de bottom sheet
+## bottom Flow sheet
 
 ```
 1. MiniAppBottomSheet.show(sheet)
    └── BottomSheetRenderer.show(sheet)
-       └── Mostrar bottom sheet
-       └── Animar apertura
-       └── Retornar BottomSheetView
+       └── Show bottom sheet
+       └── Animate apertura
+       └── Return BottomSheetView
    
 2. MiniAppBottomSheet.dismiss()
    └── BottomSheetState.dismiss()
-       └── Animar cierre
+       └── Animate close
        └── Ocultar bottom sheet
    
 3. MiniAppBottomSheet.executeAction(action)
    └── BottomSheetActionManager.execute(action)
-       └── Ejecutar acción
-       └── Cerrar bottom sheet
+       └── Run action
+       └── Close bottom sheet
 ```
 
-## Componentes
+## Components
 
 ### MiniAppBottomSheet
 
@@ -53,7 +53,7 @@ class MiniAppBottomSheet(
     private val animationManager: BottomSheetAnimationManager
 ) {
     /**
-     * Muestra un bottom sheet.
+     * Reveals a bottom sheet.
      */
     @Composable
     fun Show(sheet: MiniAppBottomSheetData) {
@@ -61,14 +61,14 @@ class MiniAppBottomSheet(
     }
     
     /**
-     * Descarta el bottom sheet.
+     * Discards the bottom sheet.
      */
     fun dismiss() {
         state.dismiss()
     }
     
     /**
-     * Ejecuta una acción de bottom sheet.
+     * Runs a bottom action sheet.
      */
     fun executeAction(action: BottomSheetAction) {
         actionManager.execute(action)
@@ -76,7 +76,7 @@ class MiniAppBottomSheet(
     }
     
     /**
-     * Verifica si hay un bottom sheet visible.
+     * Checks if there is a bottom sheet visible.
      */
     fun isVisible(): Boolean {
         return state.isVisible()
@@ -100,7 +100,7 @@ class BottomSheetRenderer {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
-                // Título
+                // Title
                 sheet.title?.let {
                     Text(
                         text = it,
@@ -110,7 +110,7 @@ class BottomSheetRenderer {
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 
-                // Contenido
+                // Content
                 Text(
                     text = sheet.content,
                     style = MaterialTheme.typography.bodyMedium
@@ -118,10 +118,10 @@ class BottomSheetRenderer {
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                // Acciones
+                // Actions
                 sheet.actions.forEach { action ->
                     Button(
-                        onClick = { /* Ejecutar acción */ },
+                        onClick = { /* Run action */ },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(action.label)
@@ -225,7 +225,7 @@ class BottomSheetAnimationManager {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -268,7 +268,7 @@ fun BottomSheetScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class BottomSheetException(message: String) : Exception(message) {
@@ -278,31 +278,31 @@ sealed class BottomSheetException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Animación:** < 300ms
-- **Acción:** < 10ms
+- **Rendered:** < 50ms
+- **Animation:** < 300ms
+- **Action:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado condicional** — solo renderizar si está visible
-3. **Animación eficiente** — animación optimizada
+1. **state cache** - state in memory
+2. **conditional rendering** - only render if is visible
+3. **efficient animation** - animation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de sheet** — sheet válido
-2. **Validación de acción** — acción válida
-3. **Escape de HTML** — evitar XSS en contenido
+1. **sheet validation** - sheet valid
+2. **Validation action** - action valid
+3. **HTML escape** - avoid XSS in content
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppBottomSheet`
-2. Implementar `BottomSheetRenderer`
-3. Implementar `BottomSheetState`
-4. Implementar `BottomSheetActionManager`
-5. Implementar `BottomSheetAnimationManager`
+1. Implement `MiniAppBottomSheet`
+2. Implement `BottomSheetRenderer`
+3. Implement `BottomSheetState`
+4. Implement `BottomSheetActionManager`
+5. Implement `BottomSheetAnimationManager`
 6. Tests unitarios

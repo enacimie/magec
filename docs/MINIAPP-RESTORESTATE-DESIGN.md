@@ -1,43 +1,43 @@
-# Diseño: MiniAppRestoreState
+# Design: MiniAppRestoreState
 
-## Visión general
+## Overview
 
-El MiniAppRestoreState es el componente que gestiona los estados de restauración de las mini-apps. Proporciona indicadores de restauración con progreso y acciones.
+The MiniAppRestoreState manages the restoration states for mini-apps. It provides restoration indicators with progress and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de restauración definidos en YAML
-2. **Mostrar** progreso de restauración
-3. **Gestionar** restauración de datos
-4. **Notificar** cambios de restauración
+1. **Render** restoration states defined in YAML
+2. **Show** restoration progress
+3. **Manage** restoration data
+4. **Notify** restoration changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRestoreState
-├── RestoreStateRenderer (renderador de estados)
-├── RestoreState (estado de restauración)
-├── RestoreManager (gestor de restauración)
-└── RestoreStateNotifier (notificador de estados)
+├── RestoreStateRenderer (state renderer)
+├── RestoreState (restoration state)
+├── RestoreManager (restoration manager)
+└── RestoreStateNotifier (state notifier)
 ```
 
-## Flujo de estado de restauración
+## Flow restoration state
 
 ```
 1. MiniAppRestoreState.render(config)
    └── RestoreStateRenderer.render(config)
-       └── Mostrar indicador de restauración
-       └── Mostrar progreso
-       └── Mostrar acción
-       └── Retornar RestoreStateView
+       └── Show restoration indicator
+       └── Show progress
+       └── Show action
+       └── Return RestoreStateView
    
 2. MiniAppRestoreState.restore()
    └── RestoreManager.restore()
-       └── Restaurar datos
-       └── Retornar Boolean
+       └── Restore data
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRestoreState
 
@@ -49,7 +49,7 @@ class MiniAppRestoreState(
     private val notifier: RestoreStateNotifier
 ) {
     /**
-     * Renderiza un estado de restauración.
+     * Renders a restoration state.
      */
     @Composable
     fun Render(config: RestoreStateConfig? = null) {
@@ -57,21 +57,21 @@ class MiniAppRestoreState(
     }
     
     /**
-     * Restaura los datos.
+     * Restores the data.
      */
     suspend fun restore(): Boolean {
         return manager.restore()
     }
     
     /**
-     * Obtiene el progreso de restauración.
+     * Returns the restoration progress.
      */
     fun getProgress(): Float {
         return state.getProgress()
     }
     
     /**
-     * Establece el progreso de restauración.
+     * Sets the restoration progress.
      */
     fun setProgress(progress: Float) {
         state.setProgress(progress)
@@ -79,7 +79,7 @@ class MiniAppRestoreState(
     }
     
     /**
-     * Verifica si la restauración está completa.
+     * Checks if the restoration is complete.
      */
     fun isComplete(): Boolean {
         return state.isComplete()
@@ -109,7 +109,7 @@ class RestoreStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Restore,
                 contentDescription = null,
@@ -119,14 +119,14 @@ class RestoreStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
                 text = "Restaurando...",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Progreso
+            // Progress
             if (showProgress) {
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(
@@ -141,13 +141,13 @@ class RestoreStateRenderer {
                 )
             }
             
-            // Acción de cancelar
+            // cancel Action
             if (showCancelButton) {
                 Spacer(modifier = Modifier.height(16.dp))
                 TextButton(
-                    onClick = { /* Cancelar */ }
+                    onClick = { /* Cancel */ }
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
             }
         }
@@ -182,7 +182,7 @@ class RestoreManager(
     private val context: Context
 ) {
     suspend fun restore(): Boolean {
-        // Restaurar datos
+        // Restore data
         return true
     }
 }
@@ -194,12 +194,12 @@ class RestoreManager(
 class RestoreStateNotifier {
     
     fun notifyChanged(progress: Float) {
-        // Notificar cambio de progreso
+        // Notify progress change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -213,7 +213,7 @@ fun RestoreStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class RestoreStateException(message: String) : Exception(message) {
@@ -222,30 +222,30 @@ sealed class RestoreStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Restauración:** Depende del tamaño
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Restoration:** size Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Restauración eficiente** — restauración optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient restoration** - restoration optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de progreso** — progreso entre 0 y 1
-2. **Notificación segura** — notificación sin datos sensibles
+1. **progress validation** - progress between 0 and 1
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppRestoreState`
-2. Implementar `RestoreStateRenderer`
-3. Implementar `RestoreState`
-4. Implementar `RestoreManager`
-5. Implementar `RestoreStateNotifier`
+1. Implement `MiniAppRestoreState`
+2. Implement `RestoreStateRenderer`
+3. Implement `RestoreState`
+4. Implement `RestoreManager`
+5. Implement `RestoreStateNotifier`
 6. Tests unitarios

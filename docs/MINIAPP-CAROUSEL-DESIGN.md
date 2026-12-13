@@ -1,47 +1,47 @@
-# Diseño: MiniAppCarousel
+# Design: MiniAppCarousel
 
-## Visión general
+## Overview
 
-El MiniAppCarousel es el componente que gestiona los carruseles de las mini-apps. Proporciona carruseles con auto-play, indicadores y gestos.
+The MiniAppCarousel manages the carousels for mini-apps. It provides carousels with auto-play, indicators and gestures.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** carruseles definidos en YAML
-2. **Gestionar** auto-play de carrusel
-3. **Mostrar** indicadores de posición
-4. **Notificar** cambios de carrusel
+1. **Render** carousels defined in YAML
+2. **Manage** auto-play carousel
+3. **Show** position indicators
+4. **Notify** changes carousel
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppCarousel
-├── CarouselRenderer (renderizador de carruseles)
-├── CarouselState (estado de carrusel)
-├── AutoPlayManager (gestor de auto-play)
-└── CarouselNotifier (notificador de carruseles)
+├── CarouselRenderer (carrusele renderer)
+├── CarouselState (state carousel)
+├── AutoPlayManager (auto manager-play)
+└── CarouselNotifier (carrusele notifier)
 ```
 
-## Flujo de carrusel
+## Flow carousel
 
 ```
 1. MiniAppCarousel.render(items, config)
    └── CarouselRenderer.render(items, config)
-       └── Mostrar carrusel
-       └── Configurar auto-play
-       └── Retornar CarouselView
+       └── Show carrusel
+       └── Configure auto-play
+       └── Return CarouselView
    
 2. MiniAppCarousel.next()
    └── CarouselState.next()
-       └── Avanzar al siguiente ítem
-       └── Notificar cambio
+       └── Advance on the next item
+       └── Notify change
    
 3. MiniAppCarousel.previous()
    └── CarouselState.previous()
-       └── Retroceder al ítem anterior
-       └── Notificar cambio
+       └── Go back on the item previous
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppCarousel
 
@@ -53,7 +53,7 @@ class MiniAppCarousel(
     private val notifier: CarouselNotifier
 ) {
     /**
-     * Renderiza un carrusel.
+     * Renders a carrusel.
      */
     @Composable
     fun Render(items: List<Any>, config: CarouselConfig? = null) {
@@ -61,7 +61,7 @@ class MiniAppCarousel(
     }
     
     /**
-     * Avanza al siguiente ítem.
+     * Advances on the next item.
      */
     fun next() {
         state.next()
@@ -69,7 +69,7 @@ class MiniAppCarousel(
     }
     
     /**
-     * Retrocede al ítem anterior.
+     * Goes back on the item previous.
      */
     fun previous() {
         state.previous()
@@ -77,7 +77,7 @@ class MiniAppCarousel(
     }
     
     /**
-     * Va a un ítem específico.
+     * Va to an item specific.
      */
     fun goTo(index: Int) {
         state.goTo(index)
@@ -85,21 +85,21 @@ class MiniAppCarousel(
     }
     
     /**
-     * Inicia el auto-play.
+     * Starts the auto-play.
      */
     fun startAutoPlay() {
         autoPlayManager.start()
     }
     
     /**
-     * Detiene el auto-play.
+     * Stops the auto-play.
      */
     fun stopAutoPlay() {
         autoPlayManager.stop()
     }
     
     /**
-     * Obtiene el índice actual.
+     * Returns the index current.
      */
     fun getCurrentIndex(): Int {
         return state.getCurrentIndex()
@@ -142,7 +142,7 @@ class CarouselRenderer {
                 }
             }
             
-            // Indicadores
+            // Indicators
             if (config?.showIndicators == true) {
                 Row(
                     modifier = Modifier
@@ -222,12 +222,12 @@ class AutoPlayManager {
 class CarouselNotifier {
     
     fun notifyChanged(index: Int) {
-        // Notificar cambio de índice
+        // Notify index change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -241,7 +241,7 @@ fun CarouselScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class CarouselException(message: String) : Exception(message) {
@@ -250,31 +250,31 @@ sealed class CarouselException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
+- **Rendered:** < 50ms
 - **Auto-play:** Configurable
-- **Notificación:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Auto-play eficiente** — auto-play optimizado
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient auto-play** - auto-play optimized
 
-## Seguridad
+## Security
 
-1. **Validación de índice** — índice válido
-2. **Validación de ítems** — ítems no vacíos
-3. **Notificación segura** — notificación sin datos sensibles
+1. **index validation** - index valid
+2. **items validation** - items non-empty
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppCarousel`
-2. Implementar `CarouselRenderer`
-3. Implementar `CarouselState`
-4. Implementar `AutoPlayManager`
-5. Implementar `CarouselNotifier`
+1. Implement `MiniAppCarousel`
+2. Implement `CarouselRenderer`
+3. Implement `CarouselState`
+4. Implement `AutoPlayManager`
+5. Implement `CarouselNotifier`
 6. Tests unitarios

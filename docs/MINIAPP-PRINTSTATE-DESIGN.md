@@ -1,42 +1,42 @@
-# Diseño: MiniAppPrintState
+# Design: MiniAppPrintState
 
-## Visión general
+## Overview
 
-El MiniAppPrintState es el componente que gestiona los estados de impresión de las mini-apps. Proporciona diálogos de impresión con opciones y acciones.
+The MiniAppPrintState manages the print states for mini-apps. It provides print dialogs with options and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de impresión definidos en YAML
-2. **Mostrar** opciones de impresión
-3. **Gestionar** acción de impresión
-4. **Notificar** cambios de impresión
+1. **Render** print states defined in YAML
+2. **Show** print options
+3. **Manage** print action
+4. **Notify** print changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppPrintState
-├── PrintStateRenderer (renderador de estados)
-├── PrintState (estado de impresión)
-├── PrintActionManager (gestor de acciones)
-└── PrintStateNotifier (notificador de estados)
+├── PrintStateRenderer (state renderer)
+├── PrintState (print state)
+├── PrintActionManager (manager actions)
+└── PrintStateNotifier (state notifier)
 ```
 
-## Flujo de estado de impresión
+## Flow print state
 
 ```
 1. MiniAppPrintState.render(config)
    └── PrintStateRenderer.render(config)
-       └── Mostrar opciones de impresión
-       └── Mostrar acción
-       └── Retornar PrintStateView
+       └── Show print options
+       └── Show action
+       └── Return PrintStateView
    
 2. MiniAppPrintState.print(data)
    └── PrintActionManager.print(data)
-       └── Imprimir contenido
-       └── Retornar Boolean
+       └── Print content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppPrintState
 
@@ -48,7 +48,7 @@ class MiniAppPrintState(
     private val notifier: PrintStateNotifier
 ) {
     /**
-     * Renderiza un estado de impresión.
+     * Renders a print state.
      */
     @Composable
     fun Render(config: PrintStateConfig? = null) {
@@ -56,21 +56,21 @@ class MiniAppPrintState(
     }
     
     /**
-     * Imprime contenido.
+     * Prints content.
      */
     suspend fun print(data: PrintData): Boolean {
         return actionManager.print(data)
     }
     
     /**
-     * Obtiene el contenido a imprimir.
+     * Returns the content to print.
      */
     fun getPrintContent(): PrintData? {
         return state.getPrintContent()
     }
     
     /**
-     * Establece el contenido a imprimir.
+     * Sets the content to print.
      */
     fun setPrintContent(data: PrintData) {
         state.setPrintContent(data)
@@ -104,14 +104,14 @@ class PrintStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Título
+            // Title
             Text(
-                text = "Imprimir",
+                text = "Print",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Vista previa
+            // preview
             if (showPreview) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -122,28 +122,28 @@ class PrintStateRenderer {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = "Vista previa",
+                            text = "Preview",
                             style = MaterialTheme.typography.titleSmall
                         )
                         
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         Text(
-                            text = "Contenido a imprimir...",
+                            text = "Content to print...",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             }
             
-            // Acción de impresión
+            // print Action
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Imprimir */ },
+                onClick = { /* Print */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Imprimir")
+                Text("Print")
             }
         }
     }
@@ -173,7 +173,7 @@ class PrintActionManager(
     private val context: Context
 ) {
     suspend fun print(data: PrintData): Boolean {
-        // Imprimir contenido
+        // Print content
         return true
     }
 }
@@ -185,12 +185,12 @@ class PrintActionManager(
 class PrintStateNotifier {
     
     fun notifyChanged(data: PrintData) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -203,7 +203,7 @@ fun PrintStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class PrintStateException(message: String) : Exception(message) {
@@ -212,30 +212,30 @@ sealed class PrintStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Impresión:** Depende del contenido
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Print:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Impresión eficiente** — impresión optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient print** - print optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation data** - data valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppPrintState`
-2. Implementar `PrintStateRenderer`
-3. Implementar `PrintState`
-4. Implementar `PrintActionManager`
-5. Implementar `PrintStateNotifier`
+1. Implement `MiniAppPrintState`
+2. Implement `PrintStateRenderer`
+3. Implement `PrintState`
+4. Implement `PrintActionManager`
+5. Implement `PrintStateNotifier`
 6. Tests unitarios

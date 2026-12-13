@@ -1,44 +1,44 @@
-# Diseño: MiniAppRouter
+# Design: MiniAppRouter
 
-## Visión general
+## Overview
 
-El MiniAppRouter es el componente que gestiona la navegación dentro de las mini-apps. Mantiene un stack de navegación independiente para cada mini-app, permitiendo que las mini-apps tengan su propia jerarquía de pantallas.
+The MiniAppRouter component manages navigation inside mini-apps. It keeps an independent navigation stack per mini-app, letting mini-apps have their own screen hierarchy.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Gestionar** el stack de navegación de cada mini-app
-2. **Manejar** la navegación entre pantallas de mini-apps
-3. **Mantener** el estado de navegación
-4. **Integrar** con el NavGraph principal
+1. **Manage** the navigation each stack mini-app
+2. **Handle** navigation between screens of mini-apps
+3. **Maintain** the navigation state
+4. **Integrate** with the main NavGraph
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRouter
-├── NavigationStack (stack de navegación)
-├── NavigationHistory (historial de navegación)
-└── NavigationState (estado de navegación)
+├── NavigationStack (navigation stack)
+├── NavigationHistory (navigation history)
+└── NavigationState (navigation state)
 ```
 
-## Flujo de navegación
+## Navigation flow
 
 ```
 1. MiniAppRouter.navigate(route)
-   └── Añadir route al stack
-   └── Actualizar estado
-   └── Notificar a observadores
+   └── Add route on the stack
+   └── Update state
+   └── Notify to observadores
    
 2. MiniAppRouter.back()
-   └── Eliminar última route del stack
-   └── Actualizar estado
-   └── Notificar a observadores
+   └── Delete last stack route
+   └── Update state
+   └── Notify to observadores
    
 3. MiniAppRouter.canGoBack()
-   └── Verificar si el stack tiene más de una route
-   └── Retornar Boolean
+   └── Check if the stack has a route more
+   └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRouter
 
@@ -51,7 +51,7 @@ class MiniAppRouter {
     val currentRoute: StateFlow<String?> = _currentRoute.asStateFlow()
     
     /**
-     * Navega a una ruta.
+     * Navega to a ruta.
      */
     fun navigate(route: String) {
         val current = _backStack.value.toMutableList()
@@ -61,7 +61,7 @@ class MiniAppRouter {
     }
     
     /**
-     * Navega hacia atrás.
+     * Navega back.
      */
     fun back(): Boolean {
         val current = _backStack.value.toMutableList()
@@ -74,28 +74,28 @@ class MiniAppRouter {
     }
     
     /**
-     * Verifica si puede navegar hacia atrás.
+     * Checks if it can navigate back.
      */
     fun canGoBack(): Boolean {
         return _backStack.value.size > 1
     }
     
     /**
-     * Obtiene la ruta actual.
+     * Returns the ruta current.
      */
     fun getCurrentRoute(): String? {
         return _currentRoute.value
     }
     
     /**
-     * Obtiene el stack de navegación.
+     * Returns the navigation stack.
      */
     fun getBackStack(): List<String> {
         return _backStack.value
     }
     
     /**
-     * Limpia el stack de navegación.
+     * Clears the navigation stack.
      */
     fun clear() {
         _backStack.value = emptyList()
@@ -103,7 +103,7 @@ class MiniAppRouter {
     }
     
     /**
-     * Reemplaza la ruta actual.
+     * Reemplaza the ruta current.
      */
     fun replace(route: String) {
         _backStack.value = listOf(route)
@@ -178,18 +178,18 @@ class NavigationHistory {
 }
 ```
 
-## Integración con NavGraph
+## NavGraph integration
 
 ```kotlin
 @Composable
 fun MagecNavGraph() {
     val navController = rememberNavController()
     
-    // Plugin screens (fábrica)
+    // Plugin screens (factory)
     val pluginRegistry = KoinJavaComponent.getKoin().get<PluginRegistry>()
     val pluginScreens = pluginRegistry.activeScreens()
     
-    // Mini-app screens (instaladas)
+    // Mini-app screens (installed)
     val miniAppRegistry = KoinJavaComponent.getKoin().get<MiniAppRegistry>()
     val miniAppScreens = miniAppRegistry.getRoutes()
     
@@ -210,7 +210,7 @@ fun MagecNavGraph() {
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class RouterException(message: String) : Exception(message) {
@@ -220,30 +220,30 @@ sealed class RouterException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Navegación:** < 10ms
+- **Navigation:** < 10ms
 - **Back:** < 5ms
-- **Estado:** < 1ms
+- **State:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de rutas** — rutas en memoria
-2. **Lazy loading** — cargar solo cuando se necesita
-3. **StateFlow** — estado reactivo eficiente
+1. **Cache routes** - routes in memory
+2. **lazy loading** - load only when to needs
+3. **StateFlow** - state reactive efficient
 
-## Seguridad
+## Security
 
-1. **Validación de rutas** — rutas válidas
-2. **Límite de stack** — máximo 100 rutas
-3. **Sandbox** — las mini-apps no pueden acceder a código nativo
+1. **Validation routes** - routes valid
+2. **stack limit** - maximum 100 routes
+3. **Sandbox** - mini-apps cannot access native code
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppRouter`
-2. Implementar `NavigationStack`
-3. Implementar `NavigationHistory`
-4. Integrar con `NavGraph`
+1. Implement `MiniAppRouter`
+2. Implement `NavigationStack`
+3. Implement `NavigationHistory`
+4. Integrate with `NavGraph`
 5. Tests unitarios

@@ -1,43 +1,43 @@
-# Diseño: MiniAppAppBar
+# Design: MiniAppAppBar
 
-## Visión general
+## Overview
 
-El MiniAppAppBar es el componente que gestiona las barras de aplicación de las mini-apps. Proporciona barras superiores con título, acciones y navegación.
+The MiniAppAppBar manages the app bars for mini-apps. It provides upper bars with title, actions and navigation.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** barras de aplicación definidas en YAML
-2. **Gestionar** acciones de barra
-3. **Mostrar** título y subtítulo
-4. **Notificar** cambios de barra
+1. **Render** app bars defined in YAML
+2. **Manage** bar actions
+3. **Show** title and subtitle
+4. **Notify** bar changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAppBar
-├── AppBarRenderer (renderizador de barras)
-├── AppBarState (estado de barra)
-├── AppBarActionManager (gestor de acciones)
-└── AppBarNotifier (notificador de barras)
+├── AppBarRenderer (bar renderer)
+├── AppBarState (bar state)
+├── AppBarActionManager (manager actions)
+└── AppBarNotifier (bar notifier)
 ```
 
-## Flujo de barra
+## bar Flow
 
 ```
 1. MiniAppAppBar.render(config)
    └── AppBarRenderer.render(config)
-       └── Mostrar barra
-       └── Configurar acciones
-       └── Retornar AppBarView
+       └── Show bar
+       └── Configure actions
+       └── Return AppBarView
    
 2. MiniAppAppBar.executeAction(action)
    └── AppBarActionManager.execute(action)
-       └── Navegar
-       └── Buscar
-       └── Personalizado
+       └── Navigate
+       └── Search
+       └── Custom
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAppBar
 
@@ -49,7 +49,7 @@ class MiniAppAppBar(
     private val notifier: AppBarNotifier
 ) {
     /**
-     * Renderiza una barra de aplicación.
+     * Renders an app bar.
      */
     @Composable
     fun Render(config: AppBarConfig? = null) {
@@ -57,14 +57,14 @@ class MiniAppAppBar(
     }
     
     /**
-     * Ejecuta una acción de barra.
+     * Runs to bar action.
      */
     fun executeAction(action: AppBarAction) {
         actionManager.execute(action)
     }
     
     /**
-     * Establece el título de la barra.
+     * Sets the bar title.
      */
     fun setTitle(title: String) {
         state.setTitle(title)
@@ -72,14 +72,14 @@ class MiniAppAppBar(
     }
     
     /**
-     * Obtiene el título de la barra.
+     * Returns the bar title.
      */
     fun getTitle(): String {
         return state.getTitle()
     }
     
     /**
-     * Establece el subtítulo de la barra.
+     * Sets the bar subtitle.
      */
     fun setSubtitle(subtitle: String) {
         state.setSubtitle(subtitle)
@@ -87,7 +87,7 @@ class MiniAppAppBar(
     }
     
     /**
-     * Obtiene el subtítulo de la barra.
+     * Returns the bar subtitle.
      */
     fun getSubtitle(): String {
         return state.getSubtitle()
@@ -147,7 +147,7 @@ class AppBarRenderer {
                 navigationIcon = if (showBackButton) {
                     {
                         IconButton(
-                            onClick = { /* Navegar atrás */ }
+                            onClick = { /* Navigate back */ }
                         ) {
                             Icon(Icons.Default.ArrowBack, "Back")
                         }
@@ -156,7 +156,7 @@ class AppBarRenderer {
                 actions = {
                     actions.forEach { action ->
                         IconButton(
-                            onClick = { /* Ejecutar acción */ }
+                            onClick = { /* Run action */ }
                         ) {
                             Icon(
                                 imageVector = getIcon(action.icon),
@@ -216,9 +216,9 @@ class AppBarActionManager(
     fun execute(action: AppBarAction) {
         when (action.type) {
             AppBarActionType.NAVIGATE -> navController.navigate(action.route ?: "")
-            AppBarActionType.SEARCH -> { /* Buscar */ }
-            AppBarActionType.SETTINGS -> { /* Configuración */ }
-            AppBarActionType.CUSTOM -> { /* Personalizado */ }
+            AppBarActionType.SEARCH -> { /* Search */ }
+            AppBarActionType.SETTINGS -> { /* Configuration */ }
+            AppBarActionType.CUSTOM -> { /* Custom */ }
         }
     }
 }
@@ -230,16 +230,16 @@ class AppBarActionManager(
 class AppBarNotifier {
     
     fun notifyTitleChanged(title: String) {
-        // Notificar cambio de título
+        // Notify title change
     }
     
     fun notifySubtitleChanged(subtitle: String) {
-        // Notificar cambio de subtítulo
+        // Notify subtitle change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -252,7 +252,7 @@ fun AppBarScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class AppBarException(message: String) : Exception(message) {
@@ -261,31 +261,31 @@ sealed class AppBarException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Acción:** < 10ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Action:** < 10ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — configuración válida
-2. **Validación de acción** — acción válida
-3. **Notificación segura** — notificación sin datos sensibles
+1. **Validation of configuration** - configuration valid
+2. **Validation action** - action valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAppBar`
-2. Implementar `AppBarRenderer`
-3. Implementar `AppBarState`
-4. Implementar `AppBarActionManager`
-5. Implementar `AppBarNotifier`
+1. Implement `MiniAppAppBar`
+2. Implement `AppBarRenderer`
+3. Implement `AppBarState`
+4. Implement `AppBarActionManager`
+5. Implement `AppBarNotifier`
 6. Tests unitarios

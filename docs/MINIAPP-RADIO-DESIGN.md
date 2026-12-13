@@ -1,42 +1,42 @@
-# Diseño: MiniAppRadio
+# Design: MiniAppRadio
 
-## Visión general
+## Overview
 
-El MiniAppRadio es el componente que gestiona los botones de radio de las mini-apps. Proporciona selección única entre múltiples opciones.
+The MiniAppRadio manages buttons radius for mini-apps. It provides selection only between multiple options.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** botones de radio definidos en YAML
-2. **Gestionar** selección única
-3. **Validar** selección de radio
-4. **Notificar** cambios de selección
+1. **Render** buttons radius defined in YAML
+2. **Manage** selection only
+3. **Validate** selection radius
+4. **Notify** selection changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRadio
-├── RadioRenderer (renderizador de radios)
-├── RadioState (estado de radio)
-├── RadioValidator (validador de radios)
-└── RadioNotifier (notificador de radios)
+├── RadioRenderer (radii renderer)
+├── RadioState (state radius)
+├── RadioValidator (radii validator)
+└── RadioNotifier (radii notifier)
 ```
 
-## Flujo de radio
+## Flow radius
 
 ```
 1. MiniAppRadio.render(field)
    └── RadioRenderer.render(field)
-       └── Mostrar opciones
-       └── Aplicar selección
-       └── Retornar RadioView
+       └── Show options
+       └── Apply selection
+       └── Return RadioView
    
 2. MiniAppRadio.select(option)
    └── RadioState.select(option)
-       └── Establecer selección
-       └── Notificar cambio
+       └── Set selection
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRadio
 
@@ -48,7 +48,7 @@ class MiniAppRadio(
     private val notifier: RadioNotifier
 ) {
     /**
-     * Renderiza un grupo de radio.
+     * Renders a grupo radius.
      */
     @Composable
     fun Render(field: Field) {
@@ -56,7 +56,7 @@ class MiniAppRadio(
     }
     
     /**
-     * Selecciona una opción.
+     * Selects an option.
      */
     fun select(option: String) {
         state.select(option)
@@ -64,14 +64,14 @@ class MiniAppRadio(
     }
     
     /**
-     * Obtiene la opción seleccionada.
+     * Returns the option selected.
      */
     fun getSelected(): String? {
         return state.getSelected()
     }
     
     /**
-     * Valida la selección.
+     * Validates the selection.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -187,12 +187,12 @@ data class ValidationError(
 class RadioNotifier {
     
     fun notifyChanged(selected: String) {
-        // Notificar cambio de selección
+        // Notify selection change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -209,7 +209,7 @@ fun RadioScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class RadioException(message: String) : Exception(message) {
@@ -218,30 +218,30 @@ sealed class RadioException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Selección:** < 1ms
-- **Validación:** < 1ms
+- **Rendered:** < 16ms
+- **Selection:** < 1ms
+- **Validation:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Validación mínima** — validación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **minimal validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de selección** — selección válida
-2. **Notificación segura** — notificación sin datos sensibles
+1. **selection validation** - selection valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppRadio`
-2. Implementar `RadioRenderer`
-3. Implementar `RadioState`
-4. Implementar `RadioValidator`
-5. Implementar `RadioNotifier`
+1. Implement `MiniAppRadio`
+2. Implement `RadioRenderer`
+3. Implement `RadioState`
+4. Implement `RadioValidator`
+5. Implement `RadioNotifier`
 6. Tests unitarios

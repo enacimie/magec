@@ -1,47 +1,47 @@
-# Diseño: MiniAppAudio
+# Design: MiniAppAudio
 
-## Visión general
+## Overview
 
-El MiniAppAudio es el componente que gestiona el audio de las mini-apps. Proporciona reproducción de audio con controles personalizados.
+The MiniAppAudio manages audio for mini-apps. It provides audio playback with controls custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** reproductores de audio definidos en YAML
-2. **Reproducir** audio con controles
-3. **Gestionar** estado de reproducción
-4. **Manejar** errores de reproducción
+1. **Render** audio players defined in YAML
+2. **Play** audio with controls
+3. **Manage** playback state
+4. **Handle** playback errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAudio
-├── AudioRenderer (renderizador de audio)
-├── AudioPlayer (reproductor de audio)
-├── AudioController (gestor de reproducción)
-└── AudioErrorHandler (manejador de errores)
+├── AudioRenderer (audio renderer)
+├── AudioPlayer (audio player)
+├── AudioController (playback manager)
+└── AudioErrorHandler (error handler)
 ```
 
-## Flujo de audio
+## audio Flow
 
 ```
 1. MiniAppAudio.render(url, config)
    └── AudioRenderer.render(url, config)
-       └── Mostrar reproductor
-       └── Cargar audio
-       └── Retornar AudioView
+       └── Show player
+       └── Load audio
+       └── Return AudioView
    
 2. MiniAppAudio.play()
    └── AudioController.play()
-       └── Iniciar reproducción
-       └── Actualizar estado
+       └── Start playback
+       └── Update state
    
 3. MiniAppAudio.pause()
    └── AudioController.pause()
-       └── Pausar reproducción
-       └── Actualizar estado
+       └── Pause playback
+       └── Update state
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAudio
 
@@ -53,7 +53,7 @@ class MiniAppAudio(
     private val errorHandler: AudioErrorHandler
 ) {
     /**
-     * Renderiza un reproductor de audio.
+     * Renders an audio player.
      */
     @Composable
     fun Render(url: String, config: AudioConfig? = null) {
@@ -61,49 +61,49 @@ class MiniAppAudio(
     }
     
     /**
-     * Reproduce el audio.
+     * Plays audio.
      */
     fun play() {
         controller.play()
     }
     
     /**
-     * Pausa el audio.
+     * Pauses audio.
      */
     fun pause() {
         controller.pause()
     }
     
     /**
-     * Busca una posición en el audio.
+     * Searches a position in audio.
      */
     fun seekTo(position: Long) {
         controller.seekTo(position)
     }
     
     /**
-     * Obtiene la posición actual.
+     * Returns the position current.
      */
     fun getCurrentPosition(): Long {
         return controller.getCurrentPosition()
     }
     
     /**
-     * Obtiene la duración total.
+     * Returns the duration total.
      */
     fun getDuration(): Long {
         return controller.getDuration()
     }
     
     /**
-     * Verifica si está reproduciendo.
+     * Checks if is reproduciendo.
      */
     fun isPlaying(): Boolean {
         return controller.isPlaying()
     }
     
     /**
-     * Maneja un error de reproducción.
+     * Handles a playback error.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -135,7 +135,7 @@ class AudioRenderer {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Información del audio
+            // audio Information
             Text(
                 text = "Audio Player",
                 style = MaterialTheme.typography.titleMedium
@@ -143,7 +143,7 @@ class AudioRenderer {
             
             Spacer(modifier = Modifier.height(8.dp))
             
-            // Barra de progreso
+            // progress Bar
             if (duration > 0) {
                 Slider(
                     value = currentPosition.toFloat(),
@@ -152,7 +152,7 @@ class AudioRenderer {
                 )
             }
             
-            // Controles
+            // Controls
             if (config?.showControls == true) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -160,10 +160,10 @@ class AudioRenderer {
                     IconButton(
                         onClick = {
                             if (isPlaying) {
-                                // Pausar
+                                // Pause
                                 isPlaying = false
                             } else {
-                                // Reproducir
+                                // Play
                                 isPlaying = true
                             }
                         }
@@ -175,7 +175,7 @@ class AudioRenderer {
                     }
                     
                     IconButton(
-                        onClick = { /* Detener */ }
+                        onClick = { /* Stop */ }
                     ) {
                         Icon(Icons.Default.Stop, "Stop")
                     }
@@ -287,7 +287,7 @@ class AudioErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -300,7 +300,7 @@ fun AudioScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class AudioException(message: String) : Exception(message) {
@@ -310,31 +310,31 @@ sealed class AudioException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Carga:** < 2s
-- **Reproducción:** < 100ms
+- **Rendered:** < 50ms
+- **Loads:** < 2s
+- **Playback:** < 100ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de audio** — audio en memoria
-2. **Streaming** — reproducción progresiva
-3. **Controles eficientes** — controles optimizados
+1. **audio cache** - audio in memory
+2. **Streaming** - playback progresiva
+3. **Controls eficientes** - controls optimizados
 
-## Seguridad
+## Security
 
-1. **Validación de URL** — URL válida
-2. **Límite de tamaño** — audio < 50MB
-3. **HTTPS** — solo conexiones seguras
+1. **URL validation** - URL valid
+2. **size limit** - audio < 50MB
+3. **HTTPS** - only conexiones safe
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAudio`
-2. Implementar `AudioRenderer`
-3. Implementar `AudioPlayer`
-4. Implementar `AudioController`
-5. Implementar `AudioErrorHandler`
+1. Implement `MiniAppAudio`
+2. Implement `AudioRenderer`
+3. Implement `AudioPlayer`
+4. Implement `AudioController`
+5. Implement `AudioErrorHandler`
 6. Tests unitarios

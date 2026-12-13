@@ -1,47 +1,47 @@
-# Diseño: MiniAppVideo
+# Design: MiniAppVideo
 
-## Visión general
+## Overview
 
-El MiniAppVideo es el componente que gestiona los vídeos de las mini-apps. Proporciona reproducción de vídeo con controles personalizados.
+The MiniAppVideo manages the videos for mini-apps. It provides video playback with controls custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** vídeos definidos en YAML
-2. **Reproducir** vídeos con controles
-3. **Gestionar** estado de reproducción
-4. **Manejar** errores de reproducción
+1. **Render** videos defined in YAML
+2. **Play** videos with controls
+3. **Manage** playback state
+4. **Handle** playback errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppVideo
-├── VideoRenderer (renderizador de vídeos)
-├── VideoPlayer (reproductor de vídeo)
-├── VideoController (gestor de reproducción)
-└── VideoErrorHandler (manejador de errores)
+├── VideoRenderer (video renderer)
+├── VideoPlayer (video player)
+├── VideoController (playback manager)
+└── VideoErrorHandler (error handler)
 ```
 
-## Flujo de vídeo
+## video Flow
 
 ```
 1. MiniAppVideo.render(url, config)
    └── VideoRenderer.render(url, config)
-       └── Mostrar reproductor
-       └── Cargar vídeo
-       └── Retornar VideoView
+       └── Show player
+       └── Load video
+       └── Return VideoView
    
 2. MiniAppVideo.play()
    └── VideoController.play()
-       └── Iniciar reproducción
-       └── Actualizar estado
+       └── Start playback
+       └── Update state
    
 3. MiniAppVideo.pause()
    └── VideoController.pause()
-       └── Pausar reproducción
-       └── Actualizar estado
+       └── Pause playback
+       └── Update state
 ```
 
-## Componentes
+## Components
 
 ### MiniAppVideo
 
@@ -53,7 +53,7 @@ class MiniAppVideo(
     private val errorHandler: VideoErrorHandler
 ) {
     /**
-     * Renderiza un vídeo.
+     * Renders a video.
      */
     @Composable
     fun Render(url: String, config: VideoConfig? = null) {
@@ -61,49 +61,49 @@ class MiniAppVideo(
     }
     
     /**
-     * Reproduce el vídeo.
+     * Plays the video.
      */
     fun play() {
         controller.play()
     }
     
     /**
-     * Pausa el vídeo.
+     * Pauses the video.
      */
     fun pause() {
         controller.pause()
     }
     
     /**
-     * Busca una posición en el vídeo.
+     * Searches a position in the video.
      */
     fun seekTo(position: Long) {
         controller.seekTo(position)
     }
     
     /**
-     * Obtiene la posición actual.
+     * Returns the position current.
      */
     fun getCurrentPosition(): Long {
         return controller.getCurrentPosition()
     }
     
     /**
-     * Obtiene la duración total.
+     * Returns the duration total.
      */
     fun getDuration(): Long {
         return controller.getDuration()
     }
     
     /**
-     * Verifica si está reproduciendo.
+     * Checks if is reproduciendo.
      */
     fun isPlaying(): Boolean {
         return controller.isPlaying()
     }
     
     /**
-     * Maneja un error de reproducción.
+     * Handles a playback error.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -145,7 +145,7 @@ class VideoRenderer {
                     )
                 }
                 else -> {
-                    // Renderizar reproductor de vídeo
+                    // Render video player
                     AndroidView(
                         factory = { context ->
                             VideoView(context).apply {
@@ -166,15 +166,15 @@ class VideoRenderer {
                         modifier = Modifier.fillMaxSize()
                     )
                     
-                    // Controles
+                    // Controls
                     if (config?.showControls == true) {
                         IconButton(
                             onClick = {
                                 if (isPlaying) {
-                                    // Pausar
+                                    // Pause
                                     isPlaying = false
                                 } else {
-                                    // Reproducir
+                                    // Play
                                     isPlaying = true
                                 }
                             }
@@ -284,7 +284,7 @@ class VideoErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -301,7 +301,7 @@ fun VideoScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class VideoException(message: String) : Exception(message) {
@@ -311,31 +311,31 @@ sealed class VideoException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Carga:** < 2s
-- **Reproducción:** < 100ms
+- **Rendered:** < 50ms
+- **Loads:** < 2s
+- **Playback:** < 100ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de vídeos** — vídeos en memoria
-2. **Streaming** — reproducción progresiva
-3. **Controles eficientes** — controles optimizados
+1. **videos cache** - videos in memory
+2. **Streaming** - playback progresiva
+3. **Controls eficientes** - controls optimizados
 
-## Seguridad
+## Security
 
-1. **Validación de URL** — URL válida
-2. **Límite de tamaño** — vídeos < 100MB
-3. **HTTPS** — solo conexiones seguras
+1. **URL validation** - URL valid
+2. **size limit** - videos < 100MB
+3. **HTTPS** - only conexiones safe
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppVideo`
-2. Implementar `VideoRenderer`
-3. Implementar `VideoPlayer`
-4. Implementar `VideoController`
-5. Implementar `VideoErrorHandler`
+1. Implement `MiniAppVideo`
+2. Implement `VideoRenderer`
+3. Implement `VideoPlayer`
+4. Implement `VideoController`
+5. Implement `VideoErrorHandler`
 6. Tests unitarios

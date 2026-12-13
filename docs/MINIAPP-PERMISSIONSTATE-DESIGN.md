@@ -1,43 +1,43 @@
-# Diseño: MiniAppPermissionState
+# Design: MiniAppPermissionState
 
-## Visión general
+## Overview
 
-El MiniAppPermissionState es el componente que gestiona los estados de permisos de las mini-apps. Proporciona solicitudes de permisos con explicaciones y acciones.
+The MiniAppPermissionState manages the states permissions for mini-apps. It provides request permissions with explanations and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de permisos definidos en YAML
-2. **Mostrar** solicitudes de permisos
-3. **Gestionar** concesión de permisos
-4. **Notificar** cambios de permisos
+1. **Render** states permissions defined in YAML
+2. **Show** request permissions
+3. **Manage** granting permissions
+4. **Notify** changes permissions
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppPermissionState
-├── PermissionStateRenderer (renderador de estados)
-├── PermissionState (estado de permisos)
-├── PermissionRequester (solicitador de permisos)
-└── PermissionStateNotifier (notificador de estados)
+├── PermissionStateRenderer (state renderer)
+├── PermissionState (state permissions)
+├── PermissionRequester (solicitador permissions)
+└── PermissionStateNotifier (state notifier)
 ```
 
-## Flujo de estado de permisos
+## Flow state permissions
 
 ```
 1. MiniAppPermissionState.render(permission, config)
    └── PermissionStateRenderer.render(permission, config)
-       └── Mostrar icono de permiso
-       └── Mostrar explicación
-       └── Mostrar acción de solicitud
-       └── Retornar PermissionStateView
+       └── Show permission icon
+       └── Show explanation
+       └── Show solicitud action
+       └── Return PermissionStateView
    
 2. MiniAppPermissionState.request(permission)
    └── PermissionRequester.request(permission)
-       └── Solicitar permiso
-       └── Retornar PermissionResult
+       └── Request permission
+       └── Return PermissionResult
 ```
 
-## Componentes
+## Components
 
 ### MiniAppPermissionState
 
@@ -49,7 +49,7 @@ class MiniAppPermissionState(
     private val notifier: PermissionStateNotifier
 ) {
     /**
-     * Renderiza un estado de permiso.
+     * Renders a permission state.
      */
     @Composable
     fun Render(permission: String, config: PermissionStateConfig? = null) {
@@ -57,21 +57,21 @@ class MiniAppPermissionState(
     }
     
     /**
-     * Solicita un permiso.
+     * Requests a permission.
      */
     suspend fun request(permission: String): PermissionResult {
         return requester.request(permission)
     }
     
     /**
-     * Verifica si un permiso está concedido.
+     * Checks if a permission is concedido.
      */
     fun isGranted(permission: String): Boolean {
         return state.isGranted(permission)
     }
     
     /**
-     * Establece el estado de un permiso.
+     * Sets a permission state.
      */
     fun setGranted(permission: String, granted: Boolean) {
         state.setGranted(permission, granted)
@@ -108,7 +108,7 @@ class PermissionStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = getPermissionIcon(permission),
                 contentDescription = null,
@@ -118,14 +118,14 @@ class PermissionStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
                 text = getPermissionTitle(permission),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Explicación
+            // Explanation
             if (showExplanation) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -136,21 +136,21 @@ class PermissionStateRenderer {
                 )
             }
             
-            // Acción de solicitud
+            // solicitud Action
             Spacer(modifier = Modifier.height(16.dp))
             Button(
-                onClick = { /* Solicitar permiso */ }
+                onClick = { /* Request permission */ }
             ) {
-                Text("Conceder permiso")
+                Text("Grant permission")
             }
             
-            // Botón de configuración
+            // Button of configuration
             if (showSettingsButton) {
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(
-                    onClick = { /* Abrir configuración */ }
+                    onClick = { /* Open configuration */ }
                 ) {
-                    Text("Abrir configuración")
+                    Text("Open settings")
                 }
             }
         }
@@ -169,23 +169,23 @@ class PermissionStateRenderer {
     
     private fun getPermissionTitle(permission: String): String {
         return when (permission) {
-            "camera" -> "Permiso de cámara"
-            "location" -> "Permiso de ubicación"
-            "storage" -> "Permiso de almacenamiento"
-            "microphone" -> "Permiso de micrófono"
-            "contacts" -> "Permiso de contactos"
-            else -> "Permiso requerido"
+            "camera" -> "Camera permission"
+            "location" -> "Location permission"
+            "storage" -> "Storage permission"
+            "microphone" -> "Microphone permission"
+            "contacts" -> "Contacts permission"
+            else -> "Required permission"
         }
     }
     
     private fun getPermissionExplanation(permission: String): String {
         return when (permission) {
-            "camera" -> "Necesitamos acceso a la cámara para tomar fotos y vídeos."
-            "location" -> "Necesitamos acceso a tu ubicación para mostrar contenido cercano."
-            "storage" -> "Necesitamos acceso al almacenamiento para guardar archivos."
-            "microphone" -> "Necesitamos acceso al micrófono para grabar audio."
-            "contacts" -> "Necesitamos acceso a tus contactos para compartir contenido."
-            else -> "Necesitamos este permiso para funcionar correctamente."
+            "camera" -> "We need camera access to take photos and videos."
+            "location" -> "We need access to your location to show nearby content."
+            "storage" -> "We need storage access to save files."
+            "microphone" -> "We need microphone access to record audio."
+            "contacts" -> "We need access to your contacts to share content."
+            else -> "We need this permission to work properly."
         }
     }
 }
@@ -218,7 +218,7 @@ class PermissionRequester(
     private val context: Context
 ) {
     suspend fun request(permission: String): PermissionResult {
-        // Solicitar permiso
+        // Request permission
         return PermissionResult.GRANTED
     }
 }
@@ -230,12 +230,12 @@ class PermissionRequester(
 class PermissionStateNotifier {
     
     fun notifyChanged(permission: String, granted: Boolean) {
-        // Notificar cambio de permiso
+        // Notify permission change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -249,7 +249,7 @@ fun PermissionStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class PermissionStateException(message: String) : Exception(message) {
@@ -258,30 +258,30 @@ sealed class PermissionStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Solicitud:** Depende del sistema
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Solicitud:** sistema Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de permiso** — permiso válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **permission validation** - permission valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppPermissionState`
-2. Implementar `PermissionStateRenderer`
-3. Implementar `PermissionState`
-4. Implementar `PermissionRequester`
-5. Implementar `PermissionStateNotifier`
+1. Implement `MiniAppPermissionState`
+2. Implement `PermissionStateRenderer`
+3. Implement `PermissionState`
+4. Implement `PermissionRequester`
+5. Implement `PermissionStateNotifier`
 6. Tests unitarios

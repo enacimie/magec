@@ -1,12 +1,12 @@
-# Guía de Usuario: Plugins de Fábrica
+# User Guide: Factory Plugins
 
-## ¿Qué son los plugins de fábrica?
+## What are factory plugins?
 
-Los plugins de fábrica son módulos compilados en el APK que aportan funcionalidad completa y lista para usar. Solo necesitas declararlos en `app.yaml` y obtienes toda la funcionalidad sin escribir código.
+Factory plugins are modules compiled into the APK that bring complete, ready-to-use functionality. You only need to declare them in `app.yaml` and you get all the functionality without writing code.
 
-## Inicio rápido
+## Quick start
 
-### 1. Declarar plugins en app.yaml
+### 1. Declare plugins in app.yaml
 
 ```yaml
 schema: "1.0"
@@ -32,53 +32,53 @@ plugins:
       provider: "firebase"
 ```
 
-### 2. Compilar la app
+### 2. Compile the app
 
 ```bash
 magec build
 ```
 
-### 3. ¡Listo!
+### 3. Done!
 
-Las pantallas de los plugins están disponibles en la navegación y las acciones registradas en el PluginRegistry.
+Plugin screens are available in the navigation and the actions are registered in the PluginRegistry.
 
-## Catálogo de plugins
+## Plugin catalog
 
 ### payments
 
-**Funcionalidad:** Pagos con tarjeta, suscripciones, reembolsos.
+**Functionality:** Card payments, subscriptions, refunds.
 
-**Pantallas:**
-- `payments/checkout` — Pantalla de checkout
-- `payments/history` — Historial de pagos
+**Screens:**
+- `payments/checkout` - Checkout screen
+- `payments/history` - Payment history
 
-**Acciones:**
-- `payments.checkout` — Procesar pago
-- `payments.refund` — Reembolsar pago
+**Actions:**
+- `payments.checkout` - Process payment
+- `payments.refund` - Refund a payment
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "payments"
   version: "1.0.0"
   source: local
   config:
-    stripeKey: "pk_test_..."      # Clave pública de Stripe
-    currency: "USD"               # Moneda por defecto
+    stripeKey: "pk_test_..."      # Stripe public key
+    currency: "USD"               # Default currency
     environment: "test"           # test | production
 ```
 
 ### analytics
 
-**Funcionalidad:** Analítica de eventos, métricas de uso.
+**Functionality:** Event analytics, usage metrics.
 
-**Pantallas:**
-- `analytics/dashboard` — Dashboard de métricas
+**Screens:**
+- `analytics/dashboard` - Metrics dashboard
 
-**Acciones:**
-- `analytics.track` — Registrar evento
-- `analytics.screenView` — Registrar vista de pantalla
+**Actions:**
+- `analytics.track` - Track an event
+- `analytics.screenView` - Track a screen view
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "analytics"
   version: "1.0.0"
@@ -91,16 +91,16 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
 
 ### push
 
-**Funcionalidad:** Notificaciones push, canales de notificación.
+**Functionality:** Push notifications, notification channels.
 
-**Pantallas:**
-- `push/settings` — Configuración de notificaciones
+**Screens:**
+- `push/settings` - Notification settings
 
-**Acciones:**
-- `push.subscribe` — Suscribirse a topic
-- `push.unsubscribe` — Desuscribirse de topic
+**Actions:**
+- `push.subscribe` - Subscribe to a topic
+- `push.unsubscribe` - Unsubscribe from a topic
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "push"
   version: "1.0.0"
@@ -112,17 +112,17 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
 
 ### maps
 
-**Funcionalidad:** Mapas interactivos, lugares cercanos, rutas.
+**Functionality:** Interactive maps, nearby places, routes.
 
-**Pantallas:**
-- `maps/map` — Mapa interactivo
-- `maps/places` — Lugares cercanos
+**Screens:**
+- `maps/map` - Interactive map
+- `maps/places` - Nearby places
 
-**Acciones:**
-- `maps.search` — Buscar lugares
-- `maps.directions` — Obtener rutas
+**Actions:**
+- `maps.search` - Search places
+- `maps.directions` - Get routes
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "maps"
   version: "1.0.0"
@@ -134,18 +134,18 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
 
 ### chat
 
-**Funcionalidad:** Chat en tiempo real, mensajes.
+**Functionality:** Real-time chat, messages.
 
-**Pantallas:**
-- `chat/list` — Lista de chats
-- `chat/room` — Pantalla de chat
+**Screens:**
+- `chat/list` - Chat list
+- `chat/room` - Chat screen
 
-**Acciones:**
-- `chat.send` — Enviar mensaje
-- `chat.join` — Unirse a sala
-- `chat.leave` — Salir de sala
+**Actions:**
+- `chat.send` - Send a message
+- `chat.join` - Join a room
+- `chat.leave` - Leave a room
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "chat"
   version: "1.0.0"
@@ -158,16 +158,16 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
 
 ### social-auth
 
-**Funcionalidad:** Login social (Google, Facebook, Apple).
+**Functionality:** Social login (Google, Facebook, Apple).
 
-**Pantallas:**
-- `social-auth/login` — Pantalla de login social
+**Screens:**
+- `social-auth/login` - Social login screen
 
-**Acciones:**
-- `socialAuth.login` — Login con proveedor
-- `socialAuth.logout` — Logout
+**Actions:**
+- `socialAuth.login` - Login with provider
+- `socialAuth.logout` - Logout
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "social-auth"
   version: "1.0.0"
@@ -178,17 +178,17 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
 
 ### file-storage
 
-**Funcionalidad:** Subida/descarga de archivos, galería.
+**Functionality:** File upload/download, gallery.
 
-**Pantallas:**
-- `file-storage/picker` — Selector de archivos
+**Screens:**
+- `file-storage/picker` - File picker
 
-**Acciones:**
-- `fileStorage.upload` — Subir archivo
-- `fileStorage.download` — Descargar archivo
-- `fileStorage.delete` — Eliminar archivo
+**Actions:**
+- `fileStorage.upload` - Upload a file
+- `fileStorage.download` - Download a file
+- `fileStorage.delete` - Delete a file
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "file-storage"
   version: "1.0.0"
@@ -202,37 +202,37 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
 
 ### sync
 
-**Funcionalidad:** Sincronización offline, resolución de conflictos.
+**Functionality:** Offline sync, conflict resolution.
 
-**Pantallas:**
-- `sync/status` — Estado de sincronización
+**Screens:**
+- `sync/status` - Sync status
 
-**Acciones:**
-- `sync.now` — Sincronizar ahora
-- `sync.push` — Enviar cambios pendientes
-- `sync.pull` — Recibir cambios remotos
+**Actions:**
+- `sync.now` - Sync now
+- `sync.push` - Push pending changes
+- `sync.pull` - Pull remote changes
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "sync"
   version: "1.0.0"
   source: local
   config:
-    syncInterval: "300"           # segundos
+    syncInterval: "300"           # seconds
     conflictResolution: "last-write-wins"
 ```
 
 ### i18n
 
-**Funcionalidad:** Internacionalización, selector de idioma.
+**Functionality:** Internationalization, language picker.
 
-**Pantallas:**
-- `i18n/settings` — Selector de idioma
+**Screens:**
+- `i18n/settings` - Language picker
 
-**Acciones:**
-- `i18n.setLanguage` — Cambiar idioma
+**Actions:**
+- `i18n.setLanguage` - Change language
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "i18n"
   version: "1.0.0"
@@ -244,15 +244,15 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
 
 ### theme
 
-**Funcionalidad:** Temas personalizables, modo oscuro.
+**Functionality:** Customizable themes, dark mode.
 
-**Pantallas:**
-- `theme/settings` — Selector de tema
+**Screens:**
+- `theme/settings` - Theme picker
 
-**Acciones:**
-- `theme.set` — Establecer tema
+**Actions:**
+- `theme.set` - Set the theme
 
-**Configuración:**
+**Configuration:**
 ```yaml
 - id: "theme"
   version: "1.0.0"
@@ -262,33 +262,33 @@ Las pantallas de los plugins están disponibles en la navegación y las acciones
     defaultTheme: "system"        # light | dark | system
 ```
 
-## Uso en runtime
+## Runtime usage
 
-### Obtener el PluginRegistry
+### Get the PluginRegistry
 
 ```kotlin
 val registry = KoinJavaComponent.getKoin().get<PluginRegistry>()
 ```
 
-### Verificar si un plugin está activo
+### Check whether a plugin is active
 
 ```kotlin
 if (registry.isActive("payments")) {
-    // El plugin de pagos está activo
+    // The payments plugin is active
 }
 ```
 
-### Activar/desactivar un plugin
+### Enable/disable a plugin
 
 ```kotlin
-// Desactivar un plugin
+// Disable a plugin
 registry.disablePlugin("payments")
 
-// Activar un plugin
+// Enable a plugin
 registry.enablePlugin("analytics")
 ```
 
-### Obtener pantallas de plugins activos
+### Get the screens of active plugins
 
 ```kotlin
 val screens = registry.activeScreens()
@@ -297,7 +297,7 @@ screens.forEach { screen ->
 }
 ```
 
-### Ejecutar una acción de plugin
+### Run a plugin action
 
 ```kotlin
 scope.launch {
@@ -307,43 +307,43 @@ scope.launch {
     )
     when (result) {
         is ActionResult.Success -> {
-            // Pago exitoso
+            // Payment succeeded
         }
         is ActionResult.Error -> {
-            // Error en el pago
+            // Payment error
         }
     }
 }
 ```
 
-## Mejores prácticas
+## Best practices
 
-1. **Declarar solo los plugins necesarios** — cada plugin añade tamaño al APK
-2. **Configurar plugins correctamente** — revisar la documentación de cada plugin
-3. **Verificar activación antes de usar** — usar `registry.isActive(pluginId)`
-4. **Manejar errores de acciones** — las acciones pueden fallar
-5. **Usar el tema de la app** — los plugins respetan el tema configurado
+1. **Declare only the needed plugins** - each plugin adds APK size
+2. **Configure plugins correctly** - read each plugin's documentation
+3. **Verify activation before use** - use `registry.isActive(pluginId)`
+4. **Handle action errors** - actions can fail
+5. **Use the app theme** - plugins honor the configured theme
 
-## Solución de problemas
+## Troubleshooting
 
-### El plugin no aparece en la navegación
+### The plugin does not appear in the navigation
 
-1. Verificar que el plugin está declarado en `app.yaml`
-2. Verificar que `enabledByDefault` es `true` o que se activa en runtime
-3. Verificar que el plugin tiene pantallas registradas
+1. Check that the plugin is declared in `app.yaml`
+2. Check that `enabledByDefault` is `true` or that it is enabled at runtime
+3. Check that the plugin has registered screens
 
-### La acción del plugin falla
+### The plugin action fails
 
-1. Verificar que el plugin está activo: `registry.isActive(pluginId)`
-2. Verificar que la acción está registrada: `registry.getAction(actionId)`
-3. Verificar los parámetros de entrada
+1. Check that the plugin is active: `registry.isActive(pluginId)`
+2. Check that the action is registered: `registry.getAction(actionId)`
+3. Check the input parameters
 
-### El plugin no compila
+### The plugin does not compile
 
-1. Verificar que el plugin existe en el catálogo
-2. Verificar que la versión es correcta
-3. Verificar que la configuración es válida
+1. Check that the plugin exists in the catalog
+2. Check that the version is correct
+3. Check that the configuration is valid
 
-## Ejemplo completo
+## Full example
 
-Ver `docs/PLUGIN-EXAMPLE.yaml` para un ejemplo completo con todos los plugins.
+See `docs/PLUGIN-EXAMPLE.yaml` for a full example with all plugins.

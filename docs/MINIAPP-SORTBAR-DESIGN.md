@@ -1,42 +1,42 @@
-# Diseño: MiniAppSortBar
+# Design: MiniAppSortBar
 
-## Visión general
+## Overview
 
-El MiniAppSortBar es el componente que gestiona las barras de ordenación de las mini-apps. Proporciona ordenación con dirección y campos.
+The MiniAppSortBar manages the sort bars for mini-apps. It provides sorting with direction and fields.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** barras de ordenación definidas en YAML
-2. **Gestionar** selección de ordenación
-3. **Mostrar** campos de ordenación
-4. **Notificar** cambios de ordenación
+1. **Render** sort bars defined in YAML
+2. **Manage** selection sort
+3. **Show** fields sort
+4. **Notify** changes sort
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSortBar
-├── SortBarRenderer (renderador de barras)
-├── SortBarState (estado de barra)
-├── SortSelectionManager (gestor de selección)
-└── SortBarNotifier (notificador de barras)
+├── SortBarRenderer (bar renderer)
+├── SortBarState (bar state)
+├── SortSelectionManager (selection manager)
+└── SortBarNotifier (bar notifier)
 ```
 
-## Flujo de barra de ordenación
+## bar Flow sort
 
 ```
 1. MiniAppSortBar.render(fields, config)
    └── SortBarRenderer.render(fields, config)
-       └── Mostrar barra
-       └── Configurar selección
-       └── Retornar SortBarView
+       └── Show bar
+       └── Configure selection
+       └── Return SortBarView
    
 2. MiniAppSortBar.select(field, order)
    └── SortSelectionManager.select(field, order)
-       └── Establecer selección
-       └── Notificar cambio
+       └── Set selection
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSortBar
 
@@ -48,7 +48,7 @@ class MiniAppSortBar(
     private val notifier: SortBarNotifier
 ) {
     /**
-     * Renderiza una barra de ordenación.
+     * Renders a bar sort.
      */
     @Composable
     fun Render(fields: List<SortField>, config: SortBarConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppSortBar(
     }
     
     /**
-     * Selecciona un campo de ordenación.
+     * Selects a field sort.
      */
     fun select(field: String, order: SortOrder) {
         selectionManager.select(field, order)
@@ -64,14 +64,14 @@ class MiniAppSortBar(
     }
     
     /**
-     * Obtiene la selección actual.
+     * Returns the selection current.
      */
     fun getSelection(): SortSelection? {
         return state.getSelection()
     }
     
     /**
-     * Limpia la ordenación.
+     * Clears sorting.
      */
     fun clear() {
         state.clear()
@@ -123,7 +123,7 @@ class SortBarRenderer {
             
             Spacer(modifier = Modifier.width(8.dp))
             
-            // Selector de campo
+            // Multi-select field picker
             ExposedDropdownMenuBox(
                 expanded = false,
                 onExpandedChange = { }
@@ -138,7 +138,7 @@ class SortBarRenderer {
             
             Spacer(modifier = Modifier.width(8.dp))
             
-            // Botón de dirección
+            // direction Button
             IconButton(
                 onClick = {
                     sortOrder = if (sortOrder == SortOrder.ASCENDING) SortOrder.DESCENDING else SortOrder.ASCENDING
@@ -192,16 +192,16 @@ class SortSelectionManager(
 class SortBarNotifier {
     
     fun notifyChanged(field: String, order: SortOrder) {
-        // Notificar cambio de ordenación
+        // Notify change sort
     }
     
     fun notifyCleared() {
-        // Notificar limpieza de ordenación
+        // Notify cleanup sort
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -215,7 +215,7 @@ fun SortBarScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SortBarException(message: String) : Exception(message) {
@@ -224,31 +224,31 @@ sealed class SortBarException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Selección:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Selection:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de campo** — campo válido
-2. **Validación de orden** — orden válido
-3. **Notificación segura** — notificación sin datos sensibles
+1. **field validation** - field valid
+2. **order validation** - order valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSortBar`
-2. Implementar `SortBarRenderer`
-3. Implementar `SortBarState`
-4. Implementar `SortSelectionManager`
-5. Implementar `SortBarNotifier`
+1. Implement `MiniAppSortBar`
+2. Implement `SortBarRenderer`
+3. Implement `SortBarState`
+4. Implement `SortSelectionManager`
+5. Implement `SortBarNotifier`
 6. Tests unitarios

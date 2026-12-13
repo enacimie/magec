@@ -1,43 +1,43 @@
-# Diseño: MiniAppNetworkState
+# Design: MiniAppNetworkState
 
-## Visión general
+## Overview
 
-El MiniAppNetworkState es el componente que gestiona los estados de red de las mini-apps. Proporciona indicadores de red con tipo de conexión y velocidad.
+The MiniAppNetworkState manages the network states for mini-apps. It provides network indicators with connection type and speed.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de red definidos en YAML
-2. **Mostrar** indicadores de red
-3. **Gestionar** tipo de conexión
-4. **Notificar** cambios de red
+1. **Render** network states defined in YAML
+2. **Show** network indicators
+3. **Manage** connection type
+4. **Notify** network changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppNetworkState
-├── NetworkStateRenderer (renderador de estados)
-├── NetworkState (estado de red)
-├── NetworkTypeDetector (detector de tipo de red)
-└── NetworkStateNotifier (notificador de estados)
+├── NetworkStateRenderer (state renderer)
+├── NetworkState (network state)
+├── NetworkTypeDetector (type network detector)
+└── NetworkStateNotifier (state notifier)
 ```
 
-## Flujo de estado de red
+## Flow network state
 
 ```
 1. MiniAppNetworkState.render(config)
    └── NetworkStateRenderer.render(config)
-       └── Mostrar indicador de red
-       └── Mostrar tipo de conexión
-       └── Mostrar velocidad
-       └── Retornar NetworkStateView
+       └── Show network indicator
+       └── Show connection type
+       └── Show speed
+       └── Return NetworkStateView
    
 2. MiniAppNetworkState.checkNetwork()
    └── NetworkTypeDetector.check()
-       └── Detectar tipo de red
-       └── Retornar NetworkType
+       └── Detectar network type
+       └── Return NetworkType
 ```
 
-## Componentes
+## Components
 
 ### MiniAppNetworkState
 
@@ -49,7 +49,7 @@ class MiniAppNetworkState(
     private val notifier: NetworkStateNotifier
 ) {
     /**
-     * Renderiza un estado de red.
+     * Renders a network state.
      */
     @Composable
     fun Render(config: NetworkStateConfig? = null) {
@@ -57,21 +57,21 @@ class MiniAppNetworkState(
     }
     
     /**
-     * Verifica la red.
+     * Checks the network.
      */
     fun checkNetwork(): NetworkType {
         return typeDetector.check()
     }
     
     /**
-     * Obtiene el tipo de red.
+     * Returns the network type.
      */
     fun getNetworkType(): NetworkType {
         return state.getNetworkType()
     }
     
     /**
-     * Establece el tipo de red.
+     * Sets the network type.
      */
     fun setNetworkType(type: NetworkType) {
         state.setNetworkType(type)
@@ -79,7 +79,7 @@ class MiniAppNetworkState(
     }
     
     /**
-     * Verifica si hay conexión.
+     * Checks if there is connection.
      */
     fun isConnected(): Boolean {
         return state.isConnected()
@@ -116,7 +116,7 @@ class NetworkStateRenderer {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Indicador de red
+            // network Indicator
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -136,7 +136,7 @@ class NetworkStateRenderer {
             
             Spacer(modifier = Modifier.height(8.dp))
             
-            // Tipo de red
+            // network Type
             if (showNetworkType) {
                 Text(
                     text = "Type: Wi-Fi",
@@ -144,7 +144,7 @@ class NetworkStateRenderer {
                 )
             }
             
-            // Señal
+            // Signal
             if (showSignalStrength) {
                 Text(
                     text = "Signal: Strong",
@@ -190,7 +190,7 @@ class NetworkTypeDetector(
         return when {
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkType.WIFI
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> {
-                // Detectar tipo de celular
+                // Detectar celular type
                 NetworkType.CELLULAR_4G
             }
             else -> NetworkType.NONE
@@ -205,12 +205,12 @@ class NetworkTypeDetector(
 class NetworkStateNotifier {
     
     fun notifyChanged(type: NetworkType) {
-        // Notificar cambio de red
+        // Notify network change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -224,7 +224,7 @@ fun NetworkStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class NetworkStateException(message: String) : Exception(message) {
@@ -233,30 +233,30 @@ sealed class NetworkStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Detección:** < 100ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Detection:** < 100ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Detección eficiente** — detección optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient detection** - detection optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de tipo** — tipo válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **type validation** - type valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppNetworkState`
-2. Implementar `NetworkStateRenderer`
-3. Implementar `NetworkState`
-4. Implementar `NetworkTypeDetector`
-5. Implementar `NetworkStateNotifier`
+1. Implement `MiniAppNetworkState`
+2. Implement `NetworkStateRenderer`
+3. Implement `NetworkState`
+4. Implement `NetworkTypeDetector`
+5. Implement `NetworkStateNotifier`
 6. Tests unitarios

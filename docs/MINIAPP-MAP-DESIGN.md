@@ -1,48 +1,48 @@
-# Diseño: MiniAppMap
+# Design: MiniAppMap
 
-## Visión general
+## Overview
 
-El MiniAppMap es el componente que gestiona los mapas de las mini-apps. Proporciona renderizado de mapas con marcadores, rutas y geolocalización.
+The MiniAppMap component manages mini-app maps. It provides map rendering with markers, routes and geolocation.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** mapas definidos en YAML
-2. **Mostrar** marcadores en el mapa
-3. **Gestionar** interacción con el mapa
-4. **Manejar** errores de mapa
+1. **Render** maps defined in YAML
+2. **Show** markers in the map
+3. **Manage** interaction with the map
+4. **Handle** map errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppMap
-├── MapRenderer (renderizador de mapas)
-├── MarkerManager (gestor de marcadores)
-├── MapInteractionManager (gestor de interacción)
-└── MapErrorHandler (manejador de errores)
+├── MapRenderer (map renderer)
+├── MarkerManager (marker manager)
+├── MapInteractionManager (interaction manager)
+└── MapErrorHandler (error handler)
 ```
 
-## Flujo de mapa
+## map Flow
 
 ```
 1. MiniAppMap.render(config)
    └── MapRenderer.render(config)
-       └── Inicializar mapa
-       └── Añadir marcadores
-       └── Configurar interacción
-       └── Retornar MapView
+       └── Inicializar map
+       └── Add markers
+       └── Configure interaction
+       └── Return MapView
    
 2. MiniAppMap.addMarker(marker)
    └── MarkerManager.add(marker)
-       └── Añadir marcador al mapa
-       └── Actualizar vista
+       └── Add marcador on the map
+       └── Update view
    
 3. MiniAppMap.navigateTo(location)
    └── MapInteractionManager.navigateTo(location)
-       └── Centrar mapa en ubicación
-       └── Actualizar vista
+       └── Centrar map in location
+       └── Update view
 ```
 
-## Componentes
+## Components
 
 ### MiniAppMap
 
@@ -54,7 +54,7 @@ class MiniAppMap(
     private val errorHandler: MapErrorHandler
 ) {
     /**
-     * Renderiza un mapa.
+     * Renders a map.
      */
     @Composable
     fun Render(config: MapConfig) {
@@ -62,28 +62,28 @@ class MiniAppMap(
     }
     
     /**
-     * Añade un marcador al mapa.
+     * Adds a marcador on the map.
      */
     fun addMarker(marker: MapMarker) {
         markerManager.add(marker)
     }
     
     /**
-     * Navega a una ubicación.
+     * Navega to a location.
      */
     fun navigateTo(location: LatLng) {
         interactionManager.navigateTo(location)
     }
     
     /**
-     * Obtiene la ubicación actual.
+     * Returns the location current.
      */
     fun getCurrentLocation(): LatLng? {
         return interactionManager.getCurrentLocation()
     }
     
     /**
-     * Maneja un error de mapa.
+     * Handles a map error.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -136,12 +136,12 @@ class MapRenderer {
                     )
                 }
                 else -> {
-                    // Renderizar mapa
+                    // Render map
                     AndroidView(
                         factory = { context ->
                             MapView(context).apply {
                                 getMapAsync { googleMap ->
-                                    // Configurar mapa
+                                    // Configure map
                                     config.markers.forEach { marker ->
                                         googleMap.addMarker(
                                             MarkerOptions()
@@ -214,11 +214,11 @@ class MapInteractionManager {
     }
     
     fun onMapClick(location: LatLng) {
-        // Manejar clic en mapa
+        // Handle click in map
     }
     
     fun onMarkerClick(markerId: String) {
-        // Manejar clic en marcador
+        // Handle click in marcador
     }
 }
 ```
@@ -239,7 +239,7 @@ class MapErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -252,7 +252,7 @@ fun MapScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class MapException(message: String) : Exception(message) {
@@ -262,31 +262,31 @@ sealed class MapException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 500ms
-- **Marcadores:** < 100ms
-- **Navegación:** < 200ms
+- **Rendered:** < 500ms
+- **Markers:** < 100ms
+- **Navigation:** < 200ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de mapa** — mapa en memoria
-2. **Lazy loading** — cargar solo cuando se necesita
-3. **Marcadores eficientes** — marcadores optimizados
+1. **map cache** - map in memory
+2. **lazy loading** - load only when to needs
+3. **Markers eficientes** - markers optimizados
 
-## Seguridad
+## Security
 
-1. **Validación de API key** — key válida
-2. **Límite de uso** — respetar cuotas
-3. **HTTPS** — solo conexiones seguras
+1. **API validation key** - key valid
+2. **use limit** - respetar cuotas
+3. **HTTPS** - only conexiones safe
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppMap`
-2. Implementar `MapRenderer`
-3. Implementar `MarkerManager`
-4. Implementar `MapInteractionManager`
-5. Implementar `MapErrorHandler`
+1. Implement `MiniAppMap`
+2. Implement `MapRenderer`
+3. Implement `MarkerManager`
+4. Implement `MapInteractionManager`
+5. Implement `MapErrorHandler`
 6. Tests unitarios

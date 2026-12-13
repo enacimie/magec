@@ -1,48 +1,48 @@
-# Diseño: MiniAppTextField
+# Design: MiniAppTextField
 
-## Visión general
+## Overview
 
-El MiniAppTextField es el componente que gestiona los campos de texto de las mini-apps. Proporciona campos de texto con validación, máscaras y estilos personalizados.
+The MiniAppTextField manages the text fields for mini-apps. It provides text fields with validation, masks and styles custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** campos de texto definidos en YAML
-2. **Validar** valores de campos
-3. **Aplicar** máscaras de entrada
-4. **Gestionar** estado de campos
+1. **Render** text fields defined in YAML
+2. **Validate** fields values
+3. **Apply** entrada masks
+4. **Manage** field state
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppTextField
-├── TextFieldRenderer (renderizador de campos)
-├── TextFieldValidator (validador de campos)
-├── InputMaskManager (gestor de máscaras)
-└── TextFieldState (estado de campos)
+├── TextFieldRenderer (field renderer)
+├── TextFieldValidator (field validator)
+├── InputMaskManager (mask manager)
+└── TextFieldState (field state)
 ```
 
-## Flujo de campo de texto
+## text Flow field
 
 ```
 1. MiniAppTextField.render(field)
    └── TextFieldRenderer.render(field)
-       └── Aplicar máscara
-       └── Aplicar validación
-       └── Renderizar campo
-       └── Retornar TextFieldView
+       └── Apply mask
+       └── Apply validation
+       └── Render field
+       └── Return TextFieldView
    
 2. MiniAppTextField.validate(value)
    └── TextFieldValidator.validate(value)
-       └── Validar según reglas
-       └── Retornar ValidationResult
+       └── Validate per rules
+       └── Return ValidationResult
    
 3. MiniAppTextField.applyMask(value)
    └── InputMaskManager.apply(value)
-       └── Aplicar máscara
-       └── Retornar valor con máscara
+       └── Apply mask
+       └── Return value with mask
 ```
 
-## Componentes
+## Components
 
 ### MiniAppTextField
 
@@ -54,7 +54,7 @@ class MiniAppTextField(
     private val state: TextFieldState
 ) {
     /**
-     * Renderiza un campo de texto.
+     * Renders a text field.
      */
     @Composable
     fun Render(field: Field) {
@@ -62,28 +62,28 @@ class MiniAppTextField(
     }
     
     /**
-     * Valida un valor.
+     * Validates a value.
      */
     fun validate(value: String): ValidationResult {
         return validator.validate(value)
     }
     
     /**
-     * Aplica una máscara a un valor.
+     * Applies a mask to a value.
      */
     fun applyMask(value: String): String {
         return maskManager.apply(value)
     }
     
     /**
-     * Establece el valor del campo.
+     * Sets the field value.
      */
     fun setValue(value: String) {
         state.setValue(value)
     }
     
     /**
-     * Obtiene el valor del campo.
+     * Returns the field value.
      */
     fun getValue(): String {
         return state.getValue()
@@ -118,7 +118,7 @@ class TextFieldRenderer {
             label = { Text(field.label) },
             isError = false,
             supportingText = {
-                // Mostrar error de validación
+                // Show validation error
             }
         )
     }
@@ -215,7 +215,7 @@ class TextFieldValidator {
     fun validate(value: String): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Validar longitud mínima
+        // Validate length minimum
         if (value.length < 3) {
             errors.add(ValidationError(
                 field = "text",
@@ -223,7 +223,7 @@ class TextFieldValidator {
             ))
         }
         
-        // Validar longitud máxima
+        // Validate length maximum
         if (value.length > 1000) {
             errors.add(ValidationError(
                 field = "text",
@@ -255,22 +255,22 @@ data class ValidationError(
 class InputMaskManager {
     
     fun apply(value: String): String {
-        // Aplicar máscara según tipo
+        // Apply mask per type
         return value
     }
     
     fun applyPhoneMask(value: String): String {
-        // Aplicar máscara de teléfono
+        // Apply phone mask
         return value
     }
     
     fun applyDateMask(value: String): String {
-        // Aplicar máscara de fecha
+        // Apply date mask
         return value
     }
     
     fun applyCurrencyMask(value: String): String {
-        // Aplicar máscara de moneda
+        // Apply currency mask
         return value
     }
 }
@@ -316,7 +316,7 @@ class TextFieldState {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -333,7 +333,7 @@ fun TextFieldScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class TextFieldException(message: String) : Exception(message) {
@@ -343,31 +343,31 @@ sealed class TextFieldException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Validación:** < 5ms
-- **Máscara:** < 1ms
+- **Rendered:** < 16ms
+- **Validation:** < 5ms
+- **Mask:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Validación incremental** — validar solo cambios
-3. **Máscara eficiente** — máscara precalculada
+1. **state cache** - state in memory
+2. **incremental validation** - validate only changes
+3. **efficient mask** - mask precalculada
 
-## Seguridad
+## Security
 
-1. **Validación de valor** — valor válido
-2. **Escape de HTML** — evitar XSS
-3. **Límite de tamaño** — valor < 10KB
+1. **value validation** - value valid
+2. **HTML escape** - avoid XSS
+3. **size limit** - value < 10KB
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppTextField`
-2. Implementar `TextFieldRenderer`
-3. Implementar `TextFieldValidator`
-4. Implementar `InputMaskManager`
-5. Implementar `TextFieldState`
+1. Implement `MiniAppTextField`
+2. Implement `TextFieldRenderer`
+3. Implement `TextFieldValidator`
+4. Implement `InputMaskManager`
+5. Implement `TextFieldState`
 6. Tests unitarios

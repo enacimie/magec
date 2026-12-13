@@ -1,41 +1,41 @@
-# Diseño: MiniAppSplitState
+# Design: MiniAppSplitState
 
-## Visión general
+## Overview
 
-El MiniAppSplitState es el componente que gestiona los estados de división de las mini-apps. Proporciona diálogos de división con opciones y acciones.
+The MiniAppSplitState manages the split states for mini-apps. It provides split dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de división definidos en YAML
-2. **Mostrar** opciones de división
-3. **Gestionar** acción de división
-4. **Notificar** cambios de división
+## Responsibilities
+1. **Render** split states defined in YAML
+2. **Show** split options
+3. **Manage** split action
+4. **Notify** split changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSplitState
-├── SplitStateRenderer (renderador de estados)
-├── SplitState (estado de división)
-├── SplitActionManager (gestor de acciones)
-└── SplitStateNotifier (notificador de estados)
+├── SplitStateRenderer (state renderer)
+├── SplitState (split state)
+├── SplitActionManager (manager actions)
+└── SplitStateNotifier (state notifier)
 ```
 
-## Flujo de estado de división
+## Flow split state
 
 ```
 1. MiniAppSplitState.render(config)
    └── SplitStateRenderer.render(config)
-       └── Mostrar opciones de división
-       └── Mostrar acción
-       └── Retornar SplitStateView
+       └── Show split options
+       └── Show action
+       └── Return SplitStateView
    
 2. MiniAppSplitState.split(data)
    └── SplitActionManager.split(data)
-       └── Dividir contenido
-       └── Retornar Boolean
+       └── Split content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSplitState
 
@@ -47,7 +47,7 @@ class MiniAppSplitState(
     private val notifier: SplitStateNotifier
 ) {
     /**
-     * Renderiza un estado de división.
+     * Renders a split state.
      */
     @Composable
     fun Render(config: SplitStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppSplitState(
     }
     
     /**
-     * Divide contenido.
+     * Splits content.
      */
     suspend fun split(data: SplitData): Boolean {
         return actionManager.split(data)
     }
     
     /**
-     * Obtiene el contenido a dividir.
+     * Returns the content to split.
      */
     fun getSplitContent(): SplitData? {
         return state.getSplitContent()
     }
     
     /**
-     * Establece el contenido a dividir.
+     * Sets the content to split.
      */
     fun setSplitContent(data: SplitData) {
         state.setSplitContent(data)
@@ -103,7 +103,7 @@ class SplitStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.CallSplit,
                 contentDescription = null,
@@ -113,14 +113,14 @@ class SplitStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Dividir",
+                text = "Split",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Vista previa
+            // preview
             if (showPreview) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -131,28 +131,28 @@ class SplitStateRenderer {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = "Vista previa de división",
+                            text = "Split preview",
                             style = MaterialTheme.typography.titleSmall
                         )
                         
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         Text(
-                            text = "Se dividirá el contenido en partes.",
+                            text = "The content will be split into parts.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             }
             
-            // Acción de división
+            // split Action
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Dividir */ },
+                onClick = { /* Split */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Dividir")
+                Text("Split")
             }
         }
     }
@@ -182,7 +182,7 @@ class SplitActionManager(
     private val httpClient: HttpClient
 ) {
     suspend fun split(data: SplitData): Boolean {
-        // Dividir contenido
+        // Split content
         return true
     }
 }
@@ -194,12 +194,12 @@ class SplitActionManager(
 class SplitStateNotifier {
     
     fun notifyChanged(data: SplitData) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -212,7 +212,7 @@ fun SplitStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SplitStateException(message: String) : Exception(message) {
@@ -221,24 +221,24 @@ sealed class SplitStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **División:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Split:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **División eficiente** — división optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient split** - split optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de datos** — datos válidos
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **Validation data** - data valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppSplitState`
-2. Implementar `SplitStateRenderer`
-3. Implementar `SplitState`
-4. Implementar `SplitActionManager`
-5. Implementar `SplitStateNotifier`
+## Next steps
+1. Implement `MiniAppSplitState`
+2. Implement `SplitStateRenderer`
+3. Implement `SplitState`
+4. Implement `SplitActionManager`
+5. Implement `SplitStateNotifier`
 6. Tests unitarios

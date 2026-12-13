@@ -1,42 +1,42 @@
-# Diseño: MiniAppMaintenanceState
+# Design: MiniAppMaintenanceState
 
-## Visión general
+## Overview
 
-El MiniAppMaintenanceState es el componente que gestiona los estados de mantenimiento de las mini-apps. Proporciona pantallas de mantenimiento con mensajes y tiempo estimado.
+The MiniAppMaintenanceState manages the maintenance states for mini-apps. It provides maintenance screens with messages and time estimado.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de mantenimiento definidos en YAML
-2. **Mostrar** mensaje de mantenimiento
-3. **Gestionar** tiempo de mantenimiento
-4. **Notificar** cambios de mantenimiento
+1. **Render** maintenance states defined in YAML
+2. **Show** maintenance message
+3. **Manage** maintenance time
+4. **Notify** maintenance changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppMaintenanceState
-├── MaintenanceStateRenderer (renderador de estados)
-├── MaintenanceState (estado de mantenimiento)
-├── MaintenanceManager (gestor de mantenimiento)
-└── MaintenanceStateNotifier (notificador de estados)
+├── MaintenanceStateRenderer (state renderer)
+├── MaintenanceState (maintenance state)
+├── MaintenanceManager (maintenance manager)
+└── MaintenanceStateNotifier (state notifier)
 ```
 
-## Flujo de estado de mantenimiento
+## Flow maintenance state
 
 ```
 1. MiniAppMaintenanceState.render(config)
    └── MaintenanceStateRenderer.render(config)
-       └── Mostrar mensaje de mantenimiento
-       └── Mostrar tiempo estimado
-       └── Retornar MaintenanceStateView
+       └── Show maintenance message
+       └── Show time estimado
+       └── Return MaintenanceStateView
    
 2. MiniAppMaintenanceState.checkStatus()
    └── MaintenanceManager.check()
-       └── Verificar estado de mantenimiento
-       └── Retornar Boolean
+       └── Check maintenance state
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppMaintenanceState
 
@@ -48,7 +48,7 @@ class MiniAppMaintenanceState(
     private val notifier: MaintenanceStateNotifier
 ) {
     /**
-     * Renderiza un estado de mantenimiento.
+     * Renders a maintenance state.
      */
     @Composable
     fun Render(config: MaintenanceStateConfig? = null) {
@@ -56,21 +56,21 @@ class MiniAppMaintenanceState(
     }
     
     /**
-     * Verifica el estado de mantenimiento.
+     * Checks the maintenance state.
      */
     suspend fun checkStatus(): Boolean {
         return manager.check()
     }
     
     /**
-     * Obtiene el mensaje de mantenimiento.
+     * Returns the maintenance message.
      */
     fun getMessage(): String {
         return state.getMessage()
     }
     
     /**
-     * Establece el mensaje de mantenimiento.
+     * Sets the maintenance message.
      */
     fun setMessage(message: String) {
         state.setMessage(message)
@@ -78,7 +78,7 @@ class MiniAppMaintenanceState(
     }
     
     /**
-     * Verifica si está en mantenimiento.
+     * Checks if is in maintenance.
      */
     fun isUnderMaintenance(): Boolean {
         return state.isUnderMaintenance()
@@ -106,7 +106,7 @@ class MaintenanceStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Build,
                 contentDescription = null,
@@ -116,27 +116,27 @@ class MaintenanceStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Mantenimiento programado",
+                text = "Scheduled maintenance",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Mensaje
+            // Message
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Estamos realizando mejoras para ti. Vuelve pronto.",
+                text = "We are making improvements for you. Check back soon.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // Tiempo estimado
+            // Time estimado
             if (showEstimatedTime) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Tiempo estimado: 30 minutos",
+                    text = "Estimated time: 30 minutes",
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center
                 )
@@ -178,7 +178,7 @@ class MaintenanceManager(
     private val httpClient: HttpClient
 ) {
     suspend fun check(): Boolean {
-        // Verificar estado de mantenimiento
+        // Check maintenance state
         return false
     }
 }
@@ -190,12 +190,12 @@ class MaintenanceManager(
 class MaintenanceStateNotifier {
     
     fun notifyChanged(message: String) {
-        // Notificar cambio de mantenimiento
+        // Notify maintenance change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -211,7 +211,7 @@ fun MaintenanceStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class MaintenanceStateException(message: String) : Exception(message) {
@@ -220,30 +220,30 @@ sealed class MaintenanceStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Verificación:** < 100ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Verification:** < 100ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Verificación eficiente** — verificación optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient verification** - verification optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de estado** — estado válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **Validation state** - state valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppMaintenanceState`
-2. Implementar `MaintenanceStateRenderer`
-3. Implementar `MaintenanceState`
-4. Implementar `MaintenanceManager`
-5. Implementar `MaintenanceStateNotifier`
+1. Implement `MiniAppMaintenanceState`
+2. Implement `MaintenanceStateRenderer`
+3. Implement `MaintenanceState`
+4. Implement `MaintenanceManager`
+5. Implement `MaintenanceStateNotifier`
 6. Tests unitarios

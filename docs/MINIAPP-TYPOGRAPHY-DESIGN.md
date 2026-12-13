@@ -1,46 +1,46 @@
-# Diseño: MiniAppTypography
+# Design: MiniAppTypography
 
-## Visión general
+## Overview
 
-El MiniAppTypography es el componente que gestiona la tipografía de las mini-apps. Permite que las mini-apps definan estilos de texto personalizados y los apliquen a sus pantallas.
+The MiniAppTypography component manages mini-app typography. It lets mini-apps define custom text styles and apply them to their screens.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** tipografía desde mini-apps
-2. **Validar** valores de tipografía
-3. **Aplicar** tipografía a la UI
-4. **Mantener** consistencia con el tema general
+1. **Load** typography from mini-apps
+2. **Validate** typography values
+3. **Apply** typography to the UI
+4. **Maintain** consistencia with theme general
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppTypography
-├── TypographyParser (parser de tipografía)
-├── TypographyValidator (validador de tipografía)
-├── TypographyApplier (aplicador de tipografía)
-└── TypographySchemeGenerator (esquema de tipografía)
+├── TypographyParser (typography parser)
+├── TypographyValidator (typography validator)
+├── TypographyApplier (typography aplicador)
+└── TypographySchemeGenerator (typography schema)
 ```
 
-## Flujo de tipografía
+## typography Flow
 
 ```
 1. MiniAppTypography.load(miniAppId)
-   └── Leer theme.yaml
+   └── Read theme.yaml
    └── TypographyParser.parse(yaml)
-   └── Retornar MiniAppTypographyScheme
+   └── Return MiniAppTypographyScheme
    
 2. MiniAppTypography.validate(scheme)
    └── TypographyValidator.validate(scheme)
-       └── Verificar valores positivos
-       └── Verificar valores razonables
-       └── Retornar ValidationResult
+       └── Check values positivos
+       └── Check values razonables
+       └── Return ValidationResult
    
 3. MiniAppTypography.apply(scheme)
    └── TypographyApplier.apply(scheme)
-       └── Aplicar a MaterialTheme
+       └── Apply to MaterialTheme
 ```
 
-## Componentes
+## Components
 
 ### MiniAppTypography
 
@@ -52,21 +52,21 @@ class MiniAppTypography(
     private val schemeGenerator: TypographySchemeGenerator
 ) {
     /**
-     * Carga el esquema de tipografía de una mini-app.
+     * Loads the typography schema of the mini-app.
      */
     suspend fun load(miniAppId: String): MiniAppTypographyScheme {
         return parser.parse(miniAppId)
     }
     
     /**
-     * Valida un esquema de tipografía.
+     * Validates a typography schema.
      */
     fun validate(scheme: MiniAppTypographyScheme): TypographyValidationResult {
         return validator.validate(scheme)
     }
     
     /**
-     * Aplica un esquema de tipografía.
+     * Applies a typography schema.
      */
     @Composable
     fun Apply(scheme: MiniAppTypographyScheme?, content: @Composable () -> Unit) {
@@ -74,7 +74,7 @@ class MiniAppTypography(
     }
     
     /**
-     * Genera un esquema de tipografía.
+     * Genera a typography schema.
      */
     fun generateScheme(scheme: MiniAppTypographyScheme): Typography {
         return schemeGenerator.generate(scheme)
@@ -116,7 +116,7 @@ class TypographyValidator {
     fun validate(scheme: MiniAppTypographyScheme): TypographyValidationResult {
         val issues = mutableListOf<TypographyIssue>()
         
-        // Verificar valores positivos
+        // Check values positivos
         if (scheme.fontSize <= 0) {
             issues.add(TypographyIssue(
                 code = "INVALID_FONT_SIZE",
@@ -133,7 +133,7 @@ class TypographyValidator {
             ))
         }
         
-        // Verificar valores razonables
+        // Check values razonables
         if (scheme.fontSize > 100) {
             issues.add(TypographyIssue(
                 code = "FONT_SIZE_TOO_LARGE",
@@ -150,7 +150,7 @@ class TypographyValidator {
             ))
         }
         
-        // Verificar lineHeight >= fontSize
+        // Check lineHeight >= fontSize
         if (scheme.lineHeight < scheme.fontSize) {
             issues.add(TypographyIssue(
                 code = "LINE_HEIGHT_TOO_SMALL",
@@ -213,7 +213,7 @@ class TypographySchemeGenerator {
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class MiniAppTypographyScheme(
@@ -251,7 +251,7 @@ enum class TypographySeverity {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -271,7 +271,7 @@ fun TypographyScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class TypographyException(message: String) : Exception(message) {
@@ -281,31 +281,31 @@ sealed class TypographyException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 10ms
-- **Validación:** < 5ms
-- **Aplicación:** < 5ms
+- **Loads:** < 10ms
+- **Validation:** < 5ms
+- **App:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de tipografía** — tipografía en memoria
-2. **Validación incremental** — validar solo cambios
-3. **Cálculo eficiente** — tipografía precalculada
+1. **typography cache** - typography in memory
+2. **incremental validation** - validate only changes
+3. **efficient computation** - typography precalculada
 
-## Seguridad
+## Security
 
-1. **Validación de valores** — solo valores positivos
-2. **Límite de tamaño** — valores < 100
+1. **values validation** - only values positivos
+2. **size limit** - values < 100
 3. **lineHeight >= fontSize** — garantizar legibilidad
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppTypography`
-2. Implementar `TypographyParser`
-3. Implementar `TypographyValidator`
-4. Implementar `TypographyApplier`
-5. Implementar `TypographySchemeGenerator`
+1. Implement `MiniAppTypography`
+2. Implement `TypographyParser`
+3. Implement `TypographyValidator`
+4. Implement `TypographyApplier`
+5. Implement `TypographySchemeGenerator`
 6. Tests unitarios

@@ -1,43 +1,43 @@
-# Diseño: MiniAppTutorialState
+# Design: MiniAppTutorialState
 
-## Visión general
+## Overview
 
-El MiniAppTutorialState es el componente que gestiona los estados de tutorial de las mini-apps. Proporciona tutoriales interactivos con pasos y acciones.
+The MiniAppTutorialState manages the tutorial states for mini-apps. It provides tutoriales interactive with steps and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de tutorial definidos en YAML
-2. **Mostrar** pasos de tutorial
-3. **Gestionar** progreso de tutorial
-4. **Notificar** cambios de tutorial
+1. **Render** tutorial states defined in YAML
+2. **Show** tutorial steps
+3. **Manage** tutorial progress
+4. **Notify** tutorial changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppTutorialState
-├── TutorialStateRenderer (renderador de estados)
-├── TutorialState (estado de tutorial)
-├── TutorialManager (gestor de tutorial)
-└── TutorialStateNotifier (notificador de estados)
+├── TutorialStateRenderer (state renderer)
+├── TutorialState (tutorial state)
+├── TutorialManager (tutorial manager)
+└── TutorialStateNotifier (state notifier)
 ```
 
-## Flujo de estado de tutorial
+## Flow tutorial state
 
 ```
 1. MiniAppTutorialState.render(steps, config)
    └── TutorialStateRenderer.render(steps, config)
-       └── Mostrar paso actual
-       └── Mostrar progreso
-       └── Mostrar acción
-       └── Retornar TutorialStateView
+       └── Show paso current
+       └── Show progress
+       └── Show action
+       └── Return TutorialStateView
    
 2. MiniAppTutorialState.next()
    └── TutorialManager.next()
-       └── Avanzar al siguiente paso
-       └── Retornar Boolean
+       └── Advance on the next paso
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppTutorialState
 
@@ -49,7 +49,7 @@ class MiniAppTutorialState(
     private val notifier: TutorialStateNotifier
 ) {
     /**
-     * Renderiza un estado de tutorial.
+     * Renders a tutorial state.
      */
     @Composable
     fun Render(steps: List<TutorialStep>, config: TutorialStateConfig? = null) {
@@ -57,35 +57,35 @@ class MiniAppTutorialState(
     }
     
     /**
-     * Avanza al siguiente paso.
+     * Advances on the next paso.
      */
     fun next(): Boolean {
         return manager.next()
     }
     
     /**
-     * Retrocede al paso anterior.
+     * Goes back on the paso previous.
      */
     fun previous(): Boolean {
         return manager.previous()
     }
     
     /**
-     * Obtiene el paso actual.
+     * Returns the paso current.
      */
     fun getCurrentStep(): Int {
         return state.getCurrentStep()
     }
     
     /**
-     * Obtiene el total de pasos.
+     * Returns the steps total.
      */
     fun getTotalSteps(): Int {
         return state.getTotalSteps()
     }
     
     /**
-     * Verifica si el tutorial está completo.
+     * Checks if the tutorial is complete.
      */
     fun isComplete(): Boolean {
         return state.isComplete()
@@ -121,7 +121,7 @@ class TutorialStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Indicador de progreso
+            // progress Indicator
             if (showProgressIndicator) {
                 LinearProgressIndicator(
                     progress = { 0.5f },
@@ -131,30 +131,30 @@ class TutorialStateRenderer {
                 Spacer(modifier = Modifier.height(16.dp))
             }
             
-            // Título
+            // Title
             Text(
                 text = "Tutorial",
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Descripción
+            // Description
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Aprende a usar la app con este tutorial interactivo.",
+                text = "Learn how to use the app with this interactive tutorial.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // Acciones
+            // Actions
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Siguiente */ },
+                onClick = { /* Next */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Siguiente")
+                Text("Next")
             }
             
             if (showSkipButton) {
@@ -229,12 +229,12 @@ class TutorialManager(
 class TutorialStateNotifier {
     
     fun notifyChanged(step: Int) {
-        // Notificar cambio de paso
+        // Notify paso change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -248,7 +248,7 @@ fun TutorialStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class TutorialStateException(message: String) : Exception(message) {
@@ -257,30 +257,30 @@ sealed class TutorialStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Navegación:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Navigation:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de paso** — paso válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **paso validation** - paso valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppTutorialState`
-2. Implementar `TutorialStateRenderer`
-3. Implementar `TutorialState`
-4. Implementar `TutorialManager`
-5. Implementar `TutorialStateNotifier`
+1. Implement `MiniAppTutorialState`
+2. Implement `TutorialStateRenderer`
+3. Implement `TutorialState`
+4. Implement `TutorialManager`
+5. Implement `TutorialStateNotifier`
 6. Tests unitarios

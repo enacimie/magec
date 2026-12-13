@@ -1,45 +1,45 @@
-# Diseño: MiniAppImage
+# Design: MiniAppImage
 
-## Visión general
+## Overview
 
-El MiniAppImage es el componente que gestiona las imágenes de las mini-apps. Proporciona renderizado de imágenes con diferentes modos de ajuste y placeholder.
+The MiniAppImage manages the images for mini-apps. It provides rendered of images with different fit modes and placeholder.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** imágenes definidas en YAML
-2. **Cargar** imágenes desde URL
-3. **Aplicar** modos de ajuste
-4. **Manejar** errores de carga
+1. **Render** images defined in YAML
+2. **Load** images from URL
+3. **Apply** fit modes
+4. **Handle** loads errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppImage
-├── ImageRenderer (renderizador de imágenes)
-├── ImageLoader (cargador de imágenes)
-├── ImagePlaceholderManager (gestor de placeholder)
-└── ImageErrorHandler (manejador de errores)
+├── ImageRenderer (renderer of images)
+├── ImageLoader (loader of images)
+├── ImagePlaceholderManager (placeholder manager)
+└── ImageErrorHandler (error handler)
 ```
 
-## Flujo de imagen
+## image Flow
 
 ```
 1. MiniAppImage.render(url, config)
    └── ImageRenderer.render(url, config)
-       └── Cargar imagen
-       └── Aplicar modo de ajuste
-       └── Mostrar placeholder si está cargando
-       └── Mostrar error si falla
-       └── Retornar ImageView
+       └── Load image
+       └── Apply fit mode
+       └── Show placeholder if is loading
+       └── Show error if fails
+       └── Return ImageView
    
 2. MiniAppImage.load(url)
    └── ImageLoader.load(url)
-       └── Descargar imagen
-       └── Cachear imagen
-       └── Retornar ImageBitmap
+       └── Download image
+       └── Cache image
+       └── Return ImageBitmap
 ```
 
-## Componentes
+## Components
 
 ### MiniAppImage
 
@@ -51,7 +51,7 @@ class MiniAppImage(
     private val errorHandler: ImageErrorHandler
 ) {
     /**
-     * Renderiza una imagen.
+     * Renders an image.
      */
     @Composable
     fun Render(url: String, config: ImageConfig? = null) {
@@ -59,21 +59,21 @@ class MiniAppImage(
     }
     
     /**
-     * Carga una imagen.
+     * Loads an image.
      */
     suspend fun load(url: String): ImageBitmap? {
         return loader.load(url)
     }
     
     /**
-     * Obtiene el placeholder.
+     * Returns the placeholder.
      */
     fun getPlaceholder(): ImageVector {
         return placeholderManager.getPlaceholder()
     }
     
     /**
-     * Maneja un error de carga.
+     * Handles a loads error.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -138,7 +138,7 @@ class ImageRenderer {
     }
     
     private suspend fun loadImage(url: String): ImageBitmap? {
-        // Cargar imagen desde URL
+        // Load image from URL
         return null
     }
 }
@@ -153,14 +153,14 @@ class ImageLoader(
     private val cache = mutableMapOf<String, ImageBitmap>()
     
     suspend fun load(url: String): ImageBitmap? {
-        // Verificar caché
+        // Check cache
         cache[url]?.let { return it }
         
-        // Descargar imagen
+        // Download image
         val bytes = httpClient.download(url)
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         
-        // Guardar en caché
+        // Save in cache
         cache[url] = bitmap.asImageBitmap()
         
         return cache[url]
@@ -203,7 +203,7 @@ class ImageErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -222,7 +222,7 @@ fun ImageScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ImageException(message: String) : Exception(message) {
@@ -232,31 +232,31 @@ sealed class ImageException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Carga:** < 100ms (con caché)
-- **Caché:** < 50MB
+- **Rendered:** < 16ms
+- **Loads:** < 100ms (with cache)
+- **Cache:** < 50MB
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de imágenes** — imágenes en memoria
-2. **Lazy loading** — cargar solo imágenes visibles
-3. **Compresión** — imágenes comprimidas
+1. **Cache of images** - images in memory
+2. **lazy loading** - load only images visibles
+3. **Compression** - images comprimidas
 
-## Seguridad
+## Security
 
-1. **Validación de URL** — URL válida
-2. **Límite de tamaño** — imágenes < 5MB
-3. **HTTPS** — solo conexiones seguras
+1. **URL validation** - URL valid
+2. **size limit** - images < 5MB
+3. **HTTPS** - only conexiones safe
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppImage`
-2. Implementar `ImageRenderer`
-3. Implementar `ImageLoader`
-4. Implementar `ImagePlaceholderManager`
-5. Implementar `ImageErrorHandler`
+1. Implement `MiniAppImage`
+2. Implement `ImageRenderer`
+3. Implement `ImageLoader`
+4. Implement `ImagePlaceholderManager`
+5. Implement `ImageErrorHandler`
 6. Tests unitarios

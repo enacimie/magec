@@ -1,43 +1,43 @@
-# Diseño: MiniAppRateLimitState
+# Design: MiniAppRateLimitState
 
-## Visión general
+## Overview
 
-El MiniAppRateLimitState es el componente que gestiona los estados de límite de tasa de las mini-apps. Proporciona indicadores de límite con tiempo de espera y acciones.
+The MiniAppRateLimitState manages the limit rate states for mini-apps. It provides limit indicators with wait time and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de límite de tasa definidos en YAML
-2. **Mostrar** tiempo de espera
-3. **Gestionar** reintento de peticiones
-4. **Notificar** cambios de límite
+1. **Render** limit rate states defined in YAML
+2. **Show** wait time
+3. **Manage** requests retry
+4. **Notify** limit changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRateLimitState
-├── RateLimitStateRenderer (renderador de estados)
-├── RateLimitState (estado de límite)
-├── RateLimitManager (gestor de límites)
-└── RateLimitStateNotifier (notificador de estados)
+├── RateLimitStateRenderer (state renderer)
+├── RateLimitState (limit state)
+├── RateLimitManager (limit manager)
+└── RateLimitStateNotifier (state notifier)
 ```
 
-## Flujo de estado de límite de tasa
+## Flow limit rate state
 
 ```
 1. MiniAppRateLimitState.render(config)
    └── RateLimitStateRenderer.render(config)
-       └── Mostrar indicador de límite
-       └── Mostrar tiempo de espera
-       └── Mostrar acción
-       └── Retornar RateLimitStateView
+       └── Show limit indicator
+       └── Show wait time
+       └── Show action
+       └── Return RateLimitStateView
    
 2. MiniAppRateLimitState.retry()
    └── RateLimitManager.retry()
-       └── Reintentar petición
-       └── Retornar Boolean
+       └── Retry request
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRateLimitState
 
@@ -49,7 +49,7 @@ class MiniAppRateLimitState(
     private val notifier: RateLimitStateNotifier
 ) {
     /**
-     * Renderiza un estado de límite de tasa.
+     * Renders a limit rate state.
      */
     @Composable
     fun Render(config: RateLimitStateConfig? = null) {
@@ -57,21 +57,21 @@ class MiniAppRateLimitState(
     }
     
     /**
-     * Reintenta la petición.
+     * Retries the request.
      */
     suspend fun retry(): Boolean {
         return manager.retry()
     }
     
     /**
-     * Obtiene el tiempo de espera.
+     * Returns the wait time.
      */
     fun getRetryAfter(): Long {
         return state.getRetryAfter()
     }
     
     /**
-     * Establece el tiempo de espera.
+     * Sets the wait time.
      */
     fun setRetryAfter(seconds: Long) {
         state.setRetryAfter(seconds)
@@ -79,7 +79,7 @@ class MiniAppRateLimitState(
     }
     
     /**
-     * Verifica si puede reintentar.
+     * Checks if it can retry.
      */
     fun canRetry(): Boolean {
         return state.canRetry()
@@ -107,7 +107,7 @@ class RateLimitStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Speed,
                 contentDescription = null,
@@ -117,29 +117,29 @@ class RateLimitStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Límite de peticiones alcanzado",
+                text = "Request limit reached",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Mensaje
+            // Message
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Has alcanzado el límite de peticiones. Intenta de nuevo en unos momentos.",
+                text = "You have reached the request limit. Try again in a few moments.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // Acción de reintento
+            // retry Action
             if (showRetryButton) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { /* Reintentar */ }
+                    onClick = { /* Retry */ }
                 ) {
-                    Text("Reintentar")
+                    Text("Retry")
                 }
             }
         }
@@ -172,7 +172,7 @@ class RateLimitState {
 ```kotlin
 class RateLimitManager {
     suspend fun retry(): Boolean {
-        // Reintentar petición
+        // Retry request
         return true
     }
 }
@@ -184,12 +184,12 @@ class RateLimitManager {
 class RateLimitStateNotifier {
     
     fun notifyChanged(retryAfter: Long) {
-        // Notificar cambio de límite
+        // Notify limit change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -203,7 +203,7 @@ fun RateLimitStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class RateLimitStateException(message: String) : Exception(message) {
@@ -212,30 +212,30 @@ sealed class RateLimitStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Reintento:** Depende del servidor
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Retry:** server Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Reintento eficiente** — reintento optimizado
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient retry** - retry optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de tiempo** — tiempo válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **time validation** - time valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppRateLimitState`
-2. Implementar `RateLimitStateRenderer`
-3. Implementar `RateLimitState`
-4. Implementar `RateLimitManager`
-5. Implementar `RateLimitStateNotifier`
+1. Implement `MiniAppRateLimitState`
+2. Implement `RateLimitStateRenderer`
+3. Implement `RateLimitState`
+4. Implement `RateLimitManager`
+5. Implement `RateLimitStateNotifier`
 6. Tests unitarios

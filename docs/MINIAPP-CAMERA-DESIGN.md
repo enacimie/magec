@@ -1,49 +1,49 @@
-# Diseño: MiniAppCamera
+# Design: MiniAppCamera
 
-## Visión general
+## Overview
 
-El MiniAppCamera es el componente que gestiona la cámara de las mini-apps. Proporciona captura de fotos y vídeos con controles personalizados.
+The MiniAppCamera manages camera for mini-apps. It provides photos capture and videos with controls custom.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** vista de cámara definida en YAML
-2. **Capturar** fotos y vídeos
-3. **Gestionar** permisos de cámara
-4. **Manejar** errores de cámara
+1. **Render** view camera defined in YAML
+2. **Capture** photos and videos
+3. **Manage** permissions camera
+4. **Handle** errors camera
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppCamera
-├── CameraRenderer (renderizador de cámara)
-├── CameraController (gestor de cámara)
-├── PermissionManager (gestor de permisos)
-└── CameraErrorHandler (manejador de errores)
+├── CameraRenderer (renderer camera)
+├── CameraController (manager camera)
+├── PermissionManager (manager permissions)
+└── CameraErrorHandler (error handler)
 ```
 
-## Flujo de cámara
+## Flow camera
 
 ```
 1. MiniAppCamera.render(config)
    └── CameraRenderer.render(config)
-       └── Verificar permisos
-       └── Inicializar cámara
-       └── Mostrar vista previa
-       └── Retornar CameraView
+       └── Check permissions
+       └── Inicializar camera
+       └── Show preview
+       └── Return CameraView
    
 2. MiniAppCamera.capture()
    └── CameraController.capture()
-       └── Capturar foto
-       └── Guardar imagen
-       └── Retornar ruta
+       └── Capture foto
+       └── Save image
+       └── Return ruta
    
 3. MiniAppCamera.switchCamera()
    └── CameraController.switch()
-       └── Cambiar cámara
-       └── Actualizar vista previa
+       └── Change camera
+       └── Update preview
 ```
 
-## Componentes
+## Components
 
 ### MiniAppCamera
 
@@ -55,7 +55,7 @@ class MiniAppCamera(
     private val errorHandler: CameraErrorHandler
 ) {
     /**
-     * Renderiza la cámara.
+     * Renders camera.
      */
     @Composable
     fun Render(config: CameraConfig) {
@@ -63,35 +63,35 @@ class MiniAppCamera(
     }
     
     /**
-     * Captura una foto.
+     * Capture a foto.
      */
     suspend fun capture(): String? {
         return controller.capture()
     }
     
     /**
-     * Cambia la cámara.
+     * Changes camera.
      */
     fun switchCamera() {
         controller.switch()
     }
     
     /**
-     * Verifica si tiene permisos.
+     * Checks if has permissions.
      */
     fun hasPermissions(): Boolean {
         return permissionManager.hasPermissions()
     }
     
     /**
-     * Solicita permisos.
+     * Requests permissions.
      */
     suspend fun requestPermissions(): Boolean {
         return permissionManager.requestPermissions()
     }
     
     /**
-     * Maneja un error de cámara.
+     * Handles an error camera.
      */
     fun handleError(error: String): String {
         return errorHandler.handle(error)
@@ -130,9 +130,9 @@ class CameraRenderer {
         ) {
             when {
                 !hasPermissions -> {
-                    // Solicitar permisos
+                    // Request permissions
                     Button(
-                        onClick = { /* Solicitar permisos */ }
+                        onClick = { /* Request permissions */ }
                     ) {
                         Text("Grant camera permissions")
                     }
@@ -145,17 +145,17 @@ class CameraRenderer {
                     )
                 }
                 else -> {
-                    // Renderizar vista previa de cámara
+                    // Render preview camera
                     AndroidView(
                         factory = { context ->
                             PreviewView(context).apply {
-                                // Configurar vista previa
+                                // Configure preview
                             }
                         },
                         modifier = Modifier.fillMaxSize()
                     )
                     
-                    // Controles
+                    // Controls
                     if (config.showControls) {
                         Row(
                             modifier = Modifier
@@ -164,13 +164,13 @@ class CameraRenderer {
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             IconButton(
-                                onClick = { /* Cambiar cámara */ }
+                                onClick = { /* Change camera */ }
                             ) {
                                 Icon(Icons.Default.Cameraswitch, "Switch camera")
                             }
                             
                             FloatingActionButton(
-                                onClick = { /* Capturar */ }
+                                onClick = { /* Capture */ }
                             ) {
                                 Icon(Icons.Default.Camera, "Capture")
                             }
@@ -188,7 +188,7 @@ class CameraRenderer {
     }
     
     private fun checkPermissions(): Boolean {
-        // Verificar permisos de cámara
+        // Check permissions camera
         return true
     }
 }
@@ -201,7 +201,7 @@ class CameraController {
     private var facing = CameraFacing.BACK
     
     fun capture(): String? {
-        // Capturar foto
+        // Capture foto
         return null
     }
     
@@ -229,7 +229,7 @@ class PermissionManager(
     }
     
     suspend fun requestPermissions(): Boolean {
-        // Solicitar permisos de cámara
+        // Request permissions camera
         return true
     }
 }
@@ -251,7 +251,7 @@ class CameraErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -272,7 +272,7 @@ fun CameraScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class CameraException(message: String) : Exception(message) {
@@ -282,31 +282,31 @@ sealed class CameraException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 500ms
-- **Captura:** < 1s
-- **Cambio de cámara:** < 200ms
+- **Rendered:** < 500ms
+- **Capture:** < 1s
+- **Camera switch:** < 200ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de permisos** — permisos en memoria
-2. **Vista previa eficiente** — vista previa optimizada
-3. **Captura asíncrona** — captura en segundo plano
+1. **Cache permissions** - permissions in memory
+2. **efficient preview** - preview optimized
+3. **asynchronous capture** - capture in background
 
-## Seguridad
+## Security
 
-1. **Validación de permisos** — permisos válidos
-2. **Almacenamiento seguro** — imágenes cifradas
-3. **Límite de tamaño** — imágenes < 10MB
+1. **Validation permissions** - permissions valid
+2. **safe storage** - images cifradas
+3. **size limit** - images < 10MB
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppCamera`
-2. Implementar `CameraRenderer`
-3. Implementar `CameraController`
-4. Implementar `PermissionManager`
-5. Implementar `CameraErrorHandler`
+1. Implement `MiniAppCamera`
+2. Implement `CameraRenderer`
+3. Implement `CameraController`
+4. Implement `PermissionManager`
+5. Implement `CameraErrorHandler`
 6. Tests unitarios

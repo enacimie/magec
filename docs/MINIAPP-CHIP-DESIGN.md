@@ -1,42 +1,42 @@
-# Diseño: MiniAppChip
+# Design: MiniAppChip
 
-## Visión general
+## Overview
 
-El MiniAppChip es el componente que gestiona los chips de las mini-apps. Proporciona chips seleccionables con iconos y acciones.
+The MiniAppChip manages the chips for mini-apps. It provides chips seleccionables with icons and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** chips definidos en YAML
-2. **Gestionar** selección de chips
-3. **Mostrar** iconos en chips
-4. **Notificar** cambios de selección
+1. **Render** chips defined in YAML
+2. **Manage** chips selection
+3. **Show** icons in chips
+4. **Notify** selection changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppChip
-├── ChipRenderer (renderizador de chips)
-├── ChipState (estado de chip)
-├── ChipSelectionManager (gestor de selección)
-└── ChipNotifier (notificador de chips)
+├── ChipRenderer (chip renderer)
+├── ChipState (state chip)
+├── ChipSelectionManager (selection manager)
+└── ChipNotifier (chip notifier)
 ```
 
-## Flujo de chip
+## Flow chip
 
 ```
 1. MiniAppChip.render(options, config)
    └── ChipRenderer.render(options, config)
-       └── Mostrar chips
-       └── Aplicar selección
-       └── Retornar ChipView
+       └── Show chips
+       └── Apply selection
+       └── Return ChipView
    
 2. MiniAppChip.select(option)
    └── ChipSelectionManager.select(option)
-       └── Establecer selección
-       └── Notificar cambio
+       └── Set selection
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppChip
 
@@ -48,7 +48,7 @@ class MiniAppChip(
     private val notifier: ChipNotifier
 ) {
     /**
-     * Renderiza un grupo de chips.
+     * Renders a chips grupo.
      */
     @Composable
     fun Render(options: List<String>, config: ChipConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppChip(
     }
     
     /**
-     * Selecciona un chip.
+     * Selects a chip.
      */
     fun select(option: String) {
         selectionManager.select(option)
@@ -64,21 +64,21 @@ class MiniAppChip(
     }
     
     /**
-     * Obtiene la opción seleccionada.
+     * Returns the option selected.
      */
     fun getSelected(): String? {
         return state.getSelected()
     }
     
     /**
-     * Verifica si un chip está seleccionado.
+     * Checks if a chip is selected.
      */
     fun isSelected(option: String): Boolean {
         return state.isSelected(option)
     }
     
     /**
-     * Limpia la selección.
+     * Clears the selection.
      */
     fun clear() {
         state.clear()
@@ -105,7 +105,7 @@ class ChipRenderer {
             items(options) { option ->
                 FilterChip(
                     selected = false,
-                    onClick = { /* Seleccionar */ },
+                    onClick = { /* Select */ },
                     label = { Text(option) },
                     leadingIcon = if (config?.showIcon == true) {
                         {
@@ -161,7 +161,7 @@ class ChipSelectionManager(
     }
     
     fun deselect(option: String) {
-        // Deseleccionar opción
+        // Deseleccionar option
     }
 }
 ```
@@ -172,12 +172,12 @@ class ChipSelectionManager(
 class ChipNotifier {
     
     fun notifyChanged(selected: String?) {
-        // Notificar cambio de selección
+        // Notify selection change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -199,7 +199,7 @@ fun ChipScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ChipException(message: String) : Exception(message) {
@@ -208,31 +208,31 @@ sealed class ChipException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Selección:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Selection:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de selección** — selección válida
-2. **Validación de opciones** — opciones válidas
-3. **Notificación segura** — notificación sin datos sensibles
+1. **selection validation** - selection valid
+2. **options validation** - options valid
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppChip`
-2. Implementar `ChipRenderer`
-3. Implementar `ChipState`
-4. Implementar `ChipSelectionManager`
-5. Implementar `ChipNotifier`
+1. Implement `MiniAppChip`
+2. Implement `ChipRenderer`
+3. Implement `ChipState`
+4. Implement `ChipSelectionManager`
+5. Implement `ChipNotifier`
 6. Tests unitarios

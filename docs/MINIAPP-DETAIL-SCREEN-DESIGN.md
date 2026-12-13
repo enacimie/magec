@@ -1,45 +1,45 @@
-# Diseño: MiniAppDetailScreen
+# Design: MiniAppDetailScreen
 
-## Visión general
+## Overview
 
-El MiniAppDetailScreen es el componente que gestiona las pantallas de detalle de las mini-apps. Proporciona renderizado de detalles de entidades con campos personalizables.
+The MiniAppDetailScreen manages the detail screens for mini-apps. It provides details entities rendered with fields customizable.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** pantallas de detalle definidas en YAML
-2. **Mostrar** campos de la entidad
-3. **Gestionar** acciones de detalle
-4. **Manejar** navegación relacionada
+1. **Render** detail screens defined in YAML
+2. **Show** the entity fields
+3. **Manage** detail actions
+4. **Handle** navigation relacionada
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDetailScreen
-├── DetailRenderer (renderizador de detalles)
-├── FieldRenderer (renderizador de campos)
-├── ActionManager (gestor de acciones)
-└── NavigationManager (gestor de navegación)
+├── DetailRenderer (detail renderer)
+├── FieldRenderer (field renderer)
+├── ActionManager (manager actions)
+└── NavigationManager (navigation manager)
 ```
 
-## Flujo de detalle
+## detail Flow
 
 ```
 1. MiniAppDetailScreen.render(screen, entityId)
    └── DetailRenderer.render(screen, entityId)
-       └── Obtener entidad
-       └── Renderizar campos
-       └── Aplicar acciones
-       └── Retornar DetailView
+       └── Get entity
+       └── Render fields
+       └── Apply actions
+       └── Return DetailView
    
 2. MiniAppDetailScreen.executeAction(action)
    └── ActionManager.execute(action)
-       └── Navegar
-       └── Editar
-       └── Eliminar
-       └── Compartir
+       └── Navigate
+       └── Edit
+       └── Delete
+       └── Sharing
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDetailScreen
 
@@ -51,7 +51,7 @@ class MiniAppDetailScreen(
     private val navigationManager: NavigationManager
 ) {
     /**
-     * Renderiza una pantalla de detalle.
+     * Renders a detail screen.
      */
     @Composable
     fun Render(screen: Screen, entityId: String) {
@@ -59,14 +59,14 @@ class MiniAppDetailScreen(
     }
     
     /**
-     * Ejecuta una acción.
+     * Runs an action.
      */
     suspend fun executeAction(action: Action) {
         actionManager.execute(action)
     }
     
     /**
-     * Navega a una entidad relacionada.
+     * Navega to an entity relacionada.
      */
     fun navigateTo(entityId: String) {
         navigationManager.navigateTo(entityId)
@@ -100,14 +100,14 @@ class DetailRenderer {
             }
             
             item {
-                // Acciones
+                // Actions
                 DetailActions(actions = screen.actions)
             }
         }
     }
     
     private fun getEntity(entityName: String?, entityId: String): Map<String, Any>? {
-        // Obtener entidad del almacenamiento
+        // Get storage entity
         return null
     }
 }
@@ -160,7 +160,7 @@ private fun DetailActions(actions: List<Action>) {
     ) {
         actions.forEach { action ->
             Button(
-                onClick = { /* Ejecutar acción */ }
+                onClick = { /* Run action */ }
             ) {
                 Text(action.label ?: "")
             }
@@ -198,10 +198,10 @@ class ActionManager(
         when (action.type) {
             ActionType.NAVIGATE -> navController.navigate(action.route ?: "")
             ActionType.BACK -> navController.popBackStack()
-            ActionType.SAVE -> { /* Guardar */ }
-            ActionType.DELETE -> { /* Eliminar */ }
-            ActionType.SHARE -> { /* Compartir */ }
-            ActionType.OPEN_URL -> { /* Abrir URL */ }
+            ActionType.SAVE -> { /* Save */ }
+            ActionType.DELETE -> { /* Delete */ }
+            ActionType.SHARE -> { /* Sharing */ }
+            ActionType.OPEN_URL -> { /* Open URL */ }
         }
     }
 }
@@ -223,7 +223,7 @@ class NavigationManager(
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -243,7 +243,7 @@ fun DetailScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DetailException(message: String) : Exception(message) {
@@ -253,31 +253,31 @@ sealed class DetailException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Carga de entidad:** < 100ms
-- **Ejecución de acción:** < 10ms
+- **Rendered:** < 50ms
+- **entity loads:** < 100ms
+- **Action execution:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de entidades** — entidades en memoria
-2. **Lazy loading** — cargar solo campos visibles
-3. **Renderizado incremental** — renderizar solo cambios
+1. **entities cache** - entities in memory
+2. **lazy loading** - load only fields visibles
+3. **incremental rendering** - render only changes
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Escape de HTML** — evitar XSS
-3. **Autorización** — verificar permisos de lectura
+1. **Validation data** - data valid
+2. **HTML escape** - avoid XSS
+3. **Authorization** - check read permissions
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDetailScreen`
-2. Implementar `DetailRenderer`
-3. Implementar `FieldRenderer`
-4. Implementar `ActionManager`
-5. Implementar `NavigationManager`
+1. Implement `MiniAppDetailScreen`
+2. Implement `DetailRenderer`
+3. Implement `FieldRenderer`
+4. Implement `ActionManager`
+5. Implement `NavigationManager`
 6. Tests unitarios

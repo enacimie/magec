@@ -1,54 +1,54 @@
-# Diseño: MiniAppWizard
+# Design: MiniAppWizard
 
-## Visión general
+## Overview
 
-El MiniAppWizard es el componente que gestiona los asistentes de las mini-apps. Proporciona un flujo de pasos para guiar al usuario a través de un proceso complejo.
+The MiniAppWizard component manages mini-app wizards. It provides a step flow that guides the user through a complex process.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** asistentes definidos en YAML
-2. **Gestionar** el flujo de pasos
-3. **Validar** datos en cada paso
-4. **Persistir** datos al finalizar
+1. **Render** asistentes defined in YAML
+2. **Manage** the step flow
+3. **Validate** data in each paso
+4. **Persist** data on exit
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppWizard
-├── WizardRenderer (renderizador de asistentes)
-├── StepManager (gestor de pasos)
-├── WizardValidator (validador de asistentes)
-└── WizardState (estado del asistente)
+├── WizardRenderer (asistente renderer)
+├── StepManager (step manager)
+├── WizardValidator (asistente validator)
+└── WizardState (asistente state)
 ```
 
-## Flujo de asistente
+## asistente Flow
 
 ```
 1. MiniAppWizard.render(screen)
    └── WizardRenderer.render(screen)
-       └── Mostrar paso actual
-       └── Aplicar validaciones
-       └── Retornar WizardView
+       └── Show paso current
+       └── Apply validaciones
+       └── Return WizardView
    
 2. MiniAppWizard.nextStep()
    └── StepManager.next()
-       └── Validar paso actual
-       └── Avanzar al siguiente paso
-       └── Retornar Boolean
+       └── Validate paso current
+       └── Advance on the next paso
+       └── Return Boolean
    
 3. MiniAppWizard.previousStep()
    └── StepManager.previous()
-       └── Retroceder al paso anterior
-       └── Retornar Boolean
+       └── Go back on the paso previous
+       └── Return Boolean
    
 4. MiniAppWizard.finish()
    └── WizardState.finish()
-       └── Validar todos los pasos
-       └── Persistir datos
-       └── Retornar Boolean
+       └── Validate all the steps
+       └── Persist data
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppWizard
 
@@ -60,7 +60,7 @@ class MiniAppWizard(
     private val state: WizardState
 ) {
     /**
-     * Renderiza un asistente.
+     * Renders an asistente.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -68,35 +68,35 @@ class MiniAppWizard(
     }
     
     /**
-     * Avanza al siguiente paso.
+     * Advances on the next paso.
      */
     fun nextStep(): Boolean {
         return stepManager.next()
     }
     
     /**
-     * Retrocede al paso anterior.
+     * Goes back on the paso previous.
      */
     fun previousStep(): Boolean {
         return stepManager.previous()
     }
     
     /**
-     * Finaliza el asistente.
+     * Finaliza the asistente.
      */
     fun finish(): Boolean {
         return state.finish()
     }
     
     /**
-     * Obtiene el paso actual.
+     * Returns the paso current.
      */
     fun getCurrentStep(): Int {
         return stepManager.getCurrentStep()
     }
     
     /**
-     * Obtiene el total de pasos.
+     * Returns the steps total.
      */
     fun getTotalSteps(): Int {
         return stepManager.getTotalSteps()
@@ -117,13 +117,13 @@ class WizardRenderer {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Indicador de progreso
+            // progress Indicator
             LinearProgressIndicator(
                 progress = (currentStep.value + 1).toFloat() / steps.size,
                 modifier = Modifier.fillMaxWidth()
             )
             
-            // Contenido del paso
+            // paso Content
             Box(
                 modifier = Modifier.weight(1f)
             ) {
@@ -136,7 +136,7 @@ class WizardRenderer {
                 }
             }
             
-            // Navegación
+            // Navigation
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -161,7 +161,7 @@ class WizardRenderer {
                     }
                 } else {
                     Button(
-                        onClick = { /* Finalizar */ }
+                        onClick = { /* Exit */ }
                     ) {
                         Text("Finish")
                     }
@@ -251,7 +251,7 @@ class WizardValidator {
         
         state.getFields().forEach { (step, fields) ->
             fields.forEach { (field, value) ->
-                // Validar cada campo
+                // Validate each field
             }
         }
         
@@ -283,7 +283,7 @@ class WizardState {
     }
     
     fun finish(): Boolean {
-        // Validar y persistir
+        // Validate and persist
         return true
     }
     
@@ -293,7 +293,7 @@ class WizardState {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -304,16 +304,16 @@ fun WizardScreen(
     val totalSteps by viewModel.totalSteps.collectAsState()
     
     Column {
-        // Indicador de progreso
+        // progress Indicator
         LinearProgressIndicator(
             progress = (currentStep + 1).toFloat() / totalSteps,
             modifier = Modifier.fillMaxWidth()
         )
         
-        // Contenido del paso
+        // paso Content
         StepContent(step = currentStep)
         
-        // Navegación
+        // Navigation
         Row {
             Button(
                 onClick = { viewModel.previousStep() },
@@ -338,7 +338,7 @@ fun WizardScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class WizardException(message: String) : Exception(message) {
@@ -348,31 +348,31 @@ sealed class WizardException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Navegación:** < 10ms
-- **Validación:** < 10ms
+- **Rendered:** < 50ms
+- **Navigation:** < 10ms
+- **Validation:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Validación incremental** — validar solo paso actual
-3. **Navegación eficiente** — sin re-renderizar todo
+1. **state cache** - state in memory
+2. **incremental validation** - validate only paso current
+3. **efficient navigation** - without re-renderizar whole
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — validar en cada paso
-2. **Persistencia segura** — datos cifrados
-3. **Manejo de errores** — mensajes claros
+1. **Validation data** - validate in each paso
+2. **safe persistencia** - data cifrados
+3. **error handling** - messages claros
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppWizard`
-2. Implementar `WizardRenderer`
-3. Implementar `StepManager`
-4. Implementar `WizardValidator`
-5. Implementar `WizardState`
+1. Implement `MiniAppWizard`
+2. Implement `WizardRenderer`
+3. Implement `StepManager`
+4. Implement `WizardValidator`
+5. Implement `WizardState`
 6. Tests unitarios

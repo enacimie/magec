@@ -1,420 +1,420 @@
-# Roadmap de Ingeniería — Magec (calidad de sistema)
+# Engineering Roadmap - Magec (system quality)
 
-> **Principio rector:** cero stubs, mocks, placeholders o chapuzas. Todo lo que
-> esté expuesto al usuario/documentado debe funcionar de verdad; lo que no,
-> se implementa o se elimina/rechaza explícitamente en validación.
+> **Guiding principle:** zero stubs, mocks, placeholders or botched work. Everything
+> exposed to the user or documented must really work; what does not
+> is implemented or explicitly removed/rejected in validation.
 >
-> Origen: auditoría profunda 2026-08 (tres informes: CLI/pipeline, codegen/
-> runtime, Studio full-stack). Este fichero es el inventario vivo; cada ítem
-> referencia `ruta:línea` original cuando aplica.
+> Origin: deep audit 2026-08 (three reports: CLI/pipeline, codegen/
+> runtime, Studio full-stack). This file is the living inventory; each item
+> references the original `path:line` when applicable.
 >
-> Leyenda: severidad 🔴 crítico · 🟠 importante · 🟡 mejora — esfuerzo **S/M/L**
-> — estado ✅ hecho (commit) · ⬜ pendiente
+> Legend: severity 🔴 critical - 🟠 important - 🟡 improvement - effort **S/M/L**
+> - status ✅ done (commit) - ⬜ pending
 
 ---
 
-## 0. Inventario de "fakes" vivos (objetivo: tabla vacía)
+## 0. Inventory of live "fakes" (goal: empty table)
 
-| # | Fake | Ubicación | Severidad | Plan | Estado |
+| # | Fake | Location | Severity | Plan | Status |
 |---|------|-----------|-----------|------|--------|
-| F1 ✅ CERRADO | `rules:` genera `// SEL: …` como comentario; la expresión **nunca se evalúa** | `codegen/magec-codegen-app/.../RulesGenerator.kt` | 🔴 | Transpilado real con `SelHelper.transpileStrict` + fail-loud (`2ac9392`); golden tests en `RulesGeneratorTest` (12 casos: 4 goldens + 8 errores accionables) | ✅ |
-| F2 ✅ CERRADO | `isBlocking()` devuelve `true` siempre (concepto sin semántica) | `cli/.../CodegenPipeline.kt` | 🟠 | Concepto eliminado: todo error de SemanticValidator es bloqueante de verdad (documentado en el código) | ✅ |
-| F3 ✅ CERRADO | Wizard REAL: `steps:` (título→campos) sobre FormViewModel+save; sueltos → paso final; progreso accesible; validación exige entity+steps | codegen+validation | 🟢 | — | resuelto (`4fe6e5f`) |
-| F4 ✅ CERRADO | Custom: tipo eliminado del schema/modelo/codegen (baja honesta; el hook extensions/ queda como posible futuro) | schema | 🟢 | — | resuelto |
-| F5 ✅ CERRADO | Plugins `source: git|maven…` aceptados por schema pero **inertes** (no se descargan) | `SemanticValidator` | 🟠 | Rechazados en validación (`SemanticValidator.kt:1361`): solo `local`/`auto`; mensaje accionable hasta que exista cliente de registro | ✅ |
-| F9 ✅ CERRADO | `Widget.sort` declarado pero **ignorado** por el codegen (no-op silencioso; `examples/puntal` usaba `sort: dia asc` sin efecto) | `ScreenGenerator`/`SemanticValidator` | 🟠 | Implementado en widgets `list` (orden antes del `take(limit)`, asc/desc) + validado (campo real, solo en `list`); tests de codegen y validador | ✅ |
-| F10 ✅ CERRADO | `theme.rounding` declarado pero **ignorado** (Puntal usaba `rounding: large` sin efecto) | `AppGenerator`/`MagecTheme` | 🟠 | `MagecTheme(cornerRadius)` → `Shapes` M3; el codegen mapea none/small/medium/large → 0/4/8/16 dp; test de codegen; Puntal genera `cornerRadius = 16f` | ✅ |
-| F11 ✅ CERRADO | `Action.validate` y `Action.cancelable` sin efecto | `ScreenGenerator` | 🟡 | `onSave` con `save.validate: false` omite la validación; `showChoose.cancelable: false` ignora el descarte por toque fuera/Back; tests de codegen | ✅ |
-| F6 ✅ CERRADO | `translate` sugiere flag inexistente `--mt` | `MagecCli.kt` (texto de salida) | 🟡 | Texto corregido (apunta a `--validate`, que sí existe); además `translate` ahora usa `fail()`: exit≠0 si falta app.yaml/manifest o si `--validate` detecta issues | ✅ |
-| F7 | `dashboard` simulaba servidor inexistente (sleep infinito) | `MagecCli.kt` | 🟠 | ~~Falso éxito~~ → ahora falla con código 2 hasta implementarse | ✅ `7ba003f` |
-| F8 | `plugin publish/audit` fingían éxito ("✓ All plugins verified" sin verificar) | `MagecCli.kt` | 🟠 | Ahora son honestos (exit 2) hasta implementación real | ✅ `7ba003f` |
+| F1 ✅ CLOSED | `rules:` emitted `// SEL: …` as a comment; the expression was **never evaluated** | `codegen/magec-codegen-app/.../RulesGenerator.kt` | 🔴 | Real transpilation with `SelHelper.transpileStrict` + fail-loud (`2ac9392`); golden tests in `RulesGeneratorTest` (12 cases: 4 goldens + 8 actionable errors) | ✅ |
+| F2 ✅ CLOSED | `isBlocking()` always returned `true` (concept without semantics) | `cli/.../CodegenPipeline.kt` | 🟠 | Concept removed: every SemanticValidator error is truly blocking (documented in the code) | ✅ |
+| F3 ✅ CLOSED | Real wizard: `steps:` (title->fields) over FormViewModel+save; ungrouped -> final step; accessible progress; validation requires entity+steps | codegen+validation | 🟢 | — | resolved (`4fe6e5f`) |
+| F4 ✅ CLOSED | Custom: type removed from schema/model/codegen (honest removal; the extensions/ hook remains a possible future) | schema | 🟢 | — | resolved |
+| F5 ✅ CLOSED | Plugins `source: git|maven...` accepted by the schema but **inert** (never downloaded) | `SemanticValidator` | 🟠 | Rejected in validation (`SemanticValidator.kt:1361`): only `local`/`auto`; actionable message until a registry client exists | ✅ |
+| F9 ✅ CLOSED | `Widget.sort` declared but **ignored** by the codegen (silent no-op; `examples/puntal` used `sort: dia asc` with no effect) | `ScreenGenerator`/`SemanticValidator` | 🟠 | Implemented in `list` widgets (ordering before the `take(limit)`, asc/desc) + validated (real field, `list` only); codegen and validator tests | ✅ |
+| F10 ✅ CLOSED | `theme.rounding` declared but **ignored** (Puntal used `rounding: large` with no effect) | `AppGenerator`/`MagecTheme` | 🟠 | `MagecTheme(cornerRadius)` -> M3 `Shapes`; the codegen maps none/small/medium/large -> 0/4/8/16 dp; codegen test; Puntal generates `cornerRadius = 16f` | ✅ |
+| F11 ✅ CLOSED | `Action.validate` and `Action.cancelable` had no effect | `ScreenGenerator` | 🟡 | `onSave` with `save.validate: false` skips validation; `showChoose.cancelable: false` ignores dismissal by outside tap/Back; codegen tests | ✅ |
+| F6 ✅ CLOSED | `translate` suggested the nonexistent flag `--mt` | `MagecCli.kt` (output text) | 🟡 | Text fixed (points to `--validate`, which exists); additionally `translate` now uses `fail()`: non-zero exit if app.yaml/manifest is missing or if `--validate` detects issues | ✅ |
+| F7 | `dashboard` simulated a nonexistent server (infinite sleep) | `MagecCli.kt` | 🟠 | ~~False success~~ -> now fails with code 2 until implemented | ✅ `7ba003f` |
+| F8 | `plugin publish/audit` faked success ("✓ All plugins verified" without verifying) | `MagecCli.kt` | 🟠 | Now honest (exit 2) until real implementation | ✅ `7ba003f` |
 
 ---
 
-## 1. CLI y pipeline
+## 1. CLI and pipeline
 
-### Hecho (✅ `7ba003f`)
-- Exit codes reales en todos los comandos vía `fail()`/`CliktError`.
-- Runtime garantizado: `MAGEC_RUNTIME_DIR` → rutas monorepo (dev) → `~/.magec`
-  → **runtime embebido en el jar** (version-matched, independiente del cwd);
-  error explícito si no hay fuente. Verificado con build completo en dir profundo.
-- `logs`: PID resuelto explícitamente (ProcessBuilder no expande `$(...)`).
-- `test`/`preview`: inyectan entorno SDK como build/run y respetan exit de Gradle.
-- `adb install` fallido hace fallar `run`; `doctor` comprueba JDK 17+ y adb.
+### Done (✅ `7ba003f`)
+- Real exit codes in all commands via `fail()`/`CliktError`.
+- Guaranteed runtime: `MAGEC_RUNTIME_DIR` -> monorepo paths (dev) -> `~/.magec`
+  -> **runtime embedded in the jar** (version-matched, independent of the cwd);
+  explicit error when no source exists. Verified with a full build in a deep directory.
+- `logs`: PID resolved explicitly (ProcessBuilder does not expand `$(...)`).
+- `test`/`preview`: inject the SDK environment like build/run and respect the Gradle exit code.
+- a failed `adb install` makes `run` fail; `doctor` checks JDK 17+ and adb.
 
-### Pendiente
-- [x] 🟠 **M** Runner único ✅ — sdk/GradleRunner.kt consolida los 3 ProcessBuilder (build/run/test); captura siempre para ErrorMapper + streaming filtrado en vivo (PROGRESS_FILTER: > Task / e: / FAILURE). Cierra la fila original:
-      streaming en vivo, **timeouts** (watchdog que mata un `./gradlew` colgado;
-      `MAGEC_BUILD_TIMEOUT`, por defecto 900 s, `0` desactiva), captura para
-      ErrorMapper y propagación de exit. Duplicación build/run eliminada.
-- [x] 🟠 **M** Codegen incremental ✅ — huella SHA-256 (yaml+versiones) en .android-generated/.magec-fingerprint; skip limpio con sanity-check, --no-codegen-cache para forzar; 2 tests de integración. Restante config-cache:
-      SHA-256(app.yaml)+versión CLI+hash runtime en
+### Pending
+- [x] 🟠 **M** Single runner ✅ - sdk/GradleRunner.kt consolidates the 3 ProcessBuilders (build/run/test); always captures for ErrorMapper + filtered live streaming (PROGRESS_FILTER: > Task / e: / FAILURE). Closes the original row:
+      live streaming, **timeouts** (watchdog that kills a hung `./gradlew`;
+      `MAGEC_BUILD_TIMEOUT`, default 900 s, `0` disables it), capture for
+      ErrorMapper and exit propagation. build/run duplication removed.
+- [x] 🟠 **M** Incremental codegen ✅ - SHA-256 fingerprint (yaml+versions) in .android-generated/.magec-fingerprint; clean skip with sanity-check, --no-codegen-cache to force; 2 integration tests. Remaining config-cache:
+      SHA-256(app.yaml)+CLI version+runtime hash in
       `.android-generated/.magec-fingerprint`; skip total si coincide;
-      escritura skip-if-unchanged si no; retirar `--no-configuration-cache`
-      (`MagecCli.kt:445,571`). Impacto: rebuilds ~45 s → ~10-20 s.
-      Nota: `cleanOutputDir()` borra `.android-generated` entero cada vez
-      (`CodegenPipeline.kt:60,92-97`) matando la incrementalidad de Kotlin/KSP.
-- [x] 🟠 **S** ErrorMapper multiplataforma ✅ — acepta separadores / y \
-      (`ErrorMapper.kt:20`); no cubre errores Gradle/AAPT/manifest/"Execution
-      failed"; filtro de fallback demasiado estrecho; `yamlLines` sin control IO.
-- [x] 🟡 **S** `doctor` completo ✅ (2026-10-16) — además de JDK17+/adb/device,
-      ahora comprueba cmdline-tools, licencias del SDK aceptadas, espacio en
-      disco (≥ 2 GB, `Locale.US`) y **valida app.yaml** con el mismo parser que
-      `build` (sintaxis + semántica, no solo existencia). Coherencia
-      CLI↔runtime ya cubierta por el bundle versionado.
-- [x] 🟠 **S** `acceptLicenses` verifica exit code y consume stdout (evita deadlock de buffer) — antes:
-      a ciegas, `SdkManager.kt:87-95`); Zip Slip en `unzip` (sanear
-      `entry.name`, líneas 137-152); revisión cmdline-tools hardcodeada (línea 53).
-- [x] 🟡 **S** Sanitización de appId inconsistente `init` vs `create` ✅ —
-      helper común `appIdSegment()` (minúsculas alfanuméricas, nunca vacío,
-      nunca empieza por dígito) usado por los dos comandos; `"My App"` ya
+      skip-if-unchanged writes otherwise; retire `--no-configuration-cache`
+      >(`MagecCli.kt:445,571`). Impact: rebuilds ~45 s -> ~10-20 s.
+      Note: `cleanOutputDir()` deletes all of `.android-generated` every time
+      (`CodegenPipeline.kt:60,92-97`) killing Kotlin/KSP incrementality.
+- [x] 🟠 **S** Cross-platform ErrorMapper ✅ - accepts / and \ separators
+      (`ErrorMapper.kt:20`); does not cover Gradle/AAPT/manifest/"Execution
+      failed" errors; fallback filter too narrow; `yamlLines` without IO control.
+- [x] 🟡 **S** Full `doctor` ✅ (2026-10-16) - besides JDK17+/adb/device,
+      it now checks cmdline-tools, accepted SDK licenses, free disk
+      (>= 2 GB, `Locale.US`) and **validates app.yaml** with the same parser as
+      `build` (syntax + semantics, not just existence). Consistency
+      CLI<->runtime already covered by the versioned bundle.
+- [x] 🟠 **S** `acceptLicenses` verifies the exit code and consumes stdout (avoids a buffer deadlock) - before:
+      blindly, `SdkManager.kt:87-95`); Zip Slip in `unzip` (sanitize
+      `entry.name`, lines 137-152); hardcoded cmdline-tools review (line 53).
+- [x] 🟡 **S** Inconsistent appId sanitization `init` vs `create` ✅ -
+      shared helper `appIdSegment()` (alphanumeric lowercase, never empty,
+      never starting with a digit) used by both commands; `"My App"` already
       genera `com.magec.apps.myapp`.
-- [x] 🟡 **S** `magecHome` unificado ✅ (2026-10-16) — `sdk/MagecHome.kt` es la
-      única fuente; `BundleInstaller` y `SdkManager` la leen (antes `SdkManager`
-      **ignoraba** `magec.home`: instalar el runtime en un home temporal seguía
-      buscando el SDK en `~/.magec`), y `adbPath()` también. Test `MagecHomeTest`.
+- [x] 🟡 **S** Unified `magecHome` ✅ (2026-10-16) - `sdk/MagecHome.kt` is the
+      single source; `BundleInstaller` and `SdkManager` read it (previously `SdkManager`
+      **ignored** `magec.home`: installing the runtime into a temporary home still
+      looked for the SDK in `~/.magec`), and `adbPath()` too. Test `MagecHomeTest`.
 - [x] 🟡 **S** `.android-generated` centralizado ✅ (2026-10-16) —
-      `CodegenPipeline.OUTPUT_DIR_NAME` es la única fuente; `MagecCli` usa un
-      alias `GENERATED_DIR` en build/run/test/clean/translate, mensajes y la
-      plantilla de `.gitignore`. Puntal sigue construyendo en la misma ruta.
-      Restante: ninguno — `reportCodegenErrors`/`reportBuildFailure` unifican el
-      error-mapping duplicado de run/build (2026-10-16).
+      `CodegenPipeline.OUTPUT_DIR_NAME` is the single source; `MagecCli` uses a
+      `GENERATED_DIR` alias in build/run/test/clean/translate, messages and the
+      `.gitignore` template. Puntal still builds at the same path.
+      Remaining: none - `reportCodegenErrors`/`reportBuildFailure` unify the
+      duplicated run/build error-mapping (2026-10-16).
 - [x] 🟡 **M** Logging `--verbose`/`--quiet` ✅ (2026-10-16) — `CliOutput` global +
-      `emit`/`debug`; `MagecSubcommand` declara los flags en cada subcomando
-      (funcionan antes **y** después del nombre: `magec --quiet build` ≡
+      `emit`/`debug`; `MagecSubcommand` declares the flags on every subcommand
+      (they work both before **and** after the name: `magec --quiet build` ==
       `magec build --quiet`), mutuamente excluyentes. `--quiet` silencia stdout
-      (los errores siguen en stderr); `--verbose` vuelca todo el output de
-      Gradle, el fallo de build completo, el stack trace y diagnósticos
-      (ruta de salida, runtime AAR vs fuentes). Nota: `slf4j` ya no figura en el
-      classpath del CLI; no se usa.
-- [x] 🟡 **S** Watch mode robusto ✅ — take() con try/catch (servicio cerrado/interrupt → salida limpia)
-      + resultado de `runCycle()` ya no se ignora: eco explícito
-      "rebuild OK / rebuild FAILED" tras cada ciclo.
-- [x] 🟡 **S** Test de integración: fixture resuelto desde la raíz del repo (busca settings.gradle.kts hacia arriba) — independiente del CWD
-      (`CodegenPipelineIntegrationTest.kt:24-33`) — mismo antipatrón eliminado
-      en el pipeline; además es la ÚNICA suite del CLI.
+      (errors still go to stderr); `--verbose` dumps all the output of
+      Gradle, the full build failure, the stack trace and diagnostics
+      ( output path, runtime AAR vs sources). Note: `slf4j` no longer appears in the
+      CLI classpath; it is not used.
+- [x] 🟡 **S** Robust watch mode ✅ - take() with try/catch (closed service/interrupt -> clean exit)
+      + the result of `runCycle()` is no longer ignored: explicit echo
+      "rebuild OK / rebuild FAILED" after each cycle.
+- [x] 🟡 **S** Integration test: fixture resolved from the repo root (searches for settings.gradle.kts upward) - independent of the CWD
+      (`CodegenPipelineIntegrationTest.kt:24-33`) - same anti-pattern removed
+      in the pipeline; it is also the CLI's ONLY suite.
 - [x] 🟡 **S** `-Xskip-metadata-version-check` global ✅ (2026-10-16) — eliminado
-      (`cli/magec-cli/build.gradle.kts`); el CLI compila, pasa tests y genera el
-      shadowJar sin él, así que una incompatibilidad de metadatos volverá a ser
-      un error en vez de enmascararse.
-- [x] 🟡 **S** Prompts: se mantiene `prompt()` propio — ya gestiona EOF/Ctrl+D (null→default); el `option().prompt()` de Clikt exigiría reestructurar el flujo interactivo de init/create sin beneficio real. Decisión documentada.
-- [x] 🟡 **S** Handler global de excepciones en `main()` ✅ — excepciones no-Clikt
-      reportadas como "magec: unexpected error: …" con exit 1; stack trace
+      (`cli/magec-cli/build.gradle.kts`); the CLI compiles, passes tests and builds the
+      shadowJar without it, so a metadata incompatibility will surface again
+      as an error instead of being masked.
+- [x] 🟡 **S** Prompts: the custom `prompt()` is kept - it already handles EOF/Ctrl+D (null->default); Clikt's `option().prompt()` would require restructuring the interactive init/create flow with no real benefit. Documented decision.
+- [x] 🟡 **S** Global exception handler in `main()` ✅ - non-Clikt exceptions
+      reported as "magec: unexpected error: ..." with exit 1; stack trace
       completo tras `MAGEC_DEBUG=1`.
 
 ---
 
-## 2. Codegen, runtime y plantillas
+## 2. Codegen, runtime and templates
 
-### Hecho (✅ `7ba003f`)
-- Escapado de literales Kotlin: `data.baseUrl`, `apiKeyName`, nombre de env
-  (con fix funcional del prefijo `secret:`), defaults de campo
+### Done (✅ `7ba003f`)
+- Escaping of Kotlin literals: `data.baseUrl`, `apiKeyName`, env variable name
+  (with a functional fix of the `secret:` prefix), field defaults
   (`EntityGenerator.kt:89`).
-- `rootProject.name` saneado para scripts Gradle; `android:label` con escape XML.
-- Guardas de colisión: `id` auto omitido si el usuario lo define; choque con
-  columnas de sync (`syncState/serverId/deletedAt/version`) → error claro.
-- Colores Compose en ARGB correcto (`0xFFrrggbb`); antes `0xRRGGBBFF` ponía el
-  alpha en canal equivocado (temas casi transparentes); normaliza `#RGB`.
+- `rootProject.name` sanitized for Gradle scripts; `android:label` XML-escaped.
+- Collision guards: auto `id` omitted when the user defines it; clash with
+  sync columns (`syncState/serverId/deletedAt/version`) -> clear error.
+- Compose colors in correct ARGB (`0xFFrrggbb`); previously `0xRRGGBBFF` put the
+  alpha in the wrong channel (nearly transparent themes); normalizes `#RGB`.
 
-### Pendiente
-- [x] 🔴 **M** **Sanitizador central de identificadores** (`SemanticValidator`):
-      ✅ este commit — validación fail-early de entity/field/screen/setting
-      names (regex + ~40 keywords Kotlin) con sugerencias; colisiones
-      snake_case entre campos del mismo entity (recursos/tablas AAPT);
-      summary keys vs props reservadas del UiState en FORM. Verificado:
-      4 errores accionables en spec malicioso, ejemplos intactos.
-      Restante fino: widgetPropertyName vs isLoading (codegen).
-- [x] 🔴 **M/L** **F1 — reglas SEL reales** ✅ (`2ac9392` + goldens 2026-09):
-      RulesGenerator transpila cada regla a función Kotlin tipada (item/collections/settings
-      como parámetros); golden tests en `codegen-app/src/test/.../RulesGeneratorTest.kt`.
-      **Bug real cazado por los goldens y corregido en SelTranspiler**: la guarda
-      de nullables se aplicaba a comparaciones de igualdad, generando
-      `x != null && (x == null)` para `x == empty` (reglas count-where vacuamente
-      ciertas) y guardas absurdas sobre `count()` (Int no nulo). Ahora las guardas
-      solo cubren operadores de ordenación y desreferencias de campos nullables;
-      `== empty`/`!= empty` nunca se guardan. Cubierto por 6 tests nuevos en
+### Pending
+- [x] 🔴 **M** **Central identifier sanitizer** (`SemanticValidator`):
+      ✅ this commit - fail-early validation of entity/field/screen/setting
+      names (regex + ~40 Kotlin keywords) with suggestions; collisions
+      snake_case between fields of the same entity (AAPT resources/tables);
+      summary keys vs reserved UiState props in FORM. Verified:
+      4 actionable errors on a malicious spec, examples untouched.
+      Remaining fine item: widgetPropertyName vs isLoading (codegen).
+- [x] 🔴 **M/L** **F1 - real SEL rules** ✅ (`2ac9392` + goldens 2026-09):
+      RulesGenerator transpiles each rule into a typed Kotlin function (item/collections/settings
+      as parameters); golden tests in `codegen-app/src/test/.../RulesGeneratorTest.kt`.
+      **Real bug caught by the goldens and fixed in SelTranspiler**: the guard
+      was applied to equality comparisons on nullables, generating
+      `x != null && (x == null)` for `x == empty` (count-where rules vacuously
+      true) and absurd guards over `count()` (Int is not null). Now the guards
+      only cover ordering operators and dereferences of nullable fields;
+      `== empty`/`!= empty` are never guarded. Covered by 6 new tests in
       SelTranspilerTest.
-- [x] 🟠 **M** Icon subsetting ✅ — CodegenUtils.collectUsedIcons/canUseCoreIcons; GradleGenerator emite material-icons-core cuando el set usado (acciones+empty+runtime+builtins) ⊆ core; runtime y defaults de EmptyScreen migrados Inbox/Error→Info/Warning (core). Verificado: app core-only 22.8→15.0 MB debug; taskflow mantiene extended.
-- [x] 🟠 **M** Dependencias condicionales ✅ — paging eliminado (sin referencias en generado/runtime), coil solo con campos image (import + dep), ktor/auth/datastore ya condicionales. Debug core-only: 15.0→14.5 MB
-      (`GradleGenerator.kt:437-448`): no emitir Ktor/WorkManager/
+- [x] 🟠 **M** Icon subsetting ✅ - CodegenUtils.collectUsedIcons/canUseCoreIcons; GradleGenerator emits material-icons-core when the used set (actions+empty+runtime+builtins) is a subset of core; runtime and EmptyScreen defaults migrated Inbox/Error->Info/Warning (core). Verified: core-only app 22.8->15.0 MB debug; taskflow keeps extended.
+- [x] 🟠 **M** Conditional dependencies ✅ - paging eliminated (no references in generated/runtime), coil only with image fields (import + dep), ktor/auth/datastore already conditional. Core-only debug: 15.0->14.5 MB
+      (`GradleGenerator.kt:437-448`): do not emit Ktor/WorkManager/
       security-crypto/coil/datastore cuando `backend != REST` u offline
-      (el módulo app sí condiciona, el runtime arrastra todo). `SyncWorker` jamás
-      se referencia desde apps generadas.
-- [x] 🟠 **S** Proguard fino ✅ — ktor/koin confían en consumer-rules (solo dontwarn), runtime a keepnames; release 3.2→2.15/2.33 MB. Smoke-test device pendiente:
-      `-keep io.ktor.** {*;}` (`GradleGenerator.kt:278,285`) a keeps mínimos
-      para que R8 recorte en release.
-- [x] 🟠 **M** Wizard real ✅ commit posterior al de Web endurecido parcial ✅ este commit — navegación por encabezados h1-h6 (2.4.1 bypass-blocks dentro del contenido embebido: colector JS + prev/next con foco y scrollIntoView + liveRegion), settings de seguridad (file/content access OFF, mixed-content NEVER), Koin por-tipo corregido (bug latente: VMs sin args recibían get()). Restante: Wizard/Custom reales, heading-nav en nativo
-      ausente, `javaScriptEnabled=true` sin safe-browsing/allowlist de dominios
+      ( the app module does condition, the runtime drags everything). `SyncWorker` is never
+      referenced from generated apps.
+- [x] 🟠 **S** Fine Proguard ✅ - ktor/koin rely on consumer-rules (dontwarn only), runtime to keepnames; release 3.2->2.15/2.33 MB. Device smoke-test pending:
+      `-keep io.ktor.** {*;}` (`GradleGenerator.kt:278,285`) to minimal keeps
+      so R8 shrinks in release.
+- [x] 🟠 **M** Real wizard ✅ commit after the hardened-Web-partial one ✅ this commit - h1-h6 heading navigation (2.4.1 bypass-blocks inside embedded content: JS collector + prev/next with focus and scrollIntoView + liveRegion), security settings (file/content access OFF, mixed-content NEVER), per-type Koin fixed (latent bug: VMs without args received get()). Remaining: real Wizard/Custom, heading-nav in native
+      missing, `javaScriptEnabled=true` without safe-browsing/domain allowlist
       (`ScreenGenerator.kt:1542-1574`).
-- [x] 🟠 **S** Detail acciones no soportadas → error de validación (fail-early, sugerencia incluida)
-      (`ScreenGenerator.kt:1222 else -> {}`) → error de validación.
-- [x] 🟠 **S** Colores crudos en colors.xml → normalizeHex (#RGB→#RRGGBB, alpha descartado, inválido→default; coincide byte-a-byte con Compose)
-      → normalizar con la misma lógica `composeArgb` (hex inválido = fallo AAPT).
-- [x] 🟡 **S** Solucionador de contraste muerto eliminado (ensureContrastAAA sin referencias)
-      (`AppGenerator.kt:437-491`, cero llamadas; el real vive en
-      `runtime/ui/MagecTheme.kt:33-54`) — o cablearlo a `colors.xml` si se quiere
-      contraste también ahí. Decidir: borrar (limpieza) vs integrar.
-- [x] 🟡 **S** SQL/rutas con nombres inválidos: cubierto por el sanitizador central (nombres no-identificador se rechazan antes de codegen).
-- [x] 🟡 **M** Migrar cuerpos string-crudos dentro de KotlinPoet a `CodeBlock` ✅
-      (2026-10-16) — todo el codegen (entity/screen/app) usa `%T`/`%M`/`%S` en
-      vez de nombres cualificados escritos a mano dentro de los strings
-      generados: los imports los gestiona KotlinPoet (antes el código generado
-      arrastraba `androidx.compose.material3.ModalNavigationDrawer(`, etc.). Los
-      módulos DI (`screenModule`/`runtimeModule`/`networkModule`/`settingsModule`)
-      pasan de `buildString { append(...) }` a `CodeBlock.builder()`; el
-      `viewModel { }` de cada pantalla usa `%T`. Verificado: tests de codegen
-      actualizados + APK de Puntal compila con imports limpios.
-- [x] 🟡 **S** Medir APK release con R8: ✅ este commit — **3.2 MB release**
-      (vs 22.8 MB debug); requería añadir `-dontwarn` de anotaciones
+- [x] 🟠 **S** Detail unsupported actions -> validation error (fail-early, suggestion included)
+      (`ScreenGenerator.kt:1222 else -> {}`) -> validation error.
+- [x] 🟠 **S** Raw colors in colors.xml -> normalizeHex (#RGB->#RRGGBB, alpha dropped, invalid->default; matches Compose byte-for-byte)
+      -> normalize with the same `composeArgb` logic (invalid hex = AAPT failure).
+- [x] 🟡 **S** Dead contrast solver removed (ensureContrastAAA with no references)
+      (`AppGenerator.kt:437-491`, zero calls; the real one lives in
+      `runtime/ui/MagecTheme.kt:33-54`) - or wire it into `colors.xml` if contrast is
+      wanted there too. Decide: delete (cleanup) vs integrate.
+- [x] 🟡 **S** SQL/routes with invalid names: covered by the central sanitizer (non-identifier names are rejected before codegen).
+- [x] 🟡 **M** Migrate raw-string bodies inside KotlinPoet to `CodeBlock` ✅
+      (2026-10-16) - all codegen (entity/screen/app) uses `%T`/`%M`/`%S` in
+      instead of hand-written qualified names inside the generated strings;
+      KotlinPoet manages the imports (previously the generated code
+      dragged `androidx.compose.material3.ModalNavigationDrawer(`, etc.). The
+      DI modules (`screenModule`/`runtimeModule`/`networkModule`/`settingsModule`)
+      move from `buildString { append(...) }` to `CodeBlock.builder()`; the
+      each screen's `viewModel { }` uses `%T`. Verified: codegen tests
+      updated + Puntal's APK compiles with clean imports.
+- [x] 🟡 **S** Measure the R8 release APK: ✅ this commit - **3.2 MB release**
+      (vs 22.8 MB debug); required adding `-dontwarn` for generated
       opcionales (errorprone/checkerframework/javax.annotation) al
-      proguard generado. Paper EN+ES actualizado con ambas cifras.
-      Pendiente: smoke-test en dispositivo de la build release.
-- [x] 🟡 **S** `indexOf(widget)` O(w²) → `withIndex()`; widgetPropertyName ahora esquiva props reservadas del UiState (colisión → sufijo `_w<índice>`).
-- [x] 🟠 **L** Runtime como AAR ✅ — `com.magec:magec-runtime-android:0.3.0` vía publishToMavenLocal (opt-in dev); detección en CodegenPipeline (groupId con puntos→ruta Maven, bug cazado por micro-test); apps consumen artefacto (mavenLocal + dep) sin copiar fuentes; fallback a fuentes si no publicado; `doctor` muestra estado y comando de publicación. Runtime alineado: minSdk 24 e icons-core (evitaba arrastrar extended transitivo: 21.5→15.0 MB debug AAR). Coste AAR vs fuentes: +0.5 MB.
-- [x] 🟠 **S** `format: uri` del schema **no se verifica** por defecto
-      ✅ `37a142b` — FORMAT_CHECKER en server (+`rfc3987` en requirements, fail-loud
-      bajo token) y formats condicionales para defaults tipados (date/time/email/uri)
-      en appspec-v1.json; copias sincronizadas. Queda la validación explícita
-      URI en codegen como defensa en profundidad.
-- [x] 🟡 **S** `os.environ.copy()` → whitelist mínima ✅ `5f09e18` (+MAGEC_RUNTIME_DIR auto).
-- [x] 🟡 **S** XSS latente en `ms-guide` vía `unsafeHTML(marked(md))` ✅ (2026-10-16) —
-      documentado en el código: contenido estático propio (`docs/studio.md?raw`),
-      nunca input de usuario; sanear con DOMPurify si algún día se vuelve dinámico.
-- [x] 🟡 **S** Preview: `style="background:${theme.primary}"` sin validar + inputs hex
+      proguard annotations. EN+ES paper updated with both figures.
+      Pending: device smoke-test of the release build.
+- [x] 🟡 **S** `indexOf(widget)` O(w^2) -> `withIndex()`; widgetPropertyName now avoids reserved UiState props (collision -> `_w<index>` suffix).
+- [x] 🟠 **L** Runtime as an AAR ✅ - `com.magec:magec-runtime-android:0.3.0` via publishToMavenLocal (opt-in dev); detection in CodegenPipeline (groupId with dots -> Maven path, bug caught by a micro-test); apps consume the artifact (mavenLocal + dep) without copying sources; fallback to sources when not published; `doctor` shows state and the publish command. Runtime aligned: minSdk 24 and icons-core (avoided dragging the transitively extended set: 21.5->15.0 MB debug AAR). AAR cost vs sources: +0.5 MB.
+- [x] 🟠 **S** The schema's `format: uri` **is not checked** by default
+      ✅ `37a142b` - FORMAT_CHECKER in the server (+`rfc3987` in requirements, fail-loud
+      under a token) and conditional formats for typed defaults (date/time/email/uri)
+      in appspec-v1.json; copies synchronized. The explicit URI validation in
+      codegen remains as defense in depth.
+- [x] 🟡 **S** `os.environ.copy()` -> minimal whitelist ✅ `5f09e18` (+MAGEC_RUNTIME_DIR auto).
+- [x] 🟡 **S** Latent XSS in `ms-guide` via `unsafeHTML(marked(md))` ✅ (2026-10-16) -
+      documented in the code: static own content (`docs/studio.md?raw`),
+      never user input; sanitize with DOMPurify if it ever becomes dynamic.
+- [x] 🟡 **S** Preview: `style="background:${theme.primary}"` unvalidated + hex inputs
       aceptan basura hasta ajv ✅ (2026-10-16) — `model/color.ts`
-      (`normalizeHex`/`isValidHex`): el preview y los swatches sanean antes de
-      inyectar en `style`, el input hex marca `aria-invalid` y corrige al perder
-      el foco; 4 tests vitest (`color.test.ts`).
+      (`normalizeHex`/`isValidHex`): the preview and the swatches sanitize before
+      injecting into `style`, the hex input marks `aria-invalid` and fixes itself on blur;
+      4 vitest tests (`color.test.ts`).
 
 ---
 
 ## 4. Studio frontend
 
-- [x] 🔴 **M** **Capa de modelo para renames**: ✅ `e85c35c` — módulo puro
+- [x] 🔴 **M** **Model layer for renames**: ✅ `e85c35c` - pure module
       `studio/src/model/rename.ts` + editores delegando; cubre SEL
-      (`rules`, `computed`, `visibleIf/enabledIf`, `summary`, expresiones de
+      (`rules`, `computed`, `visibleIf/enabledIf`, `summary`, expressions of
       widgets), `items.*`, `fields[]`, `filter[].field`, `search[]`,
-      `sort`, navegación y `navigate` anidados en `onSuccess/onError`.
-      Reglas solo se reescriben si el campo es único global (ambigüedad →
-      lo detecta el validador). 8 tests dorados con vitest (`npm test`).
-      Restante fino: `detail.label`, claves de Settings, parser completo de SEL.
-- [x] 🟠 **S** Round-trip YAML corrompe fechas (verificado): ✅ este commit
+      `sort`, navigation and nested `navigate` in `onSuccess/onError`.
+      Rules are only rewritten if the field is globally unique (ambiguity ->
+      detected by the validator). 8 golden tests with vitest (`npm test`).
+      Remaining fine items: `detail.label`, Settings keys, full SEL parser.
+- [x] 🟠 **S** YAML round-trip corrupts dates (verified): ✅ this commit
       Frontend: `yaml.load(text, { schema: JSON_SCHEMA })` (fechas quedan strings).
-      Server: loader `SafeLoader` sin resolver de timestamps (mismo criterio;
-      necesario tras añadir `format: date` — si no, falsos 422). Política de
-      normalización de dump documentada en el código.
+      Server: `SafeLoader` without a timestamp resolver (same criterion;
+      necessary after adding `format: date` - otherwise false 422s). Dump
+      normalization policy documented in the code.
 - [x] 🟠 **S** `npm audit` ✅ `7421d30` — vite 6→8; 0 vulnerabilidades.
-- [x] 🟠 **S** Accesibilidad modal guía ✅ `df26d34` (trap+inert+aria-modal):
-      está abierta (hoy el Tab escapa); IDs de TOC únicos (`slug()` puede
-      duplicar); patrón ARIA tabs completo (`tabpanel` + flechas);
-      atributo basura `}` en `ms-app.ts:163`.
-- [x] 🟠 **S** Rendimiento validación ✅ — memoización por contenido en validateSpec (3 tests); restante:
-      `toYaml` (hoy clone+validate+dump **por tecla**), memoización por versión
-      de spec; mapear `instancePath` de ajv → error inline en la tarjeta/campo
-      con click-para-saltar (hoy lista plana).
-- [x] 🟠 **S/M** Persistencia+undo ✅ — autosave debounced 300ms (storage inyectable), restauración al abrir con anuncio, Ctrl/Cmd+Z global fuera de campos de texto (setSpec/import también deshacible, stack 50), beforeunload con dirty. Restante:
-      si dirty), undo/redo (snapshots baratos: ya hay `structuredClone`),
+- [x] 🟠 **S** Guide modal accessibility ✅ `df26d34` (trap+inert+aria-modal):
+      it is open (today Tab escapes); unique TOC IDs (`slug()` may
+      duplicate them); full ARIA tabs pattern (`tabpanel` + arrows);
+      garbage attribute `}` in `ms-app.ts:163`.
+- [x] 🟠 **S** Validation performance ✅ - content-based memoization in validateSpec (3 tests); remaining:
+      `toYaml` (today clone+validate+dump **per keystroke**), version-based memoization
+      of the spec; map ajv's `instancePath` -> inline error on the card/field
+      with click-to-jump (today a flat list).
+- [x] 🟠 **S/M** Persistence+undo ✅ - debounced 300ms autosave (injectable storage), restore on open with an announcement, global Ctrl/Cmd+Z outside text fields (setSpec/import also undoable, stack 50), beforeunload when dirty. Remaining:
+      when dirty), undo/redo (cheap snapshots: `structuredClone` is already there),
       multi-proyecto.
-- [x] 🟡 **M** Refactor `ms-editor-screen.ts` ✅ (2026-10-16) — de 719 → 311
-      líneas: `action-editor.ts` (acciones reutilizadas en actions/onSave/
+- [x] 🟡 **M** Refactor `ms-editor-screen.ts` ✅ (2026-10-16) - from 719 -> 311
+      lines: `action-editor.ts` (actions reused in actions/onSave/
       onDelete), `widget-editor.ts` (dashboard), `section-editor.ts` (settings)
-      y `field-helpers.ts` (`renderStringList` compartido). Los tres editores
-      reciben la lista nueva por callback, así el commit sigue siendo una sola
-      mutación undo-friendly. `tsc`, 22 vitest y `vite build` verdes.
-- [x] 🟡 **S** Backend volátil ✅ — 404/401 en el poll son ahora terminales con
-      mensaje accionable ("server restarted? Submit the build again"); el botón
-      deja de quedarse en "Building..." para siempre. (Cola persistente sqlite:
+      and `field-helpers.ts` (shared `renderStringList`). The three editors
+      receive the new list via callback, so the commit stays a single
+      undo-friendly mutation. `tsc`, 22 vitest and `vite build` green.
+- [x] 🟡 **S** Volatile backend ✅ - 404/401 on the poll are now terminal with an
+      actionable message ("server restarted? Submit the build again"); the button
+      stops staying on "Building..." forever. (Persistent sqlite queue:
       sigue siendo opcional.)
-- [x] 🟡 **S** BUILD_ROOT desacoplado de la profundidad ✅ (2026-10-16) — el
-      comentario ya documentaba que el CLI resuelve su runtime solo; añadido
-      **precheck temprano** en `build_jobs._run`: si `MAGEC_CLI` no existe, el
-      job falla al instante con la ruta y la instrucción, en vez de un
+- [x] 🟡 **S** BUILD_ROOT decoupled from depth ✅ (2026-10-16) - the
+      comment already documented that the CLI resolves its runtime on its own; added an
+      **early precheck** in `build_jobs._run`: if `MAGEC_CLI` does not exist, the
+      job fails instantly with the path and the instruction, instead of a
       "command not found" opaco tras encolarse. 4 tests pytest nuevos.
-- [x] 🟡 **S** Props muertas: ✅ (2026-10-16) `appName` de `ms-inspector`
-      eliminado (se pasaba y nunca se leía) junto con su uso en `ms-app`.
-- [x] 🟠 **S** Drift de schema en Studio ✅ (2026-09) — tipo `custom` eliminado de
-      `types.ts` y `SCREEN_TYPES` (el schema lo eliminó en `77ee2ad`; elegirlo
-      producía un error de validación irreparable).
-- [x] 🟠 **S** Drift del vocabulario de acciones ✅ (2026-10-16) — `logout`,
-      `startWorker`, `submitForm`, `refresh` seguían en el enum del schema y en
-      `action-editor.ts`/`types.ts` aunque el modelo no los acepta (elegirlos
-      en el Studio producía un spec que el compilador rechaza). Eliminados;
-      añadidos `showChoose`/`if` con sus editores (título, mensaje, dos
-      opciones, plugin/acción, permiso, condición). Nuevo test
-      `SchemaModelParityTest`: enums y propiedades del schema == modelo, y las copias
-      del Studio byte-idénticas a la canónica.
-- [x] 🟠 **S** Drift de propiedades del schema ✅ (2026-10-16) — el schema no
-      conocía capacidades reales y declaraba otras fantasma. Añadidos a
-      `screen`: tipo `plugin` y props `plugin`/`screen`/`params`/`events`
-      (+`$defs/eventSubscription`); **eliminados** los fantasma `auth`
-      (top-level), `entity.permissions`, `action.worker`/`constraints` y
-      `$defs/permissionLevel`. El Studio ya puede autorar pantallas `plugin`
-      (editor de plugin/screen/params). `SchemaModelParityTest` ahora compara
-      **todas** las propiedades de AppSpec/Entity/Screen/Action/Setting con los
-      serial names del modelo, así que cualquier drift futuro falla en CI.
-      Ampliado (2026-10-16): también compara objetos anidados
-      (`theme`/`data`/`plugins.items`/`navigation.tabs/routes`) y **13 enums**
+- [x] 🟡 **S** Dead props: ✅ (2026-10-16) `appName` of `ms-inspector`
+      removed (it was passed and never read) along with its use in `ms-app`.
+- [x] 🟠 **S** Studio schema drift ✅ (2026-09) - `custom` type removed from
+      `types.ts` and `SCREEN_TYPES` (the schema removed it in `77ee2ad`; choosing it
+      produced an unrepairable validation error).
+- [x] 🟠 **S** Action-vocabulary drift ✅ (2026-10-16) - `logout`,
+      `startWorker`, `submitForm`, `refresh` were still in the schema enum and in
+      `action-editor.ts`/`types.ts` even though the model does not accept them (choosing them
+      in Studio produced a spec the compiler rejects). Removed;
+      `showChoose`/`if` added with their editors (title, message, two
+      options, plugin/action, permission, condition). New test
+      `SchemaModelParityTest`: schema enums and properties == model, and the Studio
+      copies byte-identical to the canonical one.
+- [x] 🟠 **S** Schema property drift ✅ (2026-10-16) - the schema did not
+      know the real capabilities and declared phantom ones. Added to
+      `screen`: the `plugin` type and the `plugin`/`screen`/`params`/`events` props
+      (+$defs/eventSubscription`); **removed** the phantom `auth`
+      (top-level), `entity.permissions`, `action.worker`/`constraints` and
+      `$defs/permissionLevel`. Studio can now author `plugin` screens
+      (plugin/screen/params editor). `SchemaModelParityTest` now compares
+      **all** properties of AppSpec/Entity/Screen/Action/Setting against the
+      model serial names, so any future drift fails in CI.
+      Extended (2026-10-16): it also compares nested objects
+      (`theme`/`data`/`plugins.items`/`navigation.tabs/routes`) and **13 enums**
       (FieldType, SettingType, FormLayout, FilterType, WidgetType/Kind, Backend,
       AuthType, ApiKeyLocation, PluginSource, DarkMode, Rounding, NavigationType).
-      Cazó más fantasma: `theme.font`, `data.env`, `plugins.url`/`ref` (y faltaba
-      `plugins.config`); `rail` sale del enum de navegación (rechazado por el
-      validador, como login/register). Sincronizado en el Studio (`types.ts`,
+      Caught more phantoms: `theme.font`, `data.env`, `plugins.url`/`ref` (and missing
+      `plugins.config`); `rail` leaves the navigation enum (rejected by the
+      validator, like login/register). Synchronized in Studio (`types.ts`,
       `ms-editor-navigation.ts`).
-- [x] 🟠 **S** Vocabulario `use:` unificado ✅ (2026-10-16) — el enum del schema
-      no incluía `microphone` (el validador/codegen sí), así que el Studio
-      rechazaba specs válidos (p.ej. `examples/puntal`). Nuevo `UseCatalog` en el
-      modelo (token → permisos) es la única fuente: la usa el schema (enum), el
-      `CodegenPipeline` (manifiesto, antes 10 `if` hardcodeados) y el validador
-      (token desconocido = error accionable, antes se ignoraba en silencio).
-      Test de paridad del enum + 2 tests del validador. Además `app.minSdk`/
-      `targetSdk` dejan de ser `required` (el modelo les da default).
-- [x] 🟠 **S** Editor de Backend/Plugins en el Studio ✅ (2026-10-16) — el Studio
-      no podía autorar `data:` (backend REST) ni `plugins:` (sistema de plugins,
-      capacidad estrella) ni `secrets:`; se conservaban en el round-trip pero no
-      eran editables. Nuevas secciones "Backend" (`data`+`secrets`) y "Plugins"
-      (`id`/`version`/`source`/`config`) + defaults de pantalla `plugin`.
-      Coherencia añadida: `data.auth: bearer` sale del schema/Studio (rechazado
-      por el validador sin login real) y el patrón de `data.apiKey` acepta
-      `secret:` y `secret.` (el ejemplo Puntal usa el punto). 2 tests vitest
+- [x] 🟠 **S** Unified `use:` vocabulary ✅ (2026-10-16) - the schema enum
+      did not include `microphone` (the validator/codegen did), so Studio
+      rejected valid specs (e.g. `examples/puntal`). New `UseCatalog` in the
+      model (token -> permissions) is the single source: used by the schema (enum), the
+      `CodegenPipeline` (manifest, previously 10 hardcoded `if`s) and the validator
+      (unknown token = actionable error, previously silently ignored).
+      Enum parity test + 2 validator tests. Also `app.minSdk`/
+      `targetSdk` stop being `required` (the model gives them defaults).
+- [x] 🟠 **S** Backend/Plugins editor in Studio ✅ (2026-10-16) - Studio
+      could not author `data:` (REST backend) or `plugins:` (plugin system,
+      flagship capability) or `secrets:`; they survived the round-trip but were not
+      editables. New "Backend" (`data`+`secrets`) and "Plugins" sections
+      (`id`/`version`/`source`/`config`) + `plugin` screen defaults.
+      Added consistency: `data.auth: bearer` leaves the schema/Studio (rejected
+      by the validator without a real login) and the `data.apiKey` pattern accepts
+      `secret:` and `secret.` (the Puntal example uses the dot). 2 vitest tests
       nuevos.
-- [x] 🟠 **S** Defaults vacíos + ejemplos vs schema ✅ (2026-10-16) — los
-      defaults tipados (`email`/`time`/`url`/`date`/`datetime`) ya aceptan `""`
-      ("sin default"), que `examples/expenses` necesitaba. Nuevo
-      `ExamplesSchemaTest` valida **todos** los `examples/*/app.yaml` contra el
-      schema publicado con `json-schema-validator` (dependencia que estaba
-      declarada y sin usar), así que un spec que compila pero el Studio rechaza
-      falla en CI.
-- [x] 🟠 **S** `STUDIO_TOKEN` inutilizable desde la SPA ✅ — el front ahora envía
-      `X-Studio-Token` (localStorage `magec.studioToken`); ante 401 en Build pide
-      el token una vez y reintenta; la descarga del APK va por fetch+blob (un `<a>`
-      no puede enviar headers).
-- [x] 🟡 **S** `setSpec()` no persistía ✅ — import/draft-restore ahora programan
-      el autosave (cerrar la pestaña justo tras importar ya no pierde el spec);
-      test añadido en `store.test.ts` (15/15 vitest).
-- [x] 🟡 **S** Deduplicar schema ✅ (2026-10-16) — en lugar de generar `public/`
-      en build, `SchemaModelParityTest` (módulo schema) exige que las copias
-      del Studio (`src/schema`, `public/schema`) sean **byte-idénticas** a la
-      canónica y que el enum coincida con `ActionType`; el drift ya no puede
-      pasar desapercibido. (`dist/` es git-ignored, se regenera.)
-- [x] 🟠 **M** **Tests**: vitest ✅ `e85c35c` + color/acciones/yaml (22/22) — añadido
-      `tests/yaml.test.ts` (fechas como strings con JSON_SCHEMA, top-level no-mapa,
-      round-trip de `showChoose` `then`/`else`); store ya cubierto (undo/autosave/
-      import/corrupto). pytest del server ✅ (2026-10-16) —
-      `studio/server/test_build_jobs.py` (4 casos: precheck de CLI, éxito con APK,
-      exit 0 sin APK, exit≠0) con `requirements-dev.txt`. Resta el smoke E2E (harness CDP).
+- [x] 🟠 **S** Empty defaults + examples vs schema ✅ (2026-10-16) - the
+      typed defaults (`email`/`time`/`url`/`date`/`datetime`) already accept `""`
+      ("no default") that `examples/expenses` needed. New
+      `ExamplesSchemaTest` validates **all** `examples/*/app.yaml` against the
+      published schema with `json-schema-validator` (a dependency that was
+      declared and unused), so a spec that compiles but Studio rejects
+      fails in CI.
+- [x] 🟠 **S** `STUDIO_TOKEN` unusable from the SPA ✅ - the front now sends
+      `X-Studio-Token` (localStorage `magec.studioToken`); on a 401 during Build it asks
+      for the token once and retries; the APK download goes through fetch+blob (an `<a>`
+      cannot send headers).
+- [x] 🟡 **S** `setSpec()` did not persist ✅ - import/draft-restore now schedule
+      the autosave (closing the tab right after importing no longer loses the spec);
+      test added in `store.test.ts` (15/15 vitest).
+- [x] 🟡 **S** Schema deduplication ✅ (2026-10-16) - instead of generating `public/`
+      at build time, `SchemaModelParityTest` (schema module) requires that the Studio
+      copies (`src/schema`, `public/schema`) be **byte-identical** to the
+      canonical one and that the enum matches `ActionType`; drift can no longer
+      slip by. (`dist/` is git-ignored, regenerated.)
+- [x] 🟠 **M** **Tests**: vitest ✅ `e85c35c` + color/actions/yaml (22/22) - added
+      `tests/yaml.test.ts` (dates as strings with JSON_SCHEMA, top-level non-map,
+      round-trip of `showChoose` `then`/`else`); store already covered (undo/autosave/
+      import/corrupt). server pytest ✅ (2026-10-16) -
+      `studio/server/test_build_jobs.py` (4 cases: CLI precheck, success with APK,
+      exit 0 without APK, exit!=0) with `requirements-dev.txt`. E2E smoke still missing (CDP harness).
 
 ---
 
-## 5. Consistencia docs ↔ código
+## 5. Docs <-> code consistency
 
-- [x] 🟡 **S** `docs/guide.md:48`: `darkMode: system|light|dark` — ✅ este commit,
-      alineado con schema (`system|always|never`).
-- [x] 🟠 **S** `AGENTS.md`: afirma que relation se renderiza como **dropdown**;
-      en dispositivo se observó `MagecOutlinedTextField` plano. ✅ este commit:
-      doc corregida (texto plano, dropdown pendiente → §3 W3). El picker
-      real queda como ítem de producto en §3/W3.
-- [x] 🟡 **S** README raíz ✅ — `dashboard`/`plugin publish`/`plugin create` ya
-      figuran como *(planned)* en la tabla de comandos.
+- [x] 🟡 **S** `docs/guide.md:48`: `darkMode: system|light|dark` - ✅ this commit,
+      aligned with the schema (`system|always|never`).
+- [x] 🟠 **S** `AGENTS.md`: claimed relation renders as a **dropdown**;
+      on device a plain `MagecOutlinedTextField` was observed. ✅ this commit:
+      doc fixed (plain text, dropdown pending -> section 3 W3). The real
+      picker stays as a product item in section 3/W3.
+- [x] 🟡 **S** Root README ✅ - `dashboard`/`plugin publish`/`plugin create` are
+      already listed as *(planned)* in the commands table.
 - [x] 🟡 **S** `ARCHITECTURE_FINAL2.md:954` describe dashboard loopback+token ✅
-      (2026-10-16) — añadida nota de "Estado real": dashboard y `plugin
+      (2026-10-16) - added an "Actual status" note: dashboard and `plugin
       publish/audit` fallan honestamente hasta implementarse; `magec lint`,
-      `magec plugin build/test` no existen.
+      `magec plugin build/test` do not exist.
 
 ---
 
-## 6. Olas de ejecución propuestas
+## 6. Proposed execution waves
 
-| Wave | Contenido | Criterio de aceptación |
+| Wave | Content | Acceptance criterion |
 |------|-----------|------------------------|
-| **W1 — Higiene (quick wins S)** | F2/F6, YAML fechas, npm audit, focus trap/tabs/`}`, props muertas, darkMode doc, README comandos, borrar contraste muerto, relajar BUILD_ROOT + prechecks, dedup schema, pins requirements, whitelisting env subprocess | Build+tests verdes; guía accesible con teclado puro; sin CVEs high |
-| **W2 — Correctitud crítica** | Sanitizador identificadores + unificación snake + unicidad recursos; **reglas SEL reales** (o rechazo explícito); capa de renames frontend + tests; rechazar plugins inertes; Detail acciones desconocidas → validación | Specs inválidos fallan EN VALIDACIÓN con mensaje accionable; renames no dejan referencias rotas (tests); reglas se evalúan (test golden) |
-| **W3 — Promesas de producto** | Wizard real, Web endurecido, Custom hook o baja de schema, icon-subsetting + deps condicionales + proguard fino, codegen incremental + config cache, GradleRunner streaming, ErrorMapper ampliado, doctor completo, persistencia/undo Studio, split componentes | APK debug ≤ ~5 MB con icons-core; rebuild <20 s; wizard crea registros reales; cero referencias a features fantasma |
-| **W4 — Infra opcional** | Runtime AAR (L), cola persistente builds, multi-proyecto Studio, CI completo (cli tests + studio vitest/pytest + build demo app) | Pipeline CI verde en PR |
+| **W1 — Hygiene (quick wins S)** | F2/F6, YAML dates, npm audit, focus trap/tabs/`}`, dead props, darkMode doc, README commands, delete dead contrast, relax BUILD_ROOT + prechecks, schema dedup, requirements pins, env whitelist for subprocesses | Build+tests green; guide accessible with keyboard only; no high CVEs |
+| **W2 — Critical correctness** | Identifier sanitizer + snake unification + resource uniqueness; **real SEL rules** (or explicit rejection); frontend rename layer + tests; reject inert plugins; Detail unknown actions -> validation | Invalid specs fail IN VALIDATION with an actionable message; renames leave no broken references (tests); rules are evaluated (golden test) |
+| **W3 — Product promises** | Real wizard, hardened Web, Custom hook or schema removal, icon-subsetting + conditional deps + fine proguard, incremental codegen + config cache, GradleRunner streaming, extended ErrorMapper, full doctor, Studio persistence/undo, component split | Debug APK <= ~5 MB with icons-core; rebuild <20 s; the wizard creates real records; zero references to phantom features |
+| **W4 — Optional infra** | Runtime AAR (L), persistent build queue, Studio multi-project, full CI (cli tests + studio vitest/pytest + demo app build) | Green CI pipeline on PR |
 
 ---
 
-### Auditoría experiencial profunda (blind-auditor + TalkBack, dispositivo real)
+### Deep experiential audit (blind-auditor + TalkBack, real device)
 
-- Pipeline operativo: BlindAuditorService instalado/habilitado junto a
-  TalkBack; sesiones navegate sobre TaskFlow ejecutando pasos reales.
-- **2 violaciones WCAG detectadas por el agente ciego** en el dashboard
-  generado: stat "0" sin nombre (4.1.2) y label/valor como nodos
-  separados (1.3.1). Fix aplicado en codegen: Card de stats con
+- Operational pipeline: BlindAuditorService installed/enabled alongside
+  TalkBack; navegate sessions over TaskFlow executing real steps.
+- **2 WCAG violations detected by the blind agent** in the generated
+  dashboard: nameless stat "0" (4.1.2) and label/value as separate
+  nodes (1.3.1). Fix applied in codegen: stats Card with
   `semantics(mergeDescendants=true){contentDescription}`.
-- Mejora derivada: la huella incremental ahora incluye el digest del
-  propio jar CLI — cualquier cambio de generador invalida la caché
-  automáticamente (el skip había ocultado el fix anterior).
-- ✅ VERIFICADO EN TALKBACK REAL: la semántica correcta era
-  **clearAndSetSemantics** (mergeDescendants dejaba pasar los textos
-  hijos concatenados). Secuencia capturada por el servicio:
-  "Total tasks: 0" → "Overdue: 0" → "Completed: 0", un foco/una
-  locución, sin ecos. Lecciones de la cadena: addComposeImports necesitaba
-  clearAndSetSemantics (el build fallaba y el install -r "Success" del
-  APK viejo engañaba — comprobar lastUpdateTime); el detector de
-  violaciones del LLM recibe eventos crudos → echo-suppression añadida
-  en _format_temporal_sequence.
+- Derived improvement: the incremental fingerprint now includes the digest of
+  the CLI jar itself - any generator change invalidates the cache
+  automatically (the skip had hidden the previous fix).
+- ✅ VERIFIED IN REAL TALKBACK: the correct semantics was
+  **clearAndSetSemantics** (mergeDescendants let the concatenated child
+  texts through). Sequence captured by the service:
+  "Total tasks: 0" -> "Overdue: 0" -> "Completed: 0", one focus/one
+  utterance, no echoes. Chain lessons: addComposeImports needed
+  clearAndSetSemantics (the build failed and the install -r "Success" of the
+  old APK was misleading - check lastUpdateTime); the LLM violation
+  detector receives raw events -> echo-suppression added
+  in _format_temporal_sequence.
 
-## 6b. Smoke-test en dispositivo (hecho)
+## 6b. Device smoke-test (done)
 
-- Release R8 fino **instalada y viva** en hardware real: wiztest (AAR,
+- Fine R8 release **installed and alive** on real hardware: wiztest (AAR,
   icons-core) PID estable >5 min; taskflow (extended) igual — `Status:
-  ok`, sin entradas en crash-buffer. El proguard fino es seguro al
-  arranque y el runtime-AAR funciona.
-- Wizard end-to-end verificado por uiautomator: Step 1/2 → título →
-  Next → Step 2/2 → Save → lista "1 results" (persistencia Room ✓).
-- 🟢 Bug menor RESUELTO: fallback de título = title/name/label → primer campo texto → id. Verificado en dispositivo ("Compra galletas" como headline).
+  ok`, no crash-buffer entries. The fine proguard is safe at
+   startup and the runtime-AAR works.
+- Wizard end-to-end verified by uiautomator: Step 1/2 -> title ->
+  Next -> Step 2/2 -> Save -> list "1 results" (Room persistence ✓).
+- 🟢 Minor bug RESOLVED: title fallback = title/name/label -> first text field -> id. Verified on device ("Compra galletas" as headline).
 
-## 7. Vínculo con las afirmaciones del paper
+## 7. Link to the paper's claims
 
-| Afirmación en riesgo | Origen | Acción |
+| Claim at risk | Origin | Action |
 |----------------------|--------|--------|
-| "rules: {nombre: SEL}" documentado en AGENTS.md/guía | F1 | W2 obligatorio antes de difundir el contrato |
-| Tabla de garantías por tipo de pantalla (Web/Wizard/Custom reducidas) | §2 | Ya declarado honestamente en el paper; si W3 completa tipos, actualizar tabla |
-| "~20 MB APK" (medido en debug con icons-extended) | §2 | ✅ RESUELTO — paper actualizado: **3.2 MB release+R8** (22.8 MB debug, honesto); icon-subsetting queda como mejora de debug en W3 |
-| Contraste AAA "por construcción" en colores.xml | §2 (colors crudo) | Normalizar hex en ResourceGenerator (W2) |
-| "relation se renderiza como dropdown" (AGENTS.md) | §5 | ✅ RESUELTO — dropdown real implementado (RelationOption + ExposedDropdownMenu, labels por campo título); AGENTS.md verificado contra código |
+| "rules: {name: SEL}" documented in AGENTS.md/guide | F1 | W2 mandatory before spreading the contract |
+| Guarantee table per screen type (Web/Wizard/Custom reduced) | section 2 | Already declared honestly in the paper; if W3 completes the types, update the table |
+| "~20 MB APK" (measured in debug with icons-extended) | section 2 | ✅ RESOLVED - paper updated: **3.2 MB release+R8** (22.8 MB debug, honest); icon-subsetting remains as a debug improvement in W3 |
+| AAA contrast "by construction" in colors.xml | section 2 (raw colors) | Normalize hex in ResourceGenerator (W2) |
+| "relation renders as a dropdown" (AGENTS.md) | section 5 | ✅ RESOLVED - real dropdown implemented (RelationOption + ExposedDropdownMenu, labels by title field); AGENTS.md verified against code |
 
 ---
 
-## 8. Plataforma: Plugins de fábrica + Mini-apps (W5+)
+## 8. Platform: Factory Plugins + Mini-apps (W5+)
 
-> Origen: 2026-10 — análisis de megaApp/tentodo. Objetivo: Magec pasa de
-> "generador de apps" a "plataforma modular e infinita". Dos niveles:
-> plugins compilados (de fábrica) y mini-apps instalables (store interno).
-> Documentación completa en `docs/MINIAPP-INDEX.md` (~90 docs de diseño).
+> Origin: 2026-10 - megaApp/tentodo analysis. Goal: Magec moves from
+> "app generator" to "modular and infinite platform". Two levels:
+> compiled plugins (factory) and installable mini-apps (internal store).
+> Full documentation in `docs/MINIAPP-INDEX.md` (~90 design docs).
 
-### Estado
+### Status
 
-| Fase | Contenido | Estado |
+| Phase | Content | Status |
 |------|-----------|--------|
-| **P1 — Plugins de fábrica** | `MagecPlugin` + `PluginRegistry` + 10 plugins esenciales (payments, analytics, push, maps, chat, social-auth, file-storage, sync, i18n, theme) + integración AppGenerator/NavGraph + tests | ✅ **verificado E2E** (`c0af845`): app real con 4 plugins compila y produce APK; 13 tests de runtime + 5 goldens de codegen; criterio de aceptación P1 cumplido |
-| **P1.5 — Gating de compilación** | Cada plugin es un módulo AAR publicable (`runtime/plugins/magec-plugin-*`); `miniapps` es una capacidad declarada. El codegen solo declara/copia los módulos usados (`PluginCatalog`, validación bloqueante de ids). El APK no contiene plugins no declarados | ✅ **verificado E2E** (`fad4cfe`): app con `payments`+`miniapps` → solo `PaymentsPlugin` + runtime de mini-apps en el APK; app sin plugins → cero clases de plugin; modo fuentes (sin mavenLocal) también filtra |
-| **P1.6 — Pantallas de plugin + port Puntal (Fase A/C)** | `screens: {type: plugin, plugin, screen, params}` (F7-lite): el NavGraph renderiza `PluginScreenRoute`; pluginScreen con params; validación bloqueante (plugin declarado + pantalla existente); permisos de plugin al manifest. Plugins reales: `keyvalue` (TinyDB), `tts` (TextToSpeech), `sensors` (acelerómetro/giro/magnético/luz/podómetro + suavizado), `canvas` (dibujo libre + export PNG/base64), `http` (GET/POST + JSONPath, usable ya con F2) | ✅ **verificado E2E**: app con 4 plugins + 4 pantallas en tabs compila y produce APK; 57 tests nuevos; validaciones con sugerencias accionables |
-| **P1.7 — F2 `type: call`** | Botones que invocan acciones de plugin desde app.yaml: params literales / `=expr` SEL (campos de detail, form state) / `${result.<clave>}` en cadenas; `onSuccess`/`onError` con `set` tipado (detail `setField`, form `setFromResult`), `navigate`, `back`, `openUrl`, `share`, `showSnackbar`, `call` anidado; errores → snackbar; validación bloqueante (acción existente, plugin declarado, campos válidos, plantillas solo en cadenas) | ✅ **verificado E2E**: app con `tts.speak` + `keyvalue` desde form/detail compila y produce APK; validaciones E2E con sugerencias; ejemplos limpiados de `onSuccess` inerte |
-| **P1.8 — F6 secretos + plugin `openai`** | `secrets:` resueltos en build desde `.env.local` (git-ignored) o entorno; inyectados como `Secrets.kt`; referencias `secret.NAME` en config de plugins y params; error bloqueante con la lista completa de secretos que faltan; `data.apiKey` usa el mismo mecanismo (el `System.getenv` runtime inerte desaparece). Plugin `openai` compatible con cualquier endpoint OpenAI (OpenRouter/Groq/Ollama/vLLM): `converse` (chat + visión multimodal), `transcribe` (Whisper), `speak` (TTS), `generateImage` (b64), `reset`; pantalla de chat incluida | ✅ **verificado E2E**: app con key en `.env.local` y `openai` contra OpenRouter compila y produce APK (Secrets.kt + `Secrets.OPENAI_API_KEY` en config); sin `.env.local` falla con *"Missing secret(s): OPENAI_API_KEY"*; 19 tests nuevos |
-| **P1.9 — Capacidades de dispositivo (`speech`, `sound`, `camera`) + cadenas anidadas** | `speech.listen` suspende hasta obtener la transcripción (servicio del dispositivo, parciales en pantalla, errores legibles por código); `sound.tone` sintetiza PCM en el dispositivo (4 formas de onda, notas → frecuencia, envolvente anti-clic) + `play`/`stop`/`vibrate`; `camera` captura con la cámara del sistema (MediaStore en Android 10+, miniatura informada en ≤ 9) y `toBase64`/`info` con muestreo y orientación. El validador pasa de "un nivel" a **cadenas anidadas hasta 4 niveles** (los callbacks solo en `call`), que es lo que ya emitía el codegen (`pluginResult0/1/2…`) | ✅ **verificado E2E**: app con 5 plugins y 4 pantallas de plugin en tabs compila y produce APK; cadena real `camera.toBase64 → openai.converse(imageBase64) → set respuesta`; permisos RECORD_AUDIO/VIBRATE/INTERNET solo por los plugins declarados; 34 tests nuevos |
-| **P1.10 — Capacidades (`media`, `translate`, `webview-plus`, `alarms`)** | `media`: reproductor audio/vídeo con `MediaPlayer` + `SurfaceView` (play/pause/resume/stop/seek/state, pantalla con superficie y barra de posición). `translate`: ML Kit on-device (modelo por idioma bajo demanda, `wifiOnly`), sin nube. `webview-plus`: navegador real (JS, DOM storage, vídeo a pantalla completa, subida de ficheros, WebRTC con permisos, bloqueo de hosts por sufijo, acciones sobre la sesión abierta). `alarms`: recordatorios con `AlarmManager` (exactas si el sistema lo permite; inexactas informadas), notificación, reprogramación tras reinicio; receivers declarados por `manifestXml` del catálogo (modo copia no copia manifiestos). Tokens `use: [camera, microphone]` para permisos directos | ✅ **verificado E2E**: app con 9 plugins y 7 pantallas de plugin (APK), manifiesto con receivers y permisos por plugin, ML Kit transitivo en modo artefacto y condicional en modo copia, `translate.text → tts.speak` y `speech.listen → alarms.schedule` generados; 24 tests nuevos |
-| **P1.11 — Plugins de fábrica reales u honestos** | Los 10 plugins de P1 eran fachadas (éxito sin efecto). Ahora: `analytics` (almacén local + dashboard real), `file-storage` (ficheros app-private con FileProvider para compartir), `maps` (intents geo/navegación con fallback OSM), `payments` (pasarela externa con plantilla de URL), `theme` (modo claro/oscuro persistente y reactivo en toda la app vía `ThemeManager` del core), `i18n` (idioma por app con `LocaleManager` en Android 13+, error honesto por debajo; `localeConfig` generado). Los que necesitan servicio externo (`push` FCM, `social-auth` OAuth, `chat`/`sync` backend) **se retiran del catálogo** hasta tener implementación real: declararlos es error de build con el motivo (`PluginCatalog.unavailable`). Nuevo `requiredConfig` para exigir config (`payments.checkoutUrl`, `i18n.languages`) | ✅ **verificado E2E**: app con los 6 plugins reales (APK), manifiesto con FileProvider + `localeConfig`, `res/xml` generados, `Theme.kt` con `ThemeManager.isDark`, y validación bloqueante probada para `push` y `payments` sin config; 684 tests |
-| **P1.12 — F3 eventos en streaming** | Bus de eventos en `PluginRegistry` (`registerEvent/getEvent/registeredEvents`, mapas planos como las acciones). DSL `events:` en detail/form con `throttleMs` y `onEvent` (cadenas hasta 4 niveles, `${event.x}` conviviendo con `${result.x}` anidado, variables propias `event0/event0Result0`). Eventos reales: `tts.done` (solo `onDone` nativo, `stop()` no emite), `sensors.motion` (mismas claves que `read`, sin snapshot vacío inicial), `media.completed` (sin `loop`). Validación bloqueante (evento existente, plugin declarado, throttle 0..60000, `motion` ≥ 100, `onEvent` no vacío, plantillas en su ámbito). Paridad en mini-apps (modelo + ejecutor + host + validación en instalación contra `registeredEvents()`) | ✅ **verificado E2E**: app con 3 suscripciones (motion→set con sample, done→snackbar+call anidado, completed→snackbar) compila en modo artefacto y copia; el E2E cazó dos bugs reales del codegen (AAR obsoleto, `event0.data` vs `event0`) |
-| **P1.13 — F4 componentes embebidos** | `Screen.fields: List<FieldRef>` admite strings o `{component: {plugin, component, props}}` (serializador portable sobre `YamlNode`, compatible hacia atrás). Contrato `PluginComponent` (`id`, `propKeys`, `render(props, onEvent)`) + registro. Plugin real `palette` (`swatches`: parse hex puro, cuadrícula accesible 48dp, error honesto sin colores válidos). Codegen mezcla campos y componentes en orden del YAML (form/detail; `selected` vivo; `setFromResult`/`setField` generados aunque no haya botones `call`). Validación bloqueante (componente existente, plugin declarado, `field` con campo real, props conocidas, solo form/detail; nombres planos desconocidos ya no se silencian). Paridad en mini-apps (modelo + host + validación en instalación) | ✅ **verificado E2E**: app con paleta en form y detail compila en modo artefacto y copia; el E2E cazó el `setFromResult` condicional ausente; 4 errores de validación probados con índice y sugerencia |
-| **P1.14 — F5 permisos runtime** | `requestPermission` deja de ser no-op silenciado: botón real con `RequestPermission()` (estado inicial `checkSelfPermission`, ramas granted/denied con vocabulario de cadenas sin `${result.x}`, snackbar honesto sin `onError`, `POST_NOTIFICATIONS` pre-33 = concedido). Fuente única `KnownPermissions` (+ espejo `MiniAppPermissions`). Validación bloqueante (solicitable, declarado en `use:`/plugins, solo detail/form). Paridad en mini-apps (botón con launcher en el host + validación en instalación contra el PackageManager del anfitrión) | ✅ **verificado E2E**: app con permisos en detail y form compila en modo artefacto y copia (cazó el AAR obsoleto de miniapp); 6 errores de validación probados contra el CLI real |
-| **P1.15 — Auditoría integral (5 agentes) y fixes** | Revisión línea a línea de DSL/validador, codegen, runtime, plugins y CLI. Corregidos: colisión de variables con `call` hermanos (B1), wizard sin runtime de acciones (call/permission/events, paso 0 condicional), tipos sin rama en form (`time`/`location`/`relationList`/`decimal`/`boolean` nullable), setters generados cuando solo escriben eventos, DI de dashboard multi-entidad, params de ruta ≠ `id` (+ validación de un solo param), defaults de `decimal`/`location`/`relationList`, `loadRelationOptions` invocado (dropdowns vacíos), `set` de detail con SEL, `navigate` sin `/id` en rutas sin params, launcher de permisos en composición incondicional, acciones form/wizard no soportadas ahora bloqueantes, `PendingIntent` inmutable (crash API 31+), leaks de `MediaPlayer` en prepare fallido, `file://` en media, sensors sin soltar listeners al salir, TTS con doble colector, `CancellationException` respetada en OpenAI/translate, install de mini-apps valida contra staging (una actualización mala ya no borra la versión buena), caché del intérprete invalidada, path traversal de `screenId`, `PluginRegistry` concurrente, registro de mini-apps con copia de corrupción y escritura atómica, IO de installs fuera de Main, Koin tolerante en rutas de plugin, JSON no primitivo sin crash | ✅ **verificado**: 877 tests; E2E integrador (siblings, wizard, events que escriben, relation init, dashboard 2 entidades, ruta `slug`, tipos nullable) compila en modo artefacto y copia; 3 negativos nuevos probados contra el CLI |
-| **P2 — Mini-apps** | **Puente mini-apps ↔ capacidades (M1–M4) ✅**: acciones reales (`call` a plugins del anfitrión con `=campo`/`${result.x}`, cadenas hasta 4 niveles, `set`, `navigate` relativo, `back`, `openUrl`, `share`, `showSnackbar`), pantallas `type: plugin` con `NavController`/`params`, `uses:` verificado en instalación contra `PluginRegistry.registeredIds()` con rollback, WebView real en `type: web`, navegación lista→detalle con `recordId`, estado de formulario conservado, instalación de paquetes de `assets/miniapps` al arrancar e informe de fallos. Kit de autoría: `examples/miniapps/dibujo-ia` (lienzo → visión IA → voz). Pendiente: store remoto (P3) y firma/hash desde red | ✅ **verificado**: ejemplo real instalado con el manager real (tests de integración), E2E artefacto+copia con `miniapps`+`canvas`+`openai`+`tts`; 728 tests |
-| **P2.1 — Paridad de acciones en mini-apps** | `showDialog`/`if`/`requestPermission` ya estaban; faltaba `showChoose` (introducido en la app el 2026-10-15 y no espejado). Añadido al modelo, al ejecutor (defensa en cadenas), al host (botón autocontenido con diálogo de dos opciones) y a la instalación (`verifyChoose`: `message` + exactamente dos `options`, solo list/detail/form/wizard, sin anidar) | ✅ **verificado**: 6 tests nuevos (ejecutor + capabilities); el módulo compila |
-| **P3 — Store interno** | API REST + SPA de catálogo + publicación | ⬜ |
-| **P4 — Ecosistema** | SDK de autoría + validación + firma de paquetes | ⬜ |
+| **P1 — Factory plugins** | `MagecPlugin` + `PluginRegistry` + 10 essential plugins (payments, analytics, push, maps, chat, social-auth, file-storage, sync, i18n, theme) + AppGenerator/NavGraph integration + tests | ✅ **verified E2E** (`c0af845`): a real app with 4 plugins compiles and produces an APK; 13 runtime tests + 5 codegen goldens; P1 acceptance criterion met |
+| **P1.5 — Compile-time gating** | Every plugin is a publishable AAR module (`runtime/plugins/magec-plugin-*`); `miniapps` is a declared capability. The codegen only declares/copies the modules in use (`PluginCatalog`, blocking id validation). The APK contains no undeclared plugins | ✅ **verified E2E** (`fad4cfe`): app with `payments`+`miniapps` -> only `PaymentsPlugin` + the mini-app runtime in the APK; app without plugins -> zero plugin classes; sources mode (no mavenLocal) also filters |
+| **P1.6 — Plugin screens + Puntal port (Phase A/C)** | `screens: {type: plugin, plugin, screen, params}` (F7-lite): the NavGraph renders `PluginScreenRoute`; pluginScreen with params; blocking validation (declared plugin + existing screen); plugin permissions to the manifest. Real plugins: `keyvalue` (TinyDB), `tts` (TextToSpeech), `sensors` (accelerometer/gyro/magnetic/light/pedometer + smoothing), `canvas` (free drawing + PNG/base64 export), `http` (GET/POST + JSONPath, already usable with F2) | ✅ **verified E2E**: app with 4 plugins + 4 screens in tabs compiles and produces an APK; 57 new tests; validations with actionable suggestions |
+| **P1.7 — F2 `type: call`** | Buttons that invoke plugin actions from app.yaml: literal params / `=expr` SEL (detail fields, form state) / `${result.<key>}` in chains; `onSuccess`/`onError` with typed `set` (detail `setField`, form `setFromResult`), `navigate`, `back`, `openUrl`, `share`, `showSnackbar`, nested `call`; errors -> snackbar; blocking validation (existing action, declared plugin, valid fields, templates only in chains) | ✅ **verified E2E**: app with `tts.speak` + `keyvalue` from form/detail compiles and produces an APK; E2E validations with suggestions; examples cleaned of inert `onSuccess` |
+| **P1.8 — F6 secrets + `openai` plugin** | `secrets:` resolved at build from `.env.local` (git-ignored) or the environment; injected as `Secrets.kt`; `secret.NAME` references in plugin config and params; blocking error with the full list of missing secrets; `data.apiKey` uses the same mechanism (the inert runtime `System.getenv` disappears). `openai` plugin compatible with any OpenAI endpoint (OpenRouter/Groq/Ollama/vLLM): `converse` (chat + multimodal vision), `transcribe` (Whisper), `speak` (TTS), `generateImage` (b64), `reset`; chat screen included | ✅ **verified E2E**: app with the key in `.env.local` and `openai` against OpenRouter compiles and produces an APK (Secrets.kt + `Secrets.OPENAI_API_KEY` in config); without `.env.local` it fails with *"Missing secret(s): OPENAI_API_KEY"*; 19 new tests |
+| **P1.9 — Device capabilities (`speech`, `sound`, `camera`) + nested chains** | `speech.listen` suspends until the transcription arrives (on-device service, partials on screen, readable errors by code); `sound.tone` synthesizes PCM on the device (4 waveforms, notes -> frequency, anti-click envelope) + `play`/`stop`/`vibrate`; `camera` captures with the system camera (MediaStore on Android 10+, thumbnail reported on <= 9) and `toBase64`/`info` with sampling and orientation. The validator goes from "one level" to **nested chains up to 4 levels** (callbacks only on `call`), which is what the codegen already emitted (`pluginResult0/1/2…`) | ✅ **verified E2E**: app with 5 plugins and 4 plugin screens in tabs compiles and produces an APK; real chain `camera.toBase64 -> openai.converse(imageBase64) -> set respuesta`; RECORD_AUDIO/VIBRATE/INTERNET permissions only from declared plugins; 34 new tests |
+| **P1.10 — Capabilities (`media`, `translate`, `webview-plus`, `alarms`)** | `media`: audio/video player with `MediaPlayer` + `SurfaceView` (play/pause/resume/stop/seek/state, screen with surface and position bar). `translate`: on-device ML Kit (per-language model on demand, `wifiOnly`), no cloud. `webview-plus`: real browser (JS, DOM storage, fullscreen video, file upload, WebRTC with permissions, host blocking by suffix, actions on the open session). `alarms`: reminders with `AlarmManager` (exact when the system allows; inexact when reported), notification, rescheduling after reboot; receivers declared via the catalog's `manifestXml` (copy mode does not copy manifests). Tokens `use: [camera, microphone]` for direct permissions | ✅ **verified E2E**: app with 9 plugins and 7 plugin screens (APK), manifest with receivers and per-plugin permissions, ML Kit transitive in artifact mode and conditional in copy mode, `translate.text -> tts.speak` and `speech.listen -> alarms.schedule` generated; 24 new tests |
+| **P1.11 — Real or honest factory plugins** | The 10 plugins of P1 were facades (success without effect). Now: `analytics` (local store + real dashboard), `file-storage` (app-private files with FileProvider for sharing), `maps` (geo/navigation intents with OSM fallback), `payments` (external gateway with URL template), `theme` (persistent light/dark mode reactive across the app via the core `ThemeManager`), `i18n` (per-app language with `LocaleManager` on Android 13+, honest error below it; generated `localeConfig`). Those needing an external service (`push` FCM, `social-auth` OAuth, `chat`/`sync` backend) **are withdrawn from the catalog** until they have a real implementation: declaring them is a build error with the reason (`PluginCatalog.unavailable`). New `requiredConfig` to demand configuration (`payments.checkoutUrl`, `i18n.languages`) | ✅ **verified E2E**: app with the 6 real plugins (APK), manifest with FileProvider + `localeConfig`, generated `res/xml`, `Theme.kt` with `ThemeManager.isDark`, and blocking validation proven for `push` and for `payments` without config; 684 tests |
+| **P1.12 — F3 streaming events** | Event bus in `PluginRegistry` (`registerEvent/getEvent/registeredEvents`, flat maps like the actions). DSL `events:` in detail/form with `throttleMs` and `onEvent` (chains up to 4 levels, `${event.x}` coexisting with nested `${result.x}`, own variables `event0/event0Result0`). Real events: `tts.done` (native `onDone` only, `stop()` emits nothing), `sensors.motion` (same keys as `read`, no initial empty snapshot), `media.completed` (no `loop`). Blocking validation (existing event, declared plugin, throttle 0..60000, `motion` >= 100, non-empty `onEvent`, templates in scope). Parity in mini-apps (model + executor + host + validation at install against `registeredEvents()`) | ✅ **verified E2E**: app with 3 subscriptions (motion->set with sampling, done->snackbar+nested call, completed->snackbar) compiles in artifact and copy modes; the E2E caught two real codegen bugs (outdated AAR, `event0.data` vs `event0`) |
+| **P1.13 — F4 embedded components** | `Screen.fields: List<FieldRef>` accepts strings or `{component: {plugin, component, props}}` (portable serializer over `YamlNode`, backward compatible). `PluginComponent` contract (`id`, `propKeys`, `render(props, onEvent)`) + registry. Real `palette` plugin (`swatches`: pure hex parsing, accessible 48dp grid, honest error with no valid colors). Codegen mixes fields and components in YAML order (form/detail; live `selected`; `setFromResult`/`setField` generated even without `call` buttons). Blocking validation (existing component, declared plugin, `field` with a real field, known props, form/detail only; unknown plain names are no longer silenced). Parity in mini-apps (model + host + validation at install) | ✅ **verified E2E**: app with the palette in form and detail compiles in artifact and copy modes; the E2E caught the missing conditional `setFromResult`; 4 validation errors proven with index and suggestion |
+| **P1.14 — F5 runtime permissions** | `requestPermission` stops being a silenced no-op: real button with `RequestPermission()` (initial state from `checkSelfPermission`, granted/denied branches with chain vocabulary without `${result.x}`, honest snackbar without `onError`, `POST_NOTIFICATIONS` pre-33 = granted). Single source `KnownPermissions` (+ mirror `MiniAppPermissions`). Blocking validation (requestable, declared in `use:`/plugins, detail/form only). Parity in mini-apps (button with launcher in the host + validation at install against the host's PackageManager) | ✅ **verified E2E**: app with permissions in detail and form compiles in artifact and copy modes (caught the outdated miniapp AAR); 6 validation errors proven against the real CLI |
+| **P1.15 — Full audit (5 agents) and fixes** | Line-by-line review of DSL/validator, codegen, runtime, plugins and CLI. Fixed: variable collision with sibling `call`s (B1), wizard without action runtime (call/permission/events, conditional step 0), types without branch in form (`time`/`location`/`relationList`/`decimal`/`boolean` nullable), setters generated when only events write, multi-entity dashboard DI, route params != `id` (+ single-param validation), defaults for `decimal`/`location`/`relationList`, `loadRelationOptions` invoked (empty dropdowns), detail `set` with SEL, `navigate` without `/id` on routes without params, permission launcher in unconditional composition, unsupported form/wizard actions now blocking, immutable `PendingIntent` (API 31+ crash), `MediaPlayer` leaks on failed prepare, `file://` in media, sensors not releasing listeners on exit, TTS with double collector, `CancellationException` respected in OpenAI/translate, mini-app install validates against staging (a bad update no longer deletes the good version), interpreter cache invalidated, `screenId` path traversal, concurrent `PluginRegistry`, mini-app registry with corruption copy and atomic write, install IO off the Main dispatcher, Koin tolerant on plugin routes, non-primitive JSON without crash | ✅ **verified**: 877 tests; integrator E2E (siblings, wizard, events that write, relation init, 2-entity dashboard, `slug` route, nullable types) compiles in artifact and copy modes; 3 new negatives proven against the CLI |
+| **P2 — Mini-apps** | **Mini-apps <-> capabilities bridge (M1–M4) ✅**: real actions (`call` to host plugins with `=campo`/`${result.x}`, chains up to 4 levels, `set`, relative `navigate`, `back`, `openUrl`, `share`, `showSnackbar`), `type: plugin` screens with `NavController`/`params`, `uses:` verified at install against `PluginRegistry.registeredIds()` with rollback, real WebView in `type: web`, list->detail navigation with `recordId`, form state preserved, installation of `assets/miniapps` packages on startup with failure reporting. Authoring kit: `examples/miniapps/dibujo-ia` (canvas -> AI vision -> voice). Pending: remote store (P3) and signature/hash from the network | ✅ **verified**: real example installed with the real manager (integration tests), artifact+copy E2E with `miniapps`+`canvas`+`openai`+`tts`; 728 tests |
+| **P2.1 — Action parity in mini-apps** | `showDialog`/`if`/`requestPermission` were already there; `showChoose` was missing (introduced in the app on 2026-10-15 and not mirrored). Added to the model, the executor (defense in chains), the host (self-contained button with a two-option dialog) and the installation (`verifyChoose`: `message` + exactly two `options`, list/detail/form/wizard only, no nesting) | ✅ **verified**: 6 new tests (executor + capabilities); the module compiles |
+| **P3 — Internal store** | REST API + catalog SPA + publishing | ⬜ |
+| **P4 — Ecosystem** | Authoring SDK + validation + package signing | ⬜ |
 
-### Criterios de aceptación
+### Acceptance criteria
 
-- P1: `plugins: [payments]` en app.yaml → app compila, plugin registrado y pantallas en NavGraph.
-- P2: descarga+verifica+instala una mini-app desde URL; pantalla YAML renderiza con Compose; desinstalación limpia.
-- P3: catálogo con búsqueda/categorías; instalación desde UI.
+- P1: `plugins: [payments]` in app.yaml -> app compiles, plugin registered and screens in the NavGraph.
+- P2: download+verify+install a mini-app from a URL; the YAML screen renders with Compose; clean uninstall.
+- P3: catalog with search/categories; installation from the UI.
 - P4: terceros pueden publicar mini-apps firmadas.
 
 ### Riesgos
 
-| Riesgo | Mitigación |
+| Risk | Mitigation |
 |--------|------------|
-| Google Play y código dinámico | Mini-apps son datos (YAML), nunca código |
-| Rendimiento de pantallas interpretadas | Budget documentado (`MINIAPP-PERFORMANCE-DESIGN.md`) |
-| Superficie de seguridad | Verificación doble (hash+firma), permisos declarativos, sandbox |
+| Google Play and dynamic code | mini-apps are data (YAML), never code |
+| Interpreted screen performance | Budget documented (`MINIAPP-PERFORMANCE-DESIGN.md`) |
+| Security surface | Double verification (hash+signature), declarative permissions, sandbox |

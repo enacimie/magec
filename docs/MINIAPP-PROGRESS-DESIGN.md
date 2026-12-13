@@ -1,42 +1,42 @@
-# Diseño: MiniAppProgress
+# Design: MiniAppProgress
 
-## Visión general
+## Overview
 
-El MiniAppProgress es el componente que gestiona los indicadores de progreso de las mini-apps. Proporciona barras de progreso lineales y circulares.
+The MiniAppProgress manages the progress indicators for mini-apps. It provides progress bars lineales and circulares.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** indicadores de progreso definidos en YAML
-2. **Gestionar** valores de progreso
-3. **Mostrar** progreso con etiquetas
-4. **Notificar** cambios de progreso
+1. **Render** progress indicators defined in YAML
+2. **Manage** progress values
+3. **Show** progress with labels
+4. **Notify** progress changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppProgress
-├── ProgressRenderer (renderizador de progreso)
-├── ProgressState (estado de progreso)
-├── ProgressCalculator (calculador de progreso)
-└── ProgressNotifier (notificador de progreso)
+├── ProgressRenderer (progres renderer)
+├── ProgressState (progres state)
+├── ProgressCalculator (progress calculador)
+└── ProgressNotifier (progres notifier)
 ```
 
-## Flujo de progreso
+## progress Flow
 
 ```
 1. MiniAppProgress.render(config)
    └── ProgressRenderer.render(config)
-       └── Mostrar progreso
-       └── Aplicar estilo
-       └── Retornar ProgressView
+       └── Show progress
+       └── Apply style
+       └── Return ProgressView
    
 2. MiniAppProgress.setProgress(value)
    └── ProgressState.setProgress(value)
-       └── Establecer valor
-       └── Notificar cambio
+       └── Set value
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppProgress
 
@@ -48,7 +48,7 @@ class MiniAppProgress(
     private val notifier: ProgressNotifier
 ) {
     /**
-     * Renderiza un indicador de progreso.
+     * Renders a progress indicator.
      */
     @Composable
     fun Render(config: ProgressConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppProgress(
     }
     
     /**
-     * Establece el valor de progreso.
+     * Sets the progress value.
      */
     fun setProgress(value: Float) {
         state.setProgress(value)
@@ -64,21 +64,21 @@ class MiniAppProgress(
     }
     
     /**
-     * Obtiene el valor de progreso.
+     * Returns the progress value.
      */
     fun getProgress(): Float {
         return state.getProgress()
     }
     
     /**
-     * Calcula el porcentaje de progreso.
+     * Computes the progress porcentaje.
      */
     fun calculatePercentage(current: Float, total: Float): Float {
         return calculator.calculatePercentage(current, total)
     }
     
     /**
-     * Verifica si el progreso está completo.
+     * Checks if the progress is complete.
      */
     fun isComplete(): Boolean {
         return state.getProgress() >= 1f
@@ -190,12 +190,12 @@ class ProgressCalculator {
 class ProgressNotifier {
     
     fun notifyChanged(progress: Float) {
-        // Notificar cambio de progreso
+        // Notify progress change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -209,7 +209,7 @@ fun ProgressScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ProgressException(message: String) : Exception(message) {
@@ -218,30 +218,30 @@ sealed class ProgressException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Actualización:** < 1ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **Update:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de valor** — valor entre 0 y 1
-2. **Notificación segura** — notificación sin datos sensibles
+1. **value validation** - value between 0 and 1
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppProgress`
-2. Implementar `ProgressRenderer`
-3. Implementar `ProgressState`
-4. Implementar `ProgressCalculator`
-5. Implementar `ProgressNotifier`
+1. Implement `MiniAppProgress`
+2. Implement `ProgressRenderer`
+3. Implement `ProgressState`
+4. Implement `ProgressCalculator`
+5. Implement `ProgressNotifier`
 6. Tests unitarios

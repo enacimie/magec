@@ -1,42 +1,42 @@
-# Diseño: MiniAppAvatar
+# Design: MiniAppAvatar
 
-## Visión general
+## Overview
 
-El MiniAppAvatar es el componente que gestiona los avatares de las mini-apps. Proporciona avatares circulares con imagen o iniciales.
+The MiniAppAvatar manages the avatars for mini-apps. It provides avatars circulares with image or initials.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** avatares definidos en YAML
-2. **Gestionar** imagen de avatar
-3. **Mostrar** iniciales si no hay imagen
-4. **Notificar** cambios de avatar
+1. **Render** avatars defined in YAML
+2. **Manage** image avatar
+3. **Show** initials if there is no image
+4. **Notify** changes avatar
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAvatar
-├── AvatarRenderer (renderador de avatares)
-├── AvatarState (estado de avatar)
-├── AvatarImageLoader (cargador de imágenes)
-└── AvatarNotifier (notificador de avatares)
+├── AvatarRenderer (avatar renderer)
+├── AvatarState (state avatar)
+├── AvatarImageLoader (loader of images)
+└── AvatarNotifier (avatar notifier)
 ```
 
-## Flujo de avatar
+## Flow avatar
 
 ```
 1. MiniAppAvatar.render(config)
    └── AvatarRenderer.render(config)
-       └── Cargar imagen
-       └── Mostrar avatar
-       └── Retornar AvatarView
+       └── Load image
+       └── Show avatar
+       └── Return AvatarView
    
 2. MiniAppAvatar.setImage(url)
    └── AvatarState.setImage(url)
-       └── Establecer imagen
-       └── Notificar cambio
+       └── Set image
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAvatar
 
@@ -48,7 +48,7 @@ class MiniAppAvatar(
     private val notifier: AvatarNotifier
 ) {
     /**
-     * Renderiza un avatar.
+     * Renders an avatar.
      */
     @Composable
     fun Render(config: AvatarConfig? = null) {
@@ -56,7 +56,7 @@ class MiniAppAvatar(
     }
     
     /**
-     * Establece la imagen del avatar.
+     * Sets the avatar image.
      */
     fun setImage(url: String) {
         state.setImage(url)
@@ -64,21 +64,21 @@ class MiniAppAvatar(
     }
     
     /**
-     * Obtiene la imagen del avatar.
+     * Returns the avatar image.
      */
     fun getImage(): String? {
         return state.getImage()
     }
     
     /**
-     * Obtiene las iniciales del avatar.
+     * Returns the avatar initials.
      */
     fun getInitials(name: String): String {
         return state.getInitials(name)
     }
     
     /**
-     * Carga la imagen del avatar.
+     * Loads the avatar image.
      */
     suspend fun loadImage(url: String): ImageBitmap? {
         return imageLoader.load(url)
@@ -169,7 +169,7 @@ class AvatarImageLoader(
     private val context: Context
 ) {
     suspend fun load(url: String): ImageBitmap? {
-        // Cargar imagen desde URL
+        // Load image from URL
         return null
     }
 }
@@ -181,12 +181,12 @@ class AvatarImageLoader(
 class AvatarNotifier {
     
     fun notifyChanged(imageUrl: String) {
-        // Notificar cambio de imagen
+        // Notify image change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -199,7 +199,7 @@ fun AvatarScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class AvatarException(message: String) : Exception(message) {
@@ -208,31 +208,31 @@ sealed class AvatarException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
-- **Carga de imagen:** < 100ms
-- **Notificación:** < 1ms
+- **Rendered:** < 16ms
+- **image loads:** < 100ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de imagen** — imagen en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
-3. **Notificación eficiente** — notificación optimizada
+1. **image cache** - image in memory
+2. **efficient rendering** - render only changes
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de URL** — URL válida
-2. **Límite de tamaño** — imagen < 5MB
-3. **HTTPS** — solo conexiones seguras
+1. **URL validation** - URL valid
+2. **size limit** - image < 5MB
+3. **HTTPS** - only conexiones safe
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAvatar`
-2. Implementar `AvatarRenderer`
-3. Implementar `AvatarState`
-4. Implementar `AvatarImageLoader`
-5. Implementar `AvatarNotifier`
+1. Implement `MiniAppAvatar`
+2. Implement `AvatarRenderer`
+3. Implement `AvatarState`
+4. Implement `AvatarImageLoader`
+5. Implement `AvatarNotifier`
 6. Tests unitarios

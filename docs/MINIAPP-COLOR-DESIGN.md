@@ -1,46 +1,46 @@
-# Diseño: MiniAppColor
+# Design: MiniAppColor
 
-## Visión general
+## Overview
 
-El MiniAppColor es el componente que gestiona los colores de las mini-apps. Permite que las mini-apps definan paletas de colores personalizadas y las apliquen a sus pantallas.
+The MiniAppColor component manages mini-app colors. It lets mini-apps define custom color palettes and apply them to their screens.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** colores desde mini-apps
-2. **Validar** colores (formato hex, contraste)
-3. **Aplicar** colores a la UI
-4. **Garantizar** accesibilidad (contraste WCAG)
+1. **Load** colors from mini-apps
+2. **Validate** colors (hex format, contrast)
+3. **Apply** colors to the UI
+4. **Guarantee** accessibility (WCAG contrast)
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppColor
-├── ColorParser (parser de colores)
-├── ColorValidator (validador de colores)
-├── ColorApplier (aplicador de colores)
-└── ColorSchemeGenerator (esquema de colores)
+├── ColorParser (colors parser)
+├── ColorValidator (color validator)
+├── ColorApplier (colors aplicador)
+└── ColorSchemeGenerator (colors schema)
 ```
 
-## Flujo de color
+## color Flow
 
 ```
 1. MiniAppColor.load(miniAppId)
-   └── Leer theme.yaml
+   └── Read theme.yaml
    └── ColorParser.parse(yaml)
-   └── Retornar MiniAppColorPalette
+   └── Return MiniAppColorPalette
    
 2. MiniAppColor.validate(palette)
    └── ColorValidator.validate(palette)
-       └── Verificar formato hex
-       └── Verificar contraste WCAG
-       └── Retornar ValidationResult
+       └── Check hex format
+       └── Check contrast WCAG
+       └── Return ValidationResult
    
 3. MiniAppColor.apply(palette)
    └── ColorApplier.apply(palette)
-       └── Aplicar a MaterialTheme
+       └── Apply to MaterialTheme
 ```
 
-## Componentes
+## Components
 
 ### MiniAppColor
 
@@ -52,21 +52,21 @@ class MiniAppColor(
     private val schemeGenerator: ColorSchemeGenerator
 ) {
     /**
-     * Carga la paleta de colores de una mini-app.
+     * Loads the color palette of the mini-app.
      */
     suspend fun load(miniAppId: String): MiniAppColorPalette {
         return parser.parse(miniAppId)
     }
     
     /**
-     * Valida una paleta de colores.
+     * Validates a color palette.
      */
     fun validate(palette: MiniAppColorPalette): ColorValidationResult {
         return validator.validate(palette)
     }
     
     /**
-     * Aplica una paleta de colores.
+     * Applies a color palette.
      */
     @Composable
     fun Apply(palette: MiniAppColorPalette?, content: @Composable () -> Unit) {
@@ -74,7 +74,7 @@ class MiniAppColor(
     }
     
     /**
-     * Genera un esquema de colores.
+     * Genera a colors schema.
      */
     fun generateScheme(palette: MiniAppColorPalette): ColorScheme {
         return schemeGenerator.generate(palette)
@@ -121,7 +121,7 @@ class ColorValidator {
     fun validate(palette: MiniAppColorPalette): ColorValidationResult {
         val issues = mutableListOf<ColorIssue>()
         
-        // Validar formato hex
+        // Validate hex format
         listOf(
             "primary" to palette.primary,
             "secondary" to palette.secondary,
@@ -137,7 +137,7 @@ class ColorValidator {
             }
         }
         
-        // Validar contraste WCAG
+        // Validate contrast WCAG
         val contrastRatio = calculateContrastRatio(palette.onPrimary, palette.primary)
         if (contrastRatio < 4.5) {
             issues.add(ColorIssue(
@@ -238,7 +238,7 @@ class ColorSchemeGenerator {
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class MiniAppColorPalette(
@@ -286,7 +286,7 @@ enum class ColorSeverity {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -306,7 +306,7 @@ fun ColorScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ColorException(message: String) : Exception(message) {
@@ -316,31 +316,31 @@ sealed class ColorException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 10ms
-- **Validación:** < 5ms
-- **Aplicación:** < 5ms
+- **Loads:** < 10ms
+- **Validation:** < 5ms
+- **App:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de colores** — colores en memoria
-2. **Validación incremental** — validar solo cambios
-3. **Cálculo eficiente** — contraste optimizado
+1. **colors cache** - colors in memory
+2. **incremental validation** - validate only changes
+3. **efficient computation** - contrast optimized
 
-## Seguridad
+## Security
 
-1. **Validación de formato** — solo hex válido
-2. **Contraste WCAG** — garantizar accesibilidad
-3. **Límite de colores** — máximo 20 colores por mini-app
+1. **format validation** - only hex valid
+2. **Contrast WCAG** - garantizar accessibility
+3. **colors limit** - maximum 20 colors per mini-app
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppColor`
-2. Implementar `ColorParser`
-3. Implementar `ColorValidator`
-4. Implementar `ColorApplier`
-5. Implementar `ColorSchemeGenerator`
+1. Implement `MiniAppColor`
+2. Implement `ColorParser`
+3. Implement `ColorValidator`
+4. Implement `ColorApplier`
+5. Implement `ColorSchemeGenerator`
 6. Tests unitarios

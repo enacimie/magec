@@ -1,46 +1,46 @@
-# Diseño: MiniAppAnimation
+# Design: MiniAppAnimation
 
-## Visión general
+## Overview
 
-El MiniAppAnimation es el componente que gestiona las animaciones de las mini-apps. Permite que las mini-apps definan animaciones personalizadas y las apliquen a sus componentes.
+The MiniAppAnimation component manages mini-app animations. It lets mini-apps define custom animations and apply them to their components.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** animaciones desde mini-apps
-2. **Validar** valores de animación
-3. **Aplicar** animaciones a la UI
-4. **Mantener** consistencia con el tema general
+1. **Load** animations from mini-apps
+2. **Validate** animation values
+3. **Apply** animations to the UI
+4. **Maintain** consistencia with theme general
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAnimation
-├── AnimationParser (parser de animaciones)
-├── AnimationValidator (validador de animaciones)
-├── AnimationApplier (aplicador de animaciones)
-└── AnimationSchemeGenerator (esquema de animaciones)
+├── AnimationParser (animations parser)
+├── AnimationValidator (animation validator)
+├── AnimationApplier (animations aplicador)
+└── AnimationSchemeGenerator (animations schema)
 ```
 
-## Flujo de animación
+## animation Flow
 
 ```
 1. MiniAppAnimation.load(miniAppId)
-   └── Leer theme.yaml
+   └── Read theme.yaml
    └── AnimationParser.parse(yaml)
-   └── Retornar MiniAppAnimationScheme
+   └── Return MiniAppAnimationScheme
    
 2. MiniAppAnimation.validate(scheme)
    └── AnimationValidator.validate(scheme)
-       └── Verificar valores positivos
-       └── Verificar valores razonables
-       └── Retornar ValidationResult
+       └── Check values positivos
+       └── Check values razonables
+       └── Return ValidationResult
    
 3. MiniAppAnimation.apply(scheme)
    └── AnimationApplier.apply(scheme)
-       └── Aplicar a componentes
+       └── Apply to components
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAnimation
 
@@ -52,21 +52,21 @@ class MiniAppAnimation(
     private val schemeGenerator: AnimationSchemeGenerator
 ) {
     /**
-     * Carga el esquema de animaciones de una mini-app.
+     * Loads the animations schema of the mini-app.
      */
     suspend fun load(miniAppId: String): MiniAppAnimationScheme {
         return parser.parse(miniAppId)
     }
     
     /**
-     * Valida un esquema de animaciones.
+     * Validates an animations schema.
      */
     fun validate(scheme: MiniAppAnimationScheme): AnimationValidationResult {
         return validator.validate(scheme)
     }
     
     /**
-     * Aplica un esquema de animaciones.
+     * Applies an animations schema.
      */
     @Composable
     fun Apply(scheme: MiniAppAnimationScheme?, content: @Composable () -> Unit) {
@@ -74,7 +74,7 @@ class MiniAppAnimation(
     }
     
     /**
-     * Genera un esquema de animaciones.
+     * Genera an animations schema.
      */
     fun generateScheme(scheme: MiniAppAnimationScheme): AnimationScheme {
         return schemeGenerator.generate(scheme)
@@ -114,7 +114,7 @@ class AnimationValidator {
     fun validate(scheme: MiniAppAnimationScheme): AnimationValidationResult {
         val issues = mutableListOf<AnimationIssue>()
         
-        // Verificar valores positivos
+        // Check values positivos
         if (scheme.duration < 0) {
             issues.add(AnimationIssue(
                 code = "NEGATIVE_DURATION",
@@ -131,7 +131,7 @@ class AnimationValidator {
             ))
         }
         
-        // Verificar valores razonables
+        // Check values razonables
         if (scheme.duration > 5000) {
             issues.add(AnimationIssue(
                 code = "DURATION_TOO_LONG",
@@ -200,7 +200,7 @@ class AnimationSchemeGenerator {
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class MiniAppAnimationScheme(
@@ -234,7 +234,7 @@ enum class AnimationSeverity {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -254,7 +254,7 @@ fun AnimationScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class AnimationException(message: String) : Exception(message) {
@@ -264,31 +264,31 @@ sealed class AnimationException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 10ms
-- **Validación:** < 5ms
-- **Aplicación:** < 5ms
+- **Loads:** < 10ms
+- **Validation:** < 5ms
+- **App:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de animaciones** — animaciones en memoria
-2. **Validación incremental** — validar solo cambios
-3. **CompositionLocal** — propagación eficiente
+1. **animations cache** - animations in memory
+2. **incremental validation** - validate only changes
+3. **CompositionLocal** - propagation efficient
 
-## Seguridad
+## Security
 
-1. **Validación de valores** — solo valores positivos
-2. **Límite de tamaño** — valores < 5000ms
-3. **Easing válido** — solo valores predefinidos
+1. **values validation** - only values positivos
+2. **size limit** - values < 5000ms
+3. **valid easing** - only values predefinidos
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAnimation`
-2. Implementar `AnimationParser`
-3. Implementar `AnimationValidator`
-4. Implementar `AnimationApplier`
-5. Implementar `AnimationSchemeGenerator`
+1. Implement `MiniAppAnimation`
+2. Implement `AnimationParser`
+3. Implement `AnimationValidator`
+4. Implement `AnimationApplier`
+5. Implement `AnimationSchemeGenerator`
 6. Tests unitarios

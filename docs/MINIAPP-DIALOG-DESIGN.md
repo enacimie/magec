@@ -1,49 +1,49 @@
-# Diseño: MiniAppDialog
+# Design: MiniAppDialog
 
-## Visión general
+## Overview
 
-El MiniAppDialog es el componente que gestiona los diálogos de las mini-apps. Proporciona diálogos modales con acciones, confirmaciones y formularios.
+The MiniAppDialog manages the dialogs for mini-apps. It provides dialogs modales with actions, confirmations and forms.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** diálogos definidos en YAML
-2. **Gestionar** acciones de diálogo
-3. **Validar** datos de diálogo
-4. **Manejar** cierre de diálogo
+1. **Render** dialogs defined in YAML
+2. **Manage** dialog actions
+3. **Validate** dialog data
+4. **Handle** dialog close
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppDialog
-├── DialogRenderer (renderizador de diálogos)
-├── DialogState (estado de diálogo)
-├── DialogActionManager (gestor de acciones)
-└── DialogValidator (validador de diálogos)
+├── DialogRenderer (dialog renderer)
+├── DialogState (dialog state)
+├── DialogActionManager (manager actions)
+└── DialogValidator (dialog validator)
 ```
 
-## Flujo de diálogo
+## dialog Flow
 
 ```
 1. MiniAppDialog.show(dialog)
    └── DialogRenderer.show(dialog)
-       └── Mostrar título
-       └── Mostrar mensaje
-       └── Mostrar acciones
-       └── Retornar DialogView
+       └── Show title
+       └── Show message
+       └── Show actions
+       └── Return DialogView
    
 2. MiniAppDialog.executeAction(action)
    └── DialogActionManager.execute(action)
        └── Aceptar
-       └── Cancelar
-       └── Personalizado
+       └── Cancel
+       └── Custom
    
 3. MiniAppDialog.dismiss()
    └── DialogState.dismiss()
-       └── Ocultar diálogo
-       └── Limpiar estado
+       └── Ocultar dialog
+       └── Clear state
 ```
 
-## Componentes
+## Components
 
 ### MiniAppDialog
 
@@ -55,7 +55,7 @@ class MiniAppDialog(
     private val validator: DialogValidator
 ) {
     /**
-     * Muestra un diálogo.
+     * Reveals a dialog.
      */
     @Composable
     fun Show(dialog: MiniAppDialogData) {
@@ -63,28 +63,28 @@ class MiniAppDialog(
     }
     
     /**
-     * Ejecuta una acción de diálogo.
+     * Runs a dialog action.
      */
     fun executeAction(action: DialogAction) {
         actionManager.execute(action)
     }
     
     /**
-     * Descarta el diálogo.
+     * Discards the dialog.
      */
     fun dismiss() {
         state.dismiss()
     }
     
     /**
-     * Verifica si hay un diálogo visible.
+     * Checks if there is a dialog visible.
      */
     fun isVisible(): Boolean {
         return state.isVisible()
     }
     
     /**
-     * Valida los datos del diálogo.
+     * Validates the dialog data.
      */
     fun validate(): ValidationResult {
         return validator.validate(state)
@@ -123,7 +123,7 @@ class DialogRenderer {
             dismissButton = dialog.cancelText?.let {
                 {
                     TextButton(
-                        onClick = { /* Cancelar */ }
+                        onClick = { /* Cancel */ }
                     ) {
                         Text(it)
                     }
@@ -245,7 +245,7 @@ data class ValidationError(
 )
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -272,7 +272,7 @@ fun DialogScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class DialogException(message: String) : Exception(message) {
@@ -282,31 +282,31 @@ sealed class DialogException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Ejecución de acción:** < 10ms
-- **Validación:** < 5ms
+- **Rendered:** < 50ms
+- **Action execution:** < 10ms
+- **Validation:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Renderizado condicional** — solo renderizar si está visible
-3. **Validación eficiente** — validación optimizada
+1. **state cache** - state in memory
+2. **conditional rendering** - only render if is visible
+3. **efficient validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de diálogo** — diálogo válido
-2. **Validación de acción** — acción válida
-3. **Escape de HTML** — evitar XSS en mensajes
+1. **dialog validation** - dialog valid
+2. **Validation action** - action valid
+3. **HTML escape** - avoid XSS in messages
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppDialog`
-2. Implementar `DialogRenderer`
-3. Implementar `DialogState`
-4. Implementar `DialogActionManager`
-5. Implementar `DialogValidator`
+1. Implement `MiniAppDialog`
+2. Implement `DialogRenderer`
+3. Implement `DialogState`
+4. Implement `DialogActionManager`
+5. Implement `DialogValidator`
 6. Tests unitarios

@@ -1,75 +1,75 @@
-# Magec — Documento de Arquitectura (v1.0)
+# Magec - Architecture Document (v1.0)
 
-> **Estado:** Especificación congelada para implementación.
+> **Status:** specification frozen for implementation.
 > **Licencia:** AGPL-3.0
-> **Principio rector:** App development Android radicalmente declarativo, CLI-first, sin Android Studio, sin editar manifiestos ni Gradle.
+> **Guiding principle:** radically declarative Android app development, CLI-first, no Android Studio, no editing manifests or Gradle.
 
 ---
 
-## Tabla de Contenidos
+## Table of Contents
 
-1. [Decisiones Arquitectónicas Fundamentales](#1-decisiones-arquitectónicas-fundamentales)
-2. [Modelo de Compilación](#2-modelo-de-compilación)
-3. [Lenguaje de Expresiones (SEL)](#3-lenguaje-de-expresiones-sel)
-4. [Sistema de Plugins](#4-sistema-de-plugins)
-5. [Stack Tecnológico Definitivo](#5-stack-tecnológico-definitivo)
-6. [Arquitectura del CLI](#6-arquitectura-del-cli)
-7. [Capa de Datos](#7-capa-de-datos)
-8. [Estructura del Monorepo](#8-estructura-del-monorepo)
-9. [Esquema DSL Completo](#9-esquema-dsl-completo)
-10. [Estrategia de Codegen](#10-estrategia-de-codegen)
+1. [Fundamental Architectural Decisions](#1-fundamental-architectural-decisions)
+2. [Compilation Model](#2-compilation-model)
+3. [Expression Language (SEL)](#3-expression-language-sel)
+4. [Plugin System](#4-plugin-system)
+5. [Definitive Technology Stack](#5-definitive-technology-stack)
+6. [CLI Architecture](#6-cli-architecture)
+7. [Data Layer](#7-data-layer)
+8. [Monorepo Structure](#8-monorepo-structure)
+9. [Complete DSL Schema](#9-complete-dsl-schema)
+10. [Codegen Strategy](#10-codegen-strategy)
 11. [Runtime Library](#11-runtime-library)
-12. [Auth, Secretos y Entornos](#12-auth-secretos-y-entornos)
-13. [Estrategia de Testing](#13-estrategia-de-testing)
+12. [Auth, Secrets and Environments](#12-auth-secrets-and-environments)
+13. [Testing Strategy](#13-testing-strategy)
 14. [Funcionalidades Adicionales (post-MVP)](#14-funcionalidades-adicionales-post-mvp)
 15. [Roadmap](#15-roadmap)
-16. [Resumen de Decisiones](#16-resumen-de-decisiones)
+16. [Decision Summary](#16-decision-summary)
 
 ---
 
-## 1. Decisiones Arquitectónicas Fundamentales
+## 1. Fundamental Architectural Decisions
 
-### 1.1 Modelo de ejecución: Codegen nativo + Runtime compartida
+### 1.1 Execution model: native codegen + shared runtime
 
-**Se rechaza la interpretación en runtime.** Motivos: rendimiento, debugging, APK ligero, integración nativa de plugins.
+**Runtime interpretation is rejected.** Reasons: performance, debugging, lightweight APK, native plugin integration.
 
 ```
 app.yaml  →  [Magec Compiler]  →  Kotlin/Compose fuente  →  Gradle/AGP  →  APK/AAB
-               (KotlinPoet)             (.android-generated/)    (compilación nativa)
+               (KotlinPoet)             (.android-generated/)    (native compilation)
 ```
 
-El compilador emite código Kotlin legible, formateado y determinista en `.android-generated/`. Ese código nunca lo edita el desarrollador. La app generada depende de `magec-runtime-android`, librería publicada en Maven.
+The compiler emits readable, formatted, deterministic Kotlin code in `.android-generated/`. The developer never edits that code. The generated app depends on `magec-runtime-android`, a library published to Maven.
 
-### 1.2 Separación de responsabilidades
+### 1.2 Separation of responsibilities
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                     MAGEC CLI                             │
 │  (Kotlin/JVM → GraalVM native)                               │
 │                                                              │
-│  Responsabilidades:                                          │
-│  • magec doctor       → Diagnóstico de entorno            │
-│  • magec install-sdk  → Gestión de Android SDK            │
-│  • magec create       → Scaffolding de proyecto           │
-│  • magec emulator     → Gestión de AVDs                   │
+│  Responsibilities:                                           │
+│  • magec doctor       → Environment diagnostics         │
+│  • magec install-sdk  → Android SDK management          │
+│  • magec create       → Project scaffolding               │
+│  • magec emulator     → AVD management                  │
 │  • magec devices      → Listar dispositivos               │
-│  • magec dashboard    → Servidor web de desarrollo        │
-│  • magec run/build    → Orquestación Gradle               │
+│  • magec dashboard    → Development web server            │
+│  • magec run/build    → Gradle orchestration              │
 └──────────┬──────────────────────────────────────┬───────────┘
            │                                      │
            ▼                                      ▼
 ┌──────────────────────────┐    ┌──────────────────────────────┐
 │  MAGEC GRADLE PLUGIN  │    │  MAGEC RUNTIME ANDROID    │
-│  (codegen + build hooks) │    │  (librería Android publicada) │
+│  (codegen + build hooks) │    │  (published Android library) │
 │                          │    │                               │
 │  • Lee app.yaml          │    │  • AsyncValue<T>              │
 │  • Valida JSON Schema    │    │  • RefreshState               │
-│  • Valida semántica      │    │  • FormState                  │
+│  • Validates semantics   │    │  • FormState                  │
 │  • Resuelve plugins      │    │  • ValidationResult           │
 │  • Genera .android-gen/  │    │  • PermissionState            │
 │  • Genera manifiesto     │    │  • NetworkBoundResource       │
 │  • Genera recursos       │    │  • PluginRegistry             │
-│  • Genera navegación     │    │  • ActionDispatcher           │
+│  • Generates navigation    │    │  • ActionDispatcher           │
 │  • Genera DI modules     │    │  • ThemeManager               │
 │  • Genera reglas R8      │    │  • ErrorMapper                │
 │  • Mergea consumer rules │    │  • AuthManager                │
@@ -78,20 +78,20 @@ El compilador emite código Kotlin legible, formateado y determinista en `.andro
 └──────────────────────────┘    └──────────────────────────────┘
 ```
 
-### 1.3 Layout del proyecto del usuario
+### 1.3 User project layout
 
-`.android-generated/` es la **raíz Gradle única** del proyecto Android. El wrapper se genera dentro. Las extensiones y assets del usuario se integran vía source sets relativos o copia en codegen.
+`.android-generated/` is the **single Gradle root** of the Android project. The wrapper is generated inside it. The user's extensions and assets are integrated via relative source sets or copying during codegen.
 
 ```
 mi-app/
-├── app.yaml                        # ÚNICO archivo que edita el desarrollador
-├── assets/                         # Imágenes, fuentes
+├── app.yaml                        # THE ONLY file the developer edits
+├── assets/                         # Images, fonts
 │   └── icon.png
-├── extensions/                     # Código manual (escape hatch)
+├── extensions/                     # Manual code (escape hatch)
 │   └── src/main/kotlin/
 │       └── com/example/custom/
 ├── plugins/                        # Plugins locales
-├── .android-generated/             # GENERADO — NO TOCAR
+├── .android-generated/             # GENERATED - DO NOT TOUCH
 │   ├── build.gradle.kts
 │   ├── settings.gradle.kts
 │   ├── gradle.properties
@@ -118,13 +118,13 @@ mi-app/
 └── .gitignore
 ```
 
-El CLI invoca Gradle dentro de `.android-generated/`:
+The CLI invokes Gradle inside `.android-generated/`:
 
 ```bash
 cd .android-generated && ./gradlew assembleDebug
 ```
 
-Las `extensions/` se integran como source set adicional relativo en `app/build.gradle.kts`:
+`extensions/` are integrated as an additional relative source set in `app/build.gradle.kts`:
 
 ```kotlin
 sourceSets {
@@ -134,7 +134,7 @@ sourceSets {
 }
 ```
 
-`.gitignore` del proyecto:
+The project's `.gitignore`:
 
 ```gitignore
 .android-generated/
@@ -146,45 +146,45 @@ local.properties
 
 ---
 
-## 2. Modelo de Compilación
+## 2. Compilation Model
 
-### 2.1 Pipeline de compilación
+### 2.1 Compilation pipeline
 
 ```
 Fase 1: PARSE
   app.yaml ──► [kaml + JSON Schema] ──► AppSpec (modelo Kotlin tipado)
 
 Fase 2: VALIDATE
-  AppSpec ──► [Validación semántica] ──► Errores o AppSpec validado
-              (entidades referenciadas, screens, plugins, campos, ciclos, tipos)
+  AppSpec ──► [Semantic validation] ──► Errors or validated AppSpec
+              (referenced entities, screens, plugins, fields, cycles, types)
 
 Fase 3: RESOLVE
   AppSpec ──► [Plugin resolver] ──► Dependencias, permisos, features
 
 Fase 4: GENERATE
-  AppSpec + Plugins ──► [KotlinPoet] ──► Código fuente en .android-generated/
+  AppSpec + Plugins ──► [KotlinPoet] ──► Source code in .android-generated/
 
 Fase 5: BUILD
   .android-generated/ ──► [Gradle + AGP] ──► APK / AAB
 ```
 
-### 2.2 Qué se genera por cada elemento del DSL
+### 2.2 What is generated for each DSL element
 
 | Elemento DSL | Archivos generados |
 |-------------|-------------------|
 | `app` | `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `libs.versions.toml` |
 | `theme` | `Theme.kt`, `Color.kt`, `Type.kt`, `themes.xml` |
-| `use` | Permisos en `AndroidManifest.xml`, runtime permission flows |
+| `use` | Permissions in `AndroidManifest.xml`, runtime permission flows |
 | `auth` | `AuthManager.kt`, `TokenStorage.kt`, `LoginScreen.kt`, `RegisterScreen.kt`, `authModule` Koin |
 | `entities` (c/u) | `Entity.kt`, `EntityDao.kt`, `EntityRepository.kt`, `EntityApi.kt` (si remote), `Converters.kt` |
 | `screens` (c/u) | `ScreenViewModel.kt`, `ScreenUiState.kt`, `ScreenContent.kt` |
 | `navigation` | `NavGraph.kt`, `MainActivity.kt`, `MagecApp.kt` |
 | `rules` | `Rules.kt` (propiedades computadas desde SEL) |
-| `plugins` | `PluginModules.kt` (Koin), entradas en manifest, consumer rules merge |
+| `plugins` | `PluginModules.kt` (Koin), manifest entries, consumer rules merge |
 | `data` | `AppDatabase.kt`, `HttpClientFactory.kt` |
 | `settings` | `SettingsDataStore.kt`, `SettingsRepository.kt` |
 
-### 2.3 Ejemplos de código generado
+### 2.3 Generated code examples
 
 **Entidad (app.yaml):**
 ```yaml
@@ -206,11 +206,11 @@ entities:
         optional: true
 ```
 
-**Código generado (`Expense.kt`):**
+**Generated code (`Expense.kt`):**
 ```kotlin
-// GENERADO POR MAGEC 0.3.0 — NO EDITAR
-// RUNTIME MÍNIMO: >= 0.3.0
-// Licencia del código generado: sin restricciones para el usuario.
+// GENERATED BY MAGEC 0.3.0 - DO NOT EDIT
+// MINIMUM RUNTIME: >= 0.3.0
+// Generated code license: no restrictions for the user.
 
 package com.example.expenses.entity
 
@@ -228,7 +228,7 @@ data class Expense(
     val id: String = UUID.randomUUID().toString(),
 
     @ColumnInfo(name = "amount")
-    val amount: Long,          // en céntimos
+    val amount: Long,          // in cents
 
     @ColumnInfo(name = "category")
     val category: String,
@@ -247,7 +247,7 @@ data class Expense(
 )
 ```
 
-**Código generado (`ExpenseDao.kt`):**
+**Generated code (`ExpenseDao.kt`):**
 ```kotlin
 @Dao
 interface ExpenseDao {
@@ -274,7 +274,7 @@ interface ExpenseDao {
 }
 ```
 
-**Código generado (`ExpenseRepository.kt`) — sin backend:**
+**Generated code (`ExpenseRepository.kt`) - without backend:**
 ```kotlin
 class ExpenseRepository(
     private val dao: ExpenseDao,
@@ -285,7 +285,7 @@ class ExpenseRepository(
 }
 ```
 
-**Código generado (`ExpenseRepository.kt`) — con backend:**
+**Generated code (`ExpenseRepository.kt`) - with backend:**
 ```kotlin
 class ExpenseRepository(
     private val dao: ExpenseDao,
@@ -300,7 +300,7 @@ class ExpenseRepository(
 }
 ```
 
-**Código generado (`HomeViewModel.kt`):**
+**Generated code (`HomeViewModel.kt`):**
 ```kotlin
 class HomeViewModel(
     private val expenseRepository: ExpenseRepository,
@@ -339,7 +339,7 @@ data class HomeUiState(
 )
 ```
 
-**Código generado (`AppDatabase.kt`):**
+**Generated code (`AppDatabase.kt`):**
 ```kotlin
 @Database(
     entities = [Expense::class, Category::class],
@@ -353,7 +353,7 @@ abstract class AppDatabase : RoomDatabase() {
 }
 ```
 
-**Módulos Koin generados (`AppModule.kt`) — sin backend:**
+**Generated Koin modules (`AppModule.kt`) - without backend:**
 ```kotlin
 val databaseModule = module {
     single {
@@ -391,7 +391,7 @@ val runtimeModule = module {
 }
 ```
 
-**Módulos Koin generados — con backend y auth:**
+**Generated Koin modules - with backend and auth:**
 ```kotlin
 val networkModule = module {
     single { HttpClientFactory.create(get()) }
@@ -410,13 +410,13 @@ val settingsModule = module {
 
 ---
 
-## 3. Lenguaje de Expresiones (SEL)
+## 3. Expression Language (SEL)
 
-### 3.1 Filosofía
+### 3.1 Philosophy
 
-SEL es un lenguaje de expresiones que transpila a Kotlin. No se interpreta en runtime: se compila junto con el resto del código generado, garantizando type-safety y rendimiento nativo.
+SEL is an expression language that transpiles to Kotlin. It is not interpreted at runtime: it is compiled together with the rest of the generated code, guaranteeing type-safety and native performance.
 
-### 3.2 Gramática completa
+### 3.2 Complete grammar
 
 ```text
 expression     →  ternary
@@ -439,7 +439,7 @@ function_call  →  IDENTIFIER "(" (expression ("," expression)*)? ")"
 query_expression → path "where" expression ("orderBy" IDENTIFIER ("asc"|"desc")?)? ("limit" NUMBER)?
 ```
 
-### 3.3 Sintaxis de agregación filtrada
+### 3.3 Filtered aggregation syntax
 
 ```text
 agg(collection where predicate, valueExpression)
@@ -448,12 +448,12 @@ sum(expenses where date.month == today.month, amount)
 avg(expenses where date >= today - 7, amount)
 count(expenses where category == "Food")
 
-sum(amount)        -- agregación simple
+sum(amount)        -- simple aggregation
 avg(amount)
 count()
 ```
 
-El `valueExpression` se evalúa contra cada elemento de la colección resultante del primer argumento:
+`valueExpression` is evaluated against every element of the collection produced by the first argument:
 
 ```text
 sum(expenses where date.month == today.month, amount)
@@ -465,62 +465,62 @@ expenses
     .sumOf { it.amount }
 ```
 
-### 3.4 Binding rules — orden de resolución
+### 3.4 Binding rules - resolution order
 
-1. Variable explícita (`it`, `item`) — insertada por el transpilador en contextos `where`
-2. Campo del contexto actual (entity/form item)
-3. Colección del contexto (dentro de `where` en el path de `query_expression`)
+1. Explicit variable (`it`, `item`) - inserted by the transpiler in `where` contexts
+2. Field of the current context (entity/form item)
+3. Collection of the context (inside `where` in the `query_expression` path)
 4. `settings.*`
-5. `state.*` (UiState tipado de la pantalla actual)
+5. `state.*` (typed UiState of the current screen)
 6. Built-ins (`today`, `now`)
 7. Funciones registradas
-8. **Prohibido shadowing silencioso** (error si un identificador es ambiguo)
+8. **Silent shadowing is forbidden** (error if an identifier is ambiguous)
 
-### 3.5 `state` en contextos SEL
+### 3.5 `state` in SEL contexts
 
-`state` es el UiState tipado de la pantalla actual. En formularios es `FormState`, en listados `ListUiState`, en detalle `DetailUiState`. 
+`state` is the typed UiState of the current screen. In forms it is `FormState`, in lists `ListUiState`, in detail `DetailUiState`.
 
 Ejemplo:
 ```text
 state.isDirty and state.isValid
 ```
 
-### 3.6 `empty` — Semántica por nullability
+### 3.6 `empty` - semantics by nullability
 
-| Tipo de campo | `field == empty` transpila a |
+| Field type | `field == empty` transpiles to |
 |--------------|---------------------------|
 | `T?` (nullable) | `field == null` |
 | `String` (not null) | `field.isEmpty()` |
 | `String?` | `field.isNullOrEmpty()` |
 | `List<T>` (not null) | `field.isEmpty()` |
 | `List<T>?` | `field == null \|\| field.isEmpty()` |
-| `Int`, `Long`, `Double`, `Boolean` | Error de compilación |
+| `Int`, `Long`, `Double`, `Boolean` | Compile error |
 | `currency?` | `field == null` |
-| `currency` (required) | Error de compilación |
+| `currency` (required) | Compile error |
 | `date?` | `field == null` |
-| `date` (required) | Error de compilación |
+| `date` (required) | Compile error |
 | `datetime?` | `field == null` |
-| `datetime` (required) | Error de compilación |
+| `datetime` (required) | Compile error |
 
-`empty` se permite en tipos nullable. En tipos no nullable primitivos o equivalentes, es error.
+`empty` is allowed on nullable types. On primitive or equivalent non-nullable types it is an error.
 
 ### 3.7 Safe navigation
 
-- `?.` para safe access (transpila a `?.`)
-- `??` para elvis (transpila a `?:`)
+- `?.` for safe access (transpiles to `?.`)
+- `??` for elvis (transpiles to `?:`)
 
-### 3.8 Aritmética de fechas
+### 3.8 Date arithmetic
 
 ```text
-date + number = date     -- number son días. date - 7 transpila a date.minusDays(7)
+date + number = date     -- number is days. date - 7 transpiles to date.minusDays(7)
 date - number = date
 ```
 
-Para `datetime`, la aritmética directa no se soporta en MVP. Usar funciones: `plusDays(datetime, 1)`.
+For `datetime`, direct arithmetic is not supported in the MVP. Use functions: `plusDays(datetime, 1)`.
 
-### 3.9 Propiedades de fecha
+### 3.9 Date properties
 
-Para `date` (tipo `LocalDate`):
+For `date` (type `LocalDate`):
 ```text
 date.year   → date.year
 date.month  → date.monthValue
@@ -528,10 +528,10 @@ date.day    → date.dayOfMonth
 date.dayOfWeek → date.dayOfWeek.value
 ```
 
-Para `datetime` (tipo `Instant`):
+For `datetime` (type `Instant`):
 
-> Las propiedades de `datetime` en SEL se evalúan en la zona local del dispositivo porque se usan para UI.
-> El almacenamiento canónico sigue siendo UTC.
+> `datetime` properties in SEL are evaluated in the device's local time zone because they are used for UI.
+> The canonical storage remains UTC.
 
 ```text
 datetime.year    → atZone(ZoneId.systemDefault()).year
@@ -542,14 +542,14 @@ datetime.minute  → atZone(ZoneId.systemDefault()).minute
 datetime.second  → atZone(ZoneId.systemDefault()).second
 ```
 
-### 3.10 Ternario
+### 3.10 Ternary
 
 ```text
 condition ? trueValue : falseValue
 item.id != null ? "Editar Gasto" : "Nuevo Gasto"
 ```
 
-### 3.11 Aritmética de currency
+### 3.11 Currency arithmetic
 
 - `currency + currency = currency`
 - `currency - currency = currency`
@@ -559,7 +559,7 @@ item.id != null ? "Editar Gasto" : "Nuevo Gasto"
 - `sum(currency...) = currency`
 - `avg(currency...) = currency`
 
-**Precisión:** La aritmética de currency usa `BigDecimal` internamente para evitar errores de coma flotante. El transpilador emite llamadas a `CurrencyMath`:
+**Precision:** currency arithmetic uses `BigDecimal` internally to avoid floating-point errors. The transpiler emits calls to `CurrencyMath`:
 
 ```kotlin
 object CurrencyMath {
@@ -588,7 +588,7 @@ object CurrencyMath {
 
 Ejemplo: `amount * 1.21` transpila a `CurrencyMath.multiply(amount, 1.21)`.
 
-### 3.12 Type system completo
+### 3.12 Complete type system
 
 | Tipo SEL | Kotlin | Room storage |
 |----------|--------|-------------|
@@ -614,7 +614,7 @@ Ejemplo: `amount * 1.21` transpila a `CurrencyMath.multiply(amount, 1.21)`.
 | `location` | `Location` | `TEXT` (JSON) |
 | `collection` | `List<T>` | — |
 
-### 3.13 Precedencia de operadores
+### 3.13 Operator precedence
 
 | Nivel | Operadores |
 |-------|-----------|
@@ -629,43 +629,43 @@ Ejemplo: `amount * 1.21` transpila a `CurrencyMath.multiply(amount, 1.21)`.
 | 9 | `-` (unario) |
 | 10 | `?.` `.` `()` |
 
-### 3.14 Contexto de evaluación
+### 3.14 Evaluation context
 
 | Contexto | Variables disponibles |
 |----------|----------------------|
-| `entity validation` | Campos de la entidad |
-| `screen summary` | Colección de entidades |
-| `rule global` | Todas las colecciones + `settings` + `today`/`now` |
+| `entity validation` | Entity fields |
+| `screen summary` | Entity collection |
+| `rule global` | All collections + `settings` + `today`/`now` |
 | `screen label` | `item` (entidad actual) |
-| `computed field` | Otros campos de la misma entidad |
+| `computed field` | Other fields of the same entity |
 | `conditional navigation` | `item` + `state` |
 | `action enabledIf` | `item` + `state` |
 
-### 3.15 Funciones built-in
+### 3.15 Built-in functions
 
-| Categoría | Funciones |
+| Category | Functions |
 |-----------|----------|
-| Agregación | `sum()`, `count()`, `avg()`, `min()`, `max()` |
-| Colección | `isEmpty()`, `size()` |
+| Aggregation | `sum()`, `count()`, `avg()`, `min()`, `max()` |
+| Collection | `isEmpty()`, `size()` |
 | Fecha | `today`, `now`, `plusDays(date, n)`, `minusDays(date, n)` |
 | String | `upper()`, `lower()`, `contains()`, `startsWith()`, `endsWith()`, `length()`, `trim()` |
-| Matemáticas | `abs()`, `round()`, `ceil()`, `floor()` |
-| Conversión | `toString()`, `toInt()`, `toDecimal()` |
+| Math | `abs()`, `round()`, `ceil()`, `floor()` |
+| Conversion | `toString()`, `toInt()`, `toDecimal()` |
 
-**Semántica de `count()`:** `count()` sin argumentos cuenta la colección del contexto actual. En un screen summary, cuenta la colección de la entidad de la pantalla. En una rule global, debe especificarse la colección explícitamente.
+**`count()` semantics:** argument-less `count()` counts the current context's collection. In a screen summary it counts the screen entity's collection. In a global rule the collection must be specified explicitly.
 
-Ejemplo: `count()` en `Home` con entidad `Expense` transpila a `expenses.size`.
+Example: `count()` in `Home` with entity `Expense` transpiles to `expenses.size`.
 
-### 3.16 Limitaciones MVP
+### 3.16 MVP limitations
 
-- `orderBy` de un solo campo
+- single-field `orderBy`
 - Sin subqueries anidadas
-- Sin `groupBy` en queries
+- No `groupBy` in queries
 - Sin index access (`[]`)
-- `datetime` sin aritmética directa (usar funciones)
-- Computed fields no pueden depender de otras entidades
+- `datetime` without direct arithmetic (use functions)
+- Computed fields cannot depend on other entities
 
-### 3.17 TypeConverters generados
+### 3.17 Generated TypeConverters
 
 ```kotlin
 class Converters {
@@ -707,9 +707,9 @@ class Converters {
 }
 ```
 
-Timezones: almacenar siempre en UTC. Convertir a zona local solo en UI.
+Timezones: always store in UTC. Convert to the local time zone only in the UI.
 
-`Location` se define como:
+`Location` is defined as:
 ```kotlin
 @Serializable
 data class Location(
@@ -720,23 +720,23 @@ data class Location(
 
 ---
 
-## 4. Sistema de Plugins
+## 4. Plugin System
 
-### 4.1 Filosofía
+### 4.1 Philosophy
 
-Los plugins se resuelven en **tiempo de compilación vía Gradle**. No hay hot-loading en runtime.
+Plugins are resolved at **compile time via Gradle**. There is no runtime hot-loading.
 
-Un plugin de Magec es un conjunto de hasta 3 artefactos:
+A Magec plugin is a set of up to 3 artifacts:
 
 ```
 mi-plugin/
 ├── plugin.yaml                  # Manifiesto declarativo
 ├── mi-plugin-gradle/            # Gradle plugin (deps, permisos, manifest entries)
 ├── mi-plugin-runtime/           # Android library (acciones, componentes, funciones)
-└── mi-plugin-compiler/          # (Opcional) Extensiones de codegen
+└── mi-plugin-compiler/          # (Optional) Codegen extensions
 ```
 
-### 4.2 Manifiesto de plugin (`plugin.yaml`)
+### 4.2 Plugin manifest (`plugin.yaml`)
 
 ```yaml
 plugin:
@@ -799,7 +799,7 @@ components:
           format: text
 ```
 
-### 4.3 Consumo declarativo (app.yaml)
+### 4.3 Declarative consumption (app.yaml)
 
 ```yaml
 plugins:
@@ -832,23 +832,23 @@ screens:
             value: result.code
 ```
 
-### 4.4 Shorthand de plugin action
+### 4.4 Plugin action shorthand
 
 ```yaml
 action: pluginId.actionName
 ```
-Se normaliza a:
+It normalizes to:
 ```yaml
 type: call
 plugin: pluginId
 action: actionName
 ```
 
-### 4.5 Resolución de plugins
+### 4.5 Plugin resolution
 
-Orden de prioridad:
+Priority order:
 1. Carpeta `plugins/` local
-2. Repositorio Maven declarado en `settings.gradle.kts`
+2. Maven repository declared in `settings.gradle.kts`
 3. Registry oficial (`registry.magec.dev`)
 4. Git repository (referencia directa)
 
@@ -864,9 +864,9 @@ plugins:
     ref: main
 ```
 
-### 4.6 Lockfile de plugins (`plugins.lock.yaml`)
+### 4.6 Plugin lockfile (`plugins.lock.yaml`)
 
-El lockfile se encuentra en `<project-root>/plugins.lock.yaml` y debe versionarse para garantizar builds reproducibles.
+The lockfile lives at `<project-root>/plugins.lock.yaml` and must be committed to version control to guarantee reproducible builds.
 
 ```yaml
 plugins:
@@ -879,112 +879,112 @@ plugins:
       - com.google.mlkit:barcode-scanning:17.3.0
 ```
 
-### 4.7 Auditoría
+### 4.7 Auditing
 
 ```bash
-magec plugin audit              # audita todos los plugins
+magec plugin audit              # audits all plugins
 magec plugin inspect <id>       # permisos, deps, capabilities, trust, checksum
 ```
 
-### 4.8 Modelo de confianza
+### 4.8 Trust model
 
-Las `capabilities` son **declarativas** (informan qué necesita el plugin). Sirven para auditoría, advertencias al desarrollador, y políticas de registry. No garantizan aislamiento en runtime.
+`capabilities` are **declarative** (they state what the plugin needs). They serve auditing, developer warnings, and registry policies. They do not guarantee runtime isolation.
 
-**Nota futura:** ejecución en proceso separado (`:plugin`) como opción avanzada.
+**Future note:** execution in a separate process (`:plugin`) as an advanced option.
 
 ### 4.9 Consumer R8/ProGuard rules
 
-Cada plugin incluye `proguard-consumer.txt` en su runtime AAR. El Gradle plugin de Magec mergea todas las consumer rules. Conflictos generan warning.
+Every plugin includes `proguard-consumer.txt` in its runtime AAR. The Magec Gradle plugin merges all consumer rules. Conflicts produce a warning.
 
 ---
 
-## 5. Stack Tecnológico Definitivo
+## 5. Definitive Technology Stack
 
-| Componente | Tecnología | Justificación |
+| Component | Technology | Justification |
 |-----------|-----------|--------------|
 | **UI** | Jetpack Compose + Material 3 | Declarativo, oficial |
-| **Navegación** | Compose Navigation type-safe | Rutas type-safe |
-| **BD local** | Room | Oficial, maduro, fácil codegen |
+| **Navigation** | Compose Navigation type-safe | Type-safe routes |
+| **Local DB** | Room | Official, mature, easy codegen |
 | **Red** | Ktor Client + kotlinx.serialization | Kotlin-nativo, ligero |
-| **Async** | Kotlin Coroutines + Flow | Estándar |
-| **DI** | **Koin** (sin annotation processing) | Fácil de generar, plugins friendly |
-| **Carga imágenes** | Coil | Compose-native |
+| **Async** | Kotlin Coroutines + Flow | Standard |
+| **DI** | **Koin** (no annotation processing) | Easy to generate, plugin friendly |
+| **Image loading** | Coil | Compose-native |
 | **Preferencias** | DataStore | Moderno |
-| **Secure storage** | EncryptedSharedPreferences | Tokens de auth |
+| **Secure storage** | EncryptedSharedPreferences | Auth tokens |
 | **Background** | WorkManager | Trabajos garantizados |
 | **Testing unitario** | JUnit 5 + MockK + Turbine | Moderno, flows |
 | **Testing UI** | Compose UI Test + Paparazzi | Sin emulador |
 | **CLI build** | Kotlin/JVM + shadowJar → GraalVM | JDK ya requerido |
-| **Codegen** | KotlinPoet | Standard de facto |
-| **Parser DSL** | kaml + JSON Schema | Validación fuerte |
-| **Paginación** | Paging 3 + PagingSource / RemoteMediator | Estándar |
+| **Codegen** | KotlinPoet | De facto standard |
+| **DSL parser** | kaml + JSON Schema | Strong validation |
+| **Pagination** | Paging 3 + PagingSource / RemoteMediator | Standard |
 | **Gradle** | Kotlin DSL + Version Catalogs | Build moderno |
 
 ---
 
-## 6. Arquitectura del CLI
+## 6. CLI Architecture
 
-### 6.1 Distribución
+### 6.1 Distribution
 
-MVP: Fat JAR distribuido vía curl. V1.0: GraalVM native image.
+MVP: Fat JAR distributed via curl. V1.0: GraalVM native image.
 
-### 6.2 Comandos
+### 6.2 Commands
 
-| Comando | Responsabilidad | ¿Invoca Gradle? |
+| Command | Responsibility | Invokes Gradle? |
 |---------|----------------|:---------------:|
-| `magec init` | Inicializa proyecto | No |
-| `magec create <name>` | Scaffolding desde template | No |
-| `magec doctor` | Diagnostica entorno | No |
-| `magec doctor --fix` | Repara problemas | No |
-| `magec install-sdk` | Instala Android SDK | No |
-| `magec devices` | Lista dispositivos y AVDs | No |
-| `magec emulator create` | Crea AVD | No |
-| `magec emulator start` | Inicia emulador | No |
-| `magec emulator stop` | Detiene emulador | No |
-| `magec run [--env dev]` | DSL → Codegen → Build → Run | Sí |
-| `magec build debug [--env dev]` | DSL → Codegen → Build APK | Sí |
-| `magec build release [--env prod]` | DSL → Codegen → Build APK release | Sí |
-| `magec build aab [--env prod]` | DSL → Codegen → Build AAB | Sí |
-| `magec test [--with-instrumented]` | Ejecuta tests | Sí |
-| `magec lint` | Linter | Sí |
-| `magec preview` | Screenshots Paparazzi | Sí |
-| `magec logs` | Stream logcat | No |
-| `magec dashboard` | Servidor local dev | No |
+| `magec init` | Initializes the project | No |
+| `magec create <name>` | Scaffolding from template | No |
+| `magec doctor` | Diagnoses the environment | No |
+| `magec doctor --fix` | Repairs problems | No |
+| `magec install-sdk` | Installs the Android SDK | No |
+| `magec devices` | Lists devices and AVDs | No |
+| `magec emulator create` | Creates an AVD | No |
+| `magec emulator start` | Starts the emulator | No |
+| `magec emulator stop` | Stops the emulator | No |
+| `magec run [--env dev]` | DSL -> Codegen -> Build -> Run | Yes |
+| `magec build debug [--env dev]` | DSL -> Codegen -> Build APK | Yes |
+| `magec build release [--env prod]` | DSL -> Codegen -> Build APK release | Yes |
+| `magec build aab [--env prod]` | DSL -> Codegen -> Build AAB | Yes |
+| `magec test [--with-instrumented]` | Runs tests | Yes |
+| `magec lint` | Linter | Yes |
+| `magec preview` | Paparazzi screenshots | Yes |
+| `magec logs` | Streams logcat | No |
+| `magec dashboard` | Local dev server | No |
 
-**Dashboard local — Seguridad:** El dashboard escucha solo en `127.0.0.1` (loopback). Puerto aleatorio o configurable. Token aleatorio generado al iniciar. No sirve filesystem arbitrario. Deshabilitado en CI con `MAGEC_CI=true`.
+**Local dashboard - Security:** the dashboard listens only on `127.0.0.1` (loopback). Random or configurable port. Random token generated at startup. It never serves an arbitrary filesystem. Disabled in CI with `MAGEC_CI=true`.
 
-> **Estado real (2026-10):** este bloque es de diseño. Implementados hoy: `init`,
+> **Actual status (2026-10):** this block is design. Implemented today: `init`,
 > `create`, `doctor`, `run`, `build`, `test`, `preview`, `logs`, `clean`,
-> `translate`, `plugin create|publish|audit` (los `plugin` y `dashboard` fallan
-> honestamente con exit≠0 hasta su implementación real — ver
-> `docs/ENGINEERING-ROADMAP.md`, F7/F8). `magec lint`, `magec plugin build` y
-> `magec plugin test` no existen todavía.
-| `magec plugin create` | Scaffold plugin | No |
-| `magec plugin build` | Build plugin | Sí |
-| `magec plugin test` | Test plugin | Sí |
-| `magec plugin audit` | Auditoría de plugins | No |
-| `magec plugin inspect <id>` | Inspección de plugin | No |
-| `magec plugin update` | Recalcula lockfile | No |
-| `magec plugin verify` | Verifica integridad | No |
-| `magec plugin publish` | Publica plugin al registry | No |
-| `magec clean` | Limpia artifacts | Sí |
-| `magec upgrade` | Actualiza CLI | No |
+> `translate`, `plugin create|publish|audit` (`plugin` and `dashboard` fail
+> honestly with a non-zero exit until their real implementation - see
+> `docs/ENGINEERING-ROADMAP.md`, F7/F8). `magec lint`, `magec plugin build` and
+> `magec plugin test` does not exist yet.
+| `magec plugin create` | Scaffold a plugin | No |
+| `magec plugin build` | Build plugin | Yes |
+| `magec plugin test` | Test plugin | Yes |
+| `magec plugin audit` | Plugin audit | No |
+| `magec plugin inspect <id>` | Plugin inspection | No |
+| `magec plugin update` | Recomputes the lockfile | No |
+| `magec plugin verify` | Verifies integrity | No |
+| `magec plugin publish` | Publishes a plugin to the registry | No |
+| `magec clean` | Cleans artifacts | Yes |
+| `magec upgrade` | Updates the CLI | No |
 
-**Asset pipeline:** Entrada: `assets/icon.png` (1024x1024 PNG). Salida: mipmaps generados vía `BitmapFactory` + adaptive icon XML + splash con AndroidX SplashScreen. Validación en `magec doctor`. Sin dependencias externas.
+**Asset pipeline:** Input: `assets/icon.png` (1024x1024 PNG). Output: mipmaps generated via `BitmapFactory` + adaptive icon XML + splash with AndroidX SplashScreen. Validated in `magec doctor`. No external dependencies.
 
 ---
 
-## 7. Capa de Datos
+## 7. Data Layer
 
-### 7.1 Modelo de datos
+### 7.1 Data model
 
-Todas las entidades usan tipos ricos. `currency` es `Long` en unidad menor. Fechas son `LocalDate`/`Instant`/`LocalTime` con TypeConverters numéricos.
+All entities use rich types. `currency` is a `Long` in minor units. Dates are `LocalDate`/`Instant`/`LocalTime` with numeric TypeConverters.
 
-`default: now` se resuelve por tipo: `LocalDate.now()` para `date`, `Instant.now()` para `datetime`, `LocalTime.now()` para `time`.
+`default: now` resolves per type: `LocalDate.now()` for `date`, `Instant.now()` for `datetime`, `LocalTime.now()` for `time`.
 
-`default` para currency está en major units: `default: 10` → `1000L`.
+The `default` for currency is in major units: `default: 10` -> `1000L`.
 
-### 7.2 Tipos de campo y su mapping
+### 7.2 Field types and their mapping
 
 | Tipo DSL | Kotlin | Room/SQLite | Widget Compose |
 |----------|--------|-------------|---------------|
@@ -1002,14 +1002,14 @@ Todas las entidades usan tipos ricos. `currency` es `Long` en unidad menor. Fech
 | `enum` | `String` | `TEXT` | `DropdownMenu` / chips |
 | `image` | `String` | `TEXT` (URI) | Image picker + Coil |
 | `file` | `String` | `TEXT` (URI) | File picker |
-| `relation` | `String` | `TEXT` (FK) | `DropdownMenu` con query |
+| `relation` | `String` | `TEXT` (FK) | `DropdownMenu` with query |
 | `relationList` | `List<String>` | TypeConverter JSON | Multi-select chips |
 | `json` | `String` | `TEXT` (JSON) | `OutlinedTextField` (mono) |
 | `password` | `String` | `TEXT` | `OutlinedTextField` (password) |
-| `currency` | `Long` | `INTEGER` | `OutlinedTextField` (decimal + símbolo) |
+| `currency` | `Long` | `INTEGER` | `OutlinedTextField` (decimal + symbol) |
 | `location` | `Location` (lat, lng) | TypeConverter JSON | Map picker |
 
-### 7.3 Patrón offline-first
+### 7.3 Offline-first pattern
 
 `NetworkBoundResource` expone dos flujos separados:
 
@@ -1032,11 +1032,11 @@ class NetworkBoundResource<T>(
 }
 ```
 
-`shouldFetch` se evalúa con el primer valor de `query`, o `null` si no hay datos locales.
+`shouldFetch` is evaluated with the first value of `query`, or `null` if there is no local data.
 
-### 7.4 Metadata de sincronización
+### 7.4 Sync metadata
 
-Cuando `data.backend != none`, todas las entidades incluyen:
+When `data.backend != none`, every entity includes:
 
 ```kotlin
 enum class SyncState { LOCAL_ONLY, PENDING_UPLOAD, SYNCED, CONFLICT, PENDING_DELETE }
@@ -1057,33 +1057,33 @@ val version: Long = 1
 Transiciones:
 ```
 LOCAL_ONLY → PENDING_UPLOAD → SYNCED
-SYNCED → PENDING_UPLOAD (al editar)
-SYNCED → CONFLICT (409 del servidor)
-PENDING_DELETE → (borrado tras confirmación servidor)
+SYNCED -> PENDING_UPLOAD (on edit)
+SYNCED -> CONFLICT (409 from the server)
+PENDING_DELETE -> (deleted after server confirmation)
 ```
 
-Soft delete: queries excluyen `deletedAt != null`. Estrategia de conflictos: server wins.
+Soft delete: queries exclude `deletedAt != null`. Conflict strategy: server wins.
 
-Cuando `data.backend != none`, el repositorio generado implementa la siguiente lógica de sync:
+When `data.backend != none`, the generated repository implements the following sync logic:
 - `save(entity)`: marca `syncState = PENDING_UPLOAD`. Si es nueva (`LOCAL_ONLY`), pasa a `PENDING_UPLOAD`. Si estaba `SYNCED`, pasa a `PENDING_UPLOAD`.
-- `delete(entity)`: marca `deletedAt = Instant.now()` y `syncState = PENDING_DELETE`.
-- `version` se incrementa en edición local.
-- `SyncWorker` procesa periódicamente `PENDING_UPLOAD` y `PENDING_DELETE`.
+- `delete(entity)`: sets `deletedAt = Instant.now()` and `syncState = PENDING_DELETE`.
+- `version` is incremented on local edit.
+- `SyncWorker` periodically processes `PENDING_UPLOAD` and `PENDING_DELETE`.
 
-### 7.5 Contrato REST
+### 7.5 REST contract
 
 ```
 GET    /api/{entity}              → { "data": [Entity], "total": N }
 GET    /api/{entity}/{id}         → { "data": Entity }
 POST   /api/{entity}              → { "data": Entity }
 PUT    /api/{entity}/{id}         → { "data": Entity }   (body incluye version)
-DELETE /api/{entity}/{id}         → 204 No Content
+DELETE /api/{entity}/{id}         -> 204 No Content
 GET    /api/{entity}?since={ts}   → { "data": [Entity] }  (sync incremental)
 ```
 
-Control de concurrencia: `PUT` incluye `version`. Servidor responde `200` o `409 Conflict`.
+Concurrency control: `PUT` includes `version`. The server answers `200` or `409 Conflict`.
 
-Formato de error:
+Error format:
 ```json
 {
   "error": {
@@ -1094,9 +1094,9 @@ Formato de error:
 }
 ```
 
-Paginación: `GET /api/{entity}?page=1&limit=50` → `{ "data": [...], "total": 150, "page": 1, "pages": 3 }`
+Pagination: `GET /api/{entity}?page=1&limit=50` -> `{ "data": [...], "total": 150, "page": 1, "pages": 3 }`
 
-### 7.6 Configuración de auth
+### 7.6 Auth configuration
 
 ```yaml
 data:
@@ -1106,39 +1106,39 @@ data:
   apiKey: secret:API_KEY
 ```
 
-Tipos soportados en MVP: `none`, `bearer`, `apiKey`.
+Types supported in the MVP: `none`, `bearer`, `apiKey`.
 
-### 7.7 Estrategia `id` / `serverId`
+### 7.7 `id` / `serverId` strategy
 
-El cliente genera `id` como UUID. El servidor puede usar ese `id`. `serverId` queda opcional para backends que asignen identificador propio.
+The client generates `id` as a UUID. The server may use that `id`. `serverId` stays optional for backends that assign their own identifier.
 
-### 7.8 Paginación
+### 7.8 Pagination
 
-- **Local-only**: `PagingSource` generado a partir de Room DAO
-- **Remoto**: `RemoteMediator` con llamadas paginadas al endpoint REST
+- **Local-only**: `PagingSource` generated from the Room DAO
+- **Remote**: `RemoteMediator` with paged calls to the REST endpoint
 
-### 7.9 Relaciones
+### 7.9 Relations
 
-- **`relation`**: FK a otra entidad. Room `@ForeignKey` con `CASCADE`
-- **`relationList`**: `List<String>` como JSON en columna `TEXT` (MVP). Post-MVP: tabla intermedia
+- **`relation`**: FK to another entity. Room `@ForeignKey` with `CASCADE`
+- **`relationList`**: `List<String>` as JSON in a `TEXT` column (MVP). Post-MVP: join table
 
-Las queries que cargan relaciones se generan con `@Transaction` para evitar resultados inconsistentes.
+Queries that load relations are generated with `@Transaction` to avoid inconsistent results.
 
-### 7.10 Migraciones de BD
+### 7.10 DB migrations
 
-Default debug: `fallbackToDestructiveMigration()`. Release: el usuario elige destructiva o manual. El codegen genera `Migration_X_Y.kt` skeleton al detectar cambios. El CLI advierte.
+Debug default: `fallbackToDestructiveMigration()`. Release: the user chooses destructive or manual. The codegen generates a `Migration_X_Y.kt` skeleton when it detects changes. The CLI warns.
 
 ### 7.11 Computed fields
 
-MVP: calculados en memoria (`@Ignore`). Se recalculan en el repositorio antes de emitir. Pueden depender de otros campos de la misma entidad. No se pueden ordenar ni filtrar en queries SQL.
+MVP: computed in memory (`@Ignore`). They are recomputed in the repository before emission. They may depend on other fields of the same entity. They cannot be ordered or filtered in SQL queries.
 
 ### 7.12 Background sync
 
-`SyncWorker` generado cuando `data.backend != none`. Procesa `PENDING_UPLOAD` y `PENDING_DELETE`. Constraints configurables.
+`SyncWorker` is generated when `data.backend != none`. It processes `PENDING_UPLOAD` and `PENDING_DELETE`. Configurable constraints.
 
 ---
 
-## 8. Estructura del Monorepo
+## 8. Monorepo Structure
 
 ```
 magec/
@@ -1157,10 +1157,10 @@ magec/
 ├── dsl/
 │   ├── magec-dsl-schema/             # JSON Schema v1 (appspec-v1.json)
 │   ├── magec-dsl-model/              # AppSpec (modelo Kotlin)
-│   └── magec-dsl-parser/             # Parser + validador semántico
+│   └── magec-dsl-parser/             # Parser + semantic validator
 │
 ├── sel/
-│   ├── magec-sel-grammar/            # Gramática PEG
+│   ├── magec-sel-grammar/            # PEG grammar
 │   ├── magec-sel-parser/             # Parser → SEL AST
 │   └── magec-sel-transpiler/         # SEL AST → KotlinPoet
 │
@@ -1208,12 +1208,12 @@ magec/
 
 ---
 
-## 9. Esquema DSL Completo
+## 9. Complete DSL Schema
 
-> **JSON Schema canónico:** `dsl/magec-dsl-schema/src/main/resources/schemas/appspec-v1.json`
-> **Fixtures de validación:** `test-fixtures/dsl-samples/` (minimal.yaml, full-featured.yaml, invalid-*.yaml)
+> **Canonical JSON Schema:** `dsl/magec-dsl-schema/src/main/resources/schemas/appspec-v1.json`
+> **Validation fixtures:** `test-fixtures/dsl-samples/` (minimal.yaml, full-featured.yaml, invalid-*.yaml)
 
-### 9.1 App spec completo de ejemplo (v1.0)
+### 9.1 Full example app spec (v1.0)
 
 ```yaml
 schema: "1.0"
@@ -1403,8 +1403,8 @@ screens:
           - currency
       - title: Cuenta
         fields:
-          - email      # built-in: muestra el email del usuario, read-only
-          - logout     # built-in: botón de cerrar sesión
+          - email      # built-in: shows the user's email, read-only
+          - logout     # built-in: sign-out button
 
 navigation:
   start: Home
@@ -1447,11 +1447,11 @@ settings:
     default: EUR
     label: Moneda
 ```
-**Campos especiales de Settings:** `fields` en secciones de settings puede referenciar controles built-in: `email` (muestra el email del usuario actual, read-only) y `logout` (botón de cerrar sesión).
+**Special Settings fields:** `fields` in settings sections can reference built-in controls: `email` (shows the current user's email, read-only) and `logout` (sign-out button).
 
-### 9.2 Forma canónica de acciones
+### 9.2 Canonical form of actions
 
-Toda acción tiene `type` explícito. El parser acepta shorthand y normaliza:
+Every action has an explicit `type`. The parser accepts shorthand and normalizes:
 
 ```yaml
 # Shorthand
@@ -1474,7 +1474,7 @@ plugin: magec-barcode-scanner
 action: scan
 ```
 
-Tipos de acción:
+Action types:
 
 | `type` | Requerido | Opcional |
 |--------|----------|---------|
@@ -1494,38 +1494,38 @@ Tipos de acción:
 | `showDialog` | `title`, `message` | `actions` |
 | `requestPermission` | `permission` | — |
 
-Propiedades comunes: `label`, `icon`, `confirm`, `enabledIf`, `visibleIf`, `onSuccess` (acción o array), `onError` (acción o array).
+Common properties: `label`, `icon`, `confirm`, `enabledIf`, `visibleIf`, `onSuccess` (action or array), `onError` (action or array).
 
-`value` en acciones `set` es una expresión SEL evaluada en el contexto del resultado de la acción anterior.
+In `set` actions, `value` is a SEL expression evaluated in the context of the previous action's result.
 
-### 9.3 Schema de pantalla
+### 9.3 Screen schema
 
-| Propiedad | Tipo | Descripción |
+| Property | Type | Description |
 |-----------|------|-------------|
-| `type` | `list|detail|form|login|register|settings|dashboard|custom|web|wizard` | Tipo de pantalla |
+| `type` | `list|detail|form|login|register|settings|dashboard|custom|web|wizard` | Screen type |
 | `entity` | `string` | Entidad asociada |
-| `label` | `string` (SEL) | Título, puede ser expresión |
-| `sort` | `string` | Patrón `field asc\|desc` |
-| `search` | `string[]` | Campos buscables |
+| `label` | `string` (SEL) | Title, may be an expression |
+| `sort` | `string` | Pattern `field asc\|desc` |
+| `search` | `string[]` | Searchable fields |
 | `filter` | `{field, type}[]` | Filtros (type: chips, dateRange, select, toggle) |
 | `summary` | `{label, expression}` | Indicadores resumen |
-| `items` | `{title, subtitle?, trailing?, image?}` | Configuración de items de lista |
-| `empty` | `{icon, title, message?}` | Estado vacío |
-| `fields` | `(string|{field: {component?, label?, visibleIf?, enabledIf?}})[]` | Campos visibles |
-| `layout` | `vertical|horizontal|grid` | Layout del formulario |
-| `actions` | `action[]` | Acciones de la pantalla |
-| `onSave` | `action|action[]` | Pipeline de guardado |
-| `onDelete` | `action|action[]` | Pipeline de borrado |
-| `sections` | `{title, fields}[]` | Solo para settings |
-| `widgets` | `widget[]` | Solo para dashboard |
+| `items` | `{title, subtitle?, trailing?, image?}` | List item configuration |
+| `empty` | `{icon, title, message?}` | Empty state |
+| `fields` | `(string|{field: {component?, label?, visibleIf?, enabledIf?}})[]` | Visible fields |
+| `layout` | `vertical|horizontal|grid` | Form layout |
+| `actions` | `action[]` | Screen actions |
+| `onSave` | `action|action[]` | Save pipeline |
+| `onDelete` | `action|action[]` | Delete pipeline |
+| `sections` | `{title, fields}[]` | Settings only |
+| `widgets` | `widget[]` | Dashboard only |
 
-### 9.4 Schema de rutas
+### 9.4 Routes schema
 
-| Propiedad | Tipo | Descripción |
+| Property | Type | Description |
 |-----------|------|-------------|
 | `screen` | `string` | Screen destino |
-| `params` | `object` (nombre → tipo) | Parámetros de navegación |
-| `deepLinks` | `string[]` | Patrones de deep link |
+| `params` | `object` (name -> type) | Navigation parameters |
+| `deepLinks` | `string[]` | Deep link patterns |
 
 Ejemplo:
 
@@ -1539,33 +1539,33 @@ routes:
       - "expenses/{id}"
 ```
 
-### 9.5 Mapping `use:` → permisos Android
+### 9.5 Mapping `use:` to Android permissions
 
 | `use:` | API < 33 | API >= 33 | Notas |
 |--------|----------|-----------|-------|
 | `internet` | `INTERNET`, `ACCESS_NETWORK_STATE` | Mismos | — |
 | `camera` | `CAMERA` | `CAMERA` | Feature declaration |
 | `notifications` | — | `POST_NOTIFICATIONS` | Obligatorio API 33+ |
-| `biometrics` | `USE_FINGERPRINT` (26-27) / `USE_BIOMETRIC` (28+) | `USE_BIOMETRIC` | **Retirado (T23)**: sin puerta biométrica real en codegen/runtime; vuelve con ella. No declarar permisos huérfanos |
+| `biometrics` | `USE_FINGERPRINT` (26-27) / `USE_BIOMETRIC` (28+) | `USE_BIOMETRIC` | **Withdrawn (T23)**: no real biometric gate in codegen/runtime; returns with one. Do not declare orphan permissions |
 | `location` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Mismos | Foreground disclosure |
-| `locationBackground` | `ACCESS_BACKGROUND_LOCATION` | Mismo | Justificación Play Store |
-| `storage` | `READ/WRITE_EXTERNAL_STORAGE` | `READ_MEDIA_*` | Solo si se declara |
+| `locationBackground` | `ACCESS_BACKGROUND_LOCATION` | Same | Play Store justification |
+| `storage` | `READ/WRITE_EXTERNAL_STORAGE` | `READ_MEDIA_*` | Only if declared |
 | `bluetooth` | API < 31: `BLUETOOTH`, `BLUETOOTH_ADMIN` | API >= 31: `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` | — |
 | `alarms` | — | `SCHEDULE_EXACT_ALARM` | Restringido |
 
 ---
 
-## 10. Estrategia de Codegen
+## 10. Codegen Strategy
 
-### 10.1 Principios
+### 10.1 Principles
 
-1. **Determinismo**: mismo spec → mismo código
-2. **Legibilidad**: código formateado, convenciones Kotlin
-3. **Modularidad**: un archivo por responsabilidad
-4. **Estabilidad**: regeneraciones no rompen el build
-5. **Separación**: todo en `.android-generated/`, nunca mezclado con código de usuario
+1. **Determinism**: same spec -> same code
+2. **Readability**: formatted code, Kotlin conventions
+3. **Modularity**: one file per responsibility
+4. **Stability**: regenerations never break the build
+5. **Separation**: everything in `.android-generated/`, never mixed with user code
 
-### 10.2 Flujo de generación
+### 10.2 Generation flow
 
 ```
 AppSpec (modelo validado)
@@ -1585,7 +1585,7 @@ AppSpec (modelo validado)
   └─► ConvertersGenerator ─► Converters.kt
 ```
 
-### 10.3 Estructura de `.android-generated/`
+### 10.3 Structure of `.android-generated/`
 
 ```
 .android-generated/
@@ -1619,23 +1619,23 @@ AppSpec (modelo validado)
 │       └── res/
 ```
 
-### 10.4 Validación semántica
+### 10.4 Semantic validation
 
-El parser valida post-JSON Schema:
+The parser validates after the JSON Schema:
 
 - Screen referencia entidad existente
-- Navegación apunta a screen existente
-- Rule usa campos existentes
+- Navigation points to an existing screen
+- Rule uses existing fields
 - `relationTo` apunta a entidad definida
-- Plugin action existe en el plugin declarado
-- `onSuccess.set.field` existe en la entidad
-- `computed` no genera ciclos (detección topológica)
-- Tipos de expresiones compatibles con el contexto
-- `state.campo` existe en el UiState de esa pantalla
-- Toda referencia `secret:NAME` está declarada en `secrets:`
-- `app.id` cumple el patrón `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$` (mínimo 2 segmentos)
+- Plugin action exists in the declared plugin
+- `onSuccess.set.field` exists on the entity
+- `computed` produces no cycles (topological detection)
+- Expression types compatible with the context
+- `state.field` exists in that screen's UiState
+- Every `secret:NAME` reference is declared in `secrets:`
+- `app.id` matches the pattern `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$` (minimum 2 segments)
 
-Errores incluyen ubicación y sugerencia:
+Errors include location and suggestion:
 
 ```
 Error: screen 'Home' references entity 'Expnese' which is not defined.
@@ -1702,11 +1702,11 @@ class PluginRegistry {
 }
 ```
 
-### 11.5 Componentes Compose base
+### 11.5 Base Compose components
 
 - `LoadingScreen(message)` — `CircularProgressIndicator` + texto
-- `ErrorScreen(message, onRetry?)` — icono error + botón reintentar
-- `EmptyScreen(icon, title, message?, actionLabel?, onAction?)` — estado vacío
+- `ErrorScreen(message, onRetry?)` - error icon + retry button
+- `EmptyScreen(icon, title, message?, actionLabel?, onAction?)` - empty state
 
 ### 11.6 MagecApp
 
@@ -1728,18 +1728,18 @@ open class MagecApp : Application() {
 ```kotlin
 class ErrorMapper {
     fun map(throwable: Throwable): String
-    // NetworkError → "Sin conexión"
-    // 401 → refresh token o logout
-    // 403 → mensaje del servidor
-    // 409 → "El elemento fue modificado. Recarga para ver los cambios."
-    // 422 → errores de validación por campo
-    // 5xx → "Error del servidor. Intenta más tarde."
+    // NetworkError -> "No connection"
+    // 401 -> refresh token or logout
+    // 403 -> server message
+    // 409 -> "The item was modified. Reload to see the changes."
+    // 422 -> per-field validation errors
+    // 5xx -> "Server error. Try again later."
 }
 ```
 
 ---
 
-## 12. Auth, Secretos y Entornos
+## 12. Auth, Secrets and Environments
 
 ### 12.1 Auth Model
 
@@ -1768,18 +1768,18 @@ sealed interface AuthState {
 ```
 
 - Token storage: `EncryptedSharedPreferences`
-- Refresh: automático vía Ktor interceptor
+- Refresh: automatic via Ktor interceptor
 - Logout: limpia tokens + navega a login
-- Email verification: pantalla post-registro con reenvío
-- Password reset: pantalla de solicitud + nueva contraseña
+- Email verification: post-registration screen with resend
+- Password reset: request screen + new password
 
 ### 12.2 Ownership
 
-**MVP**: solo `authenticated` y `public` como niveles de permiso. `owner` se reintroduce en fase backend con campos `createdBy` y `updatedBy`.
+**MVP**: only `authenticated` and `public` as permission levels. `owner` is reintroduced in the backend phase with `createdBy` and `updatedBy` fields.
 
-### 12.3 Secretos
+### 12.3 Secrets
 
-`app.yaml` nunca contiene secretos reales. La sintaxis `secret:NAME` referencia una variable de entorno:
+`app.yaml` never contains real secrets. The `secret:NAME` syntax references an environment variable:
 
 ```yaml
 secrets:
@@ -1791,14 +1791,14 @@ data:
   apiKey: secret:API_KEY
 ```
 
-- Resolución en build: `System.getenv("API_KEY")`
-- `.env.local`: valores para desarrollo (gitignored)
-- `local.properties`: valores Android-specific
+- Resolution at build time: `System.getenv("API_KEY")`
+- `.env.local`: development values (gitignored)
+- `local.properties`: Android-specific values
 - **Precedencia:** `System.getenv()` tiene prioridad sobre `.env.local`
 
 ### 12.4 Release signing
 
-Solo por variables de entorno, nunca argumentos CLI:
+Environment variables only, never CLI arguments:
 
 ```bash
 MAGEC_KEYSTORE_PATH=/path/to/release.jks \
@@ -1808,24 +1808,24 @@ MAGEC_KEY_PASSWORD=... \
 magec build release
 ```
 
-Debug keystore se genera automáticamente.
+The debug keystore is generated automatically.
 
-Opcional: `--keystore-password-stdin` permite pasar la contraseña del keystore por stdin.
+Optional: `--keystore-password-stdin` allows passing the keystore password via stdin.
 
-### 12.5 Selección de entorno
+### 12.5 Environment selection
 
 ```bash
 magec run --env dev
 magec build release --env prod
 ```
 
-Default: `dev` para run/debug, `prod` para release.
+Default: `dev` for run/debug, `prod` for release.
 
 ---
 
-## 13. Estrategia de Testing
+## 13. Testing Strategy
 
-### 13.1 Pirámide
+### 13.1 Pyramid
 
 ```
          ┌──────────┐
@@ -1839,14 +1839,14 @@ Default: `dev` para run/debug, `prod` para release.
 
 ### 13.2 Unit tests
 
-Los fixtures de test están en `test-fixtures/dsl-samples/`:
-- `minimal.yaml` — app mínima válida
-- `full-featured.yaml` — app completa válida
-- `invalid-*.yaml` — casos de error (validación semántica)
+Test fixtures live in `test-fixtures/dsl-samples/`:
+- `minimal.yaml` - minimal valid app
+- `full-featured.yaml` - valid complete app
+- `invalid-*.yaml` - error cases (semantic validation)
 
-Tests mínimos:
-- DSL parser acepta `minimal.yaml` y `full-featured.yaml`
-- DSL parser rechaza `invalid-*.yaml` con mensajes de error específicos
+Minimum tests:
+- DSL parser accepts `minimal.yaml` and `full-featured.yaml`
+- DSL parser rejects `invalid-*.yaml` with specific error messages
 - SEL transpiler: input → expected Kotlin (snapshot)
 - Codegen snapshot: AppSpec → expected file output
 - Runtime: AsyncValue, FormState, NetworkBoundResource, PluginRegistry
@@ -1854,9 +1854,9 @@ Tests mínimos:
 ### 13.3 Screenshot tests (Paparazzi)
 
 - List: loading, empty, error, success
-- Detail: cargado, con imagen, sin imagen
-- Form: crear, editar, errores de validación
-- Auth: login, registro, recuperación
+- Detail: loaded, with image, without image
+- Form: create, edit, validation errors
+- Auth: login, registration, recovery
 - Settings: secciones
 - Dashboard: widgets
 
@@ -1865,11 +1865,11 @@ Tests mínimos:
 - Unit tests + Paparazzi: siempre
 - Build APK debug: siempre
 - Instrumented tests: opcional (`--with-instrumented`)
-- Integración con Firebase Test Lab documentada
+- Firebase Test Lab integration documented
 
-### 13.5 Abstracción de screenshot testing
+### 13.5 Screenshot testing abstraction
 
-Interfaz `ScreenshotProvider` en runtime. Paparazzi como principal. Roborazzi como alternativa. Emulador headless como fallback.
+`ScreenshotProvider` interface in the runtime. Paparazzi as primary. Roborazzi as alternative. Headless emulator as fallback.
 
 ---
 
@@ -1879,158 +1879,158 @@ Interfaz `ScreenshotProvider` en runtime. Paparazzi como principal. Roborazzi co
 
 - Claves generadas como `entity_Expense_field_amount_label`
 - Plurales desde `pluralLabel`
-- Formatos de fecha/moneda según locale del dispositivo
-- RTL: `android:supportsRtl="true"` automático
+- Date/currency formats per the device locale
+- RTL: automatic `android:supportsRtl="true"`
 - Fallback: `app.yaml` default, `app.{locale}.yaml` overrides
 
-### 14.2 Accesibilidad
+### 14.2 Accessibility
 
-- Content descriptions auto-generados de labels
-- Focus order según `fields:` en DSL
-- Touch targets mínimo 48dp
+- Content descriptions auto-generated from labels
+- Focus order per the DSL's `fields:`
+- Touch targets at least 48dp
 - Contraste validado contra WCAG AA (warning)
-- Error labels en `semantics {}`
-- Live regions en listas y summaries
+- Error labels in `semantics {}`
+- Live regions in lists and summaries
 
-### 14.3 Límites del DSL
+### 14.3 DSL limits
 
-Apps no aptas para Magec:
+Apps that are not a fit for Magec:
 - Juegos
-- UI extremadamente custom (fuera de Material 3)
-- Múltiples Activities/Services complejos
+- Extremely custom UI (outside Material 3)
+- Multiple complex Activities/Services
 - Rendimiento extremo (audio/video real-time)
-- Control granular del ciclo de vida Android
+- Granular control of the Android life cycle
 
-### 14.4 Escalabilidad
+### 14.4 Scalability
 
 - Configuration cache Gradle
-- Remote build cache para CI
+- Remote build cache for CI
 - Codegen incremental
 - Fast-run mode (futuro)
 
 ### 14.5 Secure self-update
 
-- `magec upgrade` con checksums y firmas
+- `magec upgrade` with checksums and signatures
 - Canal stable/beta
 
-### 14.6 Telemetría opt-in
+### 14.6 Opt-in telemetry
 
 - Nunca por defecto
-- Sin contenido de `app.yaml`
-- `MAGEC_TELEMETRY=0` para deshabilitar
+- No `app.yaml` content
+- `MAGEC_TELEMETRY=0` to disable
 
-### 14.7 Licencia del código generado
+### 14.7 Generated code license
 
-El código generado pertenece al usuario. Sin restricciones de licencia. Runtime bajo Apache-2.0.
+The generated code belongs to the user. No license restrictions. The runtime is under Apache-2.0.
 
-### 14.8 Migración de versión del DSL
+### 14.8 DSL version migration
 
-`magec migrate` para `schema: "1.0"` → `"2.0"`. Breaking changes documentados por versión.
+`magec migrate` for `schema: "1.0"` -> `"2.0"`. Breaking changes documented per version.
 
 ---
 
 ## 15. Roadmap
 
-### Fase 1 — Fundación (Meses 1-3)
-**Objetivo:** App local con una entidad corriendo desde CLI sin Android Studio.
+### Phase 1 - Foundation (Months 1-3)
+**Goal:** local app with one entity running from the CLI without Android Studio.
 
 - Setup monorepo Gradle + version catalog + convention plugins
-- `magec-dsl-model`, `magec-dsl-parser` (YAML → AppSpec + JSON Schema + validación semántica)
+- `magec-dsl-model`, `magec-dsl-parser` (YAML -> AppSpec + JSON Schema + semantic validation)
 - `magec-codegen-*` (core, entity, screen, app, gradle)
 - `magec-runtime-android` core (AsyncValue, LoadingScreen, ErrorScreen, EmptyScreen, NetworkBoundResource)
-- `magec-gradle-plugin` (codegen task integrada en build)
+- `magec-gradle-plugin` (codegen task integrated into the build)
 - CLI: `init`, `create`, `doctor`, `run`, `build debug`, `clean`, `install-sdk`
 - `magec-sel-*` (grammar, parser, transpiler)
-- Ejemplo `expenses` local-only
-- Tests unitarios + Paparazzi screenshots
-- CI pipeline básico
+- `expenses` example, local-only
+- Unit tests + Paparazzi screenshots
+- Basic CI pipeline
 
-### Fase 2 — DSL Completo (Meses 3-5)
+### Phase 2 - Complete DSL (Months 3-5)
 
-- Todos los tipos de campo en codegen y runtime
-- Screen types restantes (dashboard, wizard, web, login, register)
-- Auth básico (email)
+- All field types in codegen and runtime
+- Remaining screen types (dashboard, wizard, web, login, register)
+- Basic auth (email)
 - `magec test`, `magec preview`, `magec lint`
-- `magec doctor --fix` completo
-- SEL completo (date arithmetic, computed fields, rules globales)
-- Ejemplo `inventory` local
-- Screenshot tests para todos los estados
+- Full `magec doctor --fix`
+- Complete SEL (date arithmetic, computed fields, global rules)
+- `inventory` example, local
+- Screenshot tests for all states
 
-### Fase 3 — Plugins (Meses 5-8)
+### Phase 3 - Plugins (Months 5-8)
 
 - Plugin manifest parser + resolution (Maven, git, local, registry)
-- PluginRegistry + ActionDispatcher en runtime
+- PluginRegistry + ActionDispatcher in the runtime
 - Plugins oficiales: barcode-scanner, biometric-auth, charts
 - `magec plugin create/build/test/publish/audit/inspect`
 - `magec emulator create/start/stop`
 - `magec dashboard`
-- Ejemplo `inventory` con barcode plugin + `booking`
+- `inventory` example with barcode plugin + `booking`
 
-### Fase 4 — Backend y Offline (Meses 8-11)
+### Phase 4 - Backend and Offline (Months 8-11)
 
-- Ktor ApiGenerator en codegen
-- SyncEngine + ConnectivityChecker + SyncWorker en runtime
+- Ktor ApiGenerator in codegen
+- SyncEngine + ConnectivityChecker + SyncWorker in the runtime
 - Supabase + Firebase backend support
 - Auth providers (Google, biometric)
 - `magec build aab`
-- Configuración de entornos (`--env`)
-- Ejemplo `expenses` con backend REST
+- Environment configuration (`--env`)
+- `expenses` example with REST backend
 
-### Fase 5 — Avanzado (Meses 11-14)
+### Phase 5 - Advanced (Months 11-14)
 
 - Wizard screens, push notifications, Stripe payments
 - Google Maps plugin
-- i18n completo
+- Full i18n
 - Widgets (Glance)
 
-### Fase 6 — Producción (Meses 14-18)
+### Phase 6 - Production (Months 14-18)
 
 - CLI GraalVM native image
-- Plugin registry público
-- Documentación completa (MkDocs)
+- Public plugin registry
+- Complete documentation (MkDocs)
 - CI/CD templates
 - AI-assisted app spec generation
 
 ---
 
-## 16. Resumen de Decisiones
+## 16. Decision Summary
 
-| Decisión | Elección | Rechazado | Motivo |
+| Decision | Choice | Rejected | Reason |
 |----------|---------|-----------|--------|
-| **Modelo ejecución** | Codegen Kotlin nativo | Runtime interpretado | Rendimiento, debugging, APK ligero |
-| **Motor expresiones** | Transpilador SEL → Kotlin | JEXL, MVEL | Type-safe, compilado |
-| **Sistema plugins** | Gradle plugins + AARs | Hot-loading runtime | Simple, tipo-safe |
-| **DI** | Koin (sin annotations) | Hilt | Fácil codegen, extensible |
-| **Currency** | `Long` (minor units) | `Double` | Precisión exacta |
-| **Fechas** | `LocalDate`/`Instant`/`LocalTime` | `Long` | Type-safe, compatible con SEL |
-| **DateConverter** | `Long` (epoch) | `String` ISO | Eficiente, queries rápidas |
-| **SyncState storage** | `String` (TypeConverter) | `Int` ordinal | Legible en BD |
-| **Offline-first** | `NetworkBoundResource` con flujos separados | `Flow<ResourceState>` | Más simple para ViewModels |
-| **Auth storage** | `EncryptedSharedPreferences` | DataStore encrypt | Más simple para tokens |
-| **Route** | Type-safe Compose Navigation | String-based | Sin errores en runtime |
-| **Screenshot** | Paparazzi | Roborazzi, emulador | Standalone, maduro |
+| **Execution model** | Native Kotlin codegen | Interpreted runtime | Performance, debugging, lightweight APK |
+| **Expression engine** | SEL -> Kotlin transpiler | JEXL, MVEL | Type-safe, compiled |
+| **Plugin system** | Gradle plugins + AARs | Runtime hot-loading | Simple, type-safe |
+| **DI** | Koin (no annotations) | Hilt | Easy codegen, extensible |
+| **Currency** | `Long` (minor units) | `Double` | Exact precision |
+| **Dates** | `LocalDate`/`Instant`/`LocalTime` | `Long` | Type-safe, compatible with SEL |
+| **DateConverter** | `Long` (epoch) | `String` ISO | Efficient, fast queries |
+| **SyncState storage** | `String` (TypeConverter) | `Int` ordinal | Readable in the DB |
+| **Offline-first** | `NetworkBoundResource` with separate flows | `Flow<ResourceState>` | Simpler for ViewModels |
+| **Auth storage** | `EncryptedSharedPreferences` | DataStore encrypt | Simpler for tokens |
+| **Route** | Type-safe Compose Navigation | String-based | No runtime errors |
+| **Screenshot** | Paparazzi | Roborazzi, emulator | Standalone, mature |
 | **Codegen** | KotlinPoet | String templates | Imports management |
-| **Parser DSL** | kaml + JSON Schema | SnakeYAML suelto | Validación fuerte |
-| **Red** | Ktor Client | Retrofit | Kotlin-native, ligero |
-| **Paginación** | Paging 3 | Custom | Estándar, PagingSource y RemoteMediator |
-| **Relaciones** | JSON columna (MVP) | Tabla intermedia | Simple, suficiente para MVP |
-| **Sandbox plugins** | No (trust model) | SecurityManager | Inviable en Android |
-| **Licencia** | Apache-2.0 | MIT, GPL | Permisivo, protege patentes |
+| **DSL parser** | kaml + JSON Schema | bare SnakeYAML | Strong validation |
+| **Networking** | Ktor Client | Retrofit | Kotlin-native, lightweight |
+| **Pagination** | Paging 3 | Custom | Standard, PagingSource and RemoteMediator |
+| **Relations** | JSON column (MVP) | Join table | Simple, enough for the MVP |
+| **Plugin sandbox** | No (trust model) | SecurityManager | Not viable on Android |
+| **License** | Apache-2.0 | MIT, GPL | Permissive, protects patents |
 
 ---
 
-## Apéndice A: Flujo completo de `magec run`
+## Appendix A: Full `magec run` flow
 
 ```
 $ magec run --env dev
 
 1.  [CLI] Leer app.yaml
-2.  [CLI] Validar contra JSON Schema v1
+2.  [CLI] Validate against JSON Schema v1
 3.  [CLI] Parsear AppSpec (YAML → modelo Kotlin)
-4.  [CLI] Validar semántica (entidades, screens, plugins, campos, ciclos, tipos)
+4.  [CLI] Validate semantics (entities, screens, plugins, fields, cycles, types)
 5.  [CLI] Resolver plugins (registry/maven/local → classpath)
-6.  [CLI] Verificar SDK tools (si no: sugerir magec install-sdk)
-7.  [CLI] Verificar dispositivo (si no: sugerir magec emulator start)
+6.  [CLI] Verify SDK tools (if not: suggest magec install-sdk)
+7.  [CLI] Verify device (if not: suggest magec emulator start)
 8.  [CLI] Invocar ./gradlew magecCodegen
     └─► [Gradle Plugin] Generar .android-generated/
         ├── build.gradle.kts, settings.gradle.kts
@@ -2043,14 +2043,14 @@ $ magec run --env dev
         ├── DI modules (Koin, condicionales)
         ├── Rules (SEL transpilado a Kotlin)
         ├── strings.xml, colors.xml, themes.xml
-        └── ProGuard/R8 de plugins
+        └── ProGuard/R8 for plugins
 9.  [CLI] Invocar ./gradlew assembleDebug
 10. [CLI] Invocar adb install app/build/outputs/apk/debug/app-debug.apk
 11. [CLI] Invocar adb shell am start -n <app.id>/.generated.MainActivity
 12. [CLI] Invocar adb logcat --pid=$(adb shell pidof <app.id>)
 ```
 
-## Apéndice B: `magec doctor`
+## Appendix B: `magec doctor`
 
 ```
 $ magec doctor
@@ -2061,24 +2061,24 @@ $ magec doctor
 [✓] platform-tools 35.0.2
 [✓] platforms;android-35
 [✓] build-tools;35.0.0
-[✓] Licencias aceptadas
+[✓] Licenses accepted
 [✓] Gradle wrapper — 8.7
 [✓] ADB — 35.0.2
 [✓] icon.png — 1024x1024 PNG
-[!] Emulador no encontrado → magec install-sdk --emulator
-[!] KVM no disponible → instala kvm o ejecuta en CI mode
-[✓] Disco: 42 GB libres
-[✓] Dispositivos: 1 (emulator-5554)
+[!] Emulator not found -> magec install-sdk --emulator
+[!] KVM unavailable -> install kvm or run in CI mode
+[✓] Disk: 42 GB free
+[✓] Devices: 1 (emulator-5554)
 ```
 
-## Apéndice C: Compatibilidad runtime ↔ codegen
+## Appendix C: Runtime <-> codegen compatibility
 
-Cada archivo generado incluye header:
+Every generated file includes a header:
 
 ```kotlin
-// GENERADO POR MAGEC 0.3.0 — NO EDITAR
-// RUNTIME MÍNIMO: >= 0.3.0
-// Licencia del código generado: sin restricciones para el usuario.
+// GENERATED BY MAGEC 0.3.0 - DO NOT EDIT
+// MINIMUM RUNTIME: >= 0.3.0
+// Generated code license: no restrictions for the user.
 ```
 
-El Gradle plugin valida la versión del runtime en build. Breaking changes requieren major version bump y regeneración. Runtime nuevo soporta código generado por CLI anterior dentro de la misma major.
+The Gradle plugin validates the runtime version at build time. Breaking changes require a major version bump and regeneration. A new runtime supports code generated by an older CLI within the same major version.

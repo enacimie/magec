@@ -1,46 +1,46 @@
-# Diseño: MiniAppSpacing
+# Design: MiniAppSpacing
 
-## Visión general
+## Overview
 
-El MiniAppSpacing es el componente que gestiona el espaciado de las mini-apps. Permite que las mini-apps definan valores de espaciado personalizados y los apliquen a sus componentes.
+The MiniAppSpacing component manages mini-app spacing. It lets mini-apps define custom spacing values and apply them to their components.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** espaciado desde mini-apps
-2. **Validar** valores de espaciado
-3. **Aplicar** espaciado a la UI
-4. **Mantener** consistencia con el tema general
+1. **Load** espaciado from mini-apps
+2. **Validate** espaciado values
+3. **Apply** espaciado to the UI
+4. **Maintain** consistencia with theme general
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSpacing
-├── SpacingParser (parser de espaciado)
-├── SpacingValidator (validador de espaciado)
-├── SpacingApplier (aplicador de espaciado)
-└── SpacingSchemeGenerator (esquema de espaciado)
+├── SpacingParser (espaciado parser)
+├── SpacingValidator (espaciado validator)
+├── SpacingApplier (espaciado aplicador)
+└── SpacingSchemeGenerator (espaciado schema)
 ```
 
-## Flujo de espaciado
+## espaciado Flow
 
 ```
 1. MiniAppSpacing.load(miniAppId)
-   └── Leer theme.yaml
+   └── Read theme.yaml
    └── SpacingParser.parse(yaml)
-   └── Retornar MiniAppSpacingScheme
+   └── Return MiniAppSpacingScheme
    
 2. MiniAppSpacing.validate(scheme)
    └── SpacingValidator.validate(scheme)
-       └── Verificar valores positivos
-       └── Verificar valores razonables
-       └── Retornar ValidationResult
+       └── Check values positivos
+       └── Check values razonables
+       └── Return ValidationResult
    
 3. MiniAppSpacing.apply(scheme)
    └── SpacingApplier.apply(scheme)
-       └── Aplicar a componentes
+       └── Apply to components
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSpacing
 
@@ -52,21 +52,21 @@ class MiniAppSpacing(
     private val schemeGenerator: SpacingSchemeGenerator
 ) {
     /**
-     * Carga el esquema de espaciado de una mini-app.
+     * Loads the espaciado schema of the mini-app.
      */
     suspend fun load(miniAppId: String): MiniAppSpacingScheme {
         return parser.parse(miniAppId)
     }
     
     /**
-     * Valida un esquema de espaciado.
+     * Validates an espaciado schema.
      */
     fun validate(scheme: MiniAppSpacingScheme): SpacingValidationResult {
         return validator.validate(scheme)
     }
     
     /**
-     * Aplica un esquema de espaciado.
+     * Applies an espaciado schema.
      */
     @Composable
     fun Apply(scheme: MiniAppSpacingScheme?, content: @Composable () -> Unit) {
@@ -74,7 +74,7 @@ class MiniAppSpacing(
     }
     
     /**
-     * Genera un esquema de espaciado.
+     * Genera an espaciado schema.
      */
     fun generateScheme(scheme: MiniAppSpacingScheme): SpacingScheme {
         return schemeGenerator.generate(scheme)
@@ -117,7 +117,7 @@ class SpacingValidator {
     fun validate(scheme: MiniAppSpacingScheme): SpacingValidationResult {
         val issues = mutableListOf<SpacingIssue>()
         
-        // Verificar valores positivos
+        // Check values positivos
         listOf(
             "xs" to scheme.xs,
             "sm" to scheme.sm,
@@ -135,7 +135,7 @@ class SpacingValidator {
             }
         }
         
-        // Verificar valores razonables
+        // Check values razonables
         listOf(
             "xs" to scheme.xs,
             "sm" to scheme.sm,
@@ -153,7 +153,7 @@ class SpacingValidator {
             }
         }
         
-        // Verificar progresión
+        // Check progression
         if (scheme.xs > scheme.sm) {
             issues.add(SpacingIssue(
                 code = "INVALID_PROGRESSION",
@@ -264,7 +264,7 @@ data class SpacingScheme(
 )
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class MiniAppSpacingScheme(
@@ -304,7 +304,7 @@ enum class SpacingSeverity {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -324,7 +324,7 @@ fun SpacingScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SpacingException(message: String) : Exception(message) {
@@ -334,31 +334,31 @@ sealed class SpacingException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 10ms
-- **Validación:** < 5ms
-- **Aplicación:** < 5ms
+- **Loads:** < 10ms
+- **Validation:** < 5ms
+- **App:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de espaciado** — espaciado en memoria
-2. **Validación incremental** — validar solo cambios
-3. **CompositionLocal** — propagación eficiente
+1. **espaciado cache** - espaciado in memory
+2. **incremental validation** - validate only changes
+3. **CompositionLocal** - propagation efficient
 
-## Seguridad
+## Security
 
-1. **Validación de valores** — solo valores positivos
-2. **Límite de tamaño** — valores < 100
-3. **Progresión** — xs <= sm <= md <= lg <= xl <= xxl
+1. **values validation** - only values positivos
+2. **size limit** - values < 100
+3. **Progression** - xs <= sm <= md <= lg <= xl <= xxl
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSpacing`
-2. Implementar `SpacingParser`
-3. Implementar `SpacingValidator`
-4. Implementar `SpacingApplier`
-5. Implementar `SpacingSchemeGenerator`
+1. Implement `MiniAppSpacing`
+2. Implement `SpacingParser`
+3. Implement `SpacingValidator`
+4. Implement `SpacingApplier`
+5. Implement `SpacingSchemeGenerator`
 6. Tests unitarios

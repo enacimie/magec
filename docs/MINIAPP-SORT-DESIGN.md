@@ -1,42 +1,42 @@
-# Diseño: MiniAppSort
+# Design: MiniAppSort
 
-## Visión general
+## Overview
 
-El MiniAppSort es el componente que gestiona la ordenación de las mini-apps. Proporciona ordenación ascendente y descendente por cualquier campo.
+The MiniAppSort manages sorting for mini-apps. It provides sorting ascending and descending for any field.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Ordenar** listas de mini-apps
-2. **Gestionar** estado de ordenación
-3. **Validar** campos de ordenación
-4. **Notificar** cambios de ordenación
+1. **Sort** lists of mini-apps
+2. **Manage** state sort
+3. **Validate** fields sort
+4. **Notify** changes sort
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSort
-├── SortEngine (motor de ordenación)
-├── SortState (estado de ordenación)
-├── SortValidator (validador de ordenación)
-└── SortNotifier (notificador de ordenación)
+├── SortEngine (motor sort)
+├── SortState (state sort)
+├── SortValidator (validator sort)
+└── SortNotifier (notifier sort)
 ```
 
-## Flujo de ordenación
+## Sort flow
 
 ```
 1. MiniAppSort.sort(field, order)
    └── SortEngine.sort(field, order)
-       └── Validar campo
-       └── Ordenar lista
-       └── Retornar lista ordenada
+       └── Validate field
+       └── Sort list
+       └── Return list ordenada
    
 2. MiniAppSort.clear()
    └── SortState.clear()
-       └── Limpiar ordenación
-       └── Retornar lista sin ordenar
+       └── Clear sorting
+       └── Return list without sort
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSort
 
@@ -48,14 +48,14 @@ class MiniAppSort(
     private val notifier: SortNotifier
 ) {
     /**
-     * Ordena una lista.
+     * Sorts a list.
      */
     fun sort(field: String, order: SortOrder): List<Any> {
         return engine.sort(field, order)
     }
     
     /**
-     * Limpia la ordenación.
+     * Clears sorting.
      */
     fun clear() {
         state.clear()
@@ -63,21 +63,21 @@ class MiniAppSort(
     }
     
     /**
-     * Obtiene el campo de ordenación actual.
+     * Returns the field sort current.
      */
     fun getSortField(): String? {
         return state.getField()
     }
     
     /**
-     * Obtiene el orden actual.
+     * Returns the order current.
      */
     fun getSortOrder(): SortOrder {
         return state.getOrder()
     }
     
     /**
-     * Valida un campo de ordenación.
+     * Validates a field sort.
      */
     fun validate(field: String): Boolean {
         return validator.validate(field)
@@ -91,7 +91,7 @@ class MiniAppSort(
 class SortEngine {
     
     fun sort(field: String, order: SortOrder): List<Any> {
-        // Ordenar lista según campo y orden
+        // Sort list per field and order
         return emptyList()
     }
 }
@@ -135,7 +135,7 @@ enum class SortOrder {
 class SortValidator {
     
     fun validate(field: String): Boolean {
-        // Validar campo de ordenación
+        // Validate field sort
         return true
     }
 }
@@ -147,16 +147,16 @@ class SortValidator {
 class SortNotifier {
     
     fun notifySorted(field: String, order: SortOrder) {
-        // Notificar ordenación
+        // Notify sorting
     }
     
     fun notifyCleared() {
-        // Notificar limpieza
+        // Notify cleanup
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -167,14 +167,14 @@ fun SortScreen(
     val sortOrder by viewModel.sortOrder.collectAsState()
     
     Column {
-        // Selector de campo
+        // Multi-select field picker
         DropdownMenu(
             options = listOf("name", "date", "size"),
             selected = sortField,
             onSelected = { viewModel.sort(it, sortOrder) }
         )
         
-        // Selector de orden
+        // Multi-select order picker
         Row {
             Button(
                 onClick = { viewModel.sort(sortField ?: "name", SortOrder.ASCENDING) }
@@ -198,7 +198,7 @@ fun SortScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SortException(message: String) : Exception(message) {
@@ -208,31 +208,31 @@ sealed class SortException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Ordenación:** < 10ms
-- **Validación:** < 1ms
-- **Notificación:** < 1ms
+- **Sorting:** < 10ms
+- **Validation:** < 1ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Ordenación incremental** — ordenar solo cambios
-3. **Validación eficiente** — validación optimizada
+1. **state cache** - state in memory
+2. **incremental sorting** - sort only changes
+3. **efficient validation** - validation optimized
 
-## Seguridad
+## Security
 
-1. **Validación de campo** — campo válido
-2. **Límite de tamaño** — campo < 100 caracteres
-3. **Escape de HTML** — evitar XSS
+1. **field validation** - field valid
+2. **size limit** - field < 100 characters
+3. **HTML escape** - avoid XSS
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSort`
-2. Implementar `SortEngine`
-3. Implementar `SortState`
-4. Implementar `SortValidator`
-5. Implementar `SortNotifier`
+1. Implement `MiniAppSort`
+2. Implement `SortEngine`
+3. Implement `SortState`
+4. Implement `SortValidator`
+5. Implement `SortNotifier`
 6. Tests unitarios

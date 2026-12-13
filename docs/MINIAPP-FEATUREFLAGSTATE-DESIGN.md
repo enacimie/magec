@@ -1,42 +1,42 @@
-# Diseño: MiniAppFeatureFlagState
+# Design: MiniAppFeatureFlagState
 
-## Visión general
+## Overview
 
-El MiniAppFeatureFlagState es el componente que gestiona los estados de feature flags de las mini-apps. Proporciona verificación de feature flags con fallback y acciones.
+The MiniAppFeatureFlagState manages the feature states flags for mini-apps. It provides feature verification flags with fallback and actions.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** estados de feature flags definidos en YAML
-2. **Mostrar** estado de feature flag
-3. **Gestionar** verificación de feature flags
-4. **Notificar** cambios de feature flags
+1. **Render** feature states flags defined in YAML
+2. **Show** feature state flag
+3. **Manage** feature verification flags
+4. **Notify** feature changes flags
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppFeatureFlagState
-├── FeatureFlagStateRenderer (renderador de estados)
-├── FeatureFlagState (estado de feature flag)
-├── FeatureFlagManager (gestor de feature flags)
-└── FeatureFlagStateNotifier (notificador de estados)
+├── FeatureFlagStateRenderer (state renderer)
+├── FeatureFlagState (feature state flag)
+├── FeatureFlagManager (feature manager flags)
+└── FeatureFlagStateNotifier (state notifier)
 ```
 
-## Flujo de estado de feature flag
+## Flow feature state flag
 
 ```
 1. MiniAppFeatureFlagState.render(flag, config)
    └── FeatureFlagStateRenderer.render(flag, config)
-       └── Mostrar estado de feature flag
-       └── Mostrar acción
-       └── Retornar FeatureFlagStateView
+       └── Show feature state flag
+       └── Show action
+       └── Return FeatureFlagStateView
    
 2. MiniAppFeatureFlagState.check(flag)
    └── FeatureFlagManager.check(flag)
-       └── Verificar feature flag
-       └── Retornar Boolean
+       └── Check feature flag
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppFeatureFlagState
 
@@ -48,7 +48,7 @@ class MiniAppFeatureFlagState(
     private val notifier: FeatureFlagStateNotifier
 ) {
     /**
-     * Renderiza un estado de feature flag.
+     * Renders a feature state flag.
      */
     @Composable
     fun Render(flag: String, config: FeatureFlagStateConfig? = null) {
@@ -56,21 +56,21 @@ class MiniAppFeatureFlagState(
     }
     
     /**
-     * Verifica un feature flag.
+     * Checks a feature flag.
      */
     suspend fun check(flag: String): Boolean {
         return manager.check(flag)
     }
     
     /**
-     * Obtiene el estado de un feature flag.
+     * Returns a feature state flag.
      */
     fun isEnabled(flag: String): Boolean {
         return state.isEnabled(flag)
     }
     
     /**
-     * Establece el estado de un feature flag.
+     * Sets a feature state flag.
      */
     fun setEnabled(flag: String, enabled: Boolean) {
         state.setEnabled(flag, enabled)
@@ -99,7 +99,7 @@ class FeatureFlagStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Flag,
                 contentDescription = null,
@@ -109,29 +109,29 @@ class FeatureFlagStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Nueva función disponible",
+                text = "New feature available",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Mensaje
+            // Message
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Esta función está disponible en tu cuenta. Actívala para empezar a usarla.",
+                text = "This feature is available in your account. Enable it to start using it.",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // Acción de activar
+            // activete Action
             if (showEnableButton) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
-                    onClick = { /* Activar feature flag */ }
+                    onClick = { /* Activate feature flag */ }
                 ) {
-                    Text("Activar función")
+                    Text("Enable feature")
                 }
             }
         }
@@ -166,7 +166,7 @@ class FeatureFlagManager(
     private val httpClient: HttpClient
 ) {
     suspend fun check(flag: String): Boolean {
-        // Verificar feature flag
+        // Check feature flag
         return false
     }
 }
@@ -178,12 +178,12 @@ class FeatureFlagManager(
 class FeatureFlagStateNotifier {
     
     fun notifyChanged(flag: String, enabled: Boolean) {
-        // Notificar cambio de feature flag
+        // Notify feature change flag
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -197,7 +197,7 @@ fun FeatureFlagStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class FeatureFlagStateException(message: String) : Exception(message) {
@@ -206,30 +206,30 @@ sealed class FeatureFlagStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Verificación:** < 100ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Verification:** < 100ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Verificación eficiente** — verificación optimizada
-3. **Notificación eficiente** — notificación optimizada
+1. **state cache** - state in memory
+2. **efficient verification** - verification optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
+## Security
 
-1. **Validación de flag** — flag válido
-2. **Notificación segura** — notificación sin datos sensibles
+1. **flag validation** - flag valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppFeatureFlagState`
-2. Implementar `FeatureFlagStateRenderer`
-3. Implementar `FeatureFlagState`
-4. Implementar `FeatureFlagManager`
-5. Implementar `FeatureFlagStateNotifier`
+1. Implement `MiniAppFeatureFlagState`
+2. Implement `FeatureFlagStateRenderer`
+3. Implement `FeatureFlagState`
+4. Implement `FeatureFlagManager`
+5. Implement `FeatureFlagStateNotifier`
 6. Tests unitarios

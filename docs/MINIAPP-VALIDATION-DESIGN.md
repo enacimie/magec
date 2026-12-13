@@ -1,55 +1,55 @@
-# Diseño: MiniAppValidation
+# Design: MiniAppValidation
 
-## Visión general
+## Overview
 
-El MiniAppValidation es el componente que gestiona la validación de las mini-apps. Verifica que las mini-apps cumplan con los requisitos de seguridad, estructura y compatibilidad antes de instalarlas.
+The MiniAppValidation component manages mini-app validation. It verifies that mini-apps meet the security, structure and compatibility requirements before installing them.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Validar** estructura de mini-apps
-2. **Verificar** seguridad de mini-apps
-3. **Comprobar** compatibilidad con la app
-4. **Gestionar** errores de validación
+1. **Validate** structure of mini-apps
+2. **Check** seguridad of mini-apps
+3. **Check** compatibility with the app
+4. **Manage** validation errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppValidation
-├── StructureValidator (validador de estructura)
-├── SecurityValidator (validador de seguridad)
-├── CompatibilityValidator (validador de compatibilidad)
-└── ErrorManager (manejo de errores)
+├── StructureValidator (validator structure)
+├── SecurityValidator (validator security)
+├── CompatibilityValidator (validator compatibility)
+└── ErrorManager (error handling)
 ```
 
-## Flujo de validación
+## Validation flow
 
 ```
 1. MiniAppValidation.validate(miniApp)
    └── StructureValidator.validate(miniApp)
-       └── Verificar manifest.json
-       └── Verificar screens/
-       └── Verificar entities.yaml
-       └── Verificar theme.yaml
-       └── Retornar ValidationResult
+       └── Check manifest.json
+       └── Check screens/
+       └── Check entities.yaml
+       └── Check theme.yaml
+       └── Return ValidationResult
    
 2. SecurityValidator.validate(miniApp)
-   └── Verificar hash
-   └── Verificar firma
-   └── Verificar permisos
-   └── Retornar ValidationResult
+   └── Check hash
+   └── Check firma
+   └── Check permissions
+   └── Return ValidationResult
    
 3. CompatibilityValidator.validate(miniApp)
-   └── Verificar minAppVersion
-   └── Verificar targetAppVersion
-   └── Verificar dependencias
-   └── Retornar ValidationResult
+   └── Check minAppVersion
+   └── Check targetAppVersion
+   └── Check dependencias
+   └── Return ValidationResult
    
 4. ErrorManager.handle(errors)
-   └── Mostrar errores al usuario
+   └── Show errors from the user
    └── Sugerir soluciones
 ```
 
-## Componentes
+## Components
 
 ### MiniAppValidation
 
@@ -60,20 +60,20 @@ class MiniAppValidation(
     private val compatibilityValidator: CompatibilityValidator
 ) {
     /**
-     * Valida una mini-app completa.
+     * Validates a mini-app complete.
      */
     fun validate(miniApp: MiniApp): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Validar estructura
+        // Validate structure
         val structureResult = structureValidator.validate(miniApp)
         errors.addAll(structureResult.errors)
         
-        // Validar seguridad
+        // Validate seguridad
         val securityResult = securityValidator.validate(miniApp)
         errors.addAll(securityResult.errors)
         
-        // Validar compatibilidad
+        // Validate compatibility
         val compatibilityResult = compatibilityValidator.validate(miniApp)
         errors.addAll(compatibilityResult.errors)
         
@@ -84,21 +84,21 @@ class MiniAppValidation(
     }
     
     /**
-     * Valida solo la estructura.
+     * Validates only the structure.
      */
     fun validateStructure(miniApp: MiniApp): ValidationResult {
         return structureValidator.validate(miniApp)
     }
     
     /**
-     * Valida solo la seguridad.
+     * Validates only security.
      */
     fun validateSecurity(miniApp: MiniApp): ValidationResult {
         return securityValidator.validate(miniApp)
     }
     
     /**
-     * Valida solo la compatibilidad.
+     * Validates only the compatibility.
      */
     fun validateCompatibility(miniApp: MiniApp): ValidationResult {
         return compatibilityValidator.validate(miniApp)
@@ -114,7 +114,7 @@ class StructureValidator {
     fun validate(miniApp: MiniApp): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Verificar manifest.json
+        // Check manifest.json
         if (!miniApp.hasManifest()) {
             errors.add(ValidationError(
                 code = "MISSING_MANIFEST",
@@ -122,7 +122,7 @@ class StructureValidator {
             ))
         }
         
-        // Verificar screens/
+        // Check screens/
         if (!miniApp.hasScreens()) {
             errors.add(ValidationError(
                 code = "MISSING_SCREENS",
@@ -130,7 +130,7 @@ class StructureValidator {
             ))
         }
         
-        // Verificar entities.yaml
+        // Check entities.yaml
         if (!miniApp.hasEntities()) {
             errors.add(ValidationError(
                 code = "MISSING_ENTITIES",
@@ -138,7 +138,7 @@ class StructureValidator {
             ))
         }
         
-        // Verificar theme.yaml
+        // Check theme.yaml
         if (!miniApp.hasTheme()) {
             errors.add(ValidationError(
                 code = "MISSING_THEME",
@@ -162,7 +162,7 @@ class SecurityValidator {
     fun validate(miniApp: MiniApp): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Verificar hash
+        // Check hash
         if (!miniApp.hasValidHash()) {
             errors.add(ValidationError(
                 code = "INVALID_HASH",
@@ -170,7 +170,7 @@ class SecurityValidator {
             ))
         }
         
-        // Verificar firma
+        // Check firma
         if (!miniApp.hasValidSignature()) {
             errors.add(ValidationError(
                 code = "INVALID_SIGNATURE",
@@ -178,7 +178,7 @@ class SecurityValidator {
             ))
         }
         
-        // Verificar permisos
+        // Check permissions
         if (!miniApp.hasValidPermissions()) {
             errors.add(ValidationError(
                 code = "INVALID_PERMISSIONS",
@@ -202,7 +202,7 @@ class CompatibilityValidator {
     fun validate(miniApp: MiniApp): ValidationResult {
         val errors = mutableListOf<ValidationError>()
         
-        // Verificar versión mínima
+        // Check minimum version
         if (!miniApp.meetsMinVersion()) {
             errors.add(ValidationError(
                 code = "VERSION_TOO_OLD",
@@ -210,7 +210,7 @@ class CompatibilityValidator {
             ))
         }
         
-        // Verificar versión objetivo
+        // Check version target
         if (!miniApp.meetsTargetVersion()) {
             errors.add(ValidationError(
                 code = "VERSION_MISMATCH",
@@ -218,7 +218,7 @@ class CompatibilityValidator {
             ))
         }
         
-        // Verificar dependencias
+        // Check dependencias
         if (!miniApp.hasValidDependencies()) {
             errors.add(ValidationError(
                 code = "INVALID_DEPENDENCIES",
@@ -255,32 +255,32 @@ enum class ErrorSeverity {
 }
 ```
 
-## Integración con MiniAppManager
+## Integration with MiniAppManager
 
 ```kotlin
 class MiniAppManager(
     private val validation: MiniAppValidation
 ) {
     suspend fun install(miniAppId: String): MiniApp {
-        // 1. Descargar paquete
+        // 1. Download package
         val packagePath = download(miniAppId)
         
-        // 2. Verificar integridad
+        // 2. Check integridad
         val manifest = getManifest(miniAppId)
         if (!verifier.verify(packagePath, manifest.hash, manifest.signature)) {
             throw MiniAppException("Verification failed for $miniAppId")
         }
         
-        // 3. Validar mini-app
+        // 3. Validate mini-app
         val validationResult = validation.validate(manifest)
         if (!validationResult.isValid) {
             throw MiniAppException("Validation failed: ${validationResult.errors.joinToString()}")
         }
         
-        // 4. Instalar
+        // 4. Install
         installPackage(packagePath, miniAppId)
         
-        // 5. Registrar
+        // 5. Record
         val miniApp = MiniApp(
             id = manifest.id,
             name = manifest.name,
@@ -296,7 +296,7 @@ class MiniAppManager(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ValidationException(message: String) : Exception(message) {
@@ -306,32 +306,32 @@ sealed class ValidationException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Validación de estructura:** < 10ms
-- **Validación de seguridad:** < 50ms
-- **Validación de compatibilidad:** < 5ms
+- **Structure validation:** < 10ms
+- **Security validation:** < 50ms
+- **Compatibility validation:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Validación incremental** — validar solo cambios
-2. **Caché de validación** — cachear resultados
-3. **Validación asíncrona** — no bloquear UI
+1. **incremental validation** - validate only changes
+2. **validation cache** - cache results
+3. **asynchronous validation** - do not block the UI
 
-## Seguridad
+## Security
 
-1. **Validación estricta** — esquema fijo
-2. **Verificación de hash** — SHA-256
-3. **Verificación de firma** — ECDSA
-4. **Límite de permisos** — solo permisos declarados
+1. **strict validation** - schema fixed
+2. **hash verification** - SHA-256
+3. **signature verification** - ECDSA
+4. **Limit permissions** - only permissions declarados
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppValidation`
-2. Implementar `StructureValidator`
-3. Implementar `SecurityValidator`
-4. Implementar `CompatibilityValidator`
-5. Integrar con `MiniAppManager`
+1. Implement `MiniAppValidation`
+2. Implement `StructureValidator`
+3. Implement `SecurityValidator`
+4. Implement `CompatibilityValidator`
+5. Integrate with `MiniAppManager`
 6. Tests unitarios

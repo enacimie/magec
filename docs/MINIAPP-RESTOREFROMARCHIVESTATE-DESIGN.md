@@ -1,41 +1,41 @@
-# Diseño: MiniAppRestoreFromArchiveState
+# Design: MiniAppRestoreFromArchiveState
 
-## Visión general
+## Overview
 
-El MiniAppRestoreFromArchiveState es el componente que gestiona los estados de restauración desde archivo de las mini-apps. Proporciona diálogos de restauración con opciones y acciones.
+The MiniAppRestoreFromArchiveState manages the restoration states from file for mini-apps. It provides restoration dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de restauración definidos en YAML
-2. **Mostrar** confirmación de restauración
-3. **Gestionar** acción de restauración
-4. **Notificar** cambios de restauración
+## Responsibilities
+1. **Render** restoration states defined in YAML
+2. **Show** restoration confirmation
+3. **Manage** restoration action
+4. **Notify** restoration changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppRestoreFromArchiveState
-├── RestoreFromArchiveStateRenderer (renderador de estados)
-├── RestoreFromArchiveState (estado de restauración)
-├── RestoreFromArchiveActionManager (gestor de acciones)
-└── RestoreFromArchiveStateNotifier (notificador de estados)
+├── RestoreFromArchiveStateRenderer (state renderer)
+├── RestoreFromArchiveState (restoration state)
+├── RestoreFromArchiveActionManager (manager actions)
+└── RestoreFromArchiveStateNotifier (state notifier)
 ```
 
-## Flujo de estado de restauración
+## Flow restoration state
 
 ```
 1. MiniAppRestoreFromArchiveState.render(config)
    └── RestoreFromArchiveStateRenderer.render(config)
-       └── Mostrar confirmación
-       └── Mostrar acción
-       └── Retornar RestoreFromArchiveStateView
+       └── Show confirmation
+       └── Show action
+       └── Return RestoreFromArchiveStateView
    
 2. MiniAppRestoreFromArchiveState.restore(id)
    └── RestoreFromArchiveActionManager.restore(id)
-       └── Restaurar contenido
-       └── Retornar Boolean
+       └── Restore content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppRestoreFromArchiveState
 
@@ -47,7 +47,7 @@ class MiniAppRestoreFromArchiveState(
     private val notifier: RestoreFromArchiveStateNotifier
 ) {
     /**
-     * Renderiza un estado de restauración.
+     * Renders a restoration state.
      */
     @Composable
     fun Render(config: RestoreFromArchiveStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppRestoreFromArchiveState(
     }
     
     /**
-     * Restaura contenido.
+     * Restores content.
      */
     suspend fun restore(id: String): Boolean {
         return actionManager.restore(id)
     }
     
     /**
-     * Obtiene el contenido a restaurar.
+     * Returns the content to restore.
      */
     fun getRestoreContent(): String? {
         return state.getRestoreContent()
     }
     
     /**
-     * Establece el contenido a restaurar.
+     * Sets the content to restore.
      */
     fun setRestoreContent(id: String) {
         state.setRestoreContent(id)
@@ -98,7 +98,7 @@ class RestoreFromArchiveStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Icono
+            // Icon
             Icon(
                 imageVector = Icons.Default.Unarchive,
                 contentDescription = null,
@@ -108,25 +108,25 @@ class RestoreFromArchiveStateRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Título
+            // Title
             Text(
-                text = "Restaurar",
+                text = "Restore",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Advertencia
+            // Warning
             if (showWarning) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "¿Estás seguro de que deseas restaurar este elemento? Volverá a estar disponible.",
+                    text = "Are you sure you want to restore this item? It will be available again.",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             
-            // Acciones
+            // Actions
             Spacer(modifier = Modifier.height(24.dp))
             
             Row(
@@ -134,17 +134,17 @@ class RestoreFromArchiveStateRenderer {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = { /* Cancelar */ },
+                    onClick = { /* Cancel */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancelar")
+                    Text("Cancel")
                 }
                 
                 Button(
-                    onClick = { /* Restaurar */ },
+                    onClick = { /* Restore */ },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Restaurar")
+                    Text("Restore")
                 }
             }
         }
@@ -175,7 +175,7 @@ class RestoreFromArchiveActionManager(
     private val httpClient: HttpClient
 ) {
     suspend fun restore(id: String): Boolean {
-        // Restaurar contenido
+        // Restore content
         return true
     }
 }
@@ -187,12 +187,12 @@ class RestoreFromArchiveActionManager(
 class RestoreFromArchiveStateNotifier {
     
     fun notifyChanged(id: String) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -205,7 +205,7 @@ fun RestoreFromArchiveStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class RestoreFromArchiveStateException(message: String) : Exception(message) {
@@ -214,24 +214,24 @@ sealed class RestoreFromArchiveStateException(message: String) : Exception(messa
 }
 ```
 
-## Rendimiento
-- **Renderizado:** < 50ms
-- **Restauración:** Depende del contenido
-- **Notificación:** < 1ms
+## Performance
+- **Rendered:** < 50ms
+- **Restoration:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Restauración eficiente** — restauración optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient restoration** - restoration optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de ID** — ID válido
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **ID validation** - ID valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppRestoreFromArchiveState`
-2. Implementar `RestoreFromArchiveStateRenderer`
-3. Implementar `RestoreFromArchiveState`
-4. Implementar `RestoreFromArchiveActionManager`
-5. Implementar `RestoreFromArchiveStateNotifier`
+## Next steps
+1. Implement `MiniAppRestoreFromArchiveState`
+2. Implement `RestoreFromArchiveStateRenderer`
+3. Implement `RestoreFromArchiveState`
+4. Implement `RestoreFromArchiveActionManager`
+5. Implement `RestoreFromArchiveStateNotifier`
 6. Tests unitarios

@@ -1,47 +1,47 @@
-# Diseño: MiniAppAccordion
+# Design: MiniAppAccordion
 
-## Visión general
+## Overview
 
-El MiniAppAccordion es el componente que gestiona los acordeones de las mini-apps. Proporciona secciones expandibles con animaciones suaves.
+The MiniAppAccordion manages the accordions for mini-apps. It provides sections expandibles with animations smooth.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** acordeones definidos en YAML
-2. **Gestionar** expansión de secciones
-3. **Mostrar** iconos de expansión
-4. **Notificar** cambios de expansión
+1. **Render** accordions defined in YAML
+2. **Manage** sections expansion
+3. **Show** expansion icons
+4. **Notify** expansion changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppAccordion
-├── AccordionRenderer (renderizador de acordeones)
-├── AccordionState (estado de acordeón)
-├── AccordionAnimationManager (gestor de animación)
-└── AccordionNotifier (notificador de acordeones)
+├── AccordionRenderer (accordion renderer)
+├── AccordionState (state accordion)
+├── AccordionAnimationManager (animation manager)
+└── AccordionNotifier (accordion notifier)
 ```
 
-## Flujo de acordeón
+## Flow accordion
 
 ```
 1. MiniAppAccordion.render(items, config)
    └── AccordionRenderer.render(items, config)
-       └── Mostrar acordeón
-       └── Configurar animación
-       └── Retornar AccordionView
+       └── Show accordion
+       └── Configure animation
+       └── Return AccordionView
    
 2. MiniAppAccordion.expand(index)
    └── AccordionState.expand(index)
-       └── Expandir sección
-       └── Notificar cambio
+       └── Expandir section
+       └── Notify change
    
 3. MiniAppAccordion.collapse(index)
    └── AccordionState.collapse(index)
-       └── Colapsar sección
-       └── Notificar cambio
+       └── Colapsar section
+       └── Notify change
 ```
 
-## Componentes
+## Components
 
 ### MiniAppAccordion
 
@@ -53,7 +53,7 @@ class MiniAppAccordion(
     private val notifier: AccordionNotifier
 ) {
     /**
-     * Renderiza un acordeón.
+     * Renders an accordion.
      */
     @Composable
     fun Render(items: List<AccordionItem>, config: AccordionConfig? = null) {
@@ -61,7 +61,7 @@ class MiniAppAccordion(
     }
     
     /**
-     * Expande una sección.
+     * Expande to section.
      */
     fun expand(index: Int) {
         state.expand(index)
@@ -70,7 +70,7 @@ class MiniAppAccordion(
     }
     
     /**
-     * Colapsa una sección.
+     * Colapsa to section.
      */
     fun collapse(index: Int) {
         state.collapse(index)
@@ -79,7 +79,7 @@ class MiniAppAccordion(
     }
     
     /**
-     * Alterna una sección.
+     * Alterna to section.
      */
     fun toggle(index: Int) {
         if (state.isExpanded(index)) {
@@ -90,7 +90,7 @@ class MiniAppAccordion(
     }
     
     /**
-     * Verifica si una sección está expandida.
+     * Checks if to section is expandida.
      */
     fun isExpanded(index: Int): Boolean {
         return state.isExpanded(index)
@@ -142,7 +142,7 @@ class AccordionRenderer {
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Icono
+                // Icon
                 item.icon?.let { iconName ->
                     Icon(
                         imageVector = getIcon(iconName),
@@ -152,21 +152,21 @@ class AccordionRenderer {
                     Spacer(modifier = Modifier.width(8.dp))
                 }
                 
-                // Título
+                // Title
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
                 
-                // Icono de expansión
+                // expansion Icon
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = if (isExpanded) "Collapse" else "Expand"
                 )
             }
             
-            // Contenido
+            // Content
             if (isExpanded) {
                 Text(
                     text = item.content,
@@ -221,11 +221,11 @@ class AccordionState {
 class AccordionAnimationManager {
     
     fun expand(index: Int) {
-        // Animar expansión
+        // Animate expansion
     }
     
     fun collapse(index: Int) {
-        // Animar colapso
+        // Animate colapso
     }
 }
 ```
@@ -236,16 +236,16 @@ class AccordionAnimationManager {
 class AccordionNotifier {
     
     fun notifyExpanded(index: Int) {
-        // Notificar expansión
+        // Notify expansion
     }
     
     fun notifyCollapsed(index: Int) {
-        // Notificar colapso
+        // Notify colapso
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -259,7 +259,7 @@ fun AccordionScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class AccordionException(message: String) : Exception(message) {
@@ -268,31 +268,31 @@ sealed class AccordionException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Animación:** < 300ms
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Animation:** < 300ms
+- **Notification:** < 1ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de estado** — estado en memoria
-2. **Animación eficiente** — animación optimizada
-3. **Renderizado condicional** — solo renderizar si está expandido
+1. **state cache** - state in memory
+2. **efficient animation** - animation optimized
+3. **conditional rendering** - only render if is expandido
 
-## Seguridad
+## Security
 
-1. **Validación de índice** — índice válido
-2. **Validación de ítems** — ítems no vacíos
-3. **Notificación segura** — notificación sin datos sensibles
+1. **index validation** - index valid
+2. **items validation** - items non-empty
+3. **safe notification** - notification without sensitive data
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppAccordion`
-2. Implementar `AccordionRenderer`
-3. Implementar `AccordionState`
-4. Implementar `AccordionAnimationManager`
-5. Implementar `AccordionNotifier`
+1. Implement `MiniAppAccordion`
+2. Implement `AccordionRenderer`
+3. Implement `AccordionState`
+4. Implement `AccordionAnimationManager`
+5. Implement `AccordionNotifier`
 6. Tests unitarios

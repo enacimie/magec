@@ -1,48 +1,48 @@
-# Diseño: MiniAppLogin
+# Design: MiniAppLogin
 
-## Visión general
+## Overview
 
-El MiniAppLogin es el componente que gestiona las pantallas de login de las mini-apps. Proporciona autenticación de usuarios con email/contraseña y proveedores sociales.
+The MiniAppLogin component manages mini-app login screens. It provides user authentication with email/password and social providers.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** pantallas de login definidas en YAML
-2. **Autenticar** usuarios
-3. **Gestionar** sesiones de usuario
-4. **Manejar** errores de autenticación
+1. **Render** login screens defined in YAML
+2. **Authenticate** users
+3. **Manage** user sessions
+4. **Handle** authentication errors
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppLogin
-├── LoginRenderer (renderizador de login)
-├── AuthManager (gestor de autenticación)
-├── SessionManager (gestor de sesiones)
-└── ErrorHandler (manejador de errores)
+├── LoginRenderer (login renderer)
+├── AuthManager (authentication manager)
+├── SessionManager (session manager)
+└── ErrorHandler (error handler)
 ```
 
-## Flujo de login
+## login Flow
 
 ```
 1. MiniAppLogin.render(screen)
    └── LoginRenderer.render(screen)
-       └── Mostrar formulario
-       └── Aplicar validaciones
-       └── Retornar LoginView
+       └── Show form
+       └── Apply validaciones
+       └── Return LoginView
    
 2. MiniAppLogin.login(email, password)
    └── AuthManager.login(email, password)
-       └── Validar credenciales
-       └── Crear sesión
-       └── Retornar AuthResult
+       └── Validate credenciales
+       └── Create session
+       └── Return AuthResult
    
 3. MiniAppLogin.logout()
    └── SessionManager.logout()
-       └── Eliminar sesión
-       └── Notificar logout
+       └── Delete session
+       └── Notify logout
 ```
 
-## Componentes
+## Components
 
 ### MiniAppLogin
 
@@ -54,7 +54,7 @@ class MiniAppLogin(
     private val errorHandler: ErrorHandler
 ) {
     /**
-     * Renderiza una pantalla de login.
+     * Renders a login screen.
      */
     @Composable
     fun Render(screen: Screen) {
@@ -62,28 +62,28 @@ class MiniAppLogin(
     }
     
     /**
-     * Inicia sesión.
+     * Starts session.
      */
     suspend fun login(email: String, password: String): AuthResult {
         return authManager.login(email, password)
     }
     
     /**
-     * Cierra sesión.
+     * Closes session.
      */
     fun logout() {
         sessionManager.logout()
     }
     
     /**
-     * Verifica si el usuario está autenticado.
+     * Checks if the user is autenticado.
      */
     fun isAuthenticated(): Boolean {
         return sessionManager.isAuthenticated()
     }
     
     /**
-     * Obtiene el usuario actual.
+     * Returns the user current.
      */
     fun getCurrentUser(): User? {
         return sessionManager.getCurrentUser()
@@ -112,7 +112,7 @@ class LoginRenderer {
             
             Spacer(modifier = Modifier.height(32.dp))
             
-            // Campo de email
+            // email Field
             OutlinedTextField(
                 value = "",
                 onValueChange = { },
@@ -122,7 +122,7 @@ class LoginRenderer {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Campo de contraseña
+            // password Field
             OutlinedTextField(
                 value = "",
                 onValueChange = { },
@@ -133,7 +133,7 @@ class LoginRenderer {
             
             Spacer(modifier = Modifier.height(24.dp))
             
-            // Botón de login
+            // login Button
             Button(
                 onClick = { },
                 modifier = Modifier.fillMaxWidth()
@@ -209,7 +209,7 @@ class ErrorHandler {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -236,7 +236,7 @@ fun LoginScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class LoginException(message: String) : Exception(message) {
@@ -246,32 +246,32 @@ sealed class LoginException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Autenticación:** < 2s
-- **Cierre de sesión:** < 10ms
+- **Rendered:** < 50ms
+- **Authentication:** < 2s
+- **Session close:** < 10ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de sesión** — sesión en memoria
-2. **Autenticación asíncrona** — no bloquear UI
-3. **Manejo de errores** — mensajes claros
+1. **Cache session** - session in memory
+2. **asynchronous authentication** - do not block the UI
+3. **error handling** - messages claros
 
-## Seguridad
+## Security
 
-1. **Validación de credenciales** — validar antes de enviar
-2. **Almacenamiento seguro** — token en SharedPreferences cifrado
-3. **Expiración de sesión** — token con TTL
-4. **Manejo de errores** — no revelar información sensible
+1. **credenciales validation** - validate send before
+2. **safe storage** - token in SharedPreferences encryption
+3. **Session expiry** - token with TTL
+4. **error handling** - do not reveal sensitive information
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppLogin`
-2. Implementar `LoginRenderer`
-3. Implementar `AuthManager`
-4. Implementar `SessionManager`
-5. Implementar `ErrorHandler`
+1. Implement `MiniAppLogin`
+2. Implement `LoginRenderer`
+3. Implement `AuthManager`
+4. Implement `SessionManager`
+5. Implement `ErrorHandler`
 6. Tests unitarios

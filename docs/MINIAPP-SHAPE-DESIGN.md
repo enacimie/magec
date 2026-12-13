@@ -1,46 +1,46 @@
-# Diseño: MiniAppShape
+# Design: MiniAppShape
 
-## Visión general
+## Overview
 
-El MiniAppShape es el componente que gestiona las formas de las mini-apps. Permite que las mini-apps definan radios de borde personalizados y los apliquen a sus componentes.
+The MiniAppShape component manages mini-app shapes. It lets mini-apps define custom corner radii and apply them to their components.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Cargar** formas desde mini-apps
-2. **Validar** valores de forma
-3. **Aplicar** formas a la UI
-4. **Mantener** consistencia con el tema general
+1. **Load** shapes from mini-apps
+2. **Validate** shape values
+3. **Apply** shapes to the UI
+4. **Maintain** consistencia with theme general
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppShape
-├── ShapeParser (parser de formas)
-├── ShapeValidator (validador de formas)
-├── ShapeApplier (aplicador de formas)
-└── ShapeSchemeGenerator (esquema de formas)
+├── ShapeParser (shapes parser)
+├── ShapeValidator (shape validator)
+├── ShapeApplier (shapes aplicador)
+└── ShapeSchemeGenerator (shapes schema)
 ```
 
-## Flujo de forma
+## shape Flow
 
 ```
 1. MiniAppShape.load(miniAppId)
-   └── Leer theme.yaml
+   └── Read theme.yaml
    └── ShapeParser.parse(yaml)
-   └── Retornar MiniAppShapeScheme
+   └── Return MiniAppShapeScheme
    
 2. MiniAppShape.validate(scheme)
    └── ShapeValidator.validate(scheme)
-       └── Verificar valores positivos
-       └── Verificar valores razonables
-       └── Retornar ValidationResult
+       └── Check values positivos
+       └── Check values razonables
+       └── Return ValidationResult
    
 3. MiniAppShape.apply(scheme)
    └── ShapeApplier.apply(scheme)
-       └── Aplicar a MaterialTheme
+       └── Apply to MaterialTheme
 ```
 
-## Componentes
+## Components
 
 ### MiniAppShape
 
@@ -52,21 +52,21 @@ class MiniAppShape(
     private val schemeGenerator: ShapeSchemeGenerator
 ) {
     /**
-     * Carga el esquema de formas de una mini-app.
+     * Loads the shapes schema of the mini-app.
      */
     suspend fun load(miniAppId: String): MiniAppShapeScheme {
         return parser.parse(miniAppId)
     }
     
     /**
-     * Valida un esquema de formas.
+     * Validates a shapes schema.
      */
     fun validate(scheme: MiniAppShapeScheme): ShapeValidationResult {
         return validator.validate(scheme)
     }
     
     /**
-     * Aplica un esquema de formas.
+     * Applies a shapes schema.
      */
     @Composable
     fun Apply(scheme: MiniAppShapeScheme?, content: @Composable () -> Unit) {
@@ -74,7 +74,7 @@ class MiniAppShape(
     }
     
     /**
-     * Genera un esquema de formas.
+     * Genera a shapes schema.
      */
     fun generateScheme(scheme: MiniAppShapeScheme): Shapes {
         return schemeGenerator.generate(scheme)
@@ -115,7 +115,7 @@ class ShapeValidator {
     fun validate(scheme: MiniAppShapeScheme): ShapeValidationResult {
         val issues = mutableListOf<ShapeIssue>()
         
-        // Verificar valores positivos
+        // Check values positivos
         listOf(
             "small" to scheme.small,
             "medium" to scheme.medium,
@@ -131,7 +131,7 @@ class ShapeValidator {
             }
         }
         
-        // Verificar valores razonables
+        // Check values razonables
         listOf(
             "small" to scheme.small,
             "medium" to scheme.medium,
@@ -147,7 +147,7 @@ class ShapeValidator {
             }
         }
         
-        // Verificar progresión
+        // Check progression
         if (scheme.small > scheme.medium) {
             issues.add(ShapeIssue(
                 code = "INVALID_PROGRESSION",
@@ -222,7 +222,7 @@ class ShapeSchemeGenerator {
 }
 ```
 
-### Modelos de datos
+### Modelos data
 
 ```kotlin
 data class MiniAppShapeScheme(
@@ -258,7 +258,7 @@ enum class ShapeSeverity {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -278,7 +278,7 @@ fun ShapeScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ShapeException(message: String) : Exception(message) {
@@ -288,31 +288,31 @@ sealed class ShapeException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Carga:** < 10ms
-- **Validación:** < 5ms
-- **Aplicación:** < 5ms
+- **Loads:** < 10ms
+- **Validation:** < 5ms
+- **App:** < 5ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de formas** — formas en memoria
-2. **Validación incremental** — validar solo cambios
-3. **Cálculo eficiente** — formas precalculadas
+1. **shapes cache** - shapes in memory
+2. **incremental validation** - validate only changes
+3. **efficient computation** - shapes precalculadas
 
-## Seguridad
+## Security
 
-1. **Validación de valores** — solo valores positivos
-2. **Límite de tamaño** — valores < 100
-3. **Progresión** — small <= medium <= large <= extraLarge
+1. **values validation** - only values positivos
+2. **size limit** - values < 100
+3. **Progression** - small <= medium <= large <= extraLarge
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppShape`
-2. Implementar `ShapeParser`
-3. Implementar `ShapeValidator`
-4. Implementar `ShapeApplier`
-5. Implementar `ShapeSchemeGenerator`
+1. Implement `MiniAppShape`
+2. Implement `ShapeParser`
+3. Implement `ShapeValidator`
+4. Implement `ShapeApplier`
+5. Implement `ShapeSchemeGenerator`
 6. Tests unitarios

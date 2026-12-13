@@ -1,41 +1,41 @@
-# Diseño: MiniAppExportState
+# Design: MiniAppExportState
 
-## Visión general
+## Overview
 
-El MiniAppExportState es el componente que gestiona los estados de exportación de las mini-apps. Proporciona diálogos de exportación con opciones y acciones.
+The MiniAppExportState manages the export states for mini-apps. It provides export dialogs with options and actions.
 
-## Responsabilidades
-1. **Renderizar** estados de exportación definidos en YAML
-2. **Mostrar** opciones de exportación
-3. **Gestionar** acción de exportación
-4. **Notificar** cambios de exportación
+## Responsibilities
+1. **Render** export states defined in YAML
+2. **Show** export options
+3. **Manage** export action
+4. **Notify** export changes
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppExportState
-├── ExportStateRenderer (renderador de estados)
-├── ExportState (estado de exportación)
-├── ExportActionManager (gestor de acciones)
-└── ExportStateNotifier (notificador de estados)
+├── ExportStateRenderer (state renderer)
+├── ExportState (export state)
+├── ExportActionManager (manager actions)
+└── ExportStateNotifier (state notifier)
 ```
 
-## Flujo de estado de exportación
+## Flow export state
 
 ```
 1. MiniAppExportState.render(config)
    └── ExportStateRenderer.render(config)
-       └── Mostrar opciones de exportación
-       └── Mostrar acción
-       └── Retornar ExportStateView
+       └── Show export options
+       └── Show action
+       └── Return ExportStateView
    
 2. MiniAppExportState.export(data)
    └── ExportActionManager.export(data)
-       └── Exportar contenido
-       └── Retornar Boolean
+       └── Export content
+       └── Return Boolean
 ```
 
-## Componentes
+## Components
 
 ### MiniAppExportState
 
@@ -47,7 +47,7 @@ class MiniAppExportState(
     private val notifier: ExportStateNotifier
 ) {
     /**
-     * Renderiza un estado de exportación.
+     * Renders an export state.
      */
     @Composable
     fun Render(config: ExportStateConfig? = null) {
@@ -55,21 +55,21 @@ class MiniAppExportState(
     }
     
     /**
-     * Exporta contenido.
+     * Exports content.
      */
     suspend fun export(data: ExportData): Boolean {
         return actionManager.export(data)
     }
     
     /**
-     * Obtiene el contenido a exportar.
+     * Returns the content to export.
      */
     fun getExportContent(): ExportData? {
         return state.getExportContent()
     }
     
     /**
-     * Establece el contenido a exportar.
+     * Sets the content to export.
      */
     fun setExportContent(data: ExportData) {
         state.setExportContent(data)
@@ -110,37 +110,37 @@ class ExportStateRenderer {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Título
+            // Title
             Text(
-                text = "Exportar",
+                text = "Export",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
             
-            // Opciones de formato
+            // format Options
             Spacer(modifier = Modifier.height(16.dp))
             
             Text(
-                text = "Selecciona el formato:",
+                text = "Select the format:",
                 style = MaterialTheme.typography.bodyMedium
             )
             
             Spacer(modifier = Modifier.height(8.dp))
             
-            // Botones de formato
+            // format Buttons
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ExportFormat.values().forEach { format ->
                     FilterChip(
                         selected = false,
-                        onClick = { /* Seleccionar formato */ },
+                        onClick = { /* Select format */ },
                         label = { Text(format.name) }
                     )
                 }
             }
             
-            // Vista previa
+            // preview
             if (showPreview) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -151,28 +151,28 @@ class ExportStateRenderer {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = "Vista previa",
+                            text = "Preview",
                             style = MaterialTheme.typography.titleSmall
                         )
                         
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         Text(
-                            text = "Contenido a exportar...",
+                            text = "Content to export...",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             }
             
-            // Acción de exportación
+            // export Action
             Spacer(modifier = Modifier.height(24.dp))
             
             Button(
-                onClick = { /* Exportar */ },
+                onClick = { /* Export */ },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Exportar")
+                Text("Export")
             }
         }
     }
@@ -202,7 +202,7 @@ class ExportActionManager(
     private val context: Context
 ) {
     suspend fun export(data: ExportData): Boolean {
-        // Exportar contenido
+        // Export content
         return true
     }
 }
@@ -214,12 +214,12 @@ class ExportActionManager(
 class ExportStateNotifier {
     
     fun notifyChanged(data: ExportData) {
-        // Notificar cambio
+        // Notify change
     }
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -232,7 +232,7 @@ fun ExportStateScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ExportStateException(message: String) : Exception(message) {
@@ -241,26 +241,26 @@ sealed class ExportStateException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
-- **Renderizado:** < 50ms
-- **Exportación:** Depende del contenido
-- **Notificación:** < 1ms
+- **Rendered:** < 50ms
+- **Export:** content Depends
+- **Notification:** < 1ms
 
-### Optimizaciones
-1. **Caché de estado** — estado en memoria
-2. **Exportación eficiente** — exportación optimizada
-3. **Notificación eficiente** — notificación optimizada
+### Optimizations
+1. **state cache** - state in memory
+2. **efficient export** - export optimized
+3. **efficient notification** - notification optimized
 
-## Seguridad
-1. **Validación de formato** — formato válido
-2. **Notificación segura** — notificación sin datos sensibles
+## Security
+1. **format validation** - format valid
+2. **safe notification** - notification without sensitive data
 
-## Próximos pasos
-1. Implementar `MiniAppExportState`
-2. Implementar `ExportStateRenderer`
-3. Implementar `ExportState`
-4. Implementar `ExportActionManager`
-5. Implementar `ExportStateNotifier`
+## Next steps
+1. Implement `MiniAppExportState`
+2. Implement `ExportStateRenderer`
+3. Implement `ExportState`
+4. Implement `ExportActionManager`
+5. Implement `ExportStateNotifier`
 6. Tests unitarios

@@ -1,36 +1,36 @@
-# Diseño: MiniAppSpacer
+# Design: MiniAppSpacer
 
-## Visión general
+## Overview
 
-El MiniAppSpacer es el componente que gestiona los espaciadores de las mini-apps. Proporciona espacio vacío entre elementos de la UI.
+The MiniAppSpacer manages the espaciadores for mini-apps. It provides espacio empty between the UI elements.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** espaciadores definidos en YAML
-2. **Gestionar** tamaño de espaciador
-3. **Mostrar** espaciadores con estilos
-4. **Personalizar** según el contexto
+1. **Render** espaciadores defined in YAML
+2. **Manage** espaciador size
+3. **Show** espaciadores with styles
+4. **Customize** per context
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppSpacer
-├── SpacerRenderer (renderizador de espaciadores)
-├── SpacerSizeManager (gestor de tamaños)
-└── SpacerStyleManager (gestor de estilos)
+├── SpacerRenderer (espaciadore renderer)
+├── SpacerSizeManager (size manager)
+└── SpacerStyleManager (style manager)
 ```
 
-## Flujo de espaciador
+## espaciador Flow
 
 ```
 1. MiniAppSpacer.render(config)
    └── SpacerRenderer.render(config)
-       └── Aplicar tamaño
-       └── Aplicar estilo
-       └── Retornar SpacerView
+       └── Apply size
+       └── Apply style
+       └── Return SpacerView
 ```
 
-## Componentes
+## Components
 
 ### MiniAppSpacer
 
@@ -41,7 +41,7 @@ class MiniAppSpacer(
     private val styleManager: SpacerStyleManager
 ) {
     /**
-     * Renderiza un espaciador.
+     * Renders an espaciador.
      */
     @Composable
     fun Render(config: SpacerConfig? = null) {
@@ -49,14 +49,14 @@ class MiniAppSpacer(
     }
     
     /**
-     * Obtiene el tamaño del espaciador.
+     * Returns the espaciador size.
      */
     fun getSize(config: SpacerConfig?): Dp {
         return sizeManager.getSize(config)
     }
     
     /**
-     * Obtiene el estilo del espaciador.
+     * Returns the espaciador style.
      */
     fun getStyle(config: SpacerConfig?): SpacerStyle {
         return styleManager.getStyle(config)
@@ -135,7 +135,7 @@ class SpacerStyleManager {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -148,7 +148,7 @@ fun SpacerScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class SpacerException(message: String) : Exception(message) {
@@ -157,26 +157,26 @@ sealed class SpacerException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 16ms
+- **Rendered:** < 16ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de configuración** — configuración en memoria
-2. **Renderizado eficiente** — renderizar solo cambios
+1. **Cache of configuration** - configuration in memory
+2. **efficient rendering** - render only changes
 
-## Seguridad
+## Security
 
-1. **Validación de configuración** — configuración válida
-2. **Tamaño válido** — tamaño >= 0
+1. **Validation of configuration** - configuration valid
+2. **valid size** - size >= 0
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppSpacer`
-2. Implementar `SpacerRenderer`
-3. Implementar `SpacerSizeManager`
-4. Implementar `SpacerStyleManager`
+1. Implement `MiniAppSpacer`
+2. Implement `SpacerRenderer`
+3. Implement `SpacerSizeManager`
+4. Implement `SpacerStyleManager`
 5. Tests unitarios

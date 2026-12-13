@@ -1,42 +1,42 @@
-# Diseño: MiniAppChart
+# Design: MiniAppChart
 
-## Visión general
+## Overview
 
-El MiniAppChart es el componente que gestiona los gráficos de las mini-apps. Proporciona renderizado de gráficos de barras, líneas, pastel y área.
+The MiniAppChart manages the charts for mini-apps. It provides charts bars rendered, lines, pie and area.
 
-## Responsabilidades
+## Responsibilities
 
-1. **Renderizar** gráficos definidos en YAML
-2. **Cargar** datos de gráficos
-3. **Gestionar** interacción con gráficos
-4. **Actualizar** datos en tiempo real
+1. **Render** charts defined in YAML
+2. **Load** charts data
+3. **Manage** interaction with charts
+4. **Update** data in real time
 
-## Arquitectura
+## Architecture
 
 ```
 MiniAppChart
-├── ChartRenderer (renderizador de gráficos)
-├── ChartDataProvider (proveedor de datos)
-├── ChartInteractionManager (gestor de interacción)
-└── ChartThemeManager (gestor de tema)
+├── ChartRenderer (chart renderer)
+├── ChartDataProvider (proveedor data)
+├── ChartInteractionManager (interaction manager)
+└── ChartThemeManager (manager theme)
 ```
 
-## Flujo de gráfico
+## chart Flow
 
 ```
 1. MiniAppChart.render(widget)
    └── ChartRenderer.render(widget)
-       └── Obtener datos
-       └── Renderizar gráfico
-       └── Retornar ChartView
+       └── Get data
+       └── Render chart
+       └── Return ChartView
    
 2. MiniAppChart.refresh()
    └── ChartDataProvider.refresh()
-       └── Actualizar datos
-       └── Re-renderizar gráfico
+       └── Update data
+       └── Re-renderizar chart
 ```
 
-## Componentes
+## Components
 
 ### MiniAppChart
 
@@ -48,7 +48,7 @@ class MiniAppChart(
     private val themeManager: ChartThemeManager
 ) {
     /**
-     * Renderiza un gráfico.
+     * Renders a chart.
      */
     @Composable
     fun Render(widget: Widget) {
@@ -56,14 +56,14 @@ class MiniAppChart(
     }
     
     /**
-     * Actualiza el gráfico.
+     * Updates the chart.
      */
     fun refresh() {
         dataProvider.refresh()
     }
     
     /**
-     * Obtiene los datos del gráfico.
+     * Returns the chart data.
      */
     fun getData(widget: Widget): ChartData? {
         return dataProvider.getData(widget)
@@ -94,13 +94,13 @@ class ChartRenderer {
                 style = MaterialTheme.typography.titleMedium
             )
             
-            // Renderizar gráfico de barras
+            // Render bars chart
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp)
             ) {
-                // Implementación de gráfico de barras
+                // Bar chart implementation
             }
         }
     }
@@ -113,13 +113,13 @@ class ChartRenderer {
                 style = MaterialTheme.typography.titleMedium
             )
             
-            // Renderizar gráfico de líneas
+            // Render lines chart
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp)
             ) {
-                // Implementación de gráfico de líneas
+                // Line chart implementation
             }
         }
     }
@@ -132,13 +132,13 @@ class ChartRenderer {
                 style = MaterialTheme.typography.titleMedium
             )
             
-            // Renderizar gráfico de pastel
+            // Render pie chart
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp)
             ) {
-                // Implementación de gráfico de pastel
+                // Pie chart implementation
             }
         }
     }
@@ -151,13 +151,13 @@ class ChartRenderer {
                 style = MaterialTheme.typography.titleMedium
             )
             
-            // Renderizar gráfico de área
+            // Render area chart
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(200.dp)
             ) {
-                // Implementación de gráfico de área
+                // Area chart implementation
             }
         }
     }
@@ -179,21 +179,21 @@ class ChartDataProvider(
     }
     
     fun refresh() {
-        // Actualizar datos
+        // Update data
     }
     
     private fun getStatData(widget: Widget): ChartData? {
-        // Obtener datos de estadística
+        // Get stat data
         return null
     }
     
     private fun getChartData(widget: Widget): ChartData? {
-        // Obtener datos de gráfico
+        // Get chart data
         return null
     }
     
     private fun getListData(widget: Widget): ChartData? {
-        // Obtener datos de lista
+        // Get list data
         return null
     }
 }
@@ -217,15 +217,15 @@ data class ChartSeries(
 class ChartInteractionManager {
     
     fun onChartClick(dataPoint: ChartDataPoint) {
-        // Manejar clic en gráfico
+        // Handle click in chart
     }
     
     fun onChartLongPress(dataPoint: ChartDataPoint) {
-        // Manejar pulsación larga en gráfico
+        // Handle press long in chart
     }
     
     fun onChartSwipe(direction: SwipeDirection) {
-        // Manejar deslizamiento en gráfico
+        // Handle deslizamiento in chart
     }
 }
 
@@ -268,7 +268,7 @@ class ChartThemeManager {
 }
 ```
 
-## Integración con UI
+## UI integration
 
 ```kotlin
 @Composable
@@ -285,7 +285,7 @@ fun ChartScreen(
 }
 ```
 
-## Manejo de errores
+## Error handling
 
 ```kotlin
 sealed class ChartException(message: String) : Exception(message) {
@@ -295,31 +295,31 @@ sealed class ChartException(message: String) : Exception(message) {
 }
 ```
 
-## Rendimiento
+## Performance
 
 ### Objetivos
 
-- **Renderizado:** < 50ms
-- **Carga de datos:** < 200ms
-- **Interacción:** < 16ms
+- **Rendered:** < 50ms
+- **Data load:** < 200ms
+- **Interaction:** < 16ms
 
-### Optimizaciones
+### Optimizations
 
-1. **Caché de datos** — datos en memoria
-2. **Renderizado incremental** — renderizar solo cambios
-3. **Interacción eficiente** — manejo de eventos optimizado
+1. **Cache data** - data in memory
+2. **incremental rendering** - render only changes
+3. **efficient interaction** - handling events optimized
 
-## Seguridad
+## Security
 
-1. **Validación de datos** — datos válidos
-2. **Límite de tamaño** — datos < 1MB
-3. **Autorización** — verificar permisos de lectura
+1. **Validation data** - data valid
+2. **size limit** - data < 1MB
+3. **Authorization** - check read permissions
 
-## Próximos pasos
+## Next steps
 
-1. Implementar `MiniAppChart`
-2. Implementar `ChartRenderer`
-3. Implementar `ChartDataProvider`
-4. Implementar `ChartInteractionManager`
-5. Implementar `ChartThemeManager`
+1. Implement `MiniAppChart`
+2. Implement `ChartRenderer`
+3. Implement `ChartDataProvider`
+4. Implement `ChartInteractionManager`
+5. Implement `ChartThemeManager`
 6. Tests unitarios
