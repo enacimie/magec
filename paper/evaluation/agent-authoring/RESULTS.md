@@ -85,6 +85,27 @@ copied from an agent's self-report without checking the file.
      plugin action parameter and result contracts absent from the reference
      (recovered by reading plugin sources, which the agents were allowed to
      do).
+5. Resolution status (same day, after the runs; the frozen reference stayed
+   untouched during the experiment):
+   - Chart value: silent codegen bug: FIXED. Omitting value: now means
+     record count per group; a non-numeric value blocks with a reason.
+   - Auto fields in sort: FIXED. The validator accepts id/createdAt/
+     updatedAt and lists them in the error suggestion.
+   - requestPermission chain scope (detail): FIXED. Chains resolve through
+     `permissionItem = state.item.dataOrNull()`; generator test covers it.
+   - SEL temporal emission: FIXED. SelHelper qualifies LocalDate/Instant/
+     LocalTime references centrally; RulesGenerator lost its manual import
+     scan; `=today` compiles on entities without temporal fields.
+   - targetSdk/compileSdk coupling: FIXED. compileSdk = max(target, 35);
+     proven E2E (fixture rebuilt with targetSdk 34, BUILD SUCCESSFUL).
+   - Reference documentation synced in AGENTS.md: chart count vs sum
+     semantics, numeric stat value, auto-field sort, theme enum domains,
+     permission chain scoping, qualified temporal SEL.
+   - Still open, by choice: full parameter and result tables per plugin
+     action in the reference (plugin sources ship in the bundle and the
+     agents recovered the contracts from them, as the protocol allowed),
+     and an explicit required marker for versionCode in prose (the JSON
+     Schema already marks it required).
 4. Post-hoc device-check incident (authoring untouched): for two briefs
    (plant-care, gym-log) both arms chose the same applicationId, so the
    second install kept the first app's Room data and crashed on launch; the
