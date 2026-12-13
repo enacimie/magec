@@ -30,7 +30,7 @@ my-app/
 ```yaml
 schema: "1.0"
 app: {name, id, version, versionCode, minSdk, targetSdk, description, category}
-theme: {primary, secondary, surface, darkMode, rounding}
+theme: {primary, secondary, surface, darkMode, rounding}   # darkMode: always|never|system; rounding: none|small|medium|large
 use: [internet]              # tokens: internet, camera, microphone, notifications, location, locationBackground, storage, bluetooth, alarms
 entities: {EntityName: {label, pluralLabel, fields}}
 screens: {ScreenName: {type, entity, ...}}
