@@ -154,6 +154,22 @@ def readable_dump(remote="/sdcard/c.xml", tries=6):
     return tree
 
 
+def foreground_package(tree_xml: str) -> str:
+    """Package of the root window in the dump.
+
+    Testing whether the target package merely APPEARS in the tree is not enough: a
+    previous app can still be listed while another one owns the screen, so the
+    capture would measure the wrong application while looking valid.
+    """
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(tree_xml)
+    except ET.ParseError:
+        return ""
+    first = root.find("node")
+    return first.get("package", "") if first is not None else ""
+
+
 def current_tree():
     return readable_dump("/sdcard/c.xml")
 
@@ -230,7 +246,10 @@ def main():
                 adb("shell", "input", "keyevent", "KEYCODE_BACK")
                 time.sleep(1.5)
             elif kind == "type":
-                adb("shell", "input", "text", arg.replace("^", " "))
+                # `adb shell input text "a b"` reaches the device shell split into two
+                # arguments, silently typing only the first word. The documented
+                # placeholder for a space is %s.
+                adb("shell", "input", "text", arg.replace("^", " ").replace(" ", "%s"))
                 time.sleep(1)
             elif kind in ("tap-desc", "tap-text"):
                 want, _, expect = arg.partition("|expect:")
@@ -267,6 +286,15 @@ def main():
                         break
                     # The tap had no effect (focus, animation, wrong hit box).
                     # Retrying is honest; recording the state as visited is not.
+                    # Record what WAS on screen so a walk that needs fixing can be
+                    # diagnosed from the artifact instead of from another re-run.
+                    run.setdefault("diagnostics", []).append({
+                        "step": step,
+                        "attempt": attempt,
+                        "app_bar": [n["text"] for n in nodes_from_tree(after)
+                                   if n["text"] and 240 <= n["bounds"][1] <= 470][:6],
+                        "nodes": after.count("<node"),
+                    })
                     run.setdefault("retried", []).append(step)
                     if attempt == 2:
                         run.setdefault("missed", []).append(step)
@@ -283,11 +311,11 @@ def main():
                 shot = f"{args.label}-{arg}-night{night}"
                 image.save(outdir / f"{shot}.png")
                 tree = readable_dump("/sdcard/s.xml")
-                ours = f'package="{args.package}"' in tree
+                ours = foreground_package(tree) == args.package
                 if not ours:
                     dismiss_anr()
                     tree = readable_dump("/sdcard/s.xml")
-                    ours = f'package="{args.package}"' in tree
+                    ours = foreground_package(tree) == args.package
                 (outdir / f"{shot}.xml").write_text(tree)
                 if tree.count("<node") < 3:
                     run["screens"].append({"name": arg, "ours": ours, "unreadable": True,

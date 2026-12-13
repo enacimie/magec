@@ -32,20 +32,22 @@ familia de fallo silencioso y el primero que exige navegación para manifestarse
 
 ## Barrida y verificación con el pipeline corregido
 
-`run-dark-sweep.sh` (misma familia de instrumentación) recorre: lista inicial,
-pantalla de ajustes, lista de autores, wizard (paso 1) y wizard relleno, en tema
-claro y oscuro.
+La evidencia de barrido de esta especificación vive ahora en
+`../full-sweep/wizardsettings/` (11 capturas por tema, 7 pantallas declaradas,
+cobertura verificada con `verify_coverage.py`, Capa 1 con 0 errores y 100 % de
+cobertura de etiquetas en ambos temas). El fixture se recorre completo: lista de
+libros, ajustes, lista de autores, alta de autor, wizard en dos pasos (paso 1,
+selección de relación, paso 2) y detalle.
 
-| Tema | Pantallas capturadas | Pares de texto | Mínimo | Bajo umbral | Primer plano ajeno |
-|---|---|---|---|---|---|
-| claro | 5 | 46 | 7,0156:1 | 0 | 0 |
-| oscuro | 5 | 41 | 7,0102:1 | 0 | 0 |
+Hallazgo adicional de esa barrida, corregido en `9c3c924`: con la tabla de
+relaciones vacía, el desplegable de relación decía `Content is loading` para
+siempre. No era un fallo del volcado de uiautomator, como se creyó al principio:
+el árbol de 7 nodos que daban los estados de popup en la barrida histórica de
+`toolcheck` contenía literalmente esa etiqueta nuestra. Un desplegable de relación
+vacío ahora dice `No options available`, y el UiState distingue "sin emitir
+todavía" de "emitido y vacío".
 
-Capa 1 sobre esos árboles (`analyze_tree.py --package com.magec.readinglog`):
-9 árboles por tema, 0 errores, 0 avisos, cobertura de etiquetas 100 %.
-
-Ficheros: `wizardsettings-*-night{no,yes}.{xml,png}`,
-`wizardsettings-rendered-contrast.json`, `app.yaml` (especificación del ensayo,
-sin editar). El APK reconstruido lleva el runtime corregido; el APK registrado
-en la tabla p2 del ensayo no, y eso queda dicho en
+Ficheros: `app.yaml` (especificación del ensayo, sin editar) y el fixture
+reconstruido bajo `.android-generated/` (gitignoreado). El APK registrado en la
+tabla p2 del ensayo no lleva estas correcciones; eso queda dicho en
 `../../agent-authoring/RESULTS.md`.
