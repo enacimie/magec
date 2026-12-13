@@ -173,7 +173,7 @@ is covered by a generator test and the agent-fix-e2e fixture is rebuilt.
 
 Round 2 verification, host-side: 8/8 Layer-1 pass (start screen,
 analyze_tree.py with pm clear before each launch, layer1-p2/*). Blocking
-build failures across all sixteen round-2 runs: one (the slider
+build failures across the eight round-2 runs: one (the slider
 Float/Double codegen defect, found and fixed during the round). Every
 other extra attempt was a self-initiated improvement pass, not an error
 recovery. The five round-1 replicated defects (auto-field sort, chart
