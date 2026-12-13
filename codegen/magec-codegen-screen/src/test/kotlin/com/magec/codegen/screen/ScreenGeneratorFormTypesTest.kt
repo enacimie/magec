@@ -87,6 +87,40 @@ class ScreenGeneratorFormTypesTest {
     }
 
     @Test
+    fun `decimal slider writes Double because Compose sliders hand Float`() {
+        val spec = AppSpec(
+            app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),
+            entities = mapOf(
+                "Task" to Entity(
+                    fields = mapOf(
+                        "rating" to Field(
+                            type = FieldType.DECIMAL,
+                            optional = true,
+                            min = "0",
+                            max = "5",
+                            widget = "slider",
+                        )
+                    )
+                )
+            ),
+            screens = mapOf(
+                "TaskForm" to Screen(
+                    type = ScreenType.FORM,
+                    entity = "Task",
+                    fields = listOf(FieldRef.Field("rating")),
+                )
+            ),
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val form = screenFile("TaskFormScreen.kt")
+
+        assertTrue(
+            form.contains("onValueChange = { viewModel.updateRating(it.toDouble()) }"),
+            "decimal slider must widen the Float of the slider to the Double of the setter - got:\n$form",
+        )
+    }
+
+    @Test
     fun `slider widget renders a Slider bound to the numeric field`() {
         val spec = AppSpec(
             app = AppInfo(name = "App", id = "com.example.app", version = "1.0.0", versionCode = 1),

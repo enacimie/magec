@@ -1625,7 +1625,10 @@ class ScreenGenerator : BaseGenerator() {
         }
         val onValue = when (field.type) {
             FieldType.INT -> "$updateMethod(it.toInt())"
-            FieldType.DECIMAL -> "$updateMethod(it)"
+            // Compose hands the slider a Float and Kotlin never widens it
+            // implicitly: the decimal setter takes Double/Double?, so the
+            // bare `it` did not compile (round-2 authoring trial).
+            FieldType.DECIMAL -> "$updateMethod(it.toDouble())"
             else -> "$updateMethod(it.toLong())"
         }
         funBuilder.addStatement("        Text($labelRes)")
