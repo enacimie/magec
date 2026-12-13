@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
 """Programmatic contrast checker for Magec-generated themes.
-Verifies WCAG AAA (7:1) for all text/background color pairs."""
+
+Replicates runtime/magec-runtime-android MagecTheme.buildAccessiblePalette
+(both branches) and verifies WCAG AAA (7:1) for every text/background pair
+the app renders, separately for the light and the dark theme.
+
+Note on wording: passing here means the generated palette's text pairs all
+reach 7:1. It is NOT a full WCAG AAA conformance claim (AAA also covers
+non-text contrast, resizing, reflow, etc., which are separate checks).
+"""
 
 import json
 import re
 import sys
 from pathlib import Path
+
+TARGET = 7.0
 
 
 def hex_to_rgb(hex_color: str) -> tuple:
@@ -15,6 +25,10 @@ def hex_to_rgb(hex_color: str) -> tuple:
     if len(hex_color) != 6:
         return (0, 0, 0)
     return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+
+def to_hex(rgb: tuple) -> str:
+    return "#%02X%02X%02X" % tuple(max(0, min(255, int(round(c)))) for c in rgb)
 
 
 def linearize(c: float) -> float:
@@ -35,77 +49,117 @@ def contrast_ratio(color1: str, color2: str) -> float:
     return (lighter + 0.05) / (darker + 0.05)
 
 
-def extract_colors_from_theme(theme_path: Path) -> dict:
-    content = theme_path.read_text()
-    colors = {}
-    pattern = r'Color\(0x([0-9A-Fa-f]{6,8})\)'
-    prop_pattern = r'val\s+(\w+):\s*Color\s*=\s*Color\(0x([0-9A-Fa-f]{6,8})\)'
-
-    for match in re.finditer(prop_pattern, content):
-        name, hex_val = match.groups()
-        colors[name] = "#" + hex_val[-6:]  # take last 6 (RRGGBB)
-
-    return colors
+def best_text_color(bg_hex: str) -> str:
+    white_ratio = contrast_ratio("#FFFFFF", bg_hex)
+    black_ratio = contrast_ratio("#000000", bg_hex)
+    return "#FFFFFF" if white_ratio >= black_ratio else "#000000"
 
 
-def extract_colors_from_magec_theme(primary: str, secondary: str, surface: str) -> dict:
-    """Simulate what MagecTheme.buildAccessiblePalette does."""
-    def best_text_color(bg_hex):
-        white_ratio = contrast_ratio("#FFFFFF", bg_hex)
-        black_ratio = contrast_ratio("#000000", bg_hex)
-        return "#FFFFFF" if white_ratio >= black_ratio else "#000000"
+def _move(bg: str, reference: str, target: float, direction: str,
+          against: str | None = None, boundary: float = 3.0) -> str:
+    r, g, b = hex_to_rgb(bg)
+    for _ in range(600):
+        if direction == "darken":
+            r, g, b = r * 0.98, g * 0.98, b * 0.98
+        else:
+            r += (255 - r) * 0.02
+            g += (255 - g) * 0.02
+            b += (255 - b) * 0.02
+        c = to_hex((r, g, b))
+        text_ok = contrast_ratio(reference, c) >= target
+        boundary_ok = against is None or contrast_ratio(c, against) >= boundary
+        if text_ok and boundary_ok:
+            return c
+    return "#000000" if direction == "darken" else "#FFFFFF"
 
-    def ensure_aaa(bg_hex, fg_hex, target=7.0):
-        if contrast_ratio(fg_hex, bg_hex) >= target:
-            return bg_hex
-        r, g, b = hex_to_rgb(bg_hex)
-        fg_lum = relative_luminance(hex_to_rgb(fg_hex))
-        darken = fg_lum > 0.5
-        for _ in range(100):
-            if darken:
-                r = int(r * 0.97)
-                g = int(g * 0.97)
-                b = int(b * 0.97)
-            else:
-                r = int(r + (255 - r) * 0.03)
-                g = int(g + (255 - g) * 0.03)
-                b = int(b + (255 - b) * 0.03)
-            candidate = "#%02X%02X%02X" % (r, g, b)
-            if contrast_ratio(fg_hex, candidate) >= target:
-                return candidate
-        return "#000000" if darken else "#FFFFFF"
 
-    on_primary = best_text_color(primary)
-    adjusted_primary = ensure_aaa(primary, on_primary)
-    on_secondary = best_text_color(secondary)
-    adjusted_secondary = ensure_aaa(secondary, on_secondary)
-    on_surface = best_text_color(surface)
-    on_surface_variant = "#49454F"
+def accessible_brand(bg: str, surface: str, target: float = TARGET,
+                     boundary: float = 3.0) -> tuple:
+    """Brand pair (background, text). Mirrors ContrastMath.accessibleBrand: keep
+    the brand when it hosts its text at 7:1 AND stays 3:1 from the page
+    (WCAG 1.4.11); otherwise push it away from the page color."""
+    white = contrast_ratio("#FFFFFF", bg)
+    black = contrast_ratio("#000000", bg)
+    best = "#FFFFFF" if white >= black else "#000000"
+    if max(white, black) >= target and contrast_ratio(bg, surface) >= boundary:
+        return bg, best
+    if relative_luminance(hex_to_rgb(surface)) > 0.5:
+        return _move(bg, "#FFFFFF", target, "darken", surface, boundary), "#FFFFFF"
+    return _move(bg, "#000000", target, "lighten", surface, boundary), "#000000"
 
+
+def brand_text_on_surface(brand: str, surface: str, target: float = TARGET) -> str:
+    """Mirrors ContrastMath.brandTextOnSurface: the brand is the TEXT here, so
+    the loop reference is the surface."""
+    if contrast_ratio(brand, surface) >= target:
+        return brand
+    if relative_luminance(hex_to_rgb(surface)) > 0.5:
+        return _move(brand, surface, target, "darken")
+    return _move(brand, surface, target, "lighten")
+
+
+def light_palette(primary: str, secondary: str, surface: str) -> dict:
+    ap, on_primary = accessible_brand(primary, surface)
+    asec, on_secondary = accessible_brand(secondary, surface)
     return {
-        "primary": adjusted_primary,
+        "primary": ap,
         "onPrimary": on_primary,
-        "secondary": adjusted_secondary,
+        "secondary": asec,
         "onSecondary": on_secondary,
         "surface": surface,
-        "onSurface": on_surface,
-        "onSurfaceVariant": on_surface_variant,
+        "onSurface": best_text_color(surface),
+        "onSurfaceVariant": "#49454F",
         "error": "#A7221C",
         "onError": best_text_color("#A7221C"),
+        "primaryText": brand_text_on_surface(ap, surface),
+        "secondaryText": brand_text_on_surface(asec, surface),
+        "errorText": brand_text_on_surface("#A7221C", surface),
+        "inverseSurface": "#1C1B1F",
+        "inverseOnSurface": "#E6E1E5",
     }
 
 
-def check_all_pairs(colors: dict, target_ratio: float = 7.0) -> list:
-    pairs = [
-        ("onPrimary", "primary", "Button text on primary"),
-        ("onSecondary", "secondary", "Button text on secondary"),
-        ("onSurface", "surface", "Body text on surface"),
-        ("onSurfaceVariant", "surface", "Secondary text / placeholder on surface"),
-        ("onError", "error", "Text on error"),
-    ]
+DARK_SURFACE = "#1C1B1F"
 
+
+def dark_palette(primary: str, secondary: str) -> dict:
+    surface = DARK_SURFACE
+    ap, on_primary = accessible_brand(primary, surface)
+    asec, on_secondary = accessible_brand(secondary, surface)
+    return {
+        "primary": ap,
+        "onPrimary": on_primary,
+        "secondary": asec,
+        "onSecondary": on_secondary,
+        "surface": surface,
+        "onSurface": "#E6E1E5",
+        "onSurfaceVariant": "#CAC4D0",
+        "error": "#A7221C",
+        "onError": best_text_color("#A7221C"),
+        "primaryText": brand_text_on_surface(ap, surface),
+        "secondaryText": brand_text_on_surface(asec, surface),
+        "errorText": brand_text_on_surface("#A7221C", surface),
+        "inverseSurface": "#E6E1E5",
+        "inverseOnSurface": "#1C1B1F",
+    }
+
+
+PAIRS = [
+    ("onPrimary", "primary", "Button label on primary container"),
+    ("onSecondary", "secondary", "Button label on secondary container"),
+    ("onSurface", "surface", "Body text on surface"),
+    ("onSurfaceVariant", "surface", "Secondary text / placeholder on surface"),
+    ("onError", "error", "Text on solid error surface"),
+    ("primaryText", "surface", "Brand text / dialog button on surface"),
+    ("secondaryText", "surface", "Secondary brand text on surface"),
+    ("errorText", "surface", "Validation message on surface"),
+    ("inverseOnSurface", "inverseSurface", "Snackbar text on snackbar"),
+]
+
+
+def check_all_pairs(colors: dict, target_ratio: float = TARGET) -> list:
     results = []
-    for fg_key, bg_key, description in pairs:
+    for fg_key, bg_key, description in PAIRS:
         fg = colors.get(fg_key)
         bg = colors.get(bg_key)
         if not fg or not bg:
@@ -117,6 +171,7 @@ def check_all_pairs(colors: dict, target_ratio: float = 7.0) -> list:
             "fg": fg,
             "bg": bg,
             "ratio": round(ratio, 2),
+            "ratio_exact": round(ratio, 4),
             "aaa": ratio >= 7.0,
             "aa": ratio >= 4.5,
         })
@@ -152,31 +207,43 @@ def main():
         if m:
             surface = m.group(1)
 
-    colors = extract_colors_from_magec_theme(primary, secondary, surface)
-    results = check_all_pairs(colors)
+    themes = {
+        "light": light_palette(primary, secondary, surface),
+        "dark": dark_palette(primary, secondary),
+    }
 
-    all_aaa = all(r["aaa"] for r in results)
-    all_aa = all(r["aa"] for r in results)
-
-    print(f"  Contrast Analysis (target: AAA 7:1)")
-    print(f"  {'Pair':<35} {'Ratio':<8} {'AAA':<5} {'AA':<5}")
-    print(f"  {'-'*55}")
-    for r in results:
-        aaa_icon = "✓" if r["aaa"] else "✗"
-        aa_icon = "✓" if r["aa"] else "✗"
-        print(f"  {r['description']:<35} {r['ratio']:<8} {aaa_icon:<5} {aa_icon:<5}")
-    print(f"  {'-'*55}")
-    print(f"  WCAG AAA conformant: {'YES' if all_aaa else 'NO'}")
-    print(f"  WCAG AA conformant:  {'YES' if all_aa else 'NO'}")
-
-    if output_json:
-        report = {
-            "input_colors": {"primary": primary, "secondary": secondary, "surface": surface},
+    report = {
+        "input_colors": {"primary": primary, "secondary": secondary, "surface": surface},
+        "themes": {},
+        "target": "text/background pairs >= 7:1 (contrast criterion only; "
+                  "not a full WCAG AAA conformance claim)",
+    }
+    overall_ok = True
+    for theme, colors in themes.items():
+        results = check_all_pairs(colors)
+        ok = all(r["aaa"] for r in results)
+        overall_ok = overall_ok and ok
+        worst = min(results, key=lambda r: r["ratio_exact"])
+        report["themes"][theme] = {
             "adjusted_colors": colors,
             "pairs": results,
-            "wcag_aaa_conformant": all_aaa,
-            "wcag_aa_conformant": all_aa,
+            "all_pairs_ge_7": ok,
+            "min_pair": worst["description"],
+            "min_ratio": worst["ratio_exact"],
         }
+        print(f"  Contrast Analysis ({theme} theme, target: text pairs >= 7:1)")
+        print(f"  {'Pair':<35} {'Ratio':<9} {'AAA':<5} {'AA':<5}")
+        print(f"  {'-'*57}")
+        for r in results:
+            aaa_icon = "PASS" if r["aaa"] else "FAIL"
+            aa_icon = "PASS" if r["aa"] else "FAIL"
+            print(f"  {r['description']:<35} {r['ratio']:<9} {aaa_icon:<5} {aa_icon:<5}")
+        print(f"  {'-'*57}")
+        print(f"  Text-pair contrast target met: {'YES' if ok else 'NO'} "
+              f"(min pair: {worst['description']} {worst['ratio_exact']:.4f}:1)")
+
+    if output_json:
+        report["overall_all_pairs_ge_7"] = overall_ok
         output_json.write_text(json.dumps(report, indent=2))
         print(f"  Report saved: {output_json}")
 

@@ -24,14 +24,21 @@ def parse_tree(xml_path: Path) -> list[dict]:
                 if len(parts) == 4:
                     x1, y1, x2, y2 = int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
                     w, h = x2 - x1, y2 - y1
-            # A partially visible node gets clipped against the edge of the
-            # scrollable container; its measured height is not its real target.
-            # It is marked to not measure it (toolcheck, 2026-12-12: fragments of
-            # 14px from a dropdown peeking over the ScrollView's top edge).
+            # A node that is not fully inside the scrollable viewport reports
+            # clipped geometry: uiautomator intersects it with the visible area, so
+            # its measured height is a fragment, not its real target. Marked here so
+            # the size rule downgrades it to a warning instead of failing it
+            # (toolcheck, 2026-12-12: 14px fragments of a dropdown over the top edge;
+            # expenses/taskflow form sweeps, 2026-12-13: the Save button 51px below
+            # the ScrollView's bottom edge reported as 12px).
             clipped = False
-            if scroll_bounds is not None and h < 48:
+            if scroll_bounds is not None and 0 < h < 48 and w > 0:
                 _, sy1, _, sy2 = scroll_bounds
-                clipped = abs(y1 - sy1) <= 1 or abs(y2 - sy2) <= 1
+                # Fragment flush against a viewport edge (uiautomator already
+                # intersected it), or reported beyond the viewport.
+                flush = abs(y1 - sy1) <= 1 or abs(y2 - sy2) <= 1
+                truncated = (min(y2, sy2) - max(y1, sy1)) < h
+                clipped = flush or truncated
             nodes.append({
                 "class": node.get("class", ""),
                 "text": node.get("text", ""),
@@ -59,6 +66,18 @@ def check_touch_targets(nodes: list[dict]) -> list[dict]:
     issues = []
     for n in nodes:
         if n["clipped"]:
+            if n["clickable"] and n["width"] > 0 and n["height"] > 0:
+                # Reported, not dropped: the element is in a scroll state, so the
+                # dump cannot measure its target; it becomes a warning.
+                issues.append({
+                    "rule": "WCAG 2.5.8 Target Size (Minimum)",
+                    "level": "AA",
+                    "severity": "warning",
+                    "message": f"Clickable element partially outside the scroll viewport "
+                               f"(reported {n['width']}x{n['height']}px); size not measurable here",
+                    "element": n["class"],
+                    "resource_id": n["resource_id"],
+                })
             continue
         if n["clickable"] and (n["width"] < 48 or n["height"] < 48):
             if n["width"] > 0 and n["height"] > 0:
