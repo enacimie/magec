@@ -276,6 +276,36 @@ class ResourceGenerator : BaseGenerator() {
 
         val path = resDir.resolve("themes.xml")
         Files.writeString(path, content)
+
+        // The window background is a resource, so it must have a night variant:
+        // without one the activity draws white behind the Compose content. Core
+        // screens hide that behind their own Scaffold, but screens that do not
+        // compose a full-bleed surface (capability screens) showed white with the
+        // dark palette's text on top: measured 1.70:1. Emitted dark values match
+        // the runtime palette so the window and the theme agree.
+        val nightDir = outputDir.resolve("app/src/main/res/values-night")
+        Files.createDirectories(nightDir)
+        val nightColors = buildString {
+            appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+            appendLine("<resources>")
+            appendLine("    <!-- Mirrors MagecTheme's dark palette (runtime). -->")
+            appendLine("    <color name=\"surface\">#1C1B1F</color>")
+            appendLine("    <color name=\"on_surface\">#E6E1E5</color>")
+            appendLine("    <color name=\"on_surface_variant\">#CAC4D0</color>")
+            appendLine("</resources>")
+        }
+        Files.writeString(nightDir.resolve("colors.xml"), nightColors)
+
+        val nightThemes = buildString {
+            appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+            appendLine("<resources>")
+            appendLine("    <style name=\"Theme.Magec\" parent=\"android:Theme.Material.NoActionBar\">")
+            appendLine("        <item name=\"android:statusBarColor\">@color/primary</item>")
+            appendLine("        <item name=\"android:windowBackground\">@color/surface</item>")
+            appendLine("    </style>")
+            appendLine("</resources>")
+        }
+        Files.writeString(nightDir.resolve("themes.xml"), nightThemes)
         return path
     }
 
