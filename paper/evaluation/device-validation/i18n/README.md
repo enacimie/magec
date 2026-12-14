@@ -1,7 +1,8 @@
 # Prueba de infraestructura multilocale
 
 Variante de TaskFlow con el plugin `i18n` configurado para `en, ar, hi, th`.
-Generada con `magec build`, instalada en el emulador Android 15 (API 35).
+Generada con `magec build` el 2026-12-14 (CLI con el anuncio de guardado),
+instalada en el emulador Android 15 (API 35).
 
 ## Comandos
 
@@ -18,7 +19,7 @@ adb shell monkey -p com.example.taskflowi18n -c android.intent.category.LAUNCHER
 - `cmd locale get-app-locales` confirma el locale aplicado.
 - Árabe: diseño RTL (título, tarjetas y barra inferior invertidos).
 - Hindi y tailandés: LTR, sin crashes.
-- TMF: 167 claves, 0 sin contexto/tono/audiencia/procedencia, seis categorías CLDR.
+- TMF: 168 claves, 0 sin contexto/tono/audiencia/procedencia, seis categorías CLDR. La clave adicional es `a11y_no_options`, añadida al corregir el desplegable de relaciones vacío.
 
 ## Límite
 

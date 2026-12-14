@@ -95,3 +95,39 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
 - Correcciones factuales: 91 % (no "casi todas") en Alshayban; retirada ref14 de la frase de retrofit; Mankoff reubicado; "five round-1 cross-arm defects" y el slider como sexto; mediana DeepSeek 5 a 1 (no 5,5); tarjetas del dashboard separadas de los ocho hallazgos.
 - Prosa: frases largas divididas; "moreover"/"crucially" fuera; bibliografía ES=EN con títulos originales; anglicismos ES corregidos (barrida, autorada, reportes, fixture, wizard, layout, scroll, build, runtime, etc.).
 - Controles: 0 errores, 0 overfull, 26/27 págs, paridad 25/35/23, 35 bibitems, apéndices A/B/C, 0 restos del DOI muerto.
+
+## ADJUDICACIÓN DE LA REVISIÓN FICTICIA DE QWEN (2026-12-14)
+
+La revisión se trató como prueba de estrés, no como veredicto. Cada objeción se contrastó con el manuscrito y con la evidencia del paquete; lo que era cierto se corrigió, lo que no se documenta con el artefacto.
+
+### Aceptado y corregido
+
+- M5, confirmación de guardado silenciosa: era un defecto real y estaba abierto. El generador ahora anuncia `a11y_item_saved` desde la vista de la actividad antes de volver atrás, y el mismo camino anuncia el borrado en formularios, asistentes y detalles. Cuatro pruebas nuevas (`ScreenGeneratorAnnouncementsTest`); APK de TaskFlow reconstruido (sha256 33882bc7...); sonda en emulador del 2026-12-14 con el servicio de accesibilidad enlazado: `EVT|TYPE_ANNOUNCEMENT|com.example.taskflow|Item saved successfully` inmediatamente después de Guardar, y el registro anterior solo tenía el título de destino. Evidencia en `evaluation/device-validation/save-announcement/`.
+- M2, atribución WCAG: teclado y desplazamiento no son mensajes de estado del 4.1.3. La tabla 4 los marca como observaciones del instrumento, no como violaciones; solo la confirmación de guardado queda como defecto confirmado, ya corregido. El resumen pasa de "cuatro defectos" a "cuatro observaciones distintas, una confirmada".
+- M2, límites del agente: se añadió el párrafo de posición: consume eventos, no audio; el orden de recorrido no se comparó con TalkBack; fiabilidad solo de navegación, un modelo, temperatura 0,1; es validación de instrumento, no evidencia de personas con discapacidad. El término pasa a "agente en el papel de usuario de lector de pantalla" y el abstract ya no dice "usuario ciego simulado".
+- M1, perímetro de la garantía: párrafo nuevo antes de la tabla 2: la garantía cubre las celdas aplicadas, es condicional a que el generador sea correcto, no alcanza contenido del autor, plugins, web ni mini-apps, y no es una prueba mecanizada de corrección; se declaran los diez defectos encontrados y corregidos. La analogía con tipos se atenúa ("en espíritu", sin prueba de soundness).
+- M3, RQ4: se añade que los recuentos de líneas miden tamaño de salida, no experiencia, y que la comprobación de pantalla inicial no cubre navegación.
+- M4, alcance de Puntal: se declara que la réplica de paridad no pasó la auditoría experiencial completa de CRUD y que las etiquetas de sus plugins quedan fuera del TMF; las dos garantías se evalúan en las cuatro aplicaciones generadas.
+- M6, mutación ATF: el oráculo detectó la etiqueta ausente pero no los dos objetivos de 18dp, aunque `TouchTargetSizeCheck` estaba activo. Se declara que su sensibilidad está demostrada para etiquetas, no para tamaño.
+- M7, "universalidad": la sección y PI3 pasan a "infraestructura lingüística". Se añade el alcance: 11 grupos de escritura, no todos (fuera etíope, georgiano, armenio, tibetano, silábicos canadienses y mongol vertical); el TMF no modela género, caso ni registro; no hubo estudio con hablantes nativos.
+- M8, 97 %: se retira el porcentaje sin denominador. La cobertura se declara como 44 tipos de componente y 113 bloques de evento mapeados, ocho huecos cerrados, ningún bloqueador; las 395 instancias quedan cubiertas por esos mapeos.
+- Menores 1, 2, 3, 4, 5, 6, 7, 8, 9 y 10: tabla 6 a cuatro decimales; 84 capturas explicadas como 42 estados por tema; 47 estados como 44 pantallas más tres superficies del sistema; identificadores exactos `alibaba/qwen3.8-flash` y `alibaba/deepseek-v4.1-flash`, temperatura de fiabilidad 0,1 y autoría sin fijar; etiqueta genérica "Add new item" reconocida como límite de calidad; `mergeDescendants` justificado porque la fila no tiene acciones anidadas; `Polite` justificado y la duda sobre `Assertive` declarada; ajuste de marca declarado como compromiso con control del autor; 168 claves TMF explicadas (incluye `a11y_no_options`, añadida al corregir el desplegable vacío); distribución y revocación de claves de mini-apps declaradas fuera de alcance.
+- Menor 11: se añade la literatura born accessible con la recomendación W3C EPUB Accessibility 1.1 (ref37), verificada.
+- Menor 14: el abstract ya no contabiliza el ledger; el detalle sigue en la sección de resultados, con cabeceras por pregunta.
+
+### Aceptado como límite, no como error
+
+- M6, anchura de objetivos: el manuscrito ya declara que solo se impone altura mínima y que la anchura no se restringe de forma independiente. La guía de Android es 48x48dp; convertir la garantía en 48x48 exige cambiar el generador y repetir la barrida de 84 capturas. Se deja como límite declarado, no como afirmación de 48x48.
+- M2 y M3, estudio con usuarios de lector de pantalla: no se puede fabricar. El manuscrito lo declara como trabajo futuro y presenta el agente como validación de instrumento. Un estudio con 5-8 usuarios de TalkBack y otro con autores noveles quedan fuera de esta ronda.
+- Menor 12, disponibilidad: el manuscrito promete repositorio público y DOI en camera-ready y snapshot a petición. Publicar el repositorio y el snapshot durante la revisión depende de una decisión del autor sobre historia y visibilidad; no se inventa una URL.
+- Menor 13, toolchain: Gradle 9.6.1, Kotlin 2.3.21 y AGP 8.9.0 se verificaron contra el wrapper y el catálogo de versiones. La combinación es la que compila los APKs del paquete.
+- Presentación, PDF/UA: el PDF no está etiquetado (acmart no lo produce con `pdflatex`). Las seis figuras llevan texto alternativo vía `accsupp`; el etiquetado PDF/UA queda como tarea de producción. Los espaciados "generatedby" y "simulatedblind" no aparecen en el PDF actual (`pdftotext` conserva los espacios).
+
+### Rechazado por evidencia
+
+- Tabla 1, celda vacía de la fila Web en la columna 48dp: la fila tiene los seis valores (Web, container, no, no, no, no). La extracción del revisor perdió la última columna al partir la tabla entre páginas.
+- "Diez defectos" como contradicción: el manuscrito ya dice siete en ensayos más tres en pantallas renderizadas; el defecto del asistente que cerraba la aplicación es uno de los tres de pantalla, no un undécimo. La revisión acierta en el número y en la gravedad, no en que el texto lo oculte.
+- Orden de recorrido no comparado con TalkBack: ya estaba en la sección de amenazas; ahora se amplía en la descripción del instrumento, pero no era una omisión.
+- "El snackbar existe pero no se anuncia": el código generado no mostraba snackbar al guardar; el texto del manuscrito decía "aunque se muestra un snackbar" y era falso. Se corrigió a "sin un estado anunciado" y se implementó el anuncio real.
+
+Controles de esta ronda: 0 errores y 0 overfull; EN 27 páginas / ES 29; paridad 25 etiquetas / 36 citas / 23 referencias; 36 bibitems; abstract EN 199 palabras, ES 258; suite completa 811 tareas de Gradle, 0 fallos; APK de TaskFlow sha256 33882bc7... con el anuncio verificado en el registro del servicio.
