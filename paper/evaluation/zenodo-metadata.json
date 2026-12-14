@@ -1,19 +1,19 @@
 {
   "metadata": {
-    "title": "Magec - Evaluation Artifacts and Datasets",
+    "title": "Magec - Accessibility-by-Construction: replication package (framework, specifications, validation instruments and evaluation artifacts)",
     "upload_type": "software",
-    "description": "Replication package for the paper 'Accessibility-by-Construction: A Declarative Framework for Generating WCAG-Conformant and Linguistically Universal Mobile Applications'. Contains the Magec code generation framework (Kotlin/Compose/Room/Koin), the four evaluated app specifications (app.yaml), the four-layer validation instruments (structural tree analysis, VLM assessment, static conformance checking, and the Blind Auditor simulated blind-user agent), the effect-size analysis script, and the evaluation protocols.",
+    "description": "Replication package for the paper 'Accessibility-by-Construction: A Declarative Framework for Generating Mobile Applications with WCAG-Aligned Structural Guarantees and Linguistic Infrastructure'. Contains the Magec code generation framework (Kotlin/Compose/Room/Koin), the four evaluated application specifications (app.yaml) and the capability fixtures, the four-layer validation instruments (accessibility-tree analysis, static code conformance, palette and rendered-pixel contrast verification, VLM assessment, and the Blind Auditor simulated blind-user agent), the coverage checker that proves each swept screen was opened, the effect-size analysis, the evaluation protocols, and the complete evidence of the two autonomous-authoring trial rounds (briefs, verbatim prompts, transcripts, per-attempt logs, APK identities, Layer-1 dumps) together with the device sweeps for the light and dark themes. REPRODUCE.md maps every headline number in the paper to the artifact and the command that regenerates it.",
     "creators": [
       {
-        "name": "Nacimiento-García, Eduardo",
+        "name": "Nacimiento-Garc\u00eda, Eduardo",
         "affiliation": "University of La Laguna"
       },
       {
-        "name": "Díaz-Kaas-Nielsen, Holi S.",
+        "name": "D\u00edaz-Kaas-Nielsen, Holi S.",
         "affiliation": "University of La Laguna"
       },
       {
-        "name": "González-González, Carina S.",
+        "name": "Gonz\u00e1lez-Gonz\u00e1lez, Carina S.",
         "affiliation": "University of La Laguna"
       }
     ],
@@ -38,6 +38,6 @@
         "scheme": "url"
       }
     ],
-    "notes": "Funding and the paper DOI must be added before publication. Data license: CC-BY-4.0."
+    "notes": "Snapshot commit and archive checksum are recorded in MANIFEST.json inside the package. Data license for the evaluation artifacts: CC-BY-4.0. Sources: AGPL-3.0-only. The paper DOI must be added as a related identifier at camera-ready."
   }
 }

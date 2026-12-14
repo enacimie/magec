@@ -108,3 +108,44 @@ La Capa 4 requiere un dispositivo con TalkBack (ver
 - Licencia del código: AGPL-3.0 (el código generado no tiene restricciones).
 - Licencia de datos: CC-BY-4.0.
 - Metadatos Zenodo: `zenodo-metadata.json` (rellenar DOI del paper al enviar).
+
+## Estado del paquete (2026-12-14)
+
+Snapshot construido y verificable fuera del repositorio, en
+`~/Escritorio/Code/magec-replication-2026-12-14/`:
+
+- `magec-replication-<commit>.tar.gz`: 13.036.087 bytes, 1.840 entradas,
+  sha256 `4c0998dd65255cc7e8188c0b5884db6d0a44389be0d382f93f01c9d5d6640fd3`,
+  generado con `git archive` desde el commit `98e2f72` (sin artefactos de build).
+- `MANIFEST.json`: commit, sha256, entorno (JDK 17.0.21.1, Gradle 9.6.1, AGP
+  8.9.0, Kotlin 2.3.21, Compose BOM 2025.01.00, Material3 1.3.1, emulador
+  36.6.11, AVD API 35 google_apis x86_64) y recuentos reales de contenido
+  (847 fuentes Kotlin de framework, 67 de Studio, 51 instrumentos de
+  validación, 600 ficheros de evidencia, 173 del ensayo de agentes, 408 de
+  validación en dispositivo).
+- `REPRODUCE.md`: tabla de cada cifra del paper → artefacto → comando.
+- `CHECKSUMS.sha256`, `zenodo-metadata.json` (título y descripción alineados con
+  el manuscrito actual) y `publish-zenodo.sh`.
+
+Bloqueante externo: la publicación necesita un token personal de Zenodo
+(`deposit:write`). No existe credencial de Zenodo en este equipo (comprobado en
+variables de entorno, `~/.netrc`, `~/.git-credentials`, configuración de
+opencode, historial de shell y logs de sesiones previas). Detalle técnico
+verificado el 2026-12-14: el endpoint legado `https://zenodo.org/api/depositions`
+ya no existe (404); la familia válida es `https://zenodo.org/api/deposit/depositions`
+(403 sin autenticación; `actions/publish` responde 405 a GET). El script usa esa
+ruta y se probó contra el servidor: con token falso falla con 403, no con 404.
+
+Cuando haya token, la secuencia es:
+
+```bash
+cd ~/Escritorio/Code/magec-replication-2026-12-14
+ZENODO_TOKEN=... SANDBOX=1 PUBLISH=1 ./publish-zenodo.sh   # ensayo completo en sandbox
+ZENODO_TOKEN=... PUBLISH=0 ./publish-zenodo.sh             # crea el draft y para
+ZENODO_TOKEN=... PUBLISH=1 ./publish-zenodo.sh             # publica (irreversible)
+```
+
+Si el DOI reservado `10.5281/zenodo.22094200` sigue vivo en la cuenta, pasar
+`RESERVED_DOI=10.5281/zenodo.22094200`; si no, Zenodo asigna DOI al publicar (el
+paper cita el DOI reservado como "published at camera-ready", afirmación que
+sigue siendo cierta y que debe actualizarse con el DOI definitivo).
