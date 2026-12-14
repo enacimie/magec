@@ -17,8 +17,10 @@ cuaje se documenta como limitación.
 > de canal: UAIS (paper LangDOM en revision) e IJHCS (otro paper en revision). Plan B si rechazan:
 > EMSE (Springer, Q1-Q2, convenio CRUE) o Behaviour & IT (T&F, ~Q2, via suscripcion). Caveat a
 > confirmar con la comision de evaluacion local: TACCESS esta en ESCI, no SCIE.
-> Pendiente de formato: migrar la plantilla de `sn-jnl` a `acmart` (cambiar el preambulo; anadir CCSXML y keywords
-> ACM); el DOI de Zenodo se re-asigna al re-publicar (el registro 22094200 fue borrado).
+> Formato ACM HECHO (2026-12-14): manuscrito EN+ES migrado de `sn-jnl` a
+> `acmart` (opcion manuscript+nonacm; dos autores de correspondencia; CCS
+> verificados contra el taxonomia oficial ACM). Queda: re-publicar Zenodo con
+> DOI nuevo (el registro 22094200 fue borrado) y volcarlo al paper.
 
 Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutable por el agente · `(personas)` requiere humanos
 
@@ -144,7 +146,7 @@ Capa 4 ya cubre una pantalla de plugin (toolcheck/Voz, con fix de anuncio) adem�
 - [ ] Integrar resultados (Fases 1–5) en tablas/figuras
 - [ ] Reescribir Discussion (implicaciones + limitaciones actualizadas)
 - [ ] Ciclo de revisión interna con coautores
-- [ ] Enviar a **ACM TACCESS** (decidido 2026-12-14, ver nota de venue arriba). Antes: migrar `sn-jnl` a `acmart`, repo limpio `magec`, re-publicar Zenodo con DOI nuevo y volcarlo al paper
+- [ ] Enviar a **ACM TACCESS** (decidido 2026-12-14, ver nota de venue arriba). Antes: repo limpio `magec`, re-publicar Zenodo con DOI nuevo y volcarlo al paper (plantilla acmart ya hecha 2026-12-14)
 
 ---
 

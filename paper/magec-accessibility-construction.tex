@@ -1,9 +1,12 @@
-\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+%% ACM TACCESS submission format. Migrated from sn-jnl on 2026-12-14
+%% (previous preamble preserved in git history). Outstanding: new Zenodo DOI
+%% once the package is re-published; see paper/evaluation/replication-package.md.
+\documentclass[manuscript,nonacm]{acmart}
 
-\usepackage[T1]{fontenc}
+%% acmart and amssymb both define \Bbbk; unset before loading amssymb.
+\let\Bbbk\relax
 \usepackage{textcomp}
 \usepackage{accsupp}
-\usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
@@ -11,7 +14,6 @@
 \usepackage{upquote}
 \usepackage{enumitem}
 \usepackage[title]{appendix}
-\usepackage{hyperref}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{multirow}
@@ -22,20 +24,63 @@
 
 \graphicspath{{figures/}}
 \raggedbottom
+\sloppy
+\emergencystretch=2.5em
 
 \begin{document}
 
 \title[Accessibility-by-Construction]{Accessibility-by-Construction: A Declarative Framework for Generating Mobile Applications with WCAG-Aligned Structural Guarantees and Linguistic Infrastructure}
 
-\author*[1]{\fnm{Eduardo} \sur{Nacimiento-Garc\'{\i}a}}
+\author{Eduardo Nacimiento-Garc\'{\i}a}
+\authornote{Corresponding author.}
+\affiliation{%
+  \institution{Women\textquotesingle{}s Studies Research Institute, University of La Laguna}
+  \city{Tenerife}
+  \country{Spain}}
 \email{enacimie@ull.edu.es}
 
-\author*[1]{\fnm{Carina S.} \sur{Gonz\'alez-Gonz\'alez}}
+\author{Carina S. Gonz\'alez-Gonz\'alez}
+\authornotemark[1]
+\affiliation{%
+  \institution{Women\textquotesingle{}s Studies Research Institute, University of La Laguna}
+  \city{Tenerife}
+  \country{Spain}}
 \email{cjgonza@ull.edu.es}
 
-\affil[1]{\orgdiv{Women\textquotesingle{}s Studies Research Institute}, \orgname{University of La Laguna}, \orgaddress{\city{Tenerife}, \country{Canary Islands}}}
+\begin{abstract}
+\textbf{Purpose.} Mobile accessibility is usually addressed through post-hoc auditing, resulting in systematic conformance failures. We present Magec, a declarative framework that generates Android applications from a single YAML specification, embedding a WCAG-aligned structural subset and a linguistic infrastructure layer as invariants of the code generation pipeline. \textbf{Methods.} Magec produces Jetpack Compose interfaces with 7:1 contrast ratios verified on both the light and dark themes, 48dp minimum touch-target height, complete content descriptions, live regions, and script-adaptive typography for 11 script groups, alongside a Translation Manifest Format implementing a proposed linguistic functional-need framework for WCAG 3.0. A capabilities layer of 23 factory modules plus a runtime mini-app format, spanning speech, AI, sensors, drawing, games, reminders, and web content, extends the generator beyond CRUD through the same construction pipeline. The same pipeline is exposed through a YAML DSL, a no-code editor, and an agent-facing reference with a published JSON Schema, so authors do not need Kotlin or WCAG expertise by design. We evaluate four generated applications (2-9 screens, 1-3 entities) with a validation pipeline of three structural layers, an exploratory vision-language assessment, and a simulated blind-user interaction audit driven by an LLM agent. \textbf{Results.} All 18 generated screens pass the structural layers with zero violations and no manual repair of the generated output. The simulated blind user completes navigation and create tasks end-to-end; the audit reports eight interaction-detected findings, which collapse to four distinct defects, and identifies the silent save confirmation as open. In a two-model autonomy trial, eight fresh agents authored buildable specifications that pass the structural check on their start screen from the reference document alone, with no human edits. \textbf{Conclusion.} When accessibility is embedded in generation rather than remediation, the enforced structural properties become guarantees for the generated core surfaces, an accessibility-by-construction path complementary to post-hoc auditing. 
+\end{abstract}
 
-\abstract{\textbf{Purpose.} Mobile accessibility is usually addressed through post-hoc auditing, resulting in systematic conformance failures. We present Magec, a declarative framework that generates Android applications from a single YAML specification, embedding a WCAG-aligned structural subset and a linguistic infrastructure layer as invariants of the code generation pipeline. \textbf{Methods.} Magec produces Jetpack Compose interfaces with 7:1 contrast ratios verified on both the light and dark themes, 48dp minimum touch-target height, complete content descriptions, live regions, and script-adaptive typography for 11 script groups, alongside a Translation Manifest Format implementing a proposed linguistic functional-need framework for WCAG 3.0. A capabilities layer of 23 factory modules plus a runtime mini-app format, spanning speech, AI, sensors, drawing, games, reminders, and web content, extends the generator beyond CRUD through the same construction pipeline. The same pipeline is exposed through a YAML DSL, a no-code editor, and an agent-facing reference with a published JSON Schema, so authors do not need Kotlin or WCAG expertise by design. We evaluate four generated applications (2-9 screens, 1-3 entities) with a validation pipeline of three structural layers, an exploratory vision-language assessment, and a simulated blind-user interaction audit driven by an LLM agent. \textbf{Results.} All 18 generated screens pass the structural layers with zero violations and no manual repair of the generated output. The simulated blind user completes navigation and create tasks end-to-end; the audit reports eight interaction-detected findings, which collapse to four distinct defects, and identifies the silent save confirmation as open. In a two-model autonomy trial, eight fresh agents authored buildable specifications that pass the structural check on their start screen from the reference document alone, with no human edits. \textbf{Conclusion.} When accessibility is embedded in generation rather than remediation, the enforced structural properties become guarantees for the generated core surfaces, an accessibility-by-construction path complementary to post-hoc auditing. }
+%% CCS concepts verified against the official ACM taxonomy file
+%% (dl.acm.org/pb-assets/dl_ccs/acm_ccs2012-*.xml), 2026-12-14.
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10003120.10011738.10011776</concept_id>
+<concept_desc>Human-centered computing~Accessibility~Accessibility systems and tools</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10003120.10011738.10011774</concept_id>
+<concept_desc>Human-centered computing~Accessibility~Accessibility design and evaluation methods</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10003120.10011738.10011775</concept_id>
+<concept_desc>Human-centered computing~Accessibility~Accessibility technologies</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+<concept>
+<concept_id>10011007.10011006.10011060.10011018</concept_id>
+<concept_desc>Software and its engineering~Software notations and tools~System description languages~Design languages</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Human-centered computing~Accessibility systems and tools}
+\ccsdesc[500]{Human-centered computing~Accessibility design and evaluation methods}
+\ccsdesc[300]{Human-centered computing~Accessibility technologies}
+\ccsdesc[300]{Software and its engineering~Design languages}
 
 \keywords{Mobile accessibility, WCAG 2.2, WCAG 3.0, Linguistic accessibility, Code generation, Declarative UI, Design Science Research, Android, Jetpack Compose}
 
@@ -182,7 +227,7 @@ Dashboard & yes & no & yes & yes & no \\
 Settings & yes & no & yes & no & yes \\
 Web & yes & no & no & no & no \\
 Wizard & yes & yes & yes & no & yes \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -201,7 +246,7 @@ Generated core screens & enforced & enforced & enforced & enforced \\
 Plugin screens & enforced & enforced & inherited theme & enforced \\
 Web screens & container only & outside & outside & outside \\
 Mini-apps & host-rendered & host-rendered & inherited theme & manifest only \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -260,7 +305,7 @@ Tamil & ta & 1.7x & 0 \\
 Telugu & te & 1.7x & 0 \\
 Myanmar & my & 1.9x & 0 \\
 Khmer & km & 1.9x & 0 \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -286,7 +331,7 @@ LF7 & User Control & Android system locale settings \\
 LF8 & Linguistic Feedback & TMF provenance field \\
 LF9 & Low-Resource Equity & No runtime translation service; static resources lower deployment cost (does not create translations) \\
 LF10 & Linguistic Privacy & Core resolution is local; optional plugins may contact external services and are declared explicitly \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -353,7 +398,7 @@ Expenses & 1 & 5 & 6 & 0 & 1 & bottomTabs (3) \\
 TaskFlow & 3 & 9 & 20 & 2 & 1 & bottomTabs (4) \\
 \midrule
 \textbf{Total} & \textbf{6} & \textbf{18} & \textbf{34} & \textbf{2} & \textbf{2} & \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -391,7 +436,7 @@ Expenses & 5 & 0 & 2 & 7.0156 / 7.0102 & 0 \\
 TaskFlow & 9 & 0 & 2 & 7.2698 / 7.0309 & 0 \\
 \midrule
 \textbf{Total} & \textbf{18} & \textbf{0} & \textbf{4} & \textbf{All above 7.0} & \textbf{0} \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -436,7 +481,7 @@ floor, so that a failed read cannot be reported as a pass.
 6 & 4.1.2 & Unnamed notification (duplicate) & Physical 2026-07-26 & Duplicate of 1 \\
 7 & 4.1.3 & Keyboard dismissal (duplicate, both forms) & Physical 2026-07-26 & Duplicate of 2 \\
 8 & 4.1.3 & Scroll on Task Form (duplicate) & Physical 2026-07-26 & Duplicate of 4 \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -454,7 +499,7 @@ Create & Emulator API 35 & 66 & 164 & 2 (save confirmation) \\
 Create & Nubia Z2462N & 64 & 923 & 8 (4 distinct) \\
 Navigate reliability & Moto G73 5G & 13/14/5 & n/a & 0 \\
 Plugin navigate & Emulator API 35 & 29 & 96 & 4 (1 false positive) \\
-\botrule
+\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -558,7 +603,7 @@ The central claim is not that Magec produces subjectively perfect accessible exp
 
 
 %% ============================================================
-\backmatter
+
 %% ============================================================
 
 \begin{thebibliography}{99}
