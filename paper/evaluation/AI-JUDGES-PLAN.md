@@ -65,3 +65,9 @@ Nota: deepseek-v4-flash-vision-exp y qwen3-vl NO son gratis en zen (coste por to
 
 ## Riesgo conocido
 Rate-limits en rutas free → mitigación ya existente (backoff) + rotar rutas equivalentes (deepseek tiene 3 rutas).
+
+## Nota (2026-12-14)
+La línea "DOI real `10.5281/zenodo.22094200` en Data Availability (EN+ES)" de la sección anterior
+queda desactualizada: ese registro se publicó y se borró el 2026-12-14 (queda como tombstone 410)
+pendiente de merge a main y repositorio limpio. El paper no cita ya ningún DOI; citará el que se
+asigne al re-publicar, en camera-ready.

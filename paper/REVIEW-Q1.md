@@ -62,6 +62,7 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
 - ✅ **M2 cerrado por escoping (decisión 2026-08-24)**: §VLM EN+ES ahora declara la capa como exploratoria/hypothesis-generating, sin anclaje humano, fuera de los resultados cuantitativos; modelo+prompt en paquete de replicación; panel multi-juez IA ($0: agy-Gemini + MiMo-free + Muse-Spark-free) documentado como trabajo futuro y respuesta preparada para reviewers. Sin remuestreo ni móvil.
 
 - ✅ **M4 cerrado (2026-08-24)**: depósito Zenodo creado con paquete de replicación limpio (1.8 MB: framework + 4 specs + instrumentos + artefactos; escaneo de secretos negativo) → **DOI reservado 10.5281/zenodo.22094200**, citado en §Experimental Setup EN+ES. Publicación pendiente de botón final del autor cuando el paper esté camera-ready.
+- ⚠️ **M4 reabierto (2026-12-14)**: el registro se publicó esa mañana (snapshot 31131bc, 4 ficheros verificados) y fue BORRADO por el autor el mismo día: antes de re-publicar hay que hacer merge a `main` y migrar al repositorio limpio (nombre `magec`). El DOI citado era ya el de versión del draft y coincidía con el del paper, pero Zenodo no reutiliza números, así que la re-publicación tendrá DOI nuevo. El paper retira la cita del DOI muerto (EN+ES) y declara "archivo en camera-ready, instantánea a petición".
 
 ## PLAN DE EJECUCIÓN SUGERIDO
 1. B2+B1: protocolo de selección + re-análisis (app-level + GLMM) → reescribir §Results.

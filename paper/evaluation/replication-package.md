@@ -145,7 +145,14 @@ ZENODO_TOKEN=... PUBLISH=0 ./publish-zenodo.sh             # crea el draft y par
 ZENODO_TOKEN=... PUBLISH=1 ./publish-zenodo.sh             # publica (irreversible)
 ```
 
-Si el DOI reservado `10.5281/zenodo.22094200` sigue vivo en la cuenta, pasar
-`RESERVED_DOI=10.5281/zenodo.22094200`; si no, Zenodo asigna DOI al publicar (el
-paper cita el DOI reservado como "published at camera-ready", afirmación que
-sigue siendo cierta y que debe actualizarse con el DOI definitivo).
+Nota (2026-12-14, tarde): el registro `10.5281/zenodo.22094200` se publicó esa
+mañana y fue BORRADO por el autor el mismo día (tombstone 410), antes de cerrar
+el merge a `main` y la migración al repositorio limpio. Zenodo no reutiliza
+números: al re-publicar la API asigna DOI nuevo (DOI de versión = id del draft;
+el DOI de concepto es el anterior inmediato). El paper ya no cita ese DOI:
+declara el archivo en camera-ready y la instantánea a petición de los autores, y
+se escribirá el DOI definitivo cuando exista. Orden para re-publicar: mergear a
+main y fijar el HEAD final → `git archive HEAD` (reemplaza el tar.gz) →
+regenerar MANIFEST/CHECKSUMS → borrar `.deposit-id` (draft viejo) → PUBLISH=0,
+verificar ficheros y MD5 → PUBLISH=1 → volcar el DOI real al paper (EN+ES, dos
+sitios por idioma) y reconstruir PDFs.
