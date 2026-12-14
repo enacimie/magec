@@ -101,11 +101,13 @@ copied from an agent's self-report without checking the file.
    - Reference documentation synced in AGENTS.md: chart count vs sum
      semantics, numeric stat value, auto-field sort, theme enum domains,
      permission chain scoping, qualified temporal SEL.
-   - Still open, by choice: full parameter and result tables per plugin
-     action in the reference (plugin sources ship in the bundle and the
-     agents recovered the contracts from them, as the protocol allowed),
-     and an explicit required marker for versionCode in prose (the JSON
-     Schema already marks it required).
+   - Still open at the time: full parameter and result tables per plugin
+     action (plugin sources ship in the bundle and the agents recovered the
+     contracts from them, as the protocol allowed), and an explicit
+     required marker for versionCode in prose (the JSON Schema already marks
+     it required). The plugin-contract gap was closed on 2026-12-14; see
+     "Contract validation closed" below. The versionCode prose marker stays
+     as it was: the Schema is authoritative.
 4. Post-hoc device-check incident (authoring untouched): for two briefs
    (plant-care, gym-log) both arms chose the same applicationId, so the
    second install kept the first app's Room data and crashed on launch; the
@@ -208,3 +210,54 @@ This is the eighth pipeline defect of the silent-failure family and the first
 one that no trial check could have caught: the trials measured build attempts
 and the start screen, not navigation. It also bounds what the trial evidence
 supports, and the paper says so in Section 8.3.
+
+## Contract validation closed (2026-12-14)
+
+The one trial finding we had left open is now fixed in the pipeline instead of
+being documented around. `tools/derive-plugin-contracts.py` extracts, from the
+runtime sources, the parameters each action reads and the result keys it can
+return; the table ships as
+`dsl/magec-dsl-model/src/main/resources/plugin-contracts.json` (21 modules, all 93
+catalog actions) and a test fails if the catalog and the table diverge, while
+`--check` fails if the table and the runtime do.
+
+The validator now blocks:
+
+- a `call` parameter the implementation never reads, listing the accepted names;
+- a `${result.x}` whose key the enclosing call cannot produce, with the innermost
+  `call` owning the scope in nested chains.
+
+Evidence: `../device-validation/contract-e2e/` — the same specification twice,
+one with `alarms.schedule` given invented `hour`/`minute` keys (rejected, log in
+`rejected.log`, exit=1) and one with real keys (codegen complete, `accepted.log`,
+exit=0). That is exactly the situation the p2 Qwen plant-care trial resolved blind
+in its second attempt.
+
+Regression guard against over-blocking: every `app.yaml` in the repository (the
+four examples, the puntal fixture, the device fixtures and all eight trial specs)
+validates with zero errors under the new rules. Three of them initially did not,
+and each was a false positive of the extractor, not of the spec: `media.play`
+(reads through a helper `sourceOf`), `sound.tone`/`sound.monitor` (read through
+`SoundParams.string(params, "note")`), and `alarms.schedule` (`date`/`time` read
+in `AlarmsSupport`). The extractor now follows helper indirection inside the
+module; the committed table is the one the specs pass against.
+
+Tests: 7 new (`PluginContractValidationTest`), full suite 811 tasks with no
+failures.
+
+## Two further silent failures found by the rendered sweeps (2026-12-14)
+
+Neither could surface in a start-screen check, which is what the trials ran:
+
+1. **Wizard creation route missing** (crash): see the section above; fixed in the
+   navigation generator with a graph test.
+2. **Empty relation dropdown claimed "Content is loading" forever**: an empty
+   related table and an in-flight query shared one label, so a screen reader user
+   was told to wait for data that would never arrive. The generated state now
+   distinguishes them (`No options available`), with a generator test and a device
+   check on a fresh install.
+3. **Capability screens painted dark text on a white window**: the generated theme
+   had no night variant for `windowBackground`; fixed by emitting `values-night`
+   resources matching the runtime palette and by mounting plugin routes on a
+   themed `Surface`. Measured before: 1.70:1; after: 61 text pairs per theme with a
+   minimum of 7.0102:1 (`../device-validation/plugin-screens/`).
