@@ -20,8 +20,8 @@ cuaje se documenta como limitación.
 > Formato ACM HECHO (2026-12-14): manuscrito EN+ES migrado de `sn-jnl` a
 > `acmart` (opcion manuscript+nonacm; dos autores de correspondencia; CCS
 > verificados contra el taxonomia oficial ACM). Zenodo re-publicado con DOI
-> nuevo (10.5281/zenodo.25203223, 2026-12-14) y volcado al paper EN+ES. Queda:
-> repositorio publico `magec`.
+> nuevo (10.5281/zenodo.25203223, 2026-12-14) y volcado al paper EN+ES. Repo
+> limpio publicado: https://github.com/enacimie/magec (2026-12-14).
 
 Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutable por el agente · `(personas)` requiere humanos
 
@@ -52,7 +52,7 @@ Materiales vivos: `examples/toolcheck` (lista de comprobación en dispositivo),
    figuras, compliance de la revista elegida; Fase 5 (comparativa con App Inventor/Thunkable
    sobre la misma app) como reforzamiento opcional fuerte.
 6. (hecho 2026-12-14) Snapshot de Zenodo publicado: DOI 10.5281/zenodo.25203223, citado
-   en el paper (EN+ES). El repo publico queda pendiente.
+   en el paper (EN+ES). Repo publico publicado: https://github.com/enacimie/magec.
 
 **Actualización (2026-12-12).** Capa 1 sobre `examples/toolcheck` completada en emulador
 (API 35): 47 estados capturados, 44 pantallas del paquete analizadas, 0 errores/0 avisos,
@@ -147,7 +147,7 @@ Capa 4 ya cubre una pantalla de plugin (toolcheck/Voz, con fix de anuncio) adem�
 - [ ] Integrar resultados (Fases 1–5) en tablas/figuras
 - [ ] Reescribir Discussion (implicaciones + limitaciones actualizadas)
 - [ ] Ciclo de revisión interna con coautores
-- [ ] Enviar a **ACM TACCESS** (decidido 2026-12-14, ver nota de venue arriba). Antes: repo limpio `magec` (Zenodo ya publicado con DOI 10.5281/zenodo.25203223 y volcado al paper; plantilla acmart ya hecha 2026-12-14)
+- [ ] Enviar a **ACM TACCESS** (decidido 2026-12-14, ver nota de venue arriba). Repo limpio y Zenodo ya publicados (https://github.com/enacimie/magec; DOI 10.5281/zenodo.25203223 volcado al paper; plantilla acmart hecha 2026-12-14)
 
 ---
 

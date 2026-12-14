@@ -52,4 +52,4 @@ El plan de panel de jueces VLM no se ejecutó. El artículo final trata la Capa 
 
 - Manuscrito final: `acmart`, 27 páginas EN / 29 ES, 36 referencias verificadas (ref27 es Campbell y Fiske; no hay placeholder pendiente).
 - El DOI `10.5281/zenodo.22094200` se publicó y se borró el 2026-12-14; el 2026-12-14 se publicó el registro definitivo `10.5281/zenodo.25203223`, citado en el paper (EN+ES) como `ref38`.
-- El repositorio público sigue pendiente de publicación.
+- El repositorio público está publicado: https://github.com/enacimie/magec (2026-12-14).

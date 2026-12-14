@@ -141,13 +141,17 @@ setup y *Data Availability*). El registro anterior `10.5281/zenodo.22094200`
 fue borrado el 2026-12-14 (tombstone 410) y no se cita: Zenodo no reutiliza
 números.
 
-Pendiente:
+Hecho y pendiente:
 
-1. Repositorio público `magec`: cuando exista, versionar el registro (v2) con
-   la URL del repo como identificador relacionado; opcionalmente, un snapshot
-   del commit final con el DOI del artículo.
-2. Si el paper recibe DOI propio (p. ej., arXiv o la editorial), añadirlo
-   también como identificador relacionado en esa versión.
+1. Repositorio público publicado: <https://github.com/enacimie/magec> (historial
+   completo, incluido el commit del snapshot; el antiguo squash de agosto queda
+   accesible como tag `legacy-initial-release`). Licencia detectada por GitHub:
+   AGPL-3.0 (el texto verbatim de v3; el README y este paquete declaran
+   AGPL-3.0-only, variante que ni GitHub ni el vocabulario de depósitos de
+   Zenodo exponen como id propio).
+2. Versionar el registro de Zenodo (v2) con la URL del repo como identificador
+   relacionado (ya preparado en `zenodo-metadata.json`); si el paper recibe DOI
+   propio, añadirlo también.
 
 Mecánica usada (reproducible): `PUBLISH=0 ./publish-zenodo.sh` crea el
 borrador y verifica tamaños y MD5; `PUBLISH=1 ./publish-zenodo.sh` publica

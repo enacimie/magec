@@ -36,7 +36,8 @@ confirman antes de enviar.
 - [x] Snapshot local preparado con codigo, datos, scripts y `REPRODUCE.md`.
 - [x] Publicacion del snapshot en Zenodo: DOI 10.5281/zenodo.25203223
       (2026-12-14, seis ficheros verificados, citado en el paper EN+ES).
-- [ ] Repositorio publico `magec`: pendiente de decision del autor.
+- [x] Repositorio publico `magec` publicado: https://github.com/enacimie/magec
+      (historial completo; licencia AGPL-3.0-only, GitHub la etiqueta AGPL-3.0).
 - [ ] Salidas crudas del VLM y estudios con personas: no archivadas o futuros;
       declarados como limitacion, no usados como evidencia de conformidad.
 
