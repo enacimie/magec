@@ -24,6 +24,9 @@
 \graphicspath{{figures/}}
 \raggedbottom
 
+% Redefine la conjuncion del bloque de autores (and -> y) que sn-jnl fija en ingles.
+\makeatletter\def\au@and{\ifnum\punctcount=2\ y\else\unskip, \advance\punctcount by -1 \fi}\makeatother
+
 \begin{document}
 
 \title[Accesibilidad por Construcción]{Accesibilidad por Construcción: Un Framework Declarativo para Generar Aplicaciones Móviles con Garantías Estructurales Alineadas con WCAG e Infraestructura Lingüística}
@@ -31,10 +34,7 @@
 \author*[1]{\fnm{Eduardo} \sur{Nacimiento-Garc\'{\i}a}}
 \email{enacimie@ull.edu.es}
 
-\author[1]{\fnm{Holi S.} \sur{D\'{\i}az-Kaas-Nielsen}}
-\email{hdiazkaa@ull.edu.es}
-
-\author[1]{\fnm{Carina S.} \sur{Gonz\'alez-Gonz\'alez}}
+\author*[1]{\fnm{Carina S.} \sur{Gonz\'alez-Gonz\'alez}}
 \email{cjgonza@ull.edu.es}
 
 \affil[1]{\orgdiv{Instituto Universitario de Estudios de las Mujeres}, \orgname{Universidad de La Laguna}, \orgaddress{\city{Tenerife}, \country{Islas Canarias}}}
@@ -66,7 +66,7 @@ Adoptamos una metodología de Design Science Research (DSR)~\cite{ref15} estruct
 \item \textbf{PI4:} ¿Reduce el pipeline la experiencia de autoría necesaria para producir una aplicación conforme?
 \end{itemize}
 
-Las contribuciones son: (1)~una arquitectura de accesibilidad por construcción que aplica el subconjunto estructural alineado con WCAG definido en la Sección~4.3 (Sección~\ref{sec:architecture}); (2)~una capa lingüística que implementa el marco de necesidades funcionales propuesto por los autores en~\cite{ref3} (Sección~\ref{sec:linguistic}); (3)~una metodología de validación con tres comprobaciones estructurales, una evaluación exploratoria con VLM y una auditoría de interacción con usuario ciego simulado (Sección~\ref{sec:validation}); (4)~una evaluación empírica de 18 pantallas generadas y el pipeline de validación, con un ledger de hallazgos detectados por interacción (Sección~\ref{sec:evaluation}); y (5)~un modelo de autoría con tres superficies (DSL YAML, editor sin código y referencia para agentes con JSON Schema) que elimina por diseño la necesidad de Kotlin o de experiencia en WCAG.
+Las contribuciones son: (1)~una arquitectura de accesibilidad por construcción que aplica el subconjunto estructural alineado con WCAG definido en la Sección~4.3 (Sección~\ref{sec:architecture}); (2)~una capa lingüística que implementa el marco de necesidades funcionales propuesto en~\cite{ref3} (Sección~\ref{sec:linguistic}); (3)~una metodología de validación con tres comprobaciones estructurales, una evaluación exploratoria con VLM y una auditoría de interacción con usuario ciego simulado (Sección~\ref{sec:validation}); (4)~una evaluación empírica de 18 pantallas generadas y el pipeline de validación, con un ledger de hallazgos detectados por interacción (Sección~\ref{sec:evaluation}); y (5)~un modelo de autoría con tres superficies (DSL YAML, editor sin código y referencia para agentes con JSON Schema) que elimina por diseño la necesidad de Kotlin o de experiencia en WCAG.
 
 %% ============================================================
 \section{Antecedentes y Trabajo Relacionado}
@@ -227,7 +227,7 @@ Lo relevante para este paper es que las garantías son propiedades del pipeline,
 \label{sec:linguistic}
 %% ============================================================
 
-\textbf{Relación con el trabajo previo.} El marco de necesidades funcionales que implementa esta capa, y el análisis de brechas de los requisitos lingüísticos de WCAG 3.0 del que se deriva, se publican en~\cite{ref3} por los mismos autores (en revisión). Aquel manuscrito es un análisis de requisitos orientado a la web y no aporta generador, artefactos Android ni evaluación empírica; lo que este artículo añade sobre él es la forma legible por máquina del marco (el manifiesto TMF que se emite en cada construcción), su aplicación como invariante de un pipeline de código en lugar de una guía, la tipografía por grafía aplicada en Compose y el estudio de validación sobre 18 pantallas generadas. La coincidencia es el marco en sí, que se cita como fuente normativa.
+\textbf{Relación con el trabajo previo.} El marco de necesidades funcionales que implementa esta capa, y el análisis de brechas de los requisitos lingüísticos de WCAG 3.0 del que se deriva, se publican en~\cite{ref3} por dos de los autores del presente artículo junto con una tercera persona coautora (en revisión). Aquel manuscrito es un análisis de requisitos orientado a la web y no aporta generador, artefactos Android ni evaluación empírica; lo que este artículo añade sobre él es la forma legible por máquina del marco (el manifiesto TMF que se emite en cada construcción), su aplicación como invariante de un pipeline de código en lugar de una guía, la tipografía por grafía aplicada en Compose y el estudio de validación sobre 18 pantallas generadas. La coincidencia es el marco en sí, que se cita como fuente normativa.
 
 \subsection{Externalización Estructurada de Cadenas}
 
@@ -270,11 +270,11 @@ Jemer (Khmer) & km & 1.9x & 0 \\
 
 \subsection{Correspondencia con las Necesidades Funcionales de WCAG 3.0}
 
-La Tabla~\ref{tab:lf-mapping} relaciona las características de Magec con las necesidades funcionales propuestas por los autores en~\cite{ref3}.
+La Tabla~\ref{tab:lf-mapping} relaciona las características de Magec con las necesidades funcionales propuestas en~\cite{ref3}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Correspondencia con las necesidades funcionales lingüísticas propuestas por los autores en~\cite{ref3}.}
+\caption{Correspondencia con las necesidades funcionales lingüísticas propuestas en~\cite{ref3}.}
 \label{tab:lf-mapping}
 \begin{tabularx}{\textwidth}{@{}lXX@{}}
 \toprule

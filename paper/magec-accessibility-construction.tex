@@ -30,10 +30,7 @@
 \author*[1]{\fnm{Eduardo} \sur{Nacimiento-Garc\'{\i}a}}
 \email{enacimie@ull.edu.es}
 
-\author[1]{\fnm{Holi S.} \sur{D\'{\i}az-Kaas-Nielsen}}
-\email{hdiazkaa@ull.edu.es}
-
-\author[1]{\fnm{Carina S.} \sur{Gonz\'alez-Gonz\'alez}}
+\author*[1]{\fnm{Carina S.} \sur{Gonz\'alez-Gonz\'alez}}
 \email{cjgonza@ull.edu.es}
 
 \affil[1]{\orgdiv{Women\textquotesingle{}s Studies Research Institute}, \orgname{University of La Laguna}, \orgaddress{\city{Tenerife}, \country{Canary Islands}}}
@@ -65,7 +62,7 @@ We adopt a Design Science Research (DSR) methodology~\cite{ref15} structured aro
 \item \textbf{RQ4:} Does the pipeline reduce the authoring expertise required to produce a conformant app?
 \end{itemize}
 
-The contributions are: (1)~an accessibility-by-construction architecture enforcing the WCAG-aligned structural subset defined in Section~4.3 (Section~\ref{sec:architecture}); (2)~a linguistic layer implementing the functional-need framework proposed by the authors in~\cite{ref3} (Section~\ref{sec:linguistic}); (3)~a validation methodology with three structural checks, an exploratory VLM assessment, and a simulated blind-user interaction audit (Section~\ref{sec:validation}); (4)~an empirical evaluation of 18 generated screens and the validation pipeline, including a ledger of interaction-detected findings (Section~\ref{sec:evaluation}); and (5)~an authoring model with three surfaces (YAML DSL, no-code editor, and an agent-facing reference plus JSON Schema) that removes the need for Kotlin or WCAG expertise by design.
+The contributions are: (1)~an accessibility-by-construction architecture enforcing the WCAG-aligned structural subset defined in Section~4.3 (Section~\ref{sec:architecture}); (2)~a linguistic layer implementing the functional-need framework proposed in~\cite{ref3} (Section~\ref{sec:linguistic}); (3)~a validation methodology with three structural checks, an exploratory VLM assessment, and a simulated blind-user interaction audit (Section~\ref{sec:validation}); (4)~an empirical evaluation of 18 generated screens and the validation pipeline, including a ledger of interaction-detected findings (Section~\ref{sec:evaluation}); and (5)~an authoring model with three surfaces (YAML DSL, no-code editor, and an agent-facing reference plus JSON Schema) that removes the need for Kotlin or WCAG expertise by design.
 
 %% ============================================================
 \section{Background and Related Work}
@@ -226,7 +223,7 @@ The relevance for this paper is that the guarantees are properties of the pipeli
 \label{sec:linguistic}
 %% ============================================================
 
-\textbf{Relation to prior work.} The functional-needs framework that this layer implements, and the gap analysis of WCAG 3.0 linguistic requirements it derives from, are reported in~\cite{ref3} by the same authors (under review). That manuscript is a web-oriented requirements analysis and contributes no generator, no Android artifacts, and no empirical evaluation; the content this paper adds over it is the machine-readable form of the framework (the TMF manifest emitted on every build), its enforcement as an invariant of a code pipeline rather than a guideline, the per-script typography applied in Compose, and the validation study over 18 generated screens. The overlap is the framework itself, which is cited as the normative source.
+\textbf{Relation to prior work.} The functional-needs framework that this layer implements, and the gap analysis of WCAG 3.0 linguistic requirements it derives from, are reported in~\cite{ref3} by two of the present authors and an additional coauthor (under review). That manuscript is a web-oriented requirements analysis and contributes no generator, no Android artifacts, and no empirical evaluation; the content this paper adds over it is the machine-readable form of the framework (the TMF manifest emitted on every build), its enforcement as an invariant of a code pipeline rather than a guideline, the per-script typography applied in Compose, and the validation study over 18 generated screens. The overlap is the framework itself, which is cited as the normative source.
 
 \subsection{Structured String Externalization}
 
@@ -269,11 +266,11 @@ Khmer & km & 1.9x & 0 \\
 
 \subsection{Mapping to WCAG 3.0 Functional Needs}
 
-Table~\ref{tab:lf-mapping} maps Magec features to the functional needs proposed by the authors in~\cite{ref3}.
+Table~\ref{tab:lf-mapping} maps Magec features to the functional needs proposed in~\cite{ref3}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Mapping to the linguistic functional needs proposed by the authors in~\cite{ref3}.}
+\caption{Mapping to the linguistic functional needs proposed in~\cite{ref3}.}
 \label{tab:lf-mapping}
 \begin{tabularx}{\textwidth}{@{}lXX@{}}
 \toprule

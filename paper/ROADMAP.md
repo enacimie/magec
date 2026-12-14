@@ -10,9 +10,15 @@ cuaje se documenta como limitación.
 > Fase 0 de abajo (reglas SEL, tabla por tipo de pantalla, cifra de APK,
 > contrato agent-ready).
 
-> **Nota (revista objetivo):** este roadmap es para el paper de **Magec**. La revista objetivo es de
-> ámbito **HCI** (candidatas: TACCESS / IJHCS / TOCHI), a decidir al final. **UAIS es para el paper de
-> LangDOM** (accesibilidad lingüística), NO para este.
+> **Nota (revista objetivo, decidida 2026-12-14):** este roadmap es para el paper de **Magec**.
+> Venue elegido: **ACM TACCESS** (JCR Q2, JIF 3.6, ESCI). Coste APC 0 porque la ULL figura en la
+> lista oficial de participantes de ACM Open (ACM es OA total desde 2026 y la exención depende del
+> instituto de la autora de contacto; firman Eduardo y Carina, ambas ULL). Descartes por ocupacion
+> de canal: UAIS (paper LangDOM en revision) e IJHCS (otro paper en revision). Plan B si rechazan:
+> EMSE (Springer, Q1-Q2, convenio CRUE) o Behaviour & IT (T&F, ~Q2, via suscripcion). Caveat a
+> confirmar con la comision de evaluacion local: TACCESS esta en ESCI, no SCIE.
+> Pendiente de formato: migrar la plantilla de `sn-jnl` a `acmart` (cambiar el preambulo; anadir CCSXML y keywords
+> ACM); el DOI de Zenodo se re-asigna al re-publicar (el registro 22094200 fue borrado).
 
 Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutable por el agente · `(personas)` requiere humanos
 
@@ -138,7 +144,7 @@ Capa 4 ya cubre una pantalla de plugin (toolcheck/Voz, con fix de anuncio) adem�
 - [ ] Integrar resultados (Fases 1–5) en tablas/figuras
 - [ ] Reescribir Discussion (implicaciones + limitaciones actualizadas)
 - [ ] Ciclo de revisión interna con coautores
-- [ ] Enviar a la revista HCI elegida (TACCESS / IJHCS / TOCHI) — NO a UAIS (UAIS es para el paper de LangDOM)
+- [ ] Enviar a **ACM TACCESS** (decidido 2026-12-14, ver nota de venue arriba). Antes: migrar `sn-jnl` a `acmart`, repo limpio `magec`, re-publicar Zenodo con DOI nuevo y volcarlo al paper
 
 ---
 
