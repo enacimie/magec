@@ -1,0 +1,6 @@
+--------- beginning of main
+12-14 00:49:25.334 11997 12011 I ATF-ORACLE: SUMMARY home nodes=39 errors=0
+12-14 00:49:25.855 11997 12011 I ATF-ORACLE: SUMMARY form nodes=38 errors=0
+12-14 00:49:27.646 11997 12011 I ATF-ORACLE: SUMMARY summary nodes=38 errors=0
+12-14 00:49:27.991 11997 12011 I ATF-ORACLE: SUMMARY settings nodes=36 errors=0
+12-14 00:49:27.992 11997 12011 I ATF-ORACLE: REPORT {"package":"com.example.expenses","walk":"s:home;c:Add new item;s:form;b;t:Summary;s:summary;t:Settings;s:settings","screens":["home","form","summary","settings"],"node_counts":{"home":39,"form":38,"summary":38,"settings":36},"results":[{"screen":"home","check":"DuplicateSpeakableTextCheck","type":"INFO","message":"This non-clickable item's speakable text: \"0\" is identical to that of 1 other item(s)."},{"screen":"home","check":"DuplicateSpeakableTextCheck","type":"INFO","message":"This non-clickable item's speakable text: \"Expenses\" is identical to that of 1 other item(s)."},{"screen":"settings","check":"DuplicateSpeakableTextCheck","type":"INFO","message":"This non-clickable item's speakable text: \"Settings\" is identical to that of 1 other item(s)."}],"errors":[]}

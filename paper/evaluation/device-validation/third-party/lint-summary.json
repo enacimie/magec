@@ -1,0 +1,31 @@
+{
+  "lint-agentfix-clean.xml": {
+    "total_issues": 137,
+    "accessibility_findings": 0,
+    "distinct_ids": [
+      "AndroidGradlePluginVersion",
+      "GradleDependency",
+      "MonochromeLauncherIcon",
+      "ObsoleteSdkInt",
+      "OldTargetApi",
+      "PluralsCandidate",
+      "UnusedResources",
+      "UseTomlInstead"
+    ]
+  },
+  "lint-mutated-agentfix.xml": {
+    "total_issues": 138,
+    "accessibility_findings": 0,
+    "distinct_ids": [
+      "AndroidGradlePluginVersion",
+      "GradleDependency",
+      "MonochromeLauncherIcon",
+      "ObsoleteSdkInt",
+      "OldTargetApi",
+      "PluralsCandidate",
+      "UnusedResources",
+      "UseTomlInstead"
+    ]
+  },
+  "conclusion": "Android Lint reports no accessibility finding on the generated project, and still none after deleting two 48dp target guards and emptying a FAB label: its zero is a false negative, so it cannot serve as an independent oracle for these Compose invariants."
+}

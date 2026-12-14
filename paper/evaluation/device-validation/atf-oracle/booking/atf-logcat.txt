@@ -1,0 +1,4 @@
+--------- beginning of main
+12-14 00:49:49.332 12327 12340 I ATF-ORACLE: SUMMARY home nodes=19 errors=0
+12-14 00:49:49.754 12327 12340 I ATF-ORACLE: SUMMARY form nodes=28 errors=0
+12-14 00:49:49.756 12327 12340 I ATF-ORACLE: REPORT {"package":"com.example.booking","walk":"s:home;c:Add new item;s:form","screens":["home","form"],"node_counts":{"home":19,"form":28},"results":[{"screen":"home","check":"DuplicateSpeakableTextCheck","type":"INFO","message":"This non-clickable item's speakable text: \"Ana\" is identical to that of 1 other item(s)."}],"errors":[]}

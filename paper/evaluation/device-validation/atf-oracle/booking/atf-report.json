@@ -1,0 +1,31 @@
+{
+ "package": "com.example.booking",
+ "walk": "s:home;c:Add new item;s:form",
+ "screens": [
+  "home",
+  "form"
+ ],
+ "node_counts": {
+  "home": 19,
+  "form": 28
+ },
+ "results": [
+  {
+   "screen": "home",
+   "check": "DuplicateSpeakableTextCheck",
+   "type": "INFO",
+   "message": "This non-clickable item's speakable text: \"Ana\" is identical to that of 1 other item(s)."
+  }
+ ],
+ "errors": [],
+ "counts": {
+  "scanned": 2,
+  "nodes_per_screen": {
+   "home": 19,
+   "form": 28
+  },
+  "findings_recorded": 1,
+  "errors": 0,
+  "warnings": 0
+ }
+}

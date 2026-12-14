@@ -1,0 +1,6 @@
+--------- beginning of main
+12-14 00:50:38.510 12965 12978 I ATF-ORACLE: SUMMARY list nodes=25 errors=0
+12-14 00:50:39.001 12965 12978 I ATF-ORACLE: SUMMARY form nodes=29 errors=0
+12-14 00:50:40.502 12965 12978 I ATF-ORACLE: SUMMARY list nodes=29 errors=0
+12-14 00:50:40.777 12965 12978 I ATF-ORACLE: SUMMARY panel nodes=25 errors=0
+12-14 00:50:40.778 12965 12978 I ATF-ORACLE: REPORT {"package":"com.magec.agentfixe2e","walk":"s:list;c:Add new item;s:form;b;s:list;t:Panel;s:panel","screens":["list","form","list","panel"],"node_counts":{"list":29,"form":29,"panel":25},"results":[],"errors":[]}

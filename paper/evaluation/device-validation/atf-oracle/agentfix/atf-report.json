@@ -1,0 +1,28 @@
+{
+ "package": "com.magec.agentfixe2e",
+ "walk": "s:list;c:Add new item;s:form;b;s:list;t:Panel;s:panel",
+ "screens": [
+  "list",
+  "form",
+  "list",
+  "panel"
+ ],
+ "node_counts": {
+  "list": 29,
+  "form": 29,
+  "panel": 25
+ },
+ "results": [],
+ "errors": [],
+ "counts": {
+  "scanned": 4,
+  "nodes_per_screen": {
+   "list": 29,
+   "form": 29,
+   "panel": 25
+  },
+  "findings_recorded": 0,
+  "errors": 0,
+  "warnings": 0
+ }
+}

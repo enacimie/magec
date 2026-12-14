@@ -1,0 +1,64 @@
+{
+ "package": "com.example.taskflow",
+ "walk": "s:dashboard;t:Projects;s:projects;c:Add new item;s:pform;b;t:Tasks;s:tasks;t:Settings;s:settings",
+ "screens": [
+  "dashboard",
+  "projects",
+  "pform",
+  "tasks",
+  "settings"
+ ],
+ "node_counts": {
+  "dashboard": 36,
+  "projects": 46,
+  "pform": 40,
+  "tasks": 40,
+  "settings": 46
+ },
+ "results": [
+  {
+   "screen": "dashboard",
+   "check": "DuplicateSpeakableTextCheck",
+   "type": "INFO",
+   "message": "This non-clickable item's speakable text: \"Dashboard\" is identical to that of 1 other item(s)."
+  },
+  {
+   "screen": "projects",
+   "check": "DuplicateSpeakableTextCheck",
+   "type": "INFO",
+   "message": "This non-clickable item's speakable text: \"Projects\" is identical to that of 1 other item(s)."
+  },
+  {
+   "screen": "projects",
+   "check": "DuplicateSpeakableTextCheck",
+   "type": "INFO",
+   "message": "This non-clickable item's speakable text: \"0\" is identical to that of 1 other item(s)."
+  },
+  {
+   "screen": "settings",
+   "check": "DuplicateSpeakableTextCheck",
+   "type": "INFO",
+   "message": "This non-clickable item's speakable text: \"Tasks\" is identical to that of 1 other item(s)."
+  },
+  {
+   "screen": "settings",
+   "check": "DuplicateSpeakableTextCheck",
+   "type": "INFO",
+   "message": "This non-clickable item's speakable text: \"0\" is identical to that of 1 other item(s)."
+  }
+ ],
+ "errors": [],
+ "counts": {
+  "scanned": 5,
+  "nodes_per_screen": {
+   "dashboard": 36,
+   "projects": 46,
+   "pform": 40,
+   "tasks": 40,
+   "settings": 46
+  },
+  "findings_recorded": 5,
+  "errors": 0,
+  "warnings": 0
+ }
+}

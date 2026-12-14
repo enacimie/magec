@@ -1,0 +1,4 @@
+--------- beginning of main
+12-14 00:50:22.521 12649 12662 I ATF-ORACLE: SUMMARY home nodes=18 errors=0
+12-14 00:50:23.036 12649 12662 I ATF-ORACLE: SUMMARY form nodes=25 errors=0
+12-14 00:50:23.037 12649 12662 I ATF-ORACLE: REPORT {"package":"com.example.inventory","walk":"s:home;c:Add new item;s:form","screens":["home","form"],"node_counts":{"home":18,"form":25},"results":[{"screen":"home","check":"DuplicateSpeakableTextCheck","type":"INFO","message":"This non-clickable item's speakable text: \"Widget\" is identical to that of 1 other item(s)."}],"errors":[]}

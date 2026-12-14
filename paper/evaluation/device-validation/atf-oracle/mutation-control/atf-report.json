@@ -1,0 +1,30 @@
+{
+ "package": "com.magec.agentfixe2e",
+ "walk": "s:list",
+ "screens": [
+  "list"
+ ],
+ "node_counts": {
+  "list": 25
+ },
+ "results": [
+  {
+   "screen": "list",
+   "check": "SpeakableTextPresentCheck",
+   "type": "ERROR",
+   "message": "This item may not have a label readable by screen readers."
+  }
+ ],
+ "errors": [
+  "list/SpeakableTextPresentCheck: This item may not have a label readable by screen readers."
+ ],
+ "counts": {
+  "scanned": 1,
+  "nodes_per_screen": {
+   "list": 25
+  },
+  "findings_recorded": 1,
+  "errors": 1,
+  "warnings": 0
+ }
+}

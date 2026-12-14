@@ -1,0 +1,3 @@
+--------- beginning of main
+12-14 00:50:55.953 13279 13293 I ATF-ORACLE: SUMMARY list nodes=25 errors=1
+12-14 00:50:55.953 13279 13293 I ATF-ORACLE: REPORT {"package":"com.magec.agentfixe2e","walk":"s:list","screens":["list"],"node_counts":{"list":25},"results":[{"screen":"list","check":"SpeakableTextPresentCheck","type":"ERROR","message":"This item may not have a label readable by screen readers."}],"errors":["list\/SpeakableTextPresentCheck: This item may not have a label readable by screen readers."]}
