@@ -45,6 +45,9 @@
 \renewcommand{\textrightarrow}{: }
 \renewcommand{\textbullet}{-}
 \renewcommand{\labelitemi}{-}
+\makeatletter
+\def\@fnsymbol#1{\ifcase#1\or *\or \dagger\or \ddagger\or \S\or \P\or \|\or {*}{*}\or {\dagger}{\dagger}\or {\ddagger}{\ddagger}\fi}
+\makeatother
 
 \definecolor{codebg}{rgb}{0.95,0.95,0.95}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,breakatwhitespace=true,columns=fullflexible,frame=single,backgroundcolor=\color{codebg},upquote=true}
