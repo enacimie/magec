@@ -1,16 +1,16 @@
 flowchart TD
     A["Generated APK"] --> B["Install on<br/>Emulator/Device"]
-    B --> C["ADB: uiautomator dump<br/>(Accessibility Tree)"]
-    B --> D["ADB: screencap<br/>(Screenshot)"]
+    B --> C["Accessibility tree capture<br/>(Accessibility Tree)"]
+    B --> D["Screenshot capture<br/>(Screenshot)"]
     B --> E["Static Analysis<br/>(Generated Source)"]
-    B --> T["Theme colors<br/>(app.yaml)"]
-    B --> J["TalkBack + LLM Agent<br/>(Simulated Blind User)"]
+    B --> T["Theme palette<br/>(Specification)"]
+    B --> J["TalkBack + LLM Agent<br/>(Screen-Reader Agent Proxy)"]
 
     C --> F["Structural check 1:<br/>Tree analysis"]
     E --> H["Structural check 2:<br/>Static code"]
     T --> S["Structural check 3:<br/>Contrast"]
     D --> G["Exploratory VLM<br/>assessment"]
-    J --> K["Experiential audit<br/>(Blind Auditor)"]
+    J --> K["Experiential audit<br/>(Screen-Reader Agent Proxy)"]
 
     F --> I["Conformance verdict"]
     H --> I

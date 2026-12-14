@@ -26,9 +26,10 @@ save, detail delete).
 - Emulator `magec` (Android 15, API 35, x86_64, 1080x2400 @ 420 dpi).
 - APK: `examples/taskflow` debug, sha256
   `33882bc77042e800edd63daadc9849360944d20f1465ef1d8ff65eaceaca63c1`
-  for this probe. The later summary-semantics fix produced
+  for this probe and the first post-fix create run (85 steps). The later
+  summary-semantics fix produced
   `a8e9acc0519dcd4285d0e1bd7375686ab642cab5c93502a58b182013bfc863e0`,
-  used for the two post-fix LLM runs.
+  used for the repeat post-fix create run (78 steps).
 - Accessibility service `com.magec.blindauditor` bound; TalkBack was disabled
   for this probe so the app could be driven with `adb shell input`. The event
   channel is the same one TalkBack consumes.

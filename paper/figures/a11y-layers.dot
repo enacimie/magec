@@ -13,22 +13,22 @@ digraph guarantees {
     bgcolor="#fffdf3";
     margin=10;
 
-    theme [label="MagecTheme\nContrast AAA 7:1", fillcolor="#e8f5e9", color="#2e7d32"];
+    theme [label="Generated theme\nContrast AAA 7:1", fillcolor="#e8f5e9", color="#2e7d32"];
     palette [label="Color palette\n(auto-adjusted)", fillcolor="#e8eaf6", color="#3949ab"];
 
-    screen [label="ScreenGenerator", fillcolor="#e3f2fd", color="#1565c0"];
-    desc [label="contentDescription\non all interactive", fillcolor="#e8eaf6", color="#3949ab"];
-    touch [label="48dp touch targets\nheightIn(min = 48.dp)", fillcolor="#e8eaf6", color="#3949ab"];
-    merge [label="mergeDescendants\non list items", fillcolor="#e8eaf6", color="#3949ab"];
-    live [label="liveRegion\non dynamic content", fillcolor="#e8eaf6", color="#3949ab"];
-    heading [label="heading() on\nsection titles", fillcolor="#e8eaf6", color="#3949ab"];
+    screen [label="Screen generation", fillcolor="#e3f2fd", color="#1565c0"];
+    desc [label="Content descriptions\non interactive controls", fillcolor="#e8eaf6", color="#3949ab"];
+    touch [label="48dp minimum\ntouch-target height", fillcolor="#e8eaf6", color="#3949ab"];
+    merge [label="Single semantic node\nper list item", fillcolor="#e8eaf6", color="#3949ab"];
+    live [label="Polite live announcements\nfor dynamic content", fillcolor="#e8eaf6", color="#3949ab"];
+    heading [label="Section titles\nexposed as headings", fillcolor="#e8eaf6", color="#3949ab"];
 
-    resources [label="ResourceGenerator", fillcolor="#fff3e0", color="#e65100"];
-    strings [label="strings.xml\n(0 hardcoded)", fillcolor="#e8eaf6", color="#3949ab"];
-    tmf [label="TMF manifest.json\n(context/tone/audience)", fillcolor="#e8eaf6", color="#3949ab"];
+    resources [label="String and manifest generation", fillcolor="#fff3e0", color="#e65100"];
+    strings [label="Externalized UI strings\n(0 hardcoded)", fillcolor="#e8eaf6", color="#3949ab"];
+    tmf [label="Translation manifest\n(context/tone/audience)", fillcolor="#e8eaf6", color="#3949ab"];
 
-    typography [label="ScriptTypography", fillcolor="#f3e5f5", color="#6a1b9a"];
-    heights [label="11 script-adaptive\nline heights", fillcolor="#e8eaf6", color="#3949ab"];
+    typography [label="Script-adaptive typography", fillcolor="#f3e5f5", color="#6a1b9a"];
+    heights [label="11 script groups", fillcolor="#e8eaf6", color="#3949ab"];
 
     { rank=same; desc; touch; merge; }
     { rank=same; live; heading; }

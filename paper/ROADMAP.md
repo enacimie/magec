@@ -44,14 +44,14 @@ Materiales vivos: `examples/toolcheck` (lista de comprobación en dispositivo),
 2. (personas, cuellos de botella) Ética ULL + reclutamiento (semana 1; sigue ⬜), 2º experto
    en `paper/evaluation/expert-evaluation/data-collection.csv` (hoy solo E1), κ de doble
    codificación del baseline (B2 de REVIEW-Q1).
-3. (personas) Completar la cita ref27 (Interacción 2026, aún con placeholder).
+3. (personas) Cita ref27 resuelta: Campbell y Fiske, verificada.
 4. (personas, seguridad) Rotar las claves del `.aia` de Puntal (OpenAI + service-account
    Google embebidas en el paquete original; fuera de este repo pero expuestas si se publica).
 5. (yo, sin depender de lo anterior) Fase 1: ampliar baseline 40–60 pantallas, pulido de
    figuras, compliance de la revista elegida; Fase 5 (comparativa con App Inventor/Thunkable
    sobre la misma app) como reforzamiento opcional fuerte.
-6. (camera-ready) Publicar el depósito Zenodo (DOI reservado) con `static_conformance.py` y
-   los fixtures incluidos.
+6. (camera-ready) Preparar y publicar el snapshot de Zenodo cuando el autor lo indique;
+   el DOI queda pendiente hasta la publicación.
 
 **Actualización (2026-12-12).** Capa 1 sobre `examples/toolcheck` completada en emulador
 (API 35): 47 estados capturados, 44 pantallas del paquete analizadas, 0 errores/0 avisos,
@@ -60,7 +60,7 @@ barrida destapó y dejó corregidos: required de file/enum/relationList, locatio
 dropdowns de relación, edición real de un form (ruta /{id} + registro de creación), el
 campo de fichero y dos defectos del analizador (paquete ajeno, nodos recortados). Commits:
 `e165f2d`, `570c11d`, `a89449f`, `9cf9ad4`, `9ef4f1c`. Sigue: Capa 4 sobre toolcheck y
-puntal, baseline 40–60 pantallas, y los bloqueos de personas (ética/expertos/κ/ref27/claves).
+puntal y los bloqueos de personas (ética/expertos/κ/claves).
 
 **Actualización (2026-12-12, Capa 4).** El Blind Auditor se enlazó en el emulador
 (TalkBack 15, API 35) y replicó la auditoría experiencial de TaskFlow: navegación
@@ -85,7 +85,7 @@ Capa 4 ya cubre una pantalla de plugin (toolcheck/Voz, con fix de anuncio) adem�
 - [x] Reformular claims: "100% conformity" → "guaranteed STRUCTURAL conformance" (abstract/intro/conclusion, EN+ES)
 - [x] Matizar explícitamente que la conformidad WCAG completa requiere verificación manual de algunos SC
 - [x] Fortalecer related work: correctness-by-construction (type systems, design-by-contract), más estudios empíricos de a11y móvil, WCAG 3.0, MDE/codegen
-- [ ] Paquete de replicabilidad: DOI Zenodo (code + datos baseline + scripts) + enlazar en Data Availability
+- [~] Paquete de replicabilidad: snapshot local preparado con código, datos y scripts; la publicación en Zenodo y el DOI quedan pendientes de decisión del autor.
 - [~] Compliance revista objetivo (HCI): verificar guías de autor (límite palabras, abstract estructurado —ya hecho—, declaraciones)
 - [ ] Pulido de figuras (estética de publicación)
 - [x] (ingeniería) Alinear docs/código que sostienen afirmaciones: ~~reglas SEL son stubs (F1)~~ (F1 implementado: `rules:` evalúa de verdad), ~~relation≠dropdown~~ (dropdown accesible real desde la tanda T), ~~enum darkMode~~ (espejado en guía/schema) -> cerrado en `reports/COMPLETE-TOOL-2026-12.md`

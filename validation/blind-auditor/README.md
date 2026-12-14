@@ -204,7 +204,7 @@ Each audit writes into `audit_results/<App>/<App>_<timestamp>/`:
 a methodology of **three structural layers** (tree, VLM, code) and declares experiential
 validation as *future work* (abstract and Limitations section: "experiential quality... requires
 user studies"). The Blind Auditor is the instrument that starts closing that gap with a
-**simulated blind user** (real TalkBack + LLM agent), contributing an **experiential Layer 4**.
+**screen-reader agent proxy** (real TalkBack + LLM agent), contributing an **experiential Layer 4**.
 
 **Metrics to compare** between generated apps (Magec) and baseline:
 - **Task completion** (binary), **number of steps** and **time** per CRUD task.

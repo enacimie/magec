@@ -70,4 +70,4 @@ browser — a deliberately simpler App Inventor with no programming logic.
 
 ## License
 
-AGPL-3.0. Generated code has no license restrictions — it belongs to you.
+AGPL-3.0-only. Generated code has no license restrictions - it belongs to you.

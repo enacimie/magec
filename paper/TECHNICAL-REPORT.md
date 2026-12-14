@@ -28,19 +28,19 @@ Companion del paper Q1 (`magec-accessibility-construction.tex`). Todo el detalle
 
 ### Campaña 2 (Motorola) — ciclo detección→fix→re-verificación
 - Release R8 2.3 MB instalada sin crashes; wizard 2 pasos E2E con Room.
-- Agente ciego detecta 2 defectos reales en stats del dashboard: valor "0" desnudo (4.1.2), etiqueta/valor focos separados (1.3.1).
+- El agente proxy detecta 2 defectos reales en stats del dashboard: valor "0" desnudo (4.1.2), etiqueta/valor focos separados (1.3.1).
 - Fix codegen: `clearAndSetSemantics` + descripción combinada (+ import faltante detectado porque el build fallaba silencioso y `install -r` re-instalaba APK vieja → comprobar `lastUpdateTime`).
 - Re-verificación TalkBack real: `"Total tasks: 0" → "Overdue: 0" → "Completed: 0"`, un foco/una locución/cero ecos.
 
 ## 4. Verificación estructural
 - `uiautomator dump --compressed` honra mergeDescendants de Compose (el dump normal NO refleja fusión).
-- Contraste AAA 7:1 verificado por par foreground/background (5/5 en apps generadas); salida cruda en apéndice del repo.
+- Contraste AAA 7:1 verificado por par foreground/background y sobre píxel renderizado: 976 pares en 84 capturas, mínimo 7.0102:1 (paper/evaluation/device-validation/full-sweep/).
 - Cobertura de etiquetas 100% (0 errores) en las 18 pantallas generadas.
 
 ## 5. Artefactos y reproducibilidad
-- Evidencia cruda: `paper/evaluation/device-validation/{wiztest,taskflow}/` (report.json, contrast_report.json, árboles, README metodológico).
-- Pipeline completo reproducible: `validation/validate.sh <device> <package> <results>` (7 pasos: TalkBack→dump→screenshot→navegación→análisis estático→contraste→VLM).
-- Pendiente: acuñar DOI Zenodo con este directorio + tag del repo.
+- Evidencia cruda: `paper/evaluation/device-validation/` y `paper/evaluation/agent-authoring/` (árboles, capturas, informes y registros por corrida).
+- Pipeline completo reproducible: `validation/validate.sh <device> <package> <results>` (etapas 0/8 a 8/8: lanzamiento, TalkBack, dump, screenshot, segunda captura, análisis estructural, análisis estático, contraste y VLM).
+- Publicación pendiente: el repo público y el DOI de Zenodo se prepararán cuando el autor lo indique; el DOI 10.5281/zenodo.22094200 fue borrado y no se reutiliza.
 
 ## 6. Lecciones de ingeniería (para §Discussion o blog técnico)
 1. Los builds pueden fallar en silencio tras cambios de codegen: siempre verificar artefacto+mtime antes de atribuir comportamiento al dispositivo.

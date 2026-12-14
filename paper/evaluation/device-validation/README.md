@@ -1,7 +1,7 @@
 # Validación TalkBack en dispositivo físico (blind-auditor)
 
 Fecha: 2026-08-24 · Dispositivo: Motorola ZY22JBTS9B (Android 15)
-Método: `validation/validate.sh <serial> <package>` — 7 pasos:
+Método: `validation/validate.sh <serial> <package>` (etapas 0/8 a 8/8):
 TalkBack activado por adb → dump UI → screenshot → segunda captura →
 análisis estático (analyze_tree.py) → contraste AAA (check_contrast.py,
 sobre colores del tema) → VLM (opcional, requiere API key).
@@ -39,8 +39,8 @@ picker del sistema.
 
 Análisis (Capa 1): `analyze_tree.py --package com.magec.toolcheck` —
 excluye DocumentsUI (x2) y el photo picker, y no mide nodos recortados por
-el viewport. Resultado: **44 pantallas de la app, 0 errores, 0 avisos,
-100% de cobertura de etiquetas** (`toolcheck/report.json`).
+el viewport. Resultado: **44 pantallas de la app, 0 errores, 6 avisos de geometría
+recortada, 100% de cobertura de etiquetas** (`toolcheck/report.json`).
 
 Reproducir:
 
@@ -55,9 +55,10 @@ python3 validation/analyze_tree.py \
   --package com.magec.toolcheck
 ```
 
-Nota metodológica: esta barrida es Capa 1 (estructura). La Capa 4 (Blind
-Auditor conduciendo TalkBack) sobre este fixture y sobre `examples/puntal`
-sigue pendiente.
+Nota metodológica: esta barrida es Capa 1 (estructura). La Capa 4 (agente
+proxy conduciendo TalkBack) sobre el fixture completo y sobre
+`examples/puntal` sigue pendiente; la pantalla de voz del plugin se auditó
+más abajo.
 
 ## Regresión del detail (2026-12-12)
 

@@ -1,0 +1,29 @@
+{
+  "session_name": "TaskFlow-create_20260726_231142",
+  "chat_name": "TaskFlow-create",
+  "goal": "You are auditing the native Android app 'TaskFlow'. Complete this task using only TalkBack gestures, then set task_completed=true:\n\nEvery task must belong to a Project, so create one first. BE EFFICIENT: go DIRECTLY to the tab you need with the bottom navigation; do NOT explore the Dashboard or other screens. After typing in a field, press BACK once to dismiss the keyboard before navigating to the next control or to 'Save' (the Save button is at the BOTTOM of the form; use SCROLL_DOWN if it is not announced). (1) Activate the 'Projects' tab, activate 'Add new item', type the project name 'Proyecto Auditoría' with TYPE_TEXT_FAST, dismiss the keyboard (BACK), then activate 'Save'. (2) Activate the 'Tasks' tab, activate 'Add new item', type the title 'Auditoría de accesibilidad' with TYPE_TEXT_FAST, type 'Proyecto Auditoría' in the 'Project' field (it is a text field), dismiss the keyboard (BACK), then activate 'Save'. Confirm via TalkBack that the new task appears in the list, then set task_completed=true.",
+  "started_at": "2026-07-26T23:11:42.201332",
+  "ended_at": "2026-07-26T23:27:05.499250",
+  "total_duration_seconds": 923.297918,
+  "total_steps": 64,
+  "completed": true,
+  "wcag_violations": {
+    "count": 8,
+    "violations": [
+      "WCAG 4.1.2: 'unnamed Notification' announced with no accessible name",
+      "WCAG 4.1.3: no announcement after dismissing the keyboard (silence) — state change not communicated",
+      "WCAG 4.1.3: no explicit save confirmation announced after saving the project — only navigation back occurred",
+      "WCAG 4.1.3: no announcement after SCROLL_DOWN (silence) — scroll state change not communicated",
+      "WCAG 4.1.3: no explicit save confirmation announced after saving the task — only navigation back occurred",
+      "WCAG 4.1.2: 'unnamed Notification' announced with no accessible name on app launch",
+      "WCAG 4.1.3: no announcement after dismissing the virtual keyboard (silence) — state change not communicated (recurring on both Project and Task forms)",
+      "WCAG 4.1.3: no announcement after SCROLL_DOWN on the Task Form (silence) — scroll state change not communicated"
+    ]
+  },
+  "abort_reason": "",
+  "files": {
+    "steps": "audit_results/TaskFlow/TaskFlow-create_20260726_231142/steps.jsonl",
+    "conversation": "audit_results/TaskFlow/TaskFlow-create_20260726_231142/conversation.jsonl",
+    "summary": "audit_results/TaskFlow/TaskFlow-create_20260726_231142/summary.json"
+  }
+}

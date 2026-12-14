@@ -46,28 +46,10 @@ Nota: deepseek-v4-flash-vision-exp y qwen3-vl NO son gratis en zen (coste por to
 - ⏸️ F4: decidir escalada humana según % desacuerdo; si <10% → lote único opcional
 - ⏸️ F5: reescribir §VLM EN+ES + commit
 
-## 7. Estado del paper (2026-10-04)
+## 7. Estado del paper (actualizado 2026-12-14)
 
-**Completado:**
-- Estructura, metodología, resultados deterministas (Capa 1)
-- DOI real `10.5281/zenodo.22094200` en Data Availability (EN+ES)
-- Figuras, PDFs recompilados (EN 22p / ES 23p)
-- Runner `vlm_panel.py` (F1 del panel VLM)
+El plan de panel de jueces VLM no se ejecutó. El artículo final trata la Capa 2 como evaluación exploratoria con un VLM y no la usa como evidencia de conformidad; este documento queda como plan pausado, no como estado vigente.
 
-**Pendiente:**
-- F2-F5 del panel VLM (bloqueado por falta de capturas de pantalla)
-- Cita ref27: paper de Interacción 2026 (requiere datos del usuario)
-
-**Para retomar:**
-1. Generar capturas (requiere emulador/dispositivo) o obtenerlas de otra ubicación
-2. Proporcionar datos de ref27
-3. Ejecutar `python3 paper/evaluation/vlm_panel.py --screenshots <dir>`
-
-## Riesgo conocido
-Rate-limits en rutas free → mitigación ya existente (backoff) + rotar rutas equivalentes (deepseek tiene 3 rutas).
-
-## Nota (2026-12-14)
-La línea "DOI real `10.5281/zenodo.22094200` en Data Availability (EN+ES)" de la sección anterior
-queda desactualizada: ese registro se publicó y se borró el 2026-12-14 (queda como tombstone 410)
-pendiente de merge a main y repositorio limpio. El paper no cita ya ningún DOI; citará el que se
-asigne al re-publicar, en camera-ready.
+- Manuscrito final: `acmart`, 27 páginas EN / 29 ES, 36 referencias verificadas (ref27 es Campbell y Fiske; no hay placeholder pendiente).
+- El DOI `10.5281/zenodo.22094200` se publicó y se borró el 2026-12-14; el paper no cita ningún DOI y el definitivo se añadirá al re-publicar cuando el autor lo indique.
+- El repositorio público y el DOI de Zenodo están pendientes de publicación.
