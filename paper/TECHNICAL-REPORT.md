@@ -40,7 +40,7 @@ Companion del paper Q1 (`magec-accessibility-construction.tex`). Todo el detalle
 ## 5. Artefactos y reproducibilidad
 - Evidencia cruda: `paper/evaluation/device-validation/` y `paper/evaluation/agent-authoring/` (árboles, capturas, informes y registros por corrida).
 - Pipeline completo reproducible: `validation/validate.sh <device> <package> <results>` (etapas 0/8 a 8/8: lanzamiento, TalkBack, dump, screenshot, segunda captura, análisis estructural, análisis estático, contraste y VLM).
-- Publicación pendiente: el repo público y el DOI de Zenodo se prepararán cuando el autor lo indique; el DOI 10.5281/zenodo.22094200 fue borrado y no se reutiliza.
+- Publicado: el snapshot de Zenodo está archivado bajo DOI 10.5281/zenodo.25203223 (2026-12-14, commit 8355b9d); el DOI 10.5281/zenodo.22094200 fue borrado y no se reutiliza. El repo público queda pendiente.
 
 ## 6. Lecciones de ingeniería (para §Discussion o blog técnico)
 1. Los builds pueden fallar en silencio tras cambios de codegen: siempre verificar artefacto+mtime antes de atribuir comportamiento al dispositivo.

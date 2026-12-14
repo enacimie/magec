@@ -24,8 +24,9 @@ confirman antes de enviar.
 - [x] Conflicto de intereses.
 - [x] Contribucion de autores.
 - [x] Aprobacion etica: no aplicable; no hubo personas participantes.
-- [x] Data availability: identifica evidencia y protocolos; la URL del repo
-      publico y el DOI de Zenodo se completaran al publicar.
+- [x] Data availability: identifica evidencia y protocolos; el DOI de Zenodo
+      esta publicado y citado (10.5281/zenodo.25203223); la URL del repo
+      publico queda pendiente.
 - [ ] Confirmar con ACM/ULL la designacion de autor de correspondencia y la
       elegibilidad de APC 0 via ACM Open (Carina tiene afiliacion laboral ULL).
 
@@ -33,8 +34,9 @@ confirman antes de enviar.
 
 - [x] Evidencia estructural y de dispositivo versionada en `paper/evaluation/`.
 - [x] Snapshot local preparado con codigo, datos, scripts y `REPRODUCE.md`.
-- [ ] Repositorio publico `magec` y publicacion del snapshot en Zenodo con DOI
-      nuevo: pendientes de decision del autor.
+- [x] Publicacion del snapshot en Zenodo: DOI 10.5281/zenodo.25203223
+      (2026-12-14, seis ficheros verificados, citado en el paper EN+ES).
+- [ ] Repositorio publico `magec`: pendiente de decision del autor.
 - [ ] Salidas crudas del VLM y estudios con personas: no archivadas o futuros;
       declarados como limitacion, no usados como evidencia de conformidad.
 

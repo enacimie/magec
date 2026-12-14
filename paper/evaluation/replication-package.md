@@ -2,8 +2,9 @@
 
 Objetivo: que cualquier revisor pueda reproducir los resultados del paper.
 Este documento inventaría los artefactos, cómo obtenerlos/ejecutarlos, y lo que
-falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
-`zenodo-metadata.json`) y se enlaza en *Data Availability* del paper.
+falta por archivar. El paquete está publicado en **Zenodo** con DOI
+`10.5281/zenodo.25203223` (ver `zenodo-metadata.json`) y citado en *Data
+Availability* del paper (EN y ES).
 
 ---
 
@@ -115,7 +116,7 @@ La Capa 4 requiere un dispositivo con TalkBack (ver
 
 - Licencia del código: AGPL-3.0-only (el código generado no tiene restricciones).
 - Licencia de datos: CC-BY-4.0.
-- Metadatos Zenodo: `zenodo-metadata.json` (añadir la URL del repo público y el DOI del paper antes de publicar).
+- Metadatos Zenodo: `zenodo-metadata.json` (la URL del repo público y el DOI del paper se añadirán como identificadores relacionados en una versión futura, cuando existan).
 
 ## Estado del paquete (2026-12-14)
 
@@ -129,21 +130,25 @@ un commit para no quedar obsoleto.
 - `REPRODUCE.md`: tabla de cada cifra del paper -> artefacto -> comando.
 - `CHECKSUMS.sha256`, `zenodo-metadata.json` y `publish-zenodo.sh`.
 
-El registro `10.5281/zenodo.22094200` se publicó el 2026-12-14 y fue borrado
-por el autor el mismo día (tombstone 410). Zenodo no reutiliza números: la
-re-publicación asignará un DOI nuevo. El paper no cita ese DOI; el DOI
-definitivo se escribirá en el paper (EN+ES, dos sitios por idioma) cuando se
-publique.
+**Publicado (2026-12-14)**: DOI `10.5281/zenodo.25203223`
+(<https://zenodo.org/records/25203223>), snapshot del commit `8355b9d`, seis
+ficheros subidos con MD5 verificado contra `CHECKSUMS.sha256`. Licencia
+registrada como `apgl-v3` (la etiqueta "GNU Affero General Public License v3.0"
+del vocabulario de depósitos de Zenodo; el SPDX `agpl-3.0-only` no está en ese
+vocabulario y el shim lo degrada; el texto del registro y `LICENSE` aclaran
+AGPL-3.0-only). El paper cita el DOI en inglés y español (`ref38`, sección de
+setup y *Data Availability*). El registro anterior `10.5281/zenodo.22094200`
+fue borrado el 2026-12-14 (tombstone 410) y no se cita: Zenodo no reutiliza
+números.
 
-La publicación queda pospuesta hasta que el autor lo indique. Cuando llegue el
-momento:
+Pendiente:
 
-1. Fijar el HEAD final y la URL del repositorio público.
-2. Reconstruir el snapshot con `git archive HEAD`, regenerar
-   `MANIFEST.json`/`CHECKSUMS.sha256`, actualizar `zenodo-metadata.json` con la
-   URL pública, y borrar `.deposit-id`.
-3. `ZENODO_TOKEN=... SANDBOX=1 PUBLISH=1 ./publish-zenodo.sh` para el ensayo
-   completo en sandbox.
-4. `ZENODO_TOKEN=... PUBLISH=0 ./publish-zenodo.sh`; verificar ficheros y MD5.
-5. `ZENODO_TOKEN=... PUBLISH=1 ./publish-zenodo.sh`; volcar el DOI real al
-   paper EN+ES y reconstruir PDFs.
+1. Repositorio público `magec`: cuando exista, versionar el registro (v2) con
+   la URL del repo como identificador relacionado; opcionalmente, un snapshot
+   del commit final con el DOI del artículo.
+2. Si el paper recibe DOI propio (p. ej., arXiv o la editorial), añadirlo
+   también como identificador relacionado en esa versión.
+
+Mecánica usada (reproducible): `PUBLISH=0 ./publish-zenodo.sh` crea el
+borrador y verifica tamaños y MD5; `PUBLISH=1 ./publish-zenodo.sh` publica
+(paso irreversible). El token va por `ZENODO_TOKEN` o `~/.config/zenodo/token`.

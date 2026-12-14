@@ -27,6 +27,6 @@
     ],
     "access_right": "open",
     "license": "agpl-3.0-only",
-    "notes": "Snapshot commit and archive checksum are recorded in MANIFEST.json inside the package. Data license for the evaluation artifacts: CC-BY-4.0. Sources: AGPL-3.0-only. Add the public repository URL and the paper DOI as related identifiers before publication."
+    "notes": "Snapshot commit and archive checksum are recorded in MANIFEST.json inside the package. Data license for the evaluation artifacts: CC-BY-4.0. Sources: AGPL-3.0-only. Version 1 published 2026-12-14 under DOI 10.5281/zenodo.25203223 (snapshot commit 8355b9d). Zenodo's deposit API stores the license as apgl-v3 (its AGPL v3.0 label; the SPDX-only id is not in the deposit vocabulary): the operative license is AGPL-3.0-only as stated in LICENSE. Add the public repository URL and the paper DOI as related identifiers in a future version."
   }
 }

@@ -51,5 +51,5 @@ Nota: deepseek-v4-flash-vision-exp y qwen3-vl NO son gratis en zen (coste por to
 El plan de panel de jueces VLM no se ejecutó. El artículo final trata la Capa 2 como evaluación exploratoria con un VLM y no la usa como evidencia de conformidad; este documento queda como plan pausado, no como estado vigente.
 
 - Manuscrito final: `acmart`, 27 páginas EN / 29 ES, 36 referencias verificadas (ref27 es Campbell y Fiske; no hay placeholder pendiente).
-- El DOI `10.5281/zenodo.22094200` se publicó y se borró el 2026-12-14; el paper no cita ningún DOI y el definitivo se añadirá al re-publicar cuando el autor lo indique.
-- El repositorio público y el DOI de Zenodo están pendientes de publicación.
+- El DOI `10.5281/zenodo.22094200` se publicó y se borró el 2026-12-14; el 2026-12-14 se publicó el registro definitivo `10.5281/zenodo.25203223`, citado en el paper (EN+ES) como `ref38`.
+- El repositorio público sigue pendiente de publicación.

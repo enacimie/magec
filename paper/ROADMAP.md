@@ -19,8 +19,9 @@ cuaje se documenta como limitación.
 > confirmar con la comision de evaluacion local: TACCESS esta en ESCI, no SCIE.
 > Formato ACM HECHO (2026-12-14): manuscrito EN+ES migrado de `sn-jnl` a
 > `acmart` (opcion manuscript+nonacm; dos autores de correspondencia; CCS
-> verificados contra el taxonomia oficial ACM). Queda: re-publicar Zenodo con
-> DOI nuevo (el registro 22094200 fue borrado) y volcarlo al paper.
+> verificados contra el taxonomia oficial ACM). Zenodo re-publicado con DOI
+> nuevo (10.5281/zenodo.25203223, 2026-12-14) y volcado al paper EN+ES. Queda:
+> repositorio publico `magec`.
 
 Leyenda: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho · `(yo)` ejecutable por el agente · `(personas)` requiere humanos
 
@@ -50,8 +51,8 @@ Materiales vivos: `examples/toolcheck` (lista de comprobación en dispositivo),
 5. (yo, sin depender de lo anterior) Fase 1: ampliar baseline 40–60 pantallas, pulido de
    figuras, compliance de la revista elegida; Fase 5 (comparativa con App Inventor/Thunkable
    sobre la misma app) como reforzamiento opcional fuerte.
-6. (camera-ready) Preparar y publicar el snapshot de Zenodo cuando el autor lo indique;
-   el DOI queda pendiente hasta la publicación.
+6. (hecho 2026-12-14) Snapshot de Zenodo publicado: DOI 10.5281/zenodo.25203223, citado
+   en el paper (EN+ES). El repo publico queda pendiente.
 
 **Actualización (2026-12-12).** Capa 1 sobre `examples/toolcheck` completada en emulador
 (API 35): 47 estados capturados, 44 pantallas del paquete analizadas, 0 errores/0 avisos,
@@ -85,7 +86,7 @@ Capa 4 ya cubre una pantalla de plugin (toolcheck/Voz, con fix de anuncio) adem�
 - [x] Reformular claims: "100% conformity" → "guaranteed STRUCTURAL conformance" (abstract/intro/conclusion, EN+ES)
 - [x] Matizar explícitamente que la conformidad WCAG completa requiere verificación manual de algunos SC
 - [x] Fortalecer related work: correctness-by-construction (type systems, design-by-contract), más estudios empíricos de a11y móvil, WCAG 3.0, MDE/codegen
-- [~] Paquete de replicabilidad: snapshot local preparado con código, datos y scripts; la publicación en Zenodo y el DOI quedan pendientes de decisión del autor.
+- [x] Paquete de replicabilidad: snapshot publicado en Zenodo (DOI 10.5281/zenodo.25203223) con código, datos, scripts y `REPRODUCE.md`; el repo público queda pendiente.
 - [~] Compliance revista objetivo (HCI): verificar guías de autor (límite palabras, abstract estructurado —ya hecho—, declaraciones)
 - [ ] Pulido de figuras (estética de publicación)
 - [x] (ingeniería) Alinear docs/código que sostienen afirmaciones: ~~reglas SEL son stubs (F1)~~ (F1 implementado: `rules:` evalúa de verdad), ~~relation≠dropdown~~ (dropdown accesible real desde la tanda T), ~~enum darkMode~~ (espejado en guía/schema) -> cerrado en `reports/COMPLETE-TOOL-2026-12.md`
@@ -146,7 +147,7 @@ Capa 4 ya cubre una pantalla de plugin (toolcheck/Voz, con fix de anuncio) adem�
 - [ ] Integrar resultados (Fases 1–5) en tablas/figuras
 - [ ] Reescribir Discussion (implicaciones + limitaciones actualizadas)
 - [ ] Ciclo de revisión interna con coautores
-- [ ] Enviar a **ACM TACCESS** (decidido 2026-12-14, ver nota de venue arriba). Antes: repo limpio `magec`, re-publicar Zenodo con DOI nuevo y volcarlo al paper (plantilla acmart ya hecha 2026-12-14)
+- [ ] Enviar a **ACM TACCESS** (decidido 2026-12-14, ver nota de venue arriba). Antes: repo limpio `magec` (Zenodo ya publicado con DOI 10.5281/zenodo.25203223 y volcado al paper; plantilla acmart ya hecha 2026-12-14)
 
 ---
 
