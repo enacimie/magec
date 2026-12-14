@@ -68,7 +68,7 @@ object CodegenUtils {
         addImport("androidx.compose.ui.semantics", "clearAndSetSemantics", "contentDescription", "heading", "liveRegion", "semantics", "stateDescription")
         addImport("androidx.compose.ui.semantics", "LiveRegionMode")
         addImport("androidx.compose.ui.res", "stringResource")
-        addImport("androidx.compose.ui.platform", "LocalContext")
+        addImport("androidx.compose.ui.platform", "LocalContext", "LocalView")
         addImport("androidx.lifecycle.compose", "collectAsStateWithLifecycle")
                 addImport("org.koin.androidx.compose", "koinViewModel")
         addImport("com.magec.runtime.data", "AsyncValue", "CurrencyFormatter")

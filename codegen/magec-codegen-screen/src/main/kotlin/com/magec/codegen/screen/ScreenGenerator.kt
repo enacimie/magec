@@ -1034,6 +1034,12 @@ class ScreenGenerator : BaseGenerator() {
 
         funBuilder.addStatement("val state by viewModel.state.collectAsStateWithLifecycle()")
         funBuilder.addStatement("val context = LocalContext.current")
+        if (screen.type == ScreenType.FORM || screen.type == ScreenType.WIZARD || screen.type == ScreenType.DETAIL) {
+            // The announcement is sent from the activity view, which survives
+            // the navigation back; a live region inside the form would be
+            // destroyed before TalkBack reads it (Layer 4, save confirmation).
+            funBuilder.addStatement("val a11yView = LocalView.current")
+        }
         // Reactive snapshots of the settings used by the screen's SELs
         // (`settings.<leaf>` -> `setting_<leaf>`).
         emitSettingsSnapshots(spec, screen, funBuilder)
@@ -1336,6 +1342,7 @@ class ScreenGenerator : BaseGenerator() {
                 settings = spec.settings,
             ),
         )
+        funBuilder.addStatement("        a11yView.announceForAccessibility(context.getString(R.string.a11y_item_saved))")
         funBuilder.addStatement("        onNavigate(\"back\")")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
@@ -1354,6 +1361,7 @@ class ScreenGenerator : BaseGenerator() {
                 settings = spec.settings,
             ),
         )
+        funBuilder.addStatement("        a11yView.announceForAccessibility(context.getString(R.string.a11y_item_deleted))")
         funBuilder.addStatement("        onNavigate(\"back\")")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
@@ -2207,7 +2215,10 @@ class ScreenGenerator : BaseGenerator() {
         val screenKey = CodegenUtils.snakeCase(name)
 
         funBuilder.addStatement("LaunchedEffect(state.deleted) {")
-        funBuilder.addStatement("    if (state.deleted) onNavigate(\"back\")")
+        funBuilder.addStatement("    if (state.deleted) {")
+        funBuilder.addStatement("        a11yView.announceForAccessibility(context.getString(R.string.a11y_item_deleted))")
+        funBuilder.addStatement("        onNavigate(\"back\")")
+        funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
         if (screenNeedsActionRuntime(screen) || detailFileFieldNames(spec, screen).isNotEmpty()) {
             funBuilder.addStatement("val actionScope = rememberCoroutineScope()")
@@ -3230,6 +3241,7 @@ class ScreenGenerator : BaseGenerator() {
                 settings = spec.settings,
             ),
         )
+        funBuilder.addStatement("        a11yView.announceForAccessibility(context.getString(R.string.a11y_item_saved))")
         funBuilder.addStatement("        onNavigate(%S)", "back")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")
@@ -3266,6 +3278,7 @@ class ScreenGenerator : BaseGenerator() {
                 settings = spec.settings,
             ),
         )
+        funBuilder.addStatement("        a11yView.announceForAccessibility(context.getString(R.string.a11y_item_deleted))")
         funBuilder.addStatement("        onNavigate(%S)", "back")
         funBuilder.addStatement("    }")
         funBuilder.addStatement("}")

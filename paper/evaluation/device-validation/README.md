@@ -75,7 +75,7 @@ correcciones del generador:
 ## Capa 4 (Blind Auditor) en emulador (2026-12-12)
 
 Réplica de la auditoría experiencial del paper sobre TaskFlow con TalkBack 15
-(emulador API 35) y el servicio del instrumento. El usuario ciego simulado
+(emulador API 35) y el servicio del instrumento. El agente en el papel de usuario de lector de pantalla
 completó la navegación entre pestañas (17 pasos, 67 s) y la creación de
 proyecto + tarea (66 pasos, 164 s), con 2 hallazgos WCAG 4.1.3 (guardar no
 anuncia confirmación). Incluye el triaje del fallo de activación de popups de
@@ -88,3 +88,12 @@ una ruta de plugin no se anunciaba (WCAG 4.1.3); el generador ahora anuncia
 esas rutas y la re-verificación muestra el evento al entrar (29 pasos,
 completada). Evidencia y análisis de falsos positivos del agente en
 `blind-auditor-emulator/toolcheck-plugin/`.
+
+## Anuncio de guardado (2026-12-14)
+
+El defecto abierto de la auditoría de creación (guardar no anuncia
+confirmación) se corrigió en el generador: el anuncio se envía desde la vista
+de la actividad antes de volver atrás, y el mismo camino cubre el borrado.
+Una sonda con el servicio de accesibilidad enlazado registró
+`TYPE_ANNOUNCEMENT` con `Item saved successfully` inmediatamente después de
+Guardar. Log, árbol y captura en `save-announcement/`.

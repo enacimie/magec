@@ -54,6 +54,10 @@ falta por archivar. El paquete se publicará en **Zenodo** con DOI (ver
   intentos fallidos (triaje del popup) y protocolo. Incluye
   `toolcheck-plugin/`: navegación a la pantalla del plugin TTS, antes/después
   del fix de anuncio de rutas de plugin.
+- `paper/evaluation/device-validation/save-announcement/` — sonda del
+  2026-12-14: el servicio de accesibilidad registra
+  `TYPE_ANNOUNCEMENT|Item saved successfully` tras Guardar, con el APK de
+  TaskFlow y su sha256.
 
 ---
 
