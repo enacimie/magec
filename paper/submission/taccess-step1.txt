@@ -2,6 +2,9 @@ TACCESS submission - ScholarOne Step 1 (Type, Title, & Abstract)
 Portal: https://mc.manuscriptcentral.com/taccess
 Date: 2026-12-14
 Main file for Step 2 (type MAIN): paper/magec-accessibility-construction.pdf
+Source zip for Step 2 (Supplemental File not for Review):
+paper/submission/magec-taccess-paper-source.zip (untracked; *.zip is ignored).
+Regenerate: git archive --format=zip --output=paper/submission/magec-taccess-paper-source.zip HEAD paper/magec-accessibility-construction.tex paper/figures/
 Public artifacts: https://github.com/enacimie/magec | doi:10.5281/zenodo.25203223
 
 TYPE
