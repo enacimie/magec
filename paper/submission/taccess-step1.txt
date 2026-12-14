@@ -1,0 +1,17 @@
+TACCESS submission - ScholarOne Step 1 (Type, Title, & Abstract)
+Portal: https://mc.manuscriptcentral.com/taccess
+Date: 2026-12-14
+Main file for Step 2 (type MAIN): paper/magec-accessibility-construction.pdf
+Public artifacts: https://github.com/enacimie/magec | doi:10.5281/zenodo.25203223
+
+TYPE
+Original Article
+
+TITLE (17 words, limit 50)
+Accessibility-by-Construction: A Declarative Framework for Generating Mobile Applications with WCAG-Aligned Structural Guarantees and Linguistic Infrastructure
+
+RUNNING HEAD (29 chars, limit 50)
+Accessibility-by-Construction
+
+ABSTRACT (192 words, limit 300)
+Purpose. Mobile accessibility is usually addressed through post-hoc auditing, causing systematic conformance failures. We present Magec, a declarative framework that generates Android applications from a single YAML specification, embedding a WCAG-aligned structural subset and a linguistic layer as generation invariants. Methods. Magec produces Compose interfaces with 7:1 contrast, 48dp target height, content descriptions, live regions, and script-adaptive typography. It emits a Translation Manifest Format implementing a proposed WCAG 3.0 linguistic functional-need framework. A capability layer of 23 factory modules and runtime mini-apps extends the generator beyond CRUD. A YAML DSL, a no-code editor, and an agent-facing reference expose the pipeline, so authors need neither Kotlin nor WCAG expertise. We evaluate four generated applications (2-9 screens, 1-3 entities) with three structural checks, an exploratory vision-language assessment, and a screen-reader agent-proxy audit. Results. All 18 generated screens pass the structural checks with zero violations. The proxy completes navigation and create tasks and confirmed two defects, both fixed and re-verified. Eight runs across two models produced buildable specifications that pass the start-screen check from the reference. Conclusion. Accessibility embedded in generation becomes a structural guarantee for the generated core surfaces, complementing post-hoc auditing.
