@@ -1,0 +1,67 @@
+{
+  "summary": {
+    "screens_analyzed": 5,
+    "total_errors": 0,
+    "total_warnings": 0,
+    "avg_label_coverage": 100.0,
+    "wcag_conformant": true,
+    "package_filter": "com.magec.toolcheck"
+  },
+  "screens": [
+    {
+      "file": "toolcheck-00-tareas-nightyes.xml",
+      "total_nodes": 42,
+      "clickable_elements": 7,
+      "labeled_elements": 7,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "toolcheck-10-plugin-voice-nightyes.xml",
+      "total_nodes": 44,
+      "clickable_elements": 9,
+      "labeled_elements": 9,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "toolcheck-20-ajustes-nightyes.xml",
+      "total_nodes": 47,
+      "clickable_elements": 9,
+      "labeled_elements": 9,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "toolcheck-30-proyectos-nightyes.xml",
+      "total_nodes": 29,
+      "clickable_elements": 4,
+      "labeled_elements": 4,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "toolcheck-40-pform-nightyes.xml",
+      "total_nodes": 34,
+      "clickable_elements": 7,
+      "labeled_elements": 7,
+      "label_coverage": 100.0,
+      "issues": [],
+      "issue_count": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}
