@@ -56,7 +56,7 @@ proporciona, y el contraste queda cubierto por el verificador de paleta
 | agent-fix-e2e (fixture) | 4 | 29, 29, 29, 25 | 0 | 0 | 0 |
 | **mutation-control** (etiqueta de FAB vaciada) | 1 | 25 | **1** | 0 | 0 |
 
-Los 11 hallazgos INFO son todos `DuplicateSpeakableTextCheck` sobre texto **no
+Los 10 hallazgos INFO son todos `DuplicateSpeakableTextCheck` sobre texto **no
 clicable** (el título repetido entre barra superior y barra de pestañas, o dos
 estadísticos con valor `0`): Android los trata como informativos, no como
 violaciones, y las etiquetas de los controles interactivos no se repiten.

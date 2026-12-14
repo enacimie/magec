@@ -85,3 +85,13 @@ Sin DOI de artefacto, un Q1 lo pedirá. Zenodo DOI + statement de artifact evalu
   imagen sin etiqueta en Fok et al.; Mankoff et al. se cita por comparar métodos de evaluación,
   no por el 73 %).
 - 34/34 citas ↔ `bibitem`, 34 DOI resueltos; PDFs EN 24 / ES 26 págs, 0 errores, 0 overfull.
+
+## REVISIÓN COMPLETA DEL MANUSCRITO (2026-12-14)
+
+- Contraste: retirada la frase obsoleta de 7,0017/7,87; el párrafo y la tabla usan los mínimos de la barrida completa (7,0156 claro / 7,0102 oscuro; TaskFlow 7,2698/7,0309). Corregidos 7,0090 a 7,0102 y "12 y 14 px" a "12 y 44 px".
+- Referencias: ref2 (Wobbrock), ref9 (Do), ref14 (título completo), ref24 (2022, 48(10)), ref32 (autores y WMI 2004, no W4A), ref11/12/22/23 (W3C: Arabic & Persian 2025, Devanagari 2024, Thai y Lao 2024; Myanmar deja de citarse como W3C) y volúmenes/páginas/DOI en ref1, 7, 13, 15, 16, 17, 25, 30, 31, 33, 35.
+- Cifras actualizadas al HEAD: 4.118 líneas Kotlin (TaskFlow), 10.302 (Puntal), 168 claves TMF, 94 llamadas Text(...).
+- Abstract EN recortado a 200 palabras (límite TACCESS 150-200); ES 244.
+- Correcciones factuales: 91 % (no "casi todas") en Alshayban; retirada ref14 de la frase de retrofit; Mankoff reubicado; "five round-1 cross-arm defects" y el slider como sexto; mediana DeepSeek 5 a 1 (no 5,5); tarjetas del dashboard separadas de los ocho hallazgos.
+- Prosa: frases largas divididas; "moreover"/"crucially" fuera; bibliografía ES=EN con títulos originales; anglicismos ES corregidos (barrida, autorada, reportes, fixture, wizard, layout, scroll, build, runtime, etc.).
+- Controles: 0 errores, 0 overfull, 26/27 págs, paridad 25/35/23, 35 bibitems, apéndices A/B/C, 0 restos del DOI muerto.
