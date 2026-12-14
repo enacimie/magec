@@ -1,0 +1,36 @@
+schema: "1.0"
+app: {name: ContractCheck, id: com.example.contract, version: "1.0.0", versionCode: 1}
+use: [notifications]
+plugins:
+  - {id: alarms, version: "1.0.0"}
+entities:
+  Aviso:
+    fields:
+      titulo: {type: text, required: true}
+screens:
+  Lista:
+    type: list
+    entity: Aviso
+    actions: [{type: navigate, icon: add, route: Form}]
+  Detalle:
+    type: detail
+    entity: Aviso
+    fields: [titulo]
+    actions:
+      - type: call
+        label: Recordar
+        plugin: alarms
+        action: schedule
+        params: {hour: "8", minute: "30"}
+        onSuccess: [{type: showSnackbar, message: "Listo"}]
+  Form:
+    type: form
+    entity: Aviso
+    fields: [titulo]
+    onSave: [{type: save, validate: true}, {type: back}]
+navigation:
+  start: Lista
+  type: stack
+  routes:
+    Detalle: {screen: Detalle, params: {id: string}}
+    Form: {screen: Form}

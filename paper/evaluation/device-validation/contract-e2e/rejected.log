@@ -1,0 +1,9 @@
+magec build debug --env dev
+
+[1/3] Ensuring runtime bundle + SDK...
+  ✓ SDK ready
+ERRORS:
+  app.yaml:screens.Detalle.actions[0].params: Plugin action 'alarms.schedule' does not read parameter(s): hour, minute
+  Suggestion: Parameters of 'alarms.schedule': atEpochMs, body, date, inMinutes, inMs, message, text, time, title. An unread key is dropped at runtime.
+app.yaml validation failed.
+exit=1
