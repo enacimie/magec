@@ -43,12 +43,24 @@ BLIND_AUDITOR_LLM_BACKEND=api \
 |---|---|---|---|---|---|
 | `taskflow-navigate/` | Navegar Dashboard ↔ Tasks y volver | 17 | 67 s | Sí | 0 |
 | `taskflow-create/` | Crear Project + Task (título y relación) | 66 | 164 s | Sí | 2 × WCAG 4.1.3 |
+| `taskflow-create-postfix/summary-defect/` | Crear tras corregir el anuncio de guardado | 85 | 247 s | Sí | 3 × WCAG 2.4.6 (recuentos desnudos) |
+| `taskflow-create-postfix/after-summary-fix/` | Repetición tras corregir los resúmenes | 78 | 217 s | Sí | 1 × WCAG 4.1.2 (transición silenciosa) |
 
 Hallazgos de interacción de la corrida `create` (los mismos que el paper reporta
 en dispositivo físico): guardar el proyecto y guardar la tarea **no anuncian una
 confirmación de estado** (WCAG 4.1.3); el snackbar existe pero no se anuncia. La
 tarea se completa igualmente y el nuevo elemento se confirma en la lista al
 navegar.
+
+## Pasada final tras las correcciones (2026-12-14)
+
+Dos corridas de creación con el protocolo anterior. La primera completó la
+tarea y ya no reportó el guardado, pero destapó que los recuentos de resumen
+se anunciaban como números desnudos. Se corrigió el generador
+(`clearAndSetSemantics` en la tarjeta de resumen) y la repetición eliminó esos
+informes. El único informe restante es una transición de foco silenciosa entre
+dos elementos de navegación, sin nodo estable asociado; se registra como
+observación del instrumento. Detalle en `taskflow-create-postfix/`.
 
 ## Intento fallido y corrección del instrumento
 

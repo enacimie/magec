@@ -1,0 +1,22 @@
+{
+  "session_name": "TaskFlow-create_20261214_140240",
+  "chat_name": "TaskFlow-create",
+  "goal": "You are auditing the native Android app 'TaskFlow'. Complete this task using only TalkBack gestures, then set task_completed=true:\n\nEvery task must belong to a Project, so create one first. BE EFFICIENT: go DIRECTLY to the tab you need with the bottom navigation; do NOT explore the Dashboard or other screens. After typing in a field, press BACK once to dismiss the keyboard before navigating to the next control or to 'Save' (the Save button is at the BOTTOM of the form; use SCROLL_DOWN if it is not announced). (1) Activate the 'Projects' tab, activate 'Add new item', type the project name 'Proyecto Auditoría' with TYPE_TEXT_FAST, dismiss the keyboard (BACK), then activate 'Save'. (2) Activate the 'Tasks' tab, activate 'Add new item', type the title 'Auditoría de accesibilidad' with TYPE_TEXT_FAST, then open the 'Project' dropdown and DOUBLE_TAP the option 'Proyecto Auditoría' (it is a dropdown, not a text field), dismiss the keyboard (BACK), then activate 'Save'. Confirm via TalkBack that the new task appears in the list, then set task_completed=true.",
+  "started_at": "2026-12-14T14:02:40.836610",
+  "ended_at": "2026-12-14T14:06:17.851247",
+  "total_duration_seconds": 217.014637,
+  "total_steps": 78,
+  "completed": true,
+  "wcag_violations": {
+    "count": 1,
+    "violations": [
+      "WCAG 4.1.2: An element announces nothing (unnamed) when focused"
+    ]
+  },
+  "abort_reason": "",
+  "files": {
+    "steps": "audit_results/TaskFlow/TaskFlow-create_20261214_140240/steps.jsonl",
+    "conversation": "audit_results/TaskFlow/TaskFlow-create_20261214_140240/conversation.jsonl",
+    "summary": "audit_results/TaskFlow/TaskFlow-create_20261214_140240/summary.json"
+  }
+}

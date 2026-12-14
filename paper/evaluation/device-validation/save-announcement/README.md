@@ -25,7 +25,10 @@ save, detail delete).
 
 - Emulator `magec` (Android 15, API 35, x86_64, 1080x2400 @ 420 dpi).
 - APK: `examples/taskflow` debug, sha256
-  `33882bc77042e800edd63daadc9849360944d20f1465ef1d8ff65eaceaca63c1`.
+  `33882bc77042e800edd63daadc9849360944d20f1465ef1d8ff65eaceaca63c1`
+  for this probe. The later summary-semantics fix produced
+  `a8e9acc0519dcd4285d0e1bd7375686ab642cab5c93502a58b182013bfc863e0`,
+  used for the two post-fix LLM runs.
 - Accessibility service `com.magec.blindauditor` bound; TalkBack was disabled
   for this probe so the app could be driven with `adb shell input`. The event
   channel is the same one TalkBack consumes.
@@ -48,7 +51,9 @@ confirmation (`blind-auditor-emulator/taskflow-create/steps.jsonl`).
 
 ## Scope
 
-This probe verifies the event, not the full LLM-driven create task. A repeated
-LLM audit on 2026-12-14 did not complete within 90 steps (the agent cycled in
-the task list), so it is not reported as a pass. The event evidence is
-independent of the agent's navigation and is the mechanism TalkBack speaks.
+This probe verifies the event independently of the agent's navigation. Two
+post-fix LLM create runs completed on the same day (85 and 78 steps); neither
+reported the save finding. The first surfaced a separate summary-count defect,
+fixed with `clearAndSetSemantics`; the repeat run removed it. See
+`../blind-auditor-emulator/taskflow-create-postfix/`. The probe is the direct
+event evidence that TalkBack receives the announcement.

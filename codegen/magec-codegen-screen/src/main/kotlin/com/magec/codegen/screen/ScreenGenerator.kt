@@ -1173,7 +1173,7 @@ class ScreenGenerator : BaseGenerator() {
             for ((summaryName, summaryConfig) in screen.summary) {
                 funBuilder.addStatement("            Column(")
                 funBuilder.addStatement("                horizontalAlignment = Alignment.CenterHorizontally,")
-                funBuilder.addStatement("                modifier = Modifier.semantics { contentDescription = context.getString(R.string.a11y_stat_value, %S, state.$summaryName.toString()) },", summaryConfig.label ?: summaryName)
+                funBuilder.addStatement("                modifier = Modifier.clearAndSetSemantics { contentDescription = context.getString(R.string.a11y_stat_value, %S, state.$summaryName.toString()) },", summaryConfig.label ?: summaryName)
                 funBuilder.addStatement("            ) {")
                 funBuilder.addStatement("                Text(")
                 funBuilder.addStatement("                    text = state.$summaryName.toString(),")

@@ -77,6 +77,20 @@ class ScreenGeneratorListSummaryTest {
     }
 
     @Test
+    fun `summary value is one semantic node with label and value`() {
+        val spec = spec(
+            mapOf("count" to SummaryConfig(label = "Total", expression = "count(tasks)"))
+        )
+        ScreenGenerator().generate(spec, tempDir)
+        val screen = screenFile("TaskListScreen.kt")
+
+        assertTrue(
+            screen.contains("clearAndSetSemantics { contentDescription = context.getString(R.string.a11y_stat_value"),
+            "summary must clear child semantics and expose one label-value description — got:\n$screen",
+        )
+    }
+
+    @Test
     fun `count summary does not duplicate the built-in prop`() {
         val spec = spec(
             mapOf("count" to SummaryConfig(label = "Total", expression = "count(tasks)"))
