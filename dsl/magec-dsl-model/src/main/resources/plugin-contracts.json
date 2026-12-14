@@ -1,0 +1,924 @@
+{
+ "alarms": {
+  "cancel": {
+   "params": [
+    "id"
+   ],
+   "results": [
+    "cancelled"
+   ]
+  },
+  "cancelAll": {
+   "params": [],
+   "results": [
+    "cancelledCount"
+   ]
+  },
+  "list": {
+   "params": [],
+   "results": [
+    "alarms",
+    "count"
+   ]
+  },
+  "notify": {
+   "params": [
+    "body",
+    "message",
+    "text",
+    "title"
+   ],
+   "results": [
+    "shown"
+   ]
+  },
+  "schedule": {
+   "params": [
+    "atEpochMs",
+    "body",
+    "date",
+    "inMinutes",
+    "inMs",
+    "message",
+    "text",
+    "time",
+    "title"
+   ],
+   "results": [
+    "exact",
+    "id",
+    "notificationsBlocked",
+    "triggerAt",
+    "when"
+   ]
+  }
+ },
+ "analytics": {
+  "clear": {
+   "params": [],
+   "results": [
+    "cleared"
+   ]
+  },
+  "screenView": {
+   "params": [
+    "screen"
+   ],
+   "results": [
+    "total",
+    "tracked"
+   ]
+  },
+  "track": {
+   "params": [
+    "event",
+    "label",
+    "name"
+   ],
+   "results": [
+    "total",
+    "tracked"
+   ]
+  }
+ },
+ "arcade": {
+  "deal": {
+   "params": [
+    "back",
+    "backImage",
+    "cols",
+    "faceImages",
+    "faces",
+    "rows",
+    "seed"
+   ],
+   "results": [
+    "cards",
+    "pairs"
+   ]
+  },
+  "flip": {
+   "params": [
+    "sprite"
+   ],
+   "results": [
+    "a",
+    "b",
+    "face",
+    "matched",
+    "matches",
+    "moves",
+    "pairs",
+    "sprite",
+    "won"
+   ]
+  },
+  "loadLayout": {
+   "params": [
+    "color",
+    "id",
+    "image",
+    "json",
+    "label",
+    "tag"
+   ],
+   "results": [
+    "sprites"
+   ]
+  },
+  "move": {
+   "params": [
+    "sprite",
+    "x",
+    "y"
+   ],
+   "results": [
+    "sprite",
+    "x",
+    "y"
+   ]
+  },
+  "remove": {
+   "params": [
+    "sprite"
+   ],
+   "results": [
+    "removed"
+   ]
+  },
+  "reset": {
+   "params": [],
+   "results": [
+    "cleared"
+   ]
+  },
+  "setVelocity": {
+   "params": [
+    "scale",
+    "sprite",
+    "vx",
+    "vy"
+   ],
+   "results": [
+    "sprite",
+    "vx",
+    "vy"
+   ]
+  },
+  "spawn": {
+   "params": [
+    "color",
+    "goal",
+    "h",
+    "image",
+    "label",
+    "solid",
+    "sprite",
+    "tag",
+    "vx",
+    "vy",
+    "w",
+    "x",
+    "y"
+   ],
+   "results": [
+    "replaced",
+    "sprite",
+    "x",
+    "y"
+   ]
+  }
+ },
+ "camera": {
+  "info": {
+   "params": [
+    "path",
+    "source",
+    "uri"
+   ],
+   "results": [
+    "bytes",
+    "height",
+    "mimeType",
+    "width"
+   ]
+  },
+  "toBase64": {
+   "params": [
+    "maxSize",
+    "path",
+    "quality",
+    "source",
+    "uri"
+   ],
+   "results": [
+    "base64",
+    "bytes",
+    "height",
+    "mimeType",
+    "width"
+   ]
+  }
+ },
+ "canvas": {
+  "clear": {
+   "params": [],
+   "results": [
+    "cleared"
+   ]
+  },
+  "setColor": {
+   "params": [
+    "color"
+   ],
+   "results": [
+    "color"
+   ]
+  },
+  "toBase64": {
+   "params": [],
+   "results": [
+    "base64",
+    "height",
+    "width"
+   ]
+  },
+  "undo": {
+   "params": [],
+   "results": [
+    "undone"
+   ]
+  }
+ },
+ "file-storage": {
+  "delete": {
+   "params": [
+    "name"
+   ],
+   "results": [
+    "deleted"
+   ]
+  },
+  "download": {
+   "params": [
+    "base64",
+    "name"
+   ],
+   "results": []
+  },
+  "list": {
+   "params": [],
+   "results": [
+    "count",
+    "files"
+   ]
+  },
+  "upload": {
+   "params": [
+    "name",
+    "path",
+    "source",
+    "uri"
+   ],
+   "results": [
+    "bytes",
+    "mimeType",
+    "name"
+   ]
+  }
+ },
+ "http": {
+  "get": {
+   "params": [
+    "jsonpath",
+    "url"
+   ],
+   "results": []
+  },
+  "post": {
+   "params": [
+    "body",
+    "jsonpath",
+    "url"
+   ],
+   "results": []
+  }
+ },
+ "i18n": {
+  "getLanguage": {
+   "params": [],
+   "results": [
+    "language"
+   ]
+  },
+  "languages": {
+   "params": [],
+   "results": [
+    "languages"
+   ]
+  },
+  "setLanguage": {
+   "params": [
+    "language"
+   ],
+   "results": [
+    "language"
+   ]
+  }
+ },
+ "keyvalue": {
+  "clearAll": {
+   "params": [],
+   "results": [
+    "cleared"
+   ]
+  },
+  "get": {
+   "params": [
+    "key"
+   ],
+   "results": [
+    "found",
+    "key",
+    "value"
+   ]
+  },
+  "remove": {
+   "params": [
+    "key"
+   ],
+   "results": [
+    "key",
+    "removed"
+   ]
+  },
+  "set": {
+   "params": [
+    "key",
+    "value"
+   ],
+   "results": [
+    "key",
+    "value"
+   ]
+  }
+ },
+ "maps": {
+  "directions": {
+   "params": [
+    "destination",
+    "mode",
+    "to"
+   ],
+   "results": []
+  },
+  "open": {
+   "params": [
+    "coordinates",
+    "label",
+    "lat",
+    "latitude",
+    "lng",
+    "longitude"
+   ],
+   "results": []
+  },
+  "search": {
+   "params": [
+    "q",
+    "query"
+   ],
+   "results": []
+  }
+ },
+ "media": {
+  "pause": {
+   "params": [],
+   "results": [
+    "paused",
+    "positionMs"
+   ]
+  },
+  "play": {
+   "params": [
+    "path",
+    "source",
+    "url"
+   ],
+   "results": [
+    "durationMs",
+    "playing",
+    "source"
+   ]
+  },
+  "resume": {
+   "params": [],
+   "results": [
+    "playing",
+    "positionMs"
+   ]
+  },
+  "seek": {
+   "params": [
+    "positionMs"
+   ],
+   "results": [
+    "positionMs"
+   ]
+  },
+  "state": {
+   "params": [],
+   "results": [
+    "durationMs",
+    "error",
+    "looping",
+    "playing",
+    "positionMs",
+    "prepared",
+    "source"
+   ]
+  },
+  "stop": {
+   "params": [],
+   "results": [
+    "stopped"
+   ]
+  }
+ },
+ "openai": {
+  "converse": {
+   "params": [
+    "imageBase64",
+    "imageMimeType",
+    "imageUrl",
+    "message",
+    "model",
+    "videoBase64",
+    "videoUrl"
+   ],
+   "results": [
+    "finishReason",
+    "model",
+    "reply"
+   ]
+  },
+  "generateImage": {
+   "params": [
+    "count",
+    "model",
+    "prompt",
+    "size"
+   ],
+   "results": [
+    "imageBase64",
+    "revisedPrompt"
+   ]
+  },
+  "generateVideo": {
+   "params": [
+    "aspectRatio",
+    "duration",
+    "generateAudio",
+    "model",
+    "pollIntervalMs",
+    "prompt",
+    "resolution",
+    "timeoutMs"
+   ],
+   "results": [
+    "jobId",
+    "status",
+    "videoUrl"
+   ]
+  },
+  "reset": {
+   "params": [],
+   "results": [
+    "cleared"
+   ]
+  },
+  "speak": {
+   "params": [
+    "format",
+    "model",
+    "text",
+    "voice"
+   ],
+   "results": [
+    "audioBase64",
+    "format",
+    "mimeType"
+   ]
+  },
+  "transcribe": {
+   "params": [
+    "audioBase64",
+    "language",
+    "mimeType",
+    "model",
+    "prompt"
+   ],
+   "results": [
+    "text"
+   ]
+  }
+ },
+ "payments": {
+  "checkout": {
+   "params": [
+    "amount",
+    "currency",
+    "description",
+    "reference"
+   ],
+   "results": [
+    "amount",
+    "currency",
+    "description",
+    "reference"
+   ]
+  }
+ },
+ "sensors": {
+  "read": {
+   "params": [],
+   "results": []
+  },
+  "start": {
+   "params": [],
+   "results": [
+    "running",
+    "warnings"
+   ]
+  },
+  "stop": {
+   "params": [],
+   "results": [
+    "running"
+   ]
+  }
+ },
+ "sound": {
+  "monitor": {
+   "params": [
+    "intervalMs"
+   ],
+   "results": [
+    "already",
+    "error",
+    "intervalMs",
+    "monitoring"
+   ]
+  },
+  "play": {
+   "params": [
+    "path",
+    "uri"
+   ],
+   "results": [
+    "durationMs",
+    "source"
+   ]
+  },
+  "stop": {
+   "params": [],
+   "results": [
+    "stopped"
+   ]
+  },
+  "stopMonitor": {
+   "params": [],
+   "results": [
+    "monitoring"
+   ]
+  },
+  "tone": {
+   "params": [
+    "durationMs",
+    "frequency",
+    "note",
+    "volume",
+    "waveform"
+   ],
+   "results": [
+    "durationMs",
+    "frames",
+    "frequency",
+    "waveform"
+   ]
+  },
+  "vibrate": {
+   "params": [
+    "durationMs",
+    "pattern"
+   ],
+   "results": [
+    "pattern"
+   ]
+  }
+ },
+ "speech": {
+  "isAvailable": {
+   "params": [],
+   "results": [
+    "available",
+    "service"
+   ]
+  },
+  "listen": {
+   "params": [
+    "language",
+    "maxResults",
+    "prompt"
+   ],
+   "results": [
+    "alternatives",
+    "confidence",
+    "text"
+   ]
+  }
+ },
+ "text": {
+  "after": {
+   "params": [
+    "delimiter",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "afterLast": {
+   "params": [
+    "delimiter",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "before": {
+   "params": [
+    "delimiter",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "beforeLast": {
+   "params": [
+    "delimiter",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "contains": {
+   "params": [
+    "search",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "endsWith": {
+   "params": [
+    "suffix",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "extract": {
+   "params": [
+    "group",
+    "pattern",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "isBlank": {
+   "params": [
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "length": {
+   "params": [
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "lower": {
+   "params": [
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "matches": {
+   "params": [
+    "pattern",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "orDefault": {
+   "params": [
+    "fallback",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "replace": {
+   "params": [
+    "replacement",
+    "search",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "replaceRegex": {
+   "params": [
+    "pattern",
+    "replacement",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "startsWith": {
+   "params": [
+    "prefix",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "substring": {
+   "params": [
+    "end",
+    "start",
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "trim": {
+   "params": [
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "upper": {
+   "params": [
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "urlDecode": {
+   "params": [
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  },
+  "urlEncode": {
+   "params": [
+    "text"
+   ],
+   "results": [
+    "value"
+   ]
+  }
+ },
+ "theme": {
+  "get": {
+   "params": [],
+   "results": [
+    "theme"
+   ]
+  },
+  "set": {
+   "params": [
+    "mode",
+    "theme"
+   ],
+   "results": [
+    "theme"
+   ]
+  }
+ },
+ "translate": {
+  "languages": {
+   "params": [],
+   "results": [
+    "languages"
+   ]
+  },
+  "model": {
+   "params": [
+    "from",
+    "to"
+   ],
+   "results": [
+    "downloaded",
+    "from",
+    "to"
+   ]
+  },
+  "text": {
+   "params": [
+    "from",
+    "text",
+    "to"
+   ],
+   "results": [
+    "from",
+    "sameLanguage",
+    "text",
+    "to"
+   ]
+  }
+ },
+ "tts": {
+  "speak": {
+   "params": [
+    "language",
+    "pitch",
+    "rate",
+    "text"
+   ],
+   "results": [
+    "spoken",
+    "text"
+   ]
+  },
+  "stop": {
+   "params": [],
+   "results": [
+    "stopped"
+   ]
+  }
+ },
+ "webview-plus": {
+  "blockHosts": {
+   "params": [
+    "blockHosts",
+    "hosts"
+   ],
+   "results": [
+    "blocked"
+   ]
+  },
+  "evalJs": {
+   "params": [
+    "js",
+    "script"
+   ],
+   "results": [
+    "result"
+   ]
+  },
+  "goBack": {
+   "params": [],
+   "results": [
+    "wentBack"
+   ]
+  },
+  "load": {
+   "params": [
+    "source",
+    "url"
+   ],
+   "results": [
+    "url"
+   ]
+  }
+ }
+}

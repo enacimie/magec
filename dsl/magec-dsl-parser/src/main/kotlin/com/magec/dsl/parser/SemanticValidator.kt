@@ -5,6 +5,7 @@ import com.magec.dsl.model.DataConfig
 import com.magec.dsl.model.Field
 import com.magec.dsl.model.FieldType
 import com.magec.dsl.model.PluginCatalog
+import com.magec.dsl.model.PluginContracts
 import com.magec.dsl.model.PluginSource
 import com.magec.dsl.model.fieldComponents
 import com.magec.dsl.model.fieldNames
@@ -138,7 +139,7 @@ class SemanticValidator(
 
     // ─── Acciones type: call (F2) ────────────────────────────────────────
 
-    private val resultTemplateRegex = Regex("\\$\\{result\\.[A-Za-z0-9_]+}")
+    private val resultTemplateRegex = Regex("\\$\\{result\\.([A-Za-z0-9_]+)}")
     private val eventTemplateRegex = Regex("\\$\\{event\\.[A-Za-z0-9_]+}")
 
     /** Types allowed inside onSuccess/onError of a call. */
@@ -207,8 +208,9 @@ class SemanticValidator(
                         )
                     }
                     validateCallRef(action, path, declared, errors)
-                    validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors)
-                    validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
+                    val keys = resultKeysOf(action)
+                    validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors, resultKeys = keys)
+                    validateChain(action.onError, "$path.onError", screen, entity, declared, errors, resultKeys = keys)
                 } else if (action.type == com.magec.dsl.model.ActionType.REQUEST_PERMISSION) {
                     // Ramas granted/denied validadas en validatePermissionActions;
                     // scopeless templates are rejected by the unconditional check
@@ -245,8 +247,9 @@ class SemanticValidator(
                     val path = "$basePath.$listName[$index]"
                     if (action.type == com.magec.dsl.model.ActionType.CALL) {
                         validateCallRef(action, path, declared, errors)
-                        validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors)
-                        validateChain(action.onError, "$path.onError", screen, entity, declared, errors)
+                        val keys = resultKeysOf(action)
+                        validateChain(action.onSuccess, "$path.onSuccess", screen, entity, declared, errors, resultKeys = keys)
+                        validateChain(action.onError, "$path.onError", screen, entity, declared, errors, resultKeys = keys)
                         findNestedActionType(action, com.magec.dsl.model.ActionType.SET)?.let { where ->
                             errors.add(
                                 ValidationError(
@@ -326,6 +329,30 @@ class SemanticValidator(
                     suggestion = "Available actions of '$pluginId': ${entry.actions.joinToString(", ")}.",
                 )
             )
+            else -> {
+                // A parameter the implementation never reads is silently dropped:
+                // in the trials an invented `alarms.schedule` key produced a
+                // reminder without the intended text and no error at all. The
+                // accepted names are derived from the runtime source, so this
+                // rejects the typo and keeps working when the plugin evolves.
+                val known = PluginContracts.params(pluginId, actionId)
+                if (known != null) {
+                    val given = action.params.orEmpty().keys
+                    val unknown = given.filter { it !in known }.sorted()
+                    if (unknown.isNotEmpty()) {
+                        errors.add(
+                            ValidationError(
+                                message = "Plugin action '$pluginId.$actionId' does not read " +
+                                    "parameter(s): ${unknown.joinToString(", ")}",
+                                path = "$path.params",
+                                suggestion = "Parameters of '$pluginId.$actionId': " +
+                                    (if (known.isEmpty()) "(this action takes none)" else known.joinToString(", ")) +
+                                    ". An unread key is dropped at runtime.",
+                            )
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -479,6 +506,12 @@ class SemanticValidator(
         }
     }
 
+    /** Result keys the enclosing call can return (null = not derivable, so unchecked). */
+    private fun resultKeysOf(action: com.magec.dsl.model.Action): Set<String>? =
+        if (action.type == com.magec.dsl.model.ActionType.CALL && action.plugin != null && action.action != null)
+            PluginContracts.results(action.plugin!!, action.action!!)
+        else null
+
     private fun validateChain(
         actions: List<com.magec.dsl.model.Action>?,
         path: String,
@@ -491,6 +524,12 @@ class SemanticValidator(
         allowResult: Boolean = true,
         /** `${event.x}`: only inside a subscription's onEvent. */
         allowEvent: Boolean = false,
+        /**
+         * Keys the enclosing `call` can return (null = unknown, so no key is
+         * rejected). Nested chains take the keys of their own call, matching the
+         * generated code where `${result}` always refers to the innermost result.
+         */
+        resultKeys: Set<String>? = null,
     ) {
         actions.orEmpty().forEachIndexed { index, action ->
             val actionPath = "$path[$index]"
@@ -525,8 +564,9 @@ class SemanticValidator(
                         )
                     )
                     else -> {
-                        validateChain(action.onSuccess, "$actionPath.onSuccess", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent)
-                        validateChain(action.onError, "$actionPath.onError", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent)
+                        val innerKeys = resultKeysOf(action)
+                        validateChain(action.onSuccess, "$actionPath.onSuccess", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent, resultKeys = innerKeys)
+                        validateChain(action.onError, "$actionPath.onError", screen, entity, declared, errors, depth + 1, allowResult = true, allowEvent = allowEvent, resultKeys = innerKeys)
                     }
                 }
             }
@@ -570,7 +610,7 @@ class SemanticValidator(
             when (action.type) {
                 com.magec.dsl.model.ActionType.CALL -> {
                     validateCallRef(action, actionPath, declared, errors)
-                    checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors)
+                    checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors, resultKeys = resultKeys)
                 }
                 com.magec.dsl.model.ActionType.SET -> {
                     val field = action.field
@@ -603,9 +643,9 @@ class SemanticValidator(
                             )
                         )
                     }
-                    checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors)
+                    checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors, resultKeys = resultKeys)
                 }
-                else -> checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors)
+                else -> checkNoResultTemplates(action, actionPath, allowed = allowResult, allowEvent = allowEvent, errors = errors, resultKeys = resultKeys)
             }
         }
     }
@@ -621,6 +661,7 @@ class SemanticValidator(
         allowed: Boolean,
         errors: MutableList<ValidationError>,
         allowEvent: Boolean = false,
+        resultKeys: Set<String>? = null,
     ) {
         val values = buildList {
             action.value?.let { add(it) }
@@ -653,6 +694,17 @@ class SemanticValidator(
                             suggestion = "Move the value to a chained action of the call.",
                         )
                     )
+                } else if (isResult && allowed && resultKeys != null && resultKeys.isNotEmpty()) {
+                    val key = resultTemplateRegex.matchEntire(placeholder)?.groupValues?.get(1)?.trim()
+                    if (key != null && key !in resultKeys) {
+                        errors.add(
+                            ValidationError(
+                                message = "The call in scope never returns '$key' (\${$key} would be empty)",
+                                path = path,
+                                suggestion = "Keys returned by the enclosing call: ${resultKeys.joinToString(", ")}.",
+                            )
+                        )
+                    }
                 } else if (isEvent && !allowEvent) {
                     errors.add(
                         ValidationError(
