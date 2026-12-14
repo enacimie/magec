@@ -27,8 +27,8 @@
 - App: `examples/taskflow` generated with the current CLI (`magec build`),
   APK installed on the Android 15 emulator (`emulator-5554`, API 35,
   1080×2400, light mode).
-- State: one task (`Auditoría de accesibilidad`) linked to the project
-  `Proyecto Auditoría`.
+- State: one task (`Accessibility audit`) linked to the project
+  `Accessibility Audit`, captured on 2026-12-14 with English sample data.
 - Panels: task list and task detail (relation label resolved, app-bar title
   from the `label` field). Raw 1080×2400 screenshots in `app/`; the composite
   was assembled with PIL (60 px gutter, 2 px border).
