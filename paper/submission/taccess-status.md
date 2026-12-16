@@ -1,44 +1,55 @@
-# Estado del envio a ACM TACCESS (2026-12-14)
+# Estado del envio a ACM TACCESS
 
 Portal: https://mc.manuscriptcentral.com/taccess (single-blind; nombres visibles).
-Borrador avanzado hasta Step 6; **no enviado** hasta corregir la ficha de Carina.
 
-## Bloqueante: ficha de autora
+**ENVIADO y confirmado el 2026-12-16.**
+Manuscript ID: **TACCESS-12-26-1106**
+Titulo: "Accessibility-by-Construction: A Declarative Framework for Generating
+Mobile Applications with WCAG-Aligned Structural Guarantees and Linguistic
+Infrastructure"
+Acknowledgement: email del 16-Dec-2026 de Transactions on Accessible Computing
+\<onbehalfof@manuscriptcentral.com\>, dirigido a Dr. Eduardo Nacimiento-Garcia,
+con copia a cjgonza@ull.edu.es. Mencionar TACCESS-12-26-1106 en toda
+correspondencia futura.
 
-Existe un registro previo en la base del journal: "Gonzalez, Carina"
-(cjgonza@ull.edu.es, institucion "US"). No es editable desde el envio.
+## Pendientes post-envio
 
-1. Carina entra en https://mc.manuscriptcentral.com/taccess (crear cuenta o
-   recuperar contrasena con su email; si tiene cuenta ACM compartida, esa).
-2. En Edit Account / My Info corrige: First `Carina`, Middle `S.`,
-   Last `Gonzalez Gonzalez` (con tildes reales), institucion
-   `University of La Laguna`, pais `Spain`, y anade su **ORCID** (obligatorio
-   para todos los autores en produccion).
-3. En el Step 4 del envio: quitar la fila antigua, buscar de nuevo su email y
-   reanadir; revisar orden (1 Nacimiento Garcia, 2 Gonzalez Gonzalez) y
-   institucion ULL en ambas filas.
+1. **Ficha de Carina**: antes de enviar existia un registro previo del journal
+   "Gonzalez, Carina" (cjgonza@ull.edu.es, institucion "US") no editable desde
+   el envio. Verificar en el Author Center, Step 4 / confirmation page, como
+   quedo su nombre e institucion en la ficha del manuscrito; si sigue mal,
+   escribir a taccess-admin@acm.org pidiendo corregir la ficha de autora
+   (nombre completo `Carina S. Gonzalez Gonzalez` con tildes, institution
+   `University of La Laguna`, pais Spain) citando TACCESS-12-26-1106.
+2. **ORCID de Carina**: ACM lo exige a todos los autores al aceptar (y
+   prefiere al enviar). Si aun no lo tiene: registro en
+   https://orcid.org/register y anadirlo a su cuenta ScholarOne. El de Eduardo
+   ya esta: 0000-0002-4075-0944.
+3. **Seguimiento**: revisar el Author Center periodicamente; si no hay movido
+   de estado en ~4 semanas, consultar al office con el ID.
 
-## Datos ya introducidos / a confirmar al reanudar
+## Registro del borrador (pasos rellenados, 2026-12-14/16)
 
 - Step 1: Type `Original Article`; titulo y running head segun
   `taccess-step1.txt` (abstract 192 palabras).
 - Step 2: MAIN `paper/magec-accessibility-construction.pdf`;
   SUPPLEMENTAL (not for review)
   `paper/submission/magec-taccess-paper-source.zip`.
-  No subir el PDF ES ni el tar.gz de replicacion (publico via enlaces).
+  No se subio el PDF ES ni el tar.gz de replicacion (publicos via enlaces).
 - Step 3: keywords del taxon: Interface accessibility; Standards; Assessment
   and evaluation; Mobile computing; Text simplification; Evaluation techniques;
   Blind.
-- Step 4: Eduardo 0000-0002-4075-0944 en orden 1; Carina (ver bloqueante).
+- Step 4: Eduardo 0000-0002-4075-0944 en orden 1; Carina en orden 2
+  (ver pendiente 1).
 - Step 5: sin oponentes; editores recommended con razones <=100 caracteres
   (Huenerfauth: text simplification/linguistic layer; Vigo: automated
   auditing/conformance layers; Kientz: mobile apps/disabilities/generated apps).
 - Step 6: funding **No**; special issue **No**; previously submitted **No**;
-  COI **No**; checkboxes de confirmacion, plagiarismo y exactitud de datos
+  COI **No**; checkboxes de confirmacion, plagio y exactitud de datos
   marcados; cover letter en `taccess-cover-letter.txt`.
 
-## Despues de enviar
+## Cuando exista DOI del paper
 
-- Guardar aqui el manuscript ID y la fecha del acknowledgement.
-- Plugin de pendientes: si el paper recibe DOI propio, versionar Zenodo con
-  ese DOI y la URL del repo como related identifiers.
+- Versionar Zenodo (v2) con ese DOI y la URL del repo como related
+  identifiers (ya preparados en `paper/evaluation/zenodo-metadata.json`).
+- Anadir el DOI del paper a `paper/submission/` y al README del repo si procede.
